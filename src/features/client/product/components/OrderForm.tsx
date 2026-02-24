@@ -10,6 +10,7 @@ import {
   Landmark,
   CreditCard,
   Loader2,
+  Mail,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -42,6 +43,7 @@ import {
 } from "../types/product";
 import { formatPrice, validatePhoneNumber } from "../util";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { useOrderFormSettings } from "@/features/admin/order-form-settings/hooks/useOrderFormSettings";
 
 export function OrderForm({
   enhancedName,
@@ -71,9 +73,14 @@ export function OrderForm({
   onRemoveOffer,
   offerDiscountAmount,
   currentProductId,
+  // Product payment configuration
+  productPaymentOption,
+  productPartialPaymentAmount,
   // Checkout mode
   isCheckoutMode = false,
   cartItems = [],
+  cartProductIds,
+  cartPaymentConfigs,
 }: IOrderFormProps) {
   const [deliveryOptions, setDeliveryOptions] = useState<IDeliveryCharge[]>([]);
   const [loadingCharges, setLoadingCharges] = useState(false);
@@ -87,6 +94,10 @@ export function OrderForm({
   const [availableThanas, setAvailableThanas] = useState<string[]>([]);
   const [districtOpen, setDistrictOpen] = useState(false);
   const [thanaOpen, setThanaOpen] = useState(false);
+
+  // Fetch order form settings
+  const { settings: formSettings, loading: loadingSettings } =
+    useOrderFormSettings();
 
   // Update available thanas when district changes
   useEffect(() => {
@@ -127,7 +138,15 @@ export function OrderForm({
       setLoadingGateways(true);
       setGatewayError(null);
       try {
-        const res = await fetch("/api/gateway", { cache: "no-store" });
+        // Pass product_ids for cart or product_id for single product
+        let url = "/api/gateway";
+        if (isCheckoutMode && cartProductIds) {
+          url = `/api/gateway?product_ids=${cartProductIds}`;
+        } else if (currentProductId) {
+          url = `/api/gateway?product_id=${currentProductId}`;
+        }
+
+        const res = await fetch(url, { cache: "no-store" });
         const json = await res.json();
         if (!json?.success) throw new Error(json?.error?.message || "Failed");
         setGateways(json.data || []);
@@ -143,7 +162,7 @@ export function OrderForm({
     fetchDeliveryCharges();
     fetchGateways();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [currentProductId, cartProductIds, isCheckoutMode]);
 
   const selectedDeliveryAmount = useMemo(() => {
     const match = deliveryOptions.find(
@@ -152,10 +171,27 @@ export function OrderForm({
     return match ? match.amount : 0;
   }, [deliveryOptions, orderForm.courierOption]);
 
+  // Calculate effective subtotal after coupon and offer discounts
+  const effectiveSubtotal = useMemo(() => {
+    let subtotal = totalPrice;
+
+    // Apply coupon discount
+    if (appliedCoupon && appliedCoupon.discount_amount) {
+      subtotal -= appliedCoupon.discount_amount;
+    }
+
+    // Apply offer discount
+    if (appliedOffer && offerDiscountAmount) {
+      subtotal -= offerDiscountAmount;
+    }
+
+    // Ensure subtotal doesn't go below 0
+    return Math.max(0, subtotal);
+  }, [totalPrice, appliedCoupon, appliedOffer, offerDiscountAmount]);
+
   const totalWithDelivery = useMemo(() => {
-    const basePrice = discountedSubtotal || totalPrice;
-    return basePrice + selectedDeliveryAmount;
-  }, [totalPrice, selectedDeliveryAmount, discountedSubtotal]);
+    return effectiveSubtotal + selectedDeliveryAmount;
+  }, [effectiveSubtotal, selectedDeliveryAmount]);
 
   // Calculate the correct final total including delivery
   const calculatedFinalTotal = useMemo(() => {
@@ -168,6 +204,78 @@ export function OrderForm({
   const payableNow = useMemo(() => {
     if (!selectedGateway) return 0;
     const full = calculatedFinalTotal;
+
+    // Handle cart checkout with multiple products
+    if (isCheckoutMode && cartPaymentConfigs && cartPaymentConfigs.length > 0) {
+      // Check if any product requires payment
+      const hasFullPayment = cartPaymentConfigs.some(
+        (c) => c.payment_option === "full-payment",
+      );
+      const hasPartialPayment = cartPaymentConfigs.some(
+        (c) => c.payment_option === "partial-payment",
+      );
+      const requiresPayment = hasFullPayment || hasPartialPayment;
+
+      if (requiresPayment) {
+        // Ignore gateway config - calculate based on product configs
+        let fullPaymentTotal = 0;
+        let partialPaymentTotal = 0;
+
+        for (const config of cartPaymentConfigs) {
+          if (config.payment_option === "full-payment") {
+            // Add full item total
+            fullPaymentTotal += config.unit_price * config.quantity;
+          } else if (config.payment_option === "partial-payment") {
+            // Add partial amount × quantity
+            partialPaymentTotal +=
+              config.partial_payment_amount * config.quantity;
+          }
+          // no-payment products contribute to due amount
+        }
+
+        // Payable now = full products + partial amounts
+        // If full-payment exists, include delivery charge in Pay Now
+        // Otherwise delivery charge goes to Due amount
+        let payable = fullPaymentTotal + partialPaymentTotal;
+        if (hasFullPayment) {
+          payable += selectedDeliveryAmount;
+        }
+        return Math.min(payable, full); // Don't exceed total
+      }
+
+      // All products are no-payment - use gateway config
+      if (selectedGateway.type === "cod") return 0;
+      const opt = selectedGateway.charge_option;
+      if (!opt || opt === "full_payment") return full;
+      if (opt === "delivery_charge_only") return selectedDeliveryAmount;
+      if (opt === "percentage") {
+        const p = Math.max(
+          0,
+          Math.min(100, selectedGateway.percentage_value || 0),
+        );
+        // Calculate percentage on product subtotal only, then add delivery
+        const productSubtotal = Math.max(0, full - selectedDeliveryAmount);
+        return Math.round((productSubtotal * p) / 100) + selectedDeliveryAmount;
+      }
+      if (opt === "fixed_amount") {
+        // Apply fixed amount to product subtotal only, then add delivery
+        const productSubtotal = Math.max(0, full - selectedDeliveryAmount);
+        return Math.min(productSubtotal, Math.max(0, selectedGateway.fixed_amount || 0)) + selectedDeliveryAmount;
+      }
+      return full;
+    }
+
+    // Single product checkout
+    if (productPaymentOption === "full-payment") {
+      return full;
+    } else if (
+      productPaymentOption === "partial-payment" &&
+      productPartialPaymentAmount
+    ) {
+      return Math.max(0, Math.min(full, productPartialPaymentAmount));
+    }
+
+    // Use gateway configuration
     if (selectedGateway.type === "cod") return 0;
     const opt = selectedGateway.charge_option;
     if (!opt || opt === "full_payment") return full;
@@ -177,13 +285,27 @@ export function OrderForm({
         0,
         Math.min(100, selectedGateway.percentage_value || 0),
       );
-      return Math.round((full * p) / 100);
+      // Calculate percentage on product subtotal only, then add delivery
+      const productSubtotal = Math.max(0, full - selectedDeliveryAmount);
+      return Math.round((productSubtotal * p) / 100) + selectedDeliveryAmount;
     }
     if (opt === "fixed_amount") {
-      return Math.min(full, Math.max(0, selectedGateway.fixed_amount || 0));
+      // Apply fixed amount to product subtotal only, then add delivery
+      const productSubtotal = Math.max(0, full - selectedDeliveryAmount);
+      return Math.min(productSubtotal, Math.max(0, selectedGateway.fixed_amount || 0)) + selectedDeliveryAmount;
     }
     return full;
-  }, [selectedGateway, calculatedFinalTotal, selectedDeliveryAmount]);
+  }, [
+    selectedGateway,
+    calculatedFinalTotal,
+    selectedDeliveryAmount,
+    productPaymentOption,
+    productPartialPaymentAmount,
+    isCheckoutMode,
+    cartPaymentConfigs,
+    appliedCoupon,
+    offerDiscountAmount,
+  ]);
 
   const dueOnDelivery = useMemo(() => {
     if (!selectedGateway) return 0;
@@ -225,7 +347,7 @@ export function OrderForm({
                 Customer Information
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <Label
@@ -305,144 +427,190 @@ export function OrderForm({
                     <p className="text-sm text-red-600 mt-1">{phoneError}</p>
                   )}
                   <p className="text-xs text-gray-500 mt-1">
-                    Enter 11-digit mobile number starting with 013, 014, 015,
-                    016, 017, 018, or 019
+                    Enter 11-digit mobile number.
                   </p>
                 </div>
               </div>
 
+              {/* Email field - conditional based on settings */}
+              {formSettings?.show_email && (
+                <div className="space-y-1">
+                  <Label
+                    htmlFor="email"
+                    className="text-sm font-medium text-gray-700"
+                  >
+                    Email {formSettings.email_required && "*"}
+                  </Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="Enter your email address"
+                      value={orderForm.email || ""}
+                      onChange={(e) =>
+                        onOrderFormChange("email", e.target.value)
+                      }
+                      className="h-10 pl-10 border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                    />
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {formSettings.email_required
+                      ? "Email is required"
+                      : "Optional - for order updates"}
+                  </p>
+                </div>
+              )}
+
               {/* District, Thana, and Area/Village fields */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label
-                    htmlFor="district"
-                    className="text-sm font-medium text-gray-700"
-                  >
-                    District *
-                  </Label>
-                  <Popover open={districtOpen} onOpenChange={setDistrictOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        role="combobox"
-                        aria-expanded={districtOpen}
-                        className="h-10 w-full justify-between border-gray-300 hover:border-blue-500 focus:border-blue-500 focus:ring-blue-500"
+              {(formSettings?.show_district || formSettings?.show_thana) && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* District field - conditional */}
+                  {formSettings?.show_district && (
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="district"
+                        className="text-sm font-medium text-gray-700"
                       >
+                        District {formSettings.district_required && "*"}
+                      </Label>
+                      <Popover
+                        open={districtOpen}
+                        onOpenChange={setDistrictOpen}
+                      >
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={districtOpen}
+                            className="h-10 w-full justify-between border-gray-300 hover:border-blue-500 focus:border-blue-500 focus:ring-blue-500"
+                          >
+                            {orderForm.district
+                              ? bangladeshCities.find(
+                                  (city) => city === orderForm.district,
+                                )
+                              : "Select district..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 max-h-[60vh]">
+                          <Command>
+                            <CommandInput placeholder="Search district..." />
+                            <CommandEmpty>No district found.</CommandEmpty>
+                            <CommandGroup className="max-h-[50vh] overflow-y-auto">
+                              {bangladeshCities.map((city) => (
+                                <CommandItem
+                                  key={city}
+                                  value={city}
+                                  onSelect={(currentValue) => {
+                                    onOrderFormChange(
+                                      "district",
+                                      currentValue === orderForm.district
+                                        ? ""
+                                        : currentValue,
+                                    );
+                                    setDistrictOpen(false);
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      orderForm.district === city
+                                        ? "opacity-100"
+                                        : "opacity-0",
+                                    )}
+                                  />
+                                  {city}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                      <p className="text-xs text-gray-500 mt-1">
+                        {formSettings.district_required
+                          ? "District is required"
+                          : "Optional - Select your district"}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Thana field - conditional */}
+                  {formSettings?.show_thana && (
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="thana"
+                        className="text-sm font-medium text-gray-700"
+                      >
+                        Thana {formSettings.thana_required && "*"}
+                      </Label>
+                      <Popover open={thanaOpen} onOpenChange={setThanaOpen}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={thanaOpen}
+                            disabled={
+                              !orderForm.district ||
+                              availableThanas.length === 0
+                            }
+                            className="h-10 w-full justify-between border-gray-300 hover:border-blue-500 focus:border-blue-500 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {orderForm.thana
+                              ? availableThanas.find(
+                                  (thana) => thana === orderForm.thana,
+                                )
+                              : orderForm.district
+                                ? "Select thana..."
+                                : "Select district first"}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 max-h-[60vh]">
+                          <Command>
+                            <CommandInput placeholder="Search thana..." />
+                            <CommandEmpty>No thana found.</CommandEmpty>
+                            <CommandGroup className="max-h-[50vh] overflow-y-auto">
+                              {availableThanas.map((thana) => (
+                                <CommandItem
+                                  key={thana}
+                                  value={thana}
+                                  onSelect={(currentValue) => {
+                                    onOrderFormChange(
+                                      "thana",
+                                      currentValue === orderForm.thana
+                                        ? ""
+                                        : currentValue,
+                                    );
+                                    setThanaOpen(false);
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      orderForm.thana === thana
+                                        ? "opacity-100"
+                                        : "opacity-0",
+                                    )}
+                                  />
+                                  {thana}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                      <p className="text-xs text-gray-500 mt-1">
                         {orderForm.district
-                          ? bangladeshCities.find(
-                              (city) => city === orderForm.district,
-                            )
-                          : "Select district..."}
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 max-h-[60vh]">
-                      <Command>
-                        <CommandInput placeholder="Search district..." />
-                        <CommandEmpty>No district found.</CommandEmpty>
-                        <CommandGroup className="max-h-[50vh] overflow-y-auto">
-                          {bangladeshCities.map((city) => (
-                            <CommandItem
-                              key={city}
-                              value={city}
-                              onSelect={(currentValue) => {
-                                onOrderFormChange(
-                                  "district",
-                                  currentValue === orderForm.district
-                                    ? ""
-                                    : currentValue,
-                                );
-                                setDistrictOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  orderForm.district === city
-                                    ? "opacity-100"
-                                    : "opacity-0",
-                                )}
-                              />
-                              {city}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                  <p className="text-xs text-gray-500 mt-1">
-                    Select your district
-                  </p>
+                          ? formSettings.thana_required
+                            ? "Thana is required"
+                            : "Optional - Select your thana"
+                          : "Please select a district first"}
+                      </p>
+                    </div>
+                  )}
                 </div>
-                <div className="space-y-1">
-                  <Label
-                    htmlFor="thana"
-                    className="text-sm font-medium text-gray-700"
-                  >
-                    Thana *
-                  </Label>
-                  <Popover open={thanaOpen} onOpenChange={setThanaOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        role="combobox"
-                        aria-expanded={thanaOpen}
-                        disabled={
-                          !orderForm.district || availableThanas.length === 0
-                        }
-                        className="h-10 w-full justify-between border-gray-300 hover:border-blue-500 focus:border-blue-500 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {orderForm.thana
-                          ? availableThanas.find(
-                              (thana) => thana === orderForm.thana,
-                            )
-                          : orderForm.district
-                            ? "Select thana..."
-                            : "Select district first"}
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 max-h-[60vh]">
-                      <Command>
-                        <CommandInput placeholder="Search thana..." />
-                        <CommandEmpty>No thana found.</CommandEmpty>
-                        <CommandGroup className="max-h-[50vh] overflow-y-auto">
-                          {availableThanas.map((thana) => (
-                            <CommandItem
-                              key={thana}
-                              value={thana}
-                              onSelect={(currentValue) => {
-                                onOrderFormChange(
-                                  "thana",
-                                  currentValue === orderForm.thana
-                                    ? ""
-                                    : currentValue,
-                                );
-                                setThanaOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  orderForm.thana === thana
-                                    ? "opacity-100"
-                                    : "opacity-0",
-                                )}
-                              />
-                              {thana}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {orderForm.district
-                      ? "Select your thana"
-                      : "Please select a district first"}
-                  </p>
-                </div>
-              </div>
+              )}
 
               <div className="space-y-1">
                 <Label
@@ -453,7 +621,7 @@ export function OrderForm({
                 </Label>
                 <Textarea
                   id="address"
-                  placeholder="Enter your complete address (minimum 5 characters)"
+                  placeholder="e.g. House #, Road #, Area, etc."
                   value={orderForm.address}
                   onChange={(e) => {
                     const value = e.target.value;
@@ -559,7 +727,7 @@ export function OrderForm({
                 Payment Method
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent className="space-y-2 ">
               {loadingGateways ? (
                 <div className="flex items-center justify-center py-8">
                   <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
@@ -572,7 +740,7 @@ export function OrderForm({
                   <span className="text-sm text-red-600">{gatewayError}</span>
                 </div>
               ) : gateways.length > 0 ? (
-                <div className="space-y-3">
+                <div className="space-y-2">
                   <RadioGroup
                     value={orderForm.paymentMethod}
                     onValueChange={(value) =>
@@ -814,85 +982,79 @@ export function OrderForm({
                         </span>
                       )}
                     </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Subtotal:</span>
-                      <span className="font-medium text-gray-900">
-                        {formatPrice(totalPrice)}
-                      </span>
-                    </div>
                   </div>
                 )}
 
                 <div className="space-y-3">
-                  {!isCheckoutMode && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Subtotal:</span>
-                      <span className="font-medium text-gray-900">
-                        {formatPrice(totalPrice)}
-                      </span>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Subtotal:</span>
+                    <span className="font-medium text-gray-900">
+                      {formatPrice(totalPrice)}
+                    </span>
+                  </div>
+
+                  {/* Coupon Section - Hide input if offer is applied */}
+                  {!appliedOffer && (
+                    <div className="space-y-2 py-2 border-t border-gray-100">
+                      {appliedCoupon ? (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-sm">
+                            <div className="flex items-center space-x-2">
+                              <span className="text-green-600 font-medium">
+                                Coupon Applied:
+                              </span>
+                              <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
+                                {appliedCoupon.coupon_code}
+                              </span>
+                            </div>
+                            <button
+                              onClick={onRemoveCoupon}
+                              className="text-red-500 hover:text-red-700 text-xs"
+                              type="button"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                          {appliedCoupon.description && (
+                            <div className="text-xs text-gray-500">
+                              {appliedCoupon.description}
+                            </div>
+                          )}
+                          <div className="flex justify-between text-sm">
+                            <span className="text-green-600">Discount:</span>
+                            <span className="font-medium text-green-600">
+                              -{formatPrice(appliedCoupon.discount_amount)}
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <div className="flex space-x-2 flex-wrap gap-1">
+                            <input
+                              type="text"
+                              value={couponInput || ""}
+                              onChange={(e) => setCouponInput?.(e.target.value)}
+                              placeholder="Enter coupon code"
+                              className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-transparent"
+                            />
+                            <button
+                              onClick={onValidateCoupon}
+                              disabled={couponLoading || !couponInput?.trim()}
+                              className="px-4 py-2 text-sm bg-emerald-600 text-white rounded-md hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                              type="button"
+                            >
+                              {couponLoading ? "Applying..." : "Apply"}
+                            </button>
+                          </div>
+                          {couponError && (
+                            <div className="text-xs text-red-600">
+                              {couponError}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
-
-                  {/* Coupon Section */}
-                  <div className="space-y-2 py-2 border-t border-gray-100">
-                    {appliedCoupon ? (
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-sm">
-                          <div className="flex items-center space-x-2">
-                            <span className="text-green-600 font-medium">
-                              Coupon Applied:
-                            </span>
-                            <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
-                              {appliedCoupon.coupon_code}
-                            </span>
-                          </div>
-                          <button
-                            onClick={onRemoveCoupon}
-                            className="text-red-500 hover:text-red-700 text-xs"
-                            type="button"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                        {appliedCoupon.description && (
-                          <div className="text-xs text-gray-500">
-                            {appliedCoupon.description}
-                          </div>
-                        )}
-                        <div className="flex justify-between text-sm">
-                          <span className="text-green-600">Discount:</span>
-                          <span className="font-medium text-green-600">
-                            -{formatPrice(appliedCoupon.discount_amount)}
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <div className="flex space-x-2 flex-wrap gap-1">
-                          <input
-                            type="text"
-                            value={couponInput || ""}
-                            onChange={(e) => setCouponInput?.(e.target.value)}
-                            placeholder="Enter coupon code"
-                            className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-transparent"
-                          />
-                          <button
-                            onClick={onValidateCoupon}
-                            disabled={couponLoading || !couponInput?.trim()}
-                            className="px-4 py-2 text-sm bg-emerald-600 text-white rounded-md hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                            type="button"
-                          >
-                            {couponLoading ? "Applying..." : "Apply"}
-                          </button>
-                        </div>
-                        {couponError && (
-                          <div className="text-xs text-red-600">
-                            {couponError}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
 
                   {/* Offer Section - Shows automatically applied offer */}
                   {appliedOffer && (
@@ -921,8 +1083,8 @@ export function OrderForm({
                         </div>
                         <div className="text-xs text-gray-700">
                           {appliedOffer.title}
-                          {appliedOffer.description &&
-                            ` - ${appliedOffer.description}`}
+                          {/* {appliedOffer.description &&
+                            ` - ${appliedOffer.description}`} */}
                         </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-purple-600">
@@ -949,13 +1111,13 @@ export function OrderForm({
                 <Separator />
 
                 <div className="space-y-2">
-                  {appliedCoupon && discountedSubtotal && (
+                  {(appliedCoupon || appliedOffer) && (
                     <div className="flex justify-between text-sm">
                       <span className="text-green-600">
                         Discounted Subtotal:
                       </span>
                       <span className="font-medium text-green-600">
-                        {formatPrice(discountedSubtotal)}
+                        {formatPrice(effectiveSubtotal)}
                       </span>
                     </div>
                   )}
@@ -1035,8 +1197,15 @@ export function OrderForm({
                     !validatePhoneNumber(orderForm.phoneNumber).isValid ||
                     !orderForm.address ||
                     orderForm.address.length < 5 ||
-                    !orderForm.district ||
-                    !orderForm.thana ||
+                    (formSettings?.show_district &&
+                      formSettings?.district_required &&
+                      !orderForm.district) ||
+                    (formSettings?.show_thana &&
+                      formSettings?.thana_required &&
+                      !orderForm.thana) ||
+                    (formSettings?.show_email &&
+                      formSettings?.email_required &&
+                      (!orderForm.email || !orderForm.email.includes("@"))) ||
                     !orderForm.courierOption ||
                     !orderForm.paymentMethod ||
                     !orderForm.agreeToTerms ||

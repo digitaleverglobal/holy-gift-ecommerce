@@ -87,7 +87,7 @@ export function OrderLimiterSettingsForm({
     } catch (error) {
       console.error("Error saving settings:", error);
       toast.error(
-        error instanceof Error ? error.message : "Failed to save settings"
+        error instanceof Error ? error.message : "Failed to save settings",
       );
     } finally {
       setIsSaving(false);

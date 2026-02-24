@@ -4,17 +4,12 @@ import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
-import {
-  User,
-  ShoppingCart,
-  Package,
-  LogOut,
-  Home,
-  Settings,
-} from "lucide-react";
+import { User, ShoppingCart, Package, LogOut, Home } from "lucide-react";
 import { getFullUrl } from "@/lib/uploadToCloud";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { MobileBottomNav } from "@/components/Shared/MobileBottomNav";
+import Image from "next/image";
 
 export default function CustomerDashboardLayout({
   children,
@@ -89,16 +84,18 @@ export default function CustomerDashboardLayout({
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-gray-200">
         <div className="flex-1 flex flex-col">
           {/* User Profile Section */}
-          <div className="p-6 border-b border-gray-100">
+          <div className="px-4 py-5 border-b border-gray-100">
             <div className="flex items-center gap-3">
               {customerUser.photo ? (
-                <img
+                <Image
                   src={getFullUrl(customerUser.photo)}
                   alt={customerUser.name || "User"}
-                  className="w-12 h-12 rounded-full object-cover ring-2 ring-gray-100"
+                  width={48}
+                  height={48}
+                  className="w-11 h-11 rounded-full object-cover ring-2 ring-gray-100"
                 />
               ) : (
-                <div className="w-12 h-12 rounded-full bg-emerald-500 flex items-center justify-center text-white font-semibold text-lg">
+                <div className="w-11 h-11 rounded-full bg-emerald-500 flex items-center justify-center text-white font-semibold text-lg">
                   {customerUser.name?.charAt(0).toUpperCase() || "C"}
                 </div>
               )}
@@ -163,46 +160,7 @@ export default function CustomerDashboardLayout({
       </aside>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50">
-        <div className="grid grid-cols-5">
-          <Link
-            href="/"
-            className="flex flex-col items-center justify-center py-3 text-gray-600 hover:text-emerald-600 transition-colors"
-          >
-            <Home className="w-5 h-5 mb-1" />
-            <span className="text-xs font-medium">Home</span>
-          </Link>
-
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex flex-col items-center justify-center py-3 transition-colors relative",
-                  isActive ? "text-emerald-600" : "text-gray-600",
-                )}
-              >
-                {isActive && (
-                  <div className="absolute top-0 inset-x-0 h-0.5 bg-emerald-600" />
-                )}
-                <Icon className="w-5 h-5 mb-1" />
-                <span className="text-xs font-medium">{item.label}</span>
-              </Link>
-            );
-          })}
-
-          <button
-            onClick={handleLogout}
-            className="flex flex-col items-center justify-center py-3 text-gray-600 hover:text-red-600 transition-colors"
-          >
-            <LogOut className="w-5 h-5 mb-1" />
-            <span className="text-xs font-medium">Logout</span>
-          </button>
-        </div>
-      </nav>
+      <MobileBottomNav variant="customer" />
 
       {/* Main Content */}
       <main className="lg:ml-64">
@@ -215,7 +173,7 @@ export default function CustomerDashboardLayout({
             Manage your profile, orders, and shopping cart
           </p>
         </div>
-        <div className="p-4 lg:p-6">
+        <div className="p-3 ">
           {/* Page Content */}
           <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
             {children}

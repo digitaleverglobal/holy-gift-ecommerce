@@ -15,6 +15,7 @@ export interface ICoupon extends Document {
   applicable_type: ApplicableType;
   applicable_products: mongoose.Types.ObjectId[];
   applicable_categories: mongoose.Types.ObjectId[];
+  minimum_purchase?: number; // Minimum subtotal required to apply coupon
   created_at: Date;
   updated_at: Date;
 }
@@ -32,6 +33,7 @@ export interface CouponResponse {
   applicable_type: ApplicableType;
   applicable_products: string[];
   applicable_categories: string[];
+  minimum_purchase?: number; // Minimum subtotal required to apply coupon
   created_at: string;
   updated_at: string;
 }
@@ -58,6 +60,7 @@ export interface CouponValidationResponse {
     discount_amount: number;
     description?: string;
     expiry_date: Date;
+    minimum_purchase?: number; // Minimum subtotal required to apply coupon
   };
   eligible_items?: CartItem[];
   eligible_subtotal?: number;

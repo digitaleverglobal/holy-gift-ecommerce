@@ -118,10 +118,13 @@ export function DeliveryPartnerAccountsDialog({
 }: DeliveryPartnerAccountsDialogProps) {
   const [loading, setLoading] = useState(false);
   const [accounts, setAccounts] = useState<DeliveryPartnerAccount[]>([]);
-  const [editingAccount, setEditingAccount] = useState<DeliveryPartnerAccount | null>(null);
+  const [editingAccount, setEditingAccount] =
+    useState<DeliveryPartnerAccount | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [deletingAccountId, setDeletingAccountId] = useState<string | null>(null);
+  const [deletingAccountId, setDeletingAccountId] = useState<string | null>(
+    null,
+  );
   const router = useRouter();
 
   const getValidationSchema = () => {
@@ -154,7 +157,7 @@ export function DeliveryPartnerAccountsDialog({
   });
 
   const form = useForm<AccountFormData>({
-    resolver: zodResolver(getValidationSchema()),
+    resolver: zodResolver(getValidationSchema()) as any,
     defaultValues: getDefaultValues(),
   });
 
@@ -168,11 +171,18 @@ export function DeliveryPartnerAccountsDialog({
   const fetchAccounts = async () => {
     try {
       const response = await fetch(
-        `/api/admin/delivery-partners/${partner._id}/accounts`
+        `/api/admin/delivery-partners/${partner._id}/accounts`,
       );
       const data = await response.json();
       if (data.success) {
-        setAccounts(data.data.accounts || []);
+        // Transform _id to id for frontend compatibility
+        const transformedAccounts = (data.data.accounts || []).map(
+          (account: any) => ({
+            ...account,
+            id: account._id || account.id,
+          }),
+        );
+        setAccounts(transformedAccounts);
       }
     } catch (error) {
       console.error("Error fetching accounts:", error);
@@ -220,7 +230,7 @@ export function DeliveryPartnerAccountsDialog({
         `/api/admin/delivery-partners/${partner._id}/accounts/${deletingAccountId}`,
         {
           method: "DELETE",
-        }
+        },
       );
 
       const data = await response.json();
@@ -232,7 +242,10 @@ export function DeliveryPartnerAccountsDialog({
       setDeleteDialogOpen(false);
       setDeletingAccountId(null);
       fetchAccounts();
-      onUpdate({ ...partner, accounts: accounts.filter((a) => a.id !== deletingAccountId) });
+      onUpdate({
+        ...partner,
+        accounts: accounts.filter((a) => a.id !== deletingAccountId),
+      });
     } catch (error: any) {
       console.error("Error deleting account:", error);
       toast.error(error.message || "Failed to delete account");
@@ -263,16 +276,24 @@ export function DeliveryPartnerAccountsDialog({
       }
 
       toast.success(
-        editingAccount ? "Account updated successfully" : "Account added successfully"
+        editingAccount
+          ? "Account updated successfully"
+          : "Account added successfully",
       );
       resetForm();
       fetchAccounts();
 
-      // Update parent
+      // Update parent - transform _id to id for frontend compatibility
       if (result.data.account) {
+        const transformedAccount = {
+          ...result.data.account,
+          id: result.data.account._id || result.data.account.id,
+        };
         const updatedAccounts = editingAccount
-          ? accounts.map((a) => (a.id === editingAccount.id ? result.data.account : a))
-          : [...accounts, result.data.account];
+          ? accounts.map((a) =>
+              a.id === editingAccount.id ? transformedAccount : a,
+            )
+          : [...accounts, transformedAccount];
         onUpdate({ ...partner, accounts: updatedAccounts });
       }
     } catch (error: any) {
@@ -288,63 +309,75 @@ export function DeliveryPartnerAccountsDialog({
       case "Steadfast Delivery":
         return (
           <>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="account_name">Account Name *</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="account_name" className="text-xs sm:text-sm">
+                  Account Name *
+                </Label>
                 <Input
                   id="account_name"
                   {...form.register("account_name")}
-                  placeholder="e.g., Main Account, Dhaka Branch"
+                  placeholder="e.g., Main Account"
                   required
+                  className="h-8 sm:h-9 text-xs sm:text-sm"
                 />
                 {form.formState.errors.account_name && (
-                  <p className="text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" />
+                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     {form.formState.errors.account_name.message as string}
                   </p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="account_label">Label (Optional)</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="account_label" className="text-xs sm:text-sm">
+                  Label (Optional)
+                </Label>
                 <Input
                   id="account_label"
                   {...form.register("account_label")}
-                  placeholder="e.g., Primary, Backup"
+                  placeholder="e.g., Primary"
+                  className="h-8 sm:h-9 text-xs sm:text-sm"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="api_key">API Key *</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="api_key" className="text-xs sm:text-sm">
+                  API Key *
+                </Label>
                 <Input
                   id="api_key"
                   {...form.register("api_key")}
-                  placeholder="Enter Steadfast API key"
+                  placeholder="Enter API key"
                   type="password"
                   required
+                  className="h-8 sm:h-9 text-xs sm:text-sm"
                 />
                 {form.formState.errors.api_key && (
-                  <p className="text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" />
+                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     {form.formState.errors.api_key.message as string}
                   </p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="secret_key">Secret Key *</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="secret_key" className="text-xs sm:text-sm">
+                  Secret Key *
+                </Label>
                 <Input
                   id="secret_key"
                   {...form.register("secret_key")}
-                  placeholder="Enter Steadfast secret key"
+                  placeholder="Enter secret key"
                   type="password"
                   required
+                  className="h-8 sm:h-9 text-xs sm:text-sm"
                 />
                 {form.formState.errors.secret_key && (
-                  <p className="text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" />
+                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     {form.formState.errors.secret_key.message as string}
                   </p>
                 )}
@@ -356,37 +389,47 @@ export function DeliveryPartnerAccountsDialog({
       case "Redx":
         return (
           <>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="account_name">Account Name *</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="account_name" className="text-xs sm:text-sm">
+                  Account Name *
+                </Label>
                 <Input
                   id="account_name"
                   {...form.register("account_name")}
-                  placeholder="e.g., Main Account, Dhaka Branch"
+                  placeholder="e.g., Main Account"
                   required
+                  className="h-8 sm:h-9 text-xs sm:text-sm"
                 />
                 {form.formState.errors.account_name && (
-                  <p className="text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" />
+                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     {form.formState.errors.account_name.message as string}
                   </p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="account_label">Label (Optional)</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="account_label" className="text-xs sm:text-sm">
+                  Label (Optional)
+                </Label>
                 <Input
                   id="account_label"
                   {...form.register("account_label")}
-                  placeholder="e.g., Primary, Backup"
+                  placeholder="e.g., Primary"
+                  className="h-8 sm:h-9 text-xs sm:text-sm"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between p-4 border rounded-lg">
-              <div className="space-y-1">
-                <Label htmlFor="sandbox">Sandbox Mode</Label>
-                <p className="text-sm text-muted-foreground">Enable for testing environment</p>
+            <div className="flex items-center justify-between p-2.5 sm:p-4 border rounded-lg">
+              <div className="space-y-0.5 sm:space-y-1">
+                <Label htmlFor="sandbox" className="text-xs sm:text-sm">
+                  Sandbox Mode
+                </Label>
+                <p className="text-[10px] sm:text-sm text-muted-foreground">
+                  Enable for testing
+                </p>
               </div>
               <Switch
                 id="sandbox"
@@ -395,18 +438,20 @@ export function DeliveryPartnerAccountsDialog({
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="access_token">Access Token *</Label>
+            <div className="space-y-1.5 sm:space-y-2">
+              <Label htmlFor="access_token" className="text-xs sm:text-sm">
+                Access Token *
+              </Label>
               <Textarea
                 id="access_token"
                 {...form.register("access_token")}
                 placeholder="Enter Redx access token"
-                className="min-h-[100px] font-mono text-sm"
+                className="min-h-[80px] sm:min-h-[100px] font-mono text-xs sm:text-sm"
                 required
               />
               {form.formState.errors.access_token && (
-                <p className="text-sm text-red-600 flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3" />
+                <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
+                  <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                   {form.formState.errors.access_token.message as string}
                 </p>
               )}
@@ -417,124 +462,148 @@ export function DeliveryPartnerAccountsDialog({
       case "Pathao":
         return (
           <>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="account_name">Account Name *</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="account_name" className="text-xs sm:text-sm">
+                  Account Name *
+                </Label>
                 <Input
                   id="account_name"
                   {...form.register("account_name")}
-                  placeholder="e.g., Main Account, Dhaka Branch"
+                  placeholder="e.g., Main Account"
                   required
+                  className="h-8 sm:h-9 text-xs sm:text-sm"
                 />
                 {form.formState.errors.account_name && (
-                  <p className="text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" />
+                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     {form.formState.errors.account_name.message as string}
                   </p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="account_label">Label (Optional)</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="account_label" className="text-xs sm:text-sm">
+                  Label (Optional)
+                </Label>
                 <Input
                   id="account_label"
                   {...form.register("account_label")}
-                  placeholder="e.g., Primary, Backup"
+                  placeholder="e.g., Primary"
+                  className="h-8 sm:h-9 text-xs sm:text-sm"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="test_store_id">Test Store ID</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="test_store_id" className="text-xs sm:text-sm">
+                  Test Store ID
+                </Label>
                 <Input
                   id="test_store_id"
                   {...form.register("test_store_id")}
-                  placeholder="Test store ID (optional)"
+                  placeholder="Test store ID"
+                  className="h-8 sm:h-9 text-xs sm:text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="store_id">Store ID *</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="store_id" className="text-xs sm:text-sm">
+                  Store ID *
+                </Label>
                 <Input
                   id="store_id"
                   {...form.register("store_id")}
                   placeholder="Production store ID"
                   required
+                  className="h-8 sm:h-9 text-xs sm:text-sm"
                 />
                 {form.formState.errors.store_id && (
-                  <p className="text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" />
+                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     {form.formState.errors.store_id.message as string}
                   </p>
                 )}
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="client_id">Client ID *</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="client_id" className="text-xs sm:text-sm">
+                  Client ID *
+                </Label>
                 <Input
                   id="client_id"
                   {...form.register("client_id")}
                   placeholder="Enter client ID"
                   required
+                  className="h-8 sm:h-9 text-xs sm:text-sm"
                 />
                 {form.formState.errors.client_id && (
-                  <p className="text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" />
+                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     {form.formState.errors.client_id.message as string}
                   </p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="client_secret">Client Secret *</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="client_secret" className="text-xs sm:text-sm">
+                  Client Secret *
+                </Label>
                 <Input
                   id="client_secret"
                   {...form.register("client_secret")}
                   placeholder="Enter client secret"
                   type="password"
                   required
+                  className="h-8 sm:h-9 text-xs sm:text-sm"
                 />
                 {form.formState.errors.client_secret && (
-                  <p className="text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" />
+                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     {form.formState.errors.client_secret.message as string}
                   </p>
                 )}
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="username">Username *</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="username" className="text-xs sm:text-sm">
+                  Username *
+                </Label>
                 <Input
                   id="username"
                   {...form.register("username")}
                   placeholder="Enter username"
                   required
+                  className="h-8 sm:h-9 text-xs sm:text-sm"
                 />
                 {form.formState.errors.username && (
-                  <p className="text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" />
+                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     {form.formState.errors.username.message as string}
                   </p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="password">Password *</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="password" className="text-xs sm:text-sm">
+                  Password *
+                </Label>
                 <Input
                   id="password"
                   {...form.register("password")}
                   placeholder="Enter password"
                   type="password"
                   required
+                  className="h-8 sm:h-9 text-xs sm:text-sm"
                 />
                 {form.formState.errors.password && (
-                  <p className="text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" />
+                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     {form.formState.errors.password.message as string}
                   </p>
                 )}
@@ -550,88 +619,102 @@ export function DeliveryPartnerAccountsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            Manage Accounts for {partner.name}
+      <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto p-3 sm:p-6">
+        <DialogHeader className="pb-2 sm:pb-4">
+          <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
+            Manage {partner.name} Accounts
           </DialogTitle>
-          <DialogDescription>
-            Add and manage multiple {partner.name} accounts. When sending orders, you can
-            choose which account to use.
+          <DialogDescription className="text-xs sm:text-sm">
+            Add and manage multiple accounts for order processing.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           {/* Accounts List */}
           <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center justify-between">
+            <CardHeader className="p-3 sm:p-6 pb-2 sm:pb-4">
+              <CardTitle className="text-sm sm:text-lg flex items-center justify-between">
                 <span>Existing Accounts</span>
-                <Badge variant="outline">{accounts.length} Account(s)</Badge>
+                <Badge variant="outline" className="text-xs">
+                  {accounts.length}
+                </Badge>
               </CardTitle>
-              <CardDescription>
-                {accounts.filter((a) => a.is_active).length} active account(s)
+              <CardDescription className="text-xs sm:text-sm">
+                {accounts.filter((a) => a.is_active).length} active
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-3 sm:p-6 pt-0 sm:pt-0">
               {accounts.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  No accounts configured yet. Click "Add Account" to create one.
+                <div className="text-center py-6 sm:py-8 text-muted-foreground text-xs sm:text-sm">
+                  No accounts yet. Add one below.
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-2 sm:space-y-3">
                   {accounts.map((account) => (
                     <div
                       key={account.id}
-                      className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between p-2.5 sm:p-4 border rounded-lg hover:bg-muted/50 transition-colors gap-2 sm:gap-3"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
                         <div
-                          className={`h-3 w-3 rounded-full ${
+                          className={`h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full flex-shrink-0 ${
                             account.is_active ? "bg-green-500" : "bg-gray-400"
                           }`}
                         />
-                        <div>
-                          <div className="font-medium flex items-center gap-2">
-                            {account.account_name}
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium text-xs sm:text-sm flex flex-wrap items-center gap-1 sm:gap-2">
+                            <span className="truncate">
+                              {account.account_name}
+                            </span>
                             {account.account_label && (
-                              <Badge variant="secondary" className="text-xs">
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px] sm:text-xs px-1.5 py-0"
+                              >
                                 {account.account_label}
                               </Badge>
                             )}
                             {account.is_active ? (
-                              <Badge variant="default" className="text-xs">
-                                <CheckCircle className="h-3 w-3 mr-1" />
+                              <Badge
+                                variant="default"
+                                className="text-[10px] sm:text-xs px-1.5 py-0"
+                              >
+                                <CheckCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5" />
                                 Active
                               </Badge>
                             ) : (
-                              <Badge variant="secondary" className="text-xs">
-                                <XCircle className="h-3 w-3 mr-1" />
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px] sm:text-xs px-1.5 py-0"
+                              >
+                                <XCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5" />
                                 Inactive
                               </Badge>
                             )}
                           </div>
-                          <div className="text-sm text-muted-foreground">
-                            Added {new Date(account.created_at).toLocaleDateString()}
+                          <div className="text-[10px] sm:text-sm text-muted-foreground">
+                            {new Date(account.created_at).toLocaleDateString()}
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 sm:gap-2 self-end sm:self-auto">
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => handleEditAccount(account)}
+                          className="h-7 sm:h-8 text-xs px-2 sm:px-3"
                         >
-                          <Edit className="h-3 w-3 mr-1" />
-                          Edit
+                          <Edit className="h-3 w-3 sm:mr-1" />
+                          <span className="hidden sm:inline">Edit</span>
                         </Button>
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => handleDeleteAccount(account.id)}
+                          className="h-7 sm:h-8 text-xs px-2 sm:px-3"
                         >
-                          <Trash2 className="h-3 w-3 mr-1" />
-                          Delete
+                          <Trash2 className="h-3 w-3 sm:mr-1" />
+                          <span className="hidden sm:inline">Delete</span>
                         </Button>
                       </div>
                     </div>
@@ -644,55 +727,72 @@ export function DeliveryPartnerAccountsDialog({
           {/* Add/Edit Account Form */}
           {showAddForm ? (
             <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">
+              <CardHeader className="p-3 sm:p-6 pb-2 sm:pb-4">
+                <CardTitle className="text-sm sm:text-lg">
                   {editingAccount ? "Edit Account" : "Add New Account"}
                 </CardTitle>
-                <CardDescription>
+                <CardDescription className="text-xs sm:text-sm">
                   {editingAccount
-                    ? "Update the account details below"
+                    ? "Update the account details"
                     : `Configure a new ${partner.name} account`}
                 </CardDescription>
               </CardHeader>
-              <CardContent>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <CardContent className="p-3 sm:p-6 pt-0 sm:pt-0">
+                <form
+                  onSubmit={form.handleSubmit(onSubmit as any)}
+                  className="space-y-3 sm:space-y-4"
+                >
                   {renderAccountFields()}
 
-                  <div className="flex items-center justify-between p-4 border rounded-lg">
-                    <div className="space-y-1">
-                      <Label htmlFor="is_active">Active Status</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Enable or disable this account for order processing
+                  <div className="flex items-center justify-between p-2.5 sm:p-4 border rounded-lg">
+                    <div className="space-y-0.5 sm:space-y-1">
+                      <Label htmlFor="is_active" className="text-xs sm:text-sm">
+                        Active Status
+                      </Label>
+                      <p className="text-[10px] sm:text-sm text-muted-foreground">
+                        Enable for order processing
                       </p>
                     </div>
                     <Switch
                       id="is_active"
                       checked={form.watch("is_active")}
-                      onCheckedChange={(checked) => form.setValue("is_active", checked)}
+                      onCheckedChange={(checked) =>
+                        form.setValue("is_active", checked)
+                      }
                     />
                   </div>
 
-                  <div className="flex justify-end gap-3 pt-4 border-t">
+                  <div className="flex justify-end gap-2 sm:gap-3 pt-3 sm:pt-4 border-t">
                     <Button
                       type="button"
                       variant="outline"
                       onClick={resetForm}
                       disabled={loading}
+                      className="h-8 sm:h-9 text-xs sm:text-sm px-3 sm:px-4"
                     >
                       Cancel
                     </Button>
-                    <Button type="submit" disabled={loading}>
-                      {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                      <Save className="h-4 w-4 mr-2" />
-                      {editingAccount ? "Update Account" : "Add Account"}
+                    <Button
+                      type="submit"
+                      disabled={loading}
+                      className="h-8 sm:h-9 text-xs sm:text-sm px-3 sm:px-4"
+                    >
+                      {loading && (
+                        <Loader2 className="h-3 w-3 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 animate-spin" />
+                      )}
+                      <Save className="h-3 w-3 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                      {editingAccount ? "Update" : "Add"}
                     </Button>
                   </div>
                 </form>
               </CardContent>
             </Card>
           ) : (
-            <Button onClick={() => setShowAddForm(true)} className="w-full">
-              <Plus className="h-4 w-4 mr-2" />
+            <Button
+              onClick={() => setShowAddForm(true)}
+              className="w-full h-9 sm:h-10 text-xs sm:text-sm"
+            >
+              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
               Add New Account
             </Button>
           )}
@@ -704,9 +804,10 @@ export function DeliveryPartnerAccountsDialog({
             <AlertDialogHeader>
               <AlertDialogTitle>Delete Account</AlertDialogTitle>
               <AlertDialogDescription>
-                Are you sure you want to delete this account? This action cannot be undone.
-                Any orders sent using this account will not be affected, but you won't be
-                able to send new orders with this account.
+                Are you sure you want to delete this account? This action cannot
+                be undone. Any orders sent using this account will not be
+                affected, but you won't be able to send new orders with this
+                account.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

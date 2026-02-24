@@ -24,4 +24,13 @@ export const env = {
   AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY as string,
   AWS_S3_BUCKET_URL: process.env.AWS_S3_BUCKET_URL as string,
   AWS_S3_BUCKET_REGION: process.env.AWS_REGION as string,
+
+  // IVR Configuration
+  IVR_ENABLED: process.env.IVR_ENABLED as string,
+  IVR_API_KEY: process.env.IVR_API_KEY as string,
+  IVR_SENDER_NUMBER: process.env.IVR_SENDER_NUMBER as string,
+  IVR_DEFAULT_LANGUAGE: process.env.IVR_DEFAULT_LANGUAGE as string,
+  IVR_BASE_URL: process.env.IVR_BASE_URL as string,
+  IVR_CONFIRM_TEXT_BN: process.env.IVR_CONFIRM_TEXT_BN as string,
+  IVR_CONFIRM_TEXT_EN: process.env.IVR_CONFIRM_TEXT_EN as string,
 };

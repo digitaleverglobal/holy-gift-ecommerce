@@ -11,24 +11,25 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Minus, Plus, X, ShoppingCart, Package } from "lucide-react";
+import { Minus, Plus, X, ShoppingCart, Package, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCartStore } from "@/store/cart-store";
+import { useCartWithDetails } from "@/hooks/useCartWithDetails";
 import { getFullUrl } from "@/lib/uploadToCloud";
 import { toast } from "sonner";
 
 export function CartSidebar() {
   const {
-    items,
     isOpen,
     closeCart,
     removeItem,
     updateQuantity,
-    getTotal,
     sessionId,
     setSessionId,
   } = useCartStore();
+
+  const { items, loading, error, getTotal } = useCartWithDetails();
 
   // Generate session ID for non-logged-in users
   useEffect(() => {
@@ -108,7 +109,23 @@ export function CartSidebar() {
           </SheetDescription>
         </SheetHeader>
 
-        {items.length === 0 ? (
+        {loading ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-center py-12">
+            <Loader2 className="h-12 w-12 text-primary animate-spin mb-4" />
+            <p className="text-sm text-gray-500">Loading cart...</p>
+          </div>
+        ) : error ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-center py-12">
+            <Package className="h-16 w-16 text-red-300 mb-4" />
+            <h3 className="text-lg font-semibold mb-2 text-red-600">
+              Error loading cart
+            </h3>
+            <p className="text-sm text-gray-500 mb-6">{error}</p>
+            <Button onClick={closeCart} variant="outline">
+              Close
+            </Button>
+          </div>
+        ) : items.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center py-12">
             <Package className="h-16 w-16 text-gray-300 mb-4" />
             <h3 className="text-lg font-semibold mb-2">Your cart is empty</h3>

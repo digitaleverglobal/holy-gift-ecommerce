@@ -18,23 +18,17 @@ export interface Category {
   productCount: number;
 }
 
-const CategoryCard = ({
-  category,
-  index,
-}: {
-  category: Category;
-  index: number;
-}) => {
+const CategoryCard = ({ category }: { category: Category; index: number }) => {
   return (
     <Link
       href={`/categories/${category.slug}`}
       className="bg-[url('/bg1.jpg')] bg-cover bg-center rounded-xl  "
     >
       <Card className="bg-gradient-to-tl from-white/60 to-white/70  border border-gray-200 hover:shadow-md transition-shadow duration-200 h-full">
-        <CardContent className="p-6 text-center">
-          <div className="flex flex-col items-center space-y-4">
+        <CardContent className="md:p-6 text-center">
+          <div className="flex flex-col items-center space-y-2 md:space-y-4">
             {/* Category Image */}
-            <div className="rounded-full size-40 flex items-center justify-center overflow-hidden">
+            <div className="rounded-full size-20 md:size-40 flex items-center justify-center overflow-hidden">
               <Image
                 // src={category.banners[0] || "/placeholder.svg"}
                 src={getFullUrl(category.banners[0] || "/placeholder.svg")}
@@ -90,7 +84,7 @@ export function FeaturedCategories() {
                 : ["/placeholder.svg"],
               subcategories: [],
               productCount: 0,
-            })
+            }),
           );
 
           setCategories(transformedCategories);
@@ -179,7 +173,7 @@ export function FeaturedCategories() {
       <section className="py-12">
         <div className="container mx-auto px-4">
           <div className="text-center mb-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+            <h2 className="text-2xl font-bold text-gray-800 mb-2">
               Shop by Category
             </h2>
             <p className="text-gray-600">Loading categories...</p>
@@ -211,7 +205,7 @@ export function FeaturedCategories() {
       <div className=" mx-auto px-4">
         {/* Header Section */}
         <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold text-gray-900 mb-2">
+          <h2 className="text-3xl font-bold text-gray-800 mb-2">
             Shop by Category
           </h2>
           <p className="text-gray-600">

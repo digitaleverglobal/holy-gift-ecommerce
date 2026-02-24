@@ -11,7 +11,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, Settings, Truck, CheckCircle, XCircle, Users } from "lucide-react";
+import {
+  Loader2,
+  Settings,
+  Truck,
+  CheckCircle,
+  XCircle,
+  Users,
+} from "lucide-react";
 import { DeliveryPartner } from "../types/deliveryPartners.types";
 import { toast } from "sonner";
 import { DeliveryPartnerEditDialog } from "./DeliveryPartnerEditDialog";
@@ -28,7 +35,7 @@ export function DeliveryPartnerManager({
 }) {
   const [partners, setPartners] = useState<DeliveryPartner[]>(deliveryPartners);
   const [editingPartner, setEditingPartner] = useState<DeliveryPartner | null>(
-    null
+    null,
   );
   const [managingAccountsPartner, setManagingAccountsPartner] =
     useState<DeliveryPartner | null>(null);
@@ -42,7 +49,7 @@ export function DeliveryPartnerManager({
 
   const handleStatusToggle = async (
     partner: DeliveryPartner,
-    newStatus: boolean
+    newStatus: boolean,
   ) => {
     try {
       setUpdatingStatus(partner._id);
@@ -58,12 +65,12 @@ export function DeliveryPartnerManager({
         // Update the local state with the new status
         setPartners((prev) =>
           prev.map((p) =>
-            p._id === partner._id ? { ...p, is_active: newStatus } : p
-          )
+            p._id === partner._id ? { ...p, is_active: newStatus } : p,
+          ),
         );
 
         toast.success(
-          `${partner.name} is now ${newStatus ? "active" : "inactive"}`
+          `${partner.name} is now ${newStatus ? "active" : "inactive"}`,
         );
       } else {
         throw new Error("API response indicates failure");
@@ -71,7 +78,7 @@ export function DeliveryPartnerManager({
     } catch (error: any) {
       console.error("Error updating partner status:", error);
       toast.error(
-        error?.message || "Failed to update partner status. Please try again."
+        error?.message || "Failed to update partner status. Please try again.",
       );
 
       // Don't update local state on error - the switch will stay in original position
@@ -83,7 +90,7 @@ export function DeliveryPartnerManager({
   const handlePartnerUpdate = (updatedPartner: DeliveryPartner) => {
     // Update local state immediately
     setPartners((prev) =>
-      prev.map((p) => (p._id === updatedPartner._id ? updatedPartner : p))
+      prev.map((p) => (p._id === updatedPartner._id ? updatedPartner : p)),
     );
 
     // Refresh router to sync with server state
@@ -152,7 +159,7 @@ export function DeliveryPartnerManager({
                     checked={partner.is_active}
                     onCheckedChange={(checked) => {
                       console.log(
-                        `Switch toggled for ${partner.name}: ${partner.is_active} -> ${checked}`
+                        `Switch toggled for ${partner.name}: ${partner.is_active} -> ${checked}`,
                       );
                       handleStatusToggle(partner, checked);
                     }}
@@ -182,7 +189,8 @@ export function DeliveryPartnerManager({
                   </span>
                   {partner.accounts && partner.accounts.length > 0 && (
                     <Badge variant="outline" className="text-xs">
-                      {partner.accounts.filter((a) => a.is_active).length} active
+                      {partner.accounts.filter((a) => a.is_active).length}{" "}
+                      active
                     </Badge>
                   )}
                 </div>
@@ -326,7 +334,7 @@ export function DeliveryPartnerManager({
                     <Users className="h-3 w-3 mr-1" />
                     Accounts
                   </Button>
-                  <Button
+                  {/* <Button
                     variant="outline"
                     size="sm"
                     onClick={() => setEditingPartner(partner)}
@@ -334,7 +342,7 @@ export function DeliveryPartnerManager({
                   >
                     <Settings className="h-3 w-3 mr-1" />
                     Configure
-                  </Button>
+                  </Button> */}
                 </div>
               </div>
             </CardContent>

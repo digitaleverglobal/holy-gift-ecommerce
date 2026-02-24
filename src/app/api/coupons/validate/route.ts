@@ -101,6 +101,7 @@ export async function POST(request: NextRequest) {
     const couponData = coupon as unknown as ICoupon & {
       applicable_products?: Array<{ _id: { toString(): string }; title: string }>;
       applicable_categories?: Array<{ _id: { toString(): string }; title: string; parent_category?: { toString(): string } }>;
+      minimum_purchase?: number;
     };
 
     // Check if coupon is expired
@@ -132,6 +133,7 @@ export async function POST(request: NextRequest) {
     }
 
     const applicableType = couponData.applicable_type || "all";
+    const minimumPurchase = couponData.minimum_purchase || 0;
 
     // If items are provided, validate and calculate discount per item
     if (items && items.length > 0) {
@@ -226,6 +228,18 @@ export async function POST(request: NextRequest) {
         0
       );
 
+      // Calculate total cart subtotal
+      const totalSubtotal = eligibleSubtotal + nonEligibleSubtotal;
+
+      // Check minimum purchase requirement (based on total cart subtotal)
+      if (minimumPurchase > 0 && totalSubtotal < minimumPurchase) {
+        return NextResponse.json({
+          success: false,
+          valid: false,
+          message: `This coupon requires a minimum purchase of ৳${minimumPurchase}. Your current subtotal is ৳${totalSubtotal.toFixed(2)}.`,
+        });
+      }
+
       // Check if coupon has no eligible items
       if (eligibleItems.length === 0) {
         return NextResponse.json({
@@ -269,6 +283,7 @@ export async function POST(request: NextRequest) {
           expiry_date: couponData.expiry_date,
           remaining_uses: couponData.maximum_use - couponData.used_count,
           applicable_type: applicableType,
+          minimum_purchase: minimumPurchase,
         },
         eligible_items: eligibleItems,
         eligible_subtotal: eligibleSubtotal,
@@ -279,6 +294,15 @@ export async function POST(request: NextRequest) {
 
     // Backward compatibility: if no items provided, use order_total
     const total = order_total || 0;
+
+    // Check minimum purchase requirement
+    if (minimumPurchase > 0 && total < minimumPurchase) {
+      return NextResponse.json({
+        success: false,
+        valid: false,
+        message: `This coupon requires a minimum purchase of ৳${minimumPurchase}. Your current subtotal is ৳${total.toFixed(2)}.`,
+      });
+    }
 
     // Calculate discount amount
     let discount_amount = 0;
@@ -308,6 +332,7 @@ export async function POST(request: NextRequest) {
         expiry_date: couponData.expiry_date,
         remaining_uses: couponData.maximum_use - couponData.used_count,
         applicable_type: applicableType,
+        minimum_purchase: minimumPurchase,
       },
     });
   } catch (error: any) {

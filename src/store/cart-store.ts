@@ -1,27 +1,15 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
+// Lightweight cart item - only stores IDs and quantity
 export interface CartItem {
   product_variant_id: string;
-  product_id: {
-    _id: string;
-    title: string;
-    slug: string;
-    images: string[];
-    regular_price: number;
-    special_price?: number;
-    is_add_to_cart: boolean;
-  };
+  product_id: string;
   quantity: number;
   selected_attributes?: {
     attribute_id: string;
     attribute_item_id: string;
-    attribute_name?: string;
-    item_name?: string;
   }[];
-  variant_price?: number;
-  variant_special_price?: number;
-  variant_image?: string;
 }
 
 interface CartState {
@@ -41,7 +29,6 @@ interface CartState {
 
   // Computed
   getItemCount: () => number;
-  getTotal: () => number;
 }
 
 export const useCartStore = create<CartState>()(
@@ -109,18 +96,6 @@ export const useCartStore = create<CartState>()(
       getItemCount: () => {
         const state = get();
         return state.items.reduce((total, item) => total + item.quantity, 0);
-      },
-
-      getTotal: () => {
-        const state = get();
-        return state.items.reduce((total, item) => {
-          const price =
-            item.variant_special_price ||
-            item.variant_price ||
-            item.product_id.special_price ||
-            item.product_id.regular_price;
-          return total + price * item.quantity;
-        }, 0);
       },
     }),
     {

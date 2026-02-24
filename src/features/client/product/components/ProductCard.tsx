@@ -97,7 +97,6 @@ export function ProductCard({
 
       if (data.success && data.data.variants) {
         const variantsData = data.data.variants;
-        console.log("variantsData", variantsData);
         // Fetch attributes for each variant
         const variantsWithAttributes = await Promise.all(
           variantsData.map(async (variant: any) => {
@@ -154,26 +153,14 @@ export function ProductCard({
 
   const handleAddVariantToCart = async (variant: any, quantity: number) => {
     try {
+      // Only store IDs and quantity in localStorage
       const cartItem = {
         product_variant_id: variant._id,
-        product_id: {
-          _id: product._id,
-          title: product.title,
-          slug: product.slug,
-          images: product.images,
-          regular_price: product.regular_price,
-          special_price: product.special_price,
-          is_add_to_cart: product.is_add_to_cart,
-        },
+        product_id: product._id,
         quantity,
-        variant_price: variant.regular_price,
-        variant_special_price: variant.special_price,
-        variant_image: variant.image_url?.[0],
         selected_attributes: variant.attributes?.map((attr: any) => ({
           attribute_id: attr.attribute_id._id,
           attribute_item_id: attr.attribute_item_id._id,
-          attribute_name: attr.attribute_id.attribute_name,
-          item_name: attr.attribute_item_id.item_name,
         })),
       };
 
@@ -285,7 +272,7 @@ export function ProductCard({
 
                 {/* Show both buttons if cart is enabled */}
                 {product.is_add_to_cart ? (
-                  <div className="flex gap-1">
+                  <div className="flex gap-2 md:gap-1 flex-wrap">
                     <Button
                       size="sm"
                       variant="outline"

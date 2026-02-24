@@ -27,6 +27,11 @@ export const createCouponSchema = z
     applicable_type: applicableTypeEnum.default("all"),
     applicable_products: z.array(z.string()).optional().default([]),
     applicable_categories: z.array(z.string()).optional().default([]),
+    // Minimum purchase amount for coupon to be applicable
+    minimum_purchase: z.coerce
+      .number()
+      .min(0, "Minimum purchase cannot be negative")
+      .default(0),
   })
   .refine(
     (data) => {
@@ -96,6 +101,11 @@ export const updateCouponSchema = z
     applicable_type: applicableTypeEnum.optional(),
     applicable_products: z.array(z.string()).optional(),
     applicable_categories: z.array(z.string()).optional(),
+    // Minimum purchase amount for coupon to be applicable
+    minimum_purchase: z.coerce
+      .number()
+      .min(0, "Minimum purchase cannot be negative")
+      .optional(),
   })
   .refine(
     (data) => {

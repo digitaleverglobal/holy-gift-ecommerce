@@ -182,6 +182,25 @@ async function transformFormDataToOrderData(
     await customer.save();
     console.log("Customer created successfully:", customer._id);
   } else {
+    // Sanitize offers: remove any offers with missing required fields
+    if (customer.offers && customer.offers.length > 0) {
+      const validOffers = customer.offers.filter(
+        (offer: any) =>
+          offer &&
+          offer.title &&
+          offer.offer_type &&
+          offer.value !== undefined &&
+          offer.value !== null &&
+          offer.products &&
+          offer.products.length > 0
+      );
+      if (validOffers.length !== customer.offers.length) {
+        console.log(
+          `Cleaned up ${customer.offers.length - validOffers.length} invalid offers for customer ${customer.phone}`
+        );
+        customer.offers = validOffers;
+      }
+    }
     // Update total_order count
     customer.total_order = (customer.total_order || 0) + 1;
     await customer.save();

@@ -329,7 +329,7 @@ export const menuData: MenuItem[] = [
       },
       {
         id: "order-limiter",
-        label: "Order Limiter ",
+        label: "Order Settings",
         href: "/admin/settings/order-limiter",
         permission: PERMISSIONS.SETTINGS.ORDER_LIMITER,
       },
@@ -375,7 +375,20 @@ export const menuData: MenuItem[] = [
         href: "/admin/settings/import",
         permission: PERMISSIONS.SETTINGS.IMPORT,
       },
+      {
+        id: "ivr-settings",
+        label: "IVR Settings",
+        href: "/admin/settings/ivr",
+        permission: PERMISSIONS.SETTINGS.GENERAL,
+      },
     ],
+  },
+  {
+    id: "ivr-dashboard",
+    label: "IVR Dashboard",
+    icon: "Phone",
+    href: "/admin/ivr",
+    permission: PERMISSIONS.SETTINGS.GENERAL,
   },
   {
     id: "content-management",

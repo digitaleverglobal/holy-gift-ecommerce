@@ -118,7 +118,7 @@ async function generateInvoiceId(): Promise<string> {
 // };
 
 const fetchCourierHistory = async (
-  mobileNumber: string
+  mobileNumber: string,
 ): Promise<{
   mobile_number: string;
   total_parcels: number;
@@ -154,7 +154,7 @@ const fetchCourierHistory = async (
 
     if (!response.ok) {
       console.warn(
-        `Fraud Checker API returned status ${response.status} for ${mobileNumber}`
+        `Fraud Checker API returned status ${response.status} for ${mobileNumber}`,
       );
       throw new Error(`API request failed with status ${response.status}`);
     }
@@ -210,7 +210,7 @@ const orderValidationSchema = z.object({
         product_variant_id: z.string(),
         quantity: z.number().min(1),
         unit_price: z.number().min(0),
-      })
+      }),
     )
     .min(1, "At least one item is required"),
   order_source: z.string().nullable().optional(),
@@ -222,16 +222,16 @@ const orderValidationSchema = z.object({
     .refine(
       (val) =>
         ["pending", "processing", "confirmed", "hold", "cancelled"].includes(
-          val
+          val,
         ),
-      "Invalid order status"
+      "Invalid order status",
     )
     .default("pending"),
   payment_method: z
     .string()
     .refine(
       (val) => ["cod", "bkash", "sslcommerz"].includes(val),
-      "Invalid payment method"
+      "Invalid payment method",
     ),
   payment_status: z.enum(["unpaid", "partial", "paid", "refunded"]).optional(),
   subtotal: z.number().min(0),
@@ -242,6 +242,8 @@ const orderValidationSchema = z.object({
   coupon_discount_type: z.enum(["percentage", "amount"]).optional(),
   coupon_discount_amount: z.number().min(0).optional(),
   coupon_amount: z.number().min(0).optional(),
+  // Offer fields
+  offer_discount_amount: z.number().min(0).optional(),
 });
 
 export type IOrderType = z.infer<typeof orderValidationSchema>;
@@ -257,11 +259,11 @@ async function evaluateBlockStatus(
     device_id?: string;
     ip_address?: string;
     phone_number?: string;
-  }
+  },
 ): Promise<boolean> {
   console.log(
     "🔍 evaluateBlockStatus FUNCTION CALLED for customer:",
-    customer.phone
+    customer.phone,
   );
 
   const { device_id, ip_address, phone_number } = options;
@@ -275,7 +277,7 @@ async function evaluateBlockStatus(
   // 🟢 Skip if customer is whitelisted or permanently blocked
   if (customer.block_info?.status === "whitelisted") {
     console.log(
-      `✅ Customer ${customer.phone} is whitelisted, skipping block check.`
+      `✅ Customer ${customer.phone} is whitelisted, skipping block check.`,
     );
     return false;
   }
@@ -293,7 +295,7 @@ async function evaluateBlockStatus(
     console.log(
       `🚫 Customer ${
         customer.phone
-      } is still in unblock period until: ${customer.block_info.unblock_at.toISOString()}`
+      } is still in unblock period until: ${customer.block_info.unblock_at.toISOString()}`,
     );
     return true;
   }
@@ -320,19 +322,19 @@ async function evaluateBlockStatus(
     if (customer.block_info.unblock_at > timeBasedSince) {
       since = customer.block_info.unblock_at;
       console.log(
-        `🔍 Using unblock_at as since date (more recent): ${since.toISOString()}`
+        `🔍 Using unblock_at as since date (more recent): ${since.toISOString()}`,
       );
     } else {
       since = timeBasedSince;
       console.log(
-        `🔍 Using time-based since (unblock_at is older): ${since.toISOString()}`
+        `🔍 Using time-based since (unblock_at is older): ${since.toISOString()}`,
       );
     }
   } else {
     // No unblock_at set, use normal time-based checking
     since = timeBasedSince;
     console.log(
-      `🔍 No unblock_at, using time-based since: ${since.toISOString()}`
+      `🔍 No unblock_at, using time-based since: ${since.toISOString()}`,
     );
   }
 
@@ -350,7 +352,7 @@ async function evaluateBlockStatus(
       createdAt: { $gte: since },
     });
     console.log(
-      `🔍 Orders from IP ${ip_address} since ${since.toISOString()}: ${ipOrders}`
+      `🔍 Orders from IP ${ip_address} since ${since.toISOString()}: ${ipOrders}`,
     );
     totalRecentOrders = Math.max(totalRecentOrders, ipOrders);
   }
@@ -368,11 +370,11 @@ async function evaluateBlockStatus(
 
     // Format the order dates for better readability
     const formattedOrderDates = orderCreateAt.map((order) =>
-      order?.createdAt?.toISOString()
+      order?.createdAt?.toISOString(),
     );
     console.log(
       `🔍 Orders from device ${device_id} since ${since.toISOString()}: ${deviceOrders}`,
-      formattedOrderDates
+      formattedOrderDates,
     );
     totalRecentOrders = Math.max(totalRecentOrders, deviceOrders);
   }
@@ -388,7 +390,7 @@ async function evaluateBlockStatus(
         createdAt: { $gte: since },
       });
       console.log(
-        `🔍 Orders from phone ${phone_number} since ${since.toISOString()}: ${phoneOrders}`
+        `🔍 Orders from phone ${phone_number} since ${since.toISOString()}: ${phoneOrders}`,
       );
       totalRecentOrders = Math.max(totalRecentOrders, phoneOrders);
     }
@@ -397,15 +399,15 @@ async function evaluateBlockStatus(
   console.log(
     `🔍 Total recent orders since ${since.toISOString()}: ${totalRecentOrders}, Maximum allowed: ${
       settings.maximum_orders
-    }`
+    }`,
   );
 
   if (totalRecentOrders >= settings.maximum_orders) {
     const unblockAt = new Date(
-      Date.now() + settings.time_limit_minutes * 60 * 1000
+      Date.now() + settings.time_limit_minutes * 60 * 1000,
     );
     console.log(
-      `🚫 Customer exceeded order limit. Blocking until: ${unblockAt.toISOString()}`
+      `🚫 Customer exceeded order limit. Blocking until: ${unblockAt.toISOString()}`,
     );
 
     customer.block_info = {
@@ -444,7 +446,7 @@ export async function POST(request: NextRequest) {
       return createSuccessResponse(
         null,
         StatusCodes.BAD_REQUEST,
-        "Invalid Bangladeshi phone number."
+        "Invalid Bangladeshi phone number.",
       );
     }
     const normalizedPhone = "+88" + localMsisdn;
@@ -462,7 +464,7 @@ export async function POST(request: NextRequest) {
           supportEmail: "support@holygift.com.bd",
         },
         StatusCodes.FORBIDDEN,
-        "Order blocked - Contact customer support"
+        "Order blocked - Contact customer support",
       );
     }
     // Upsert customer by phone
@@ -472,7 +474,7 @@ export async function POST(request: NextRequest) {
         $set: { name: payload.name, email: payload.email || undefined },
         $inc: { total_order: 1 },
       },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
+      { new: true, upsert: true, setDefaultsOnInsert: true },
     );
 
     // 🟢 Check if customer is manually or permanently blocked
@@ -490,14 +492,14 @@ export async function POST(request: NextRequest) {
           supportEmail: "support@holygift.com.bd",
         },
         StatusCodes.FORBIDDEN,
-        "Order blocked - Permanent or manual block"
+        "Order blocked - Permanent or manual block",
       );
     }
 
     // 🟢 Step 2: Skip block check for whitelisted customers
     if (customer.block_info?.status === "whitelisted") {
       console.log(
-        `✅ Customer ${customer.phone} is whitelisted, skipping block check.`
+        `✅ Customer ${customer.phone} is whitelisted, skipping block check.`,
       );
     } else {
       // 🟠 Step 3: Run dynamic block evaluation (using evaluateBlockStatus)
@@ -518,7 +520,7 @@ export async function POST(request: NextRequest) {
             supportEmail: "support@holygift.com.bd",
           },
           StatusCodes.FORBIDDEN,
-          "Order blocked - Auto rule triggered"
+          "Order blocked - Auto rule triggered",
         );
       }
     }
@@ -529,7 +531,7 @@ export async function POST(request: NextRequest) {
 
       if (settings?.enable_success_rate_blocking) {
         console.log(
-          `🔍 Checking success rate for customer: ${normalizedPhone}`
+          `🔍 Checking success rate for customer: ${normalizedPhone}`,
         );
         console.log(settings.minimum_success_rate);
         try {
@@ -539,11 +541,11 @@ export async function POST(request: NextRequest) {
 
           console.log(
             `📊 Customer success rate: ${customerSuccessRate.toFixed(
-              2
-            )}%, Minimum required: ${minimumRequired}%`
+              2,
+            )}%, Minimum required: ${minimumRequired}%`,
           );
           console.log(
-            `📊 Total parcels: ${courierHistory.total_parcels}, Delivered: ${courierHistory.total_delivered}`
+            `📊 Total parcels: ${courierHistory.total_parcels}, Delivered: ${courierHistory.total_delivered}`,
           );
 
           // Block if success rate is below minimum AND customer has order history
@@ -557,8 +559,8 @@ export async function POST(request: NextRequest) {
           ) {
             console.log(
               `🚫 Customer blocked due to low success rate: ${customerSuccessRate.toFixed(
-                2
-              )}% < ${minimumRequired}%`
+                2,
+              )}% < ${minimumRequired}%`,
             );
 
             return createSuccessResponse(
@@ -572,14 +574,14 @@ export async function POST(request: NextRequest) {
                 minimum_required: minimumRequired,
               },
               StatusCodes.FORBIDDEN,
-              "Order blocked - Low success rate"
+              "Order blocked - Low success rate",
             );
           }
 
           console.log(
             `✅ Customer success rate check passed: ${customerSuccessRate.toFixed(
-              2
-            )}% >= ${minimumRequired}%`
+              2,
+            )}% >= ${minimumRequired}%`,
           );
         } catch (error) {
           console.error("Error checking success rate:", error);
@@ -598,7 +600,7 @@ export async function POST(request: NextRequest) {
       return createSuccessResponse(
         null,
         StatusCodes.BAD_REQUEST,
-        "Selected payment method is unavailable."
+        "Selected payment method is unavailable.",
       );
     }
 
@@ -611,7 +613,7 @@ export async function POST(request: NextRequest) {
       return createSuccessResponse(
         null,
         StatusCodes.BAD_REQUEST,
-        "Selected delivery option is unavailable."
+        "Selected delivery option is unavailable.",
       );
     }
 
@@ -620,34 +622,127 @@ export async function POST(request: NextRequest) {
     const computedSubtotal = payload.items.reduce((total, item) => {
       return total + item.quantity * item.unit_price;
     }, 0);
-    const subtotal = Math.max(computedSubtotal, Number(payload.subtotal || 0)); // Use computed or provided
+    // Use the provided subtotal (which includes discounts) instead of computed subtotal
+    const subtotal = Number(payload.subtotal || computedSubtotal);
     const grand_total = Math.max(0, subtotal + shipping_charge);
 
+    /**
+     * 💰 Payment Calculation Logic - Multi-Product Cart Support
+     *
+     * For multiple products with different payment configurations:
+     * 1. Analyze ALL products in cart to determine payment requirements
+     * 2. If ANY product has "full-payment" or "partial-payment" → ignore gateway config
+     * 3. Calculate advance payment:
+     *    - Full-payment products: Sum of (price × quantity)
+     *    - Partial-payment products: Sum of (partial_payment_amount × quantity)
+     *    - Add delivery charge to advance payment
+     * 4. Due amount: No-payment products + any remaining amounts
+     * 5. If ALL products are "no-payment" → use gateway configuration
+     */
+
+    // Fetch payment configuration for ALL products in cart
+    const { ProductVariantModel } = await import("@/database/models");
+    const productPaymentConfigs: Array<{
+      payment_option: string;
+      partial_payment_amount: number;
+      item_total: number;
+      quantity: number;
+    }> = [];
+
+    let hasFullPayment = false;
+    let hasPartialPayment = false;
+
+    for (const item of payload.items) {
+      try {
+        const variant = (await ProductVariantModel.findOne({
+          _id: item.product_variant_id,
+        }).lean()) as any;
+
+        if (variant) {
+          const product = (await ProductModel.findOne({
+            _id: variant.product_id,
+          }).lean()) as any;
+
+          if (product) {
+            const itemTotal = item.quantity * item.unit_price;
+            const paymentOption = product.payment_option || "no-payment";
+
+            productPaymentConfigs.push({
+              payment_option: paymentOption,
+              partial_payment_amount: product.partial_payment_amount || 0,
+              item_total: itemTotal,
+              quantity: item.quantity,
+            });
+
+            if (paymentOption === "full-payment") hasFullPayment = true;
+            if (paymentOption === "partial-payment") hasPartialPayment = true;
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching product payment configuration:", error);
+      }
+    }
+
     let advance_payment = 0;
-    if (gateway.type === "cod") {
-      advance_payment = 0;
+
+    // Check if any product requires payment (full or partial)
+    const requiresPayment = hasFullPayment || hasPartialPayment;
+
+    if (requiresPayment) {
+      // Ignore gateway configuration - calculate based on product configs
+      let fullPaymentTotal = 0;
+      let partialPaymentTotal = 0;
+
+      for (const config of productPaymentConfigs) {
+        if (config.payment_option === "full-payment") {
+          // Add full item total for full-payment products
+          fullPaymentTotal += config.item_total;
+        } else if (config.payment_option === "partial-payment") {
+          // Add partial amount × quantity for partial-payment products
+          partialPaymentTotal +=
+            config.partial_payment_amount * config.quantity;
+        }
+        // no-payment products contribute to due amount (not advance)
+      }
+
+      // Advance payment = full payment products + partial amounts
+      // If full-payment exists, include delivery charge in Pay Now
+      // Otherwise delivery charge goes to Due amount
+      advance_payment = fullPaymentTotal + partialPaymentTotal;
+      if (hasFullPayment) {
+        advance_payment += shipping_charge;
+      }
+
+      // Ensure advance payment doesn't exceed grand total
+      advance_payment = Math.min(advance_payment, grand_total);
     } else {
-      const opt = gateway.charge_option as
-        | "full_payment"
-        | "delivery_charge_only"
-        | "percentage"
-        | "fixed_amount"
-        | undefined;
-      if (!opt || opt === "full_payment") {
-        advance_payment = grand_total;
-      } else if (opt === "delivery_charge_only") {
-        advance_payment = shipping_charge;
-      } else if (opt === "percentage") {
-        const p = Math.max(
-          0,
-          Math.min(100, Number(gateway.percentage_value || 0))
-        );
-        advance_payment = Math.round((grand_total * p) / 100);
-      } else if (opt === "fixed_amount") {
-        advance_payment = Math.max(
-          0,
-          Math.min(grand_total, Number(gateway.fixed_amount || 0))
-        );
+      // All products are "no-payment" - use gateway configuration
+      if (gateway.type === "cod") {
+        advance_payment = 0;
+      } else {
+        const opt = gateway.charge_option as
+          | "full_payment"
+          | "delivery_charge_only"
+          | "percentage"
+          | "fixed_amount"
+          | undefined;
+        if (!opt || opt === "full_payment") {
+          advance_payment = grand_total;
+        } else if (opt === "delivery_charge_only") {
+          advance_payment = shipping_charge;
+        } else if (opt === "percentage") {
+          const p = Math.max(
+            0,
+            Math.min(100, Number(gateway.percentage_value || 0)),
+          );
+          // Calculate percentage on product subtotal only, then add delivery
+          const productSubtotal = Math.max(0, grand_total - shipping_charge);
+          advance_payment = Math.round((productSubtotal * p) / 100) + shipping_charge;
+        } else if (opt === "fixed_amount") {
+          // Apply fixed amount to product subtotal only, then add delivery
+          const productSubtotal = Math.max(0, grand_total - shipping_charge);
+          advance_payment = Math.min(productSubtotal, Math.max(0, Number(gateway.fixed_amount || 0))) + shipping_charge;
+        }
       }
     }
 
@@ -683,7 +778,7 @@ export async function POST(request: NextRequest) {
           return createSuccessResponse(
             null,
             StatusCodes.BAD_REQUEST,
-            "Coupon not found"
+            "Coupon not found",
           );
         }
 
@@ -694,7 +789,7 @@ export async function POST(request: NextRequest) {
           return createSuccessResponse(
             null,
             StatusCodes.BAD_REQUEST,
-            "Coupon code does not match"
+            "Coupon code does not match",
           );
         }
 
@@ -703,7 +798,7 @@ export async function POST(request: NextRequest) {
           return createSuccessResponse(
             null,
             StatusCodes.BAD_REQUEST,
-            "Coupon is no longer active"
+            "Coupon is no longer active",
           );
         }
 
@@ -711,7 +806,7 @@ export async function POST(request: NextRequest) {
           return createSuccessResponse(
             null,
             StatusCodes.BAD_REQUEST,
-            "Coupon has expired"
+            "Coupon has expired",
           );
         }
 
@@ -719,7 +814,17 @@ export async function POST(request: NextRequest) {
           return createSuccessResponse(
             null,
             StatusCodes.BAD_REQUEST,
-            "Coupon usage limit exceeded"
+            "Coupon usage limit exceeded",
+          );
+        }
+
+        // Check minimum purchase requirement
+        const minimumPurchase = (coupon as any).minimum_purchase || 0;
+        if (minimumPurchase > 0 && subtotal < minimumPurchase) {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            `This coupon requires a minimum purchase of ৳${minimumPurchase}. Your current subtotal is ৳${subtotal.toFixed(2)}.`,
           );
         }
 
@@ -737,18 +842,14 @@ export async function POST(request: NextRequest) {
         return createSuccessResponse(
           null,
           StatusCodes.BAD_REQUEST,
-          "Failed to validate coupon"
+          "Failed to validate coupon",
         );
       }
     }
 
-    // Calculate due amount: grand_total - discount_amount - coupon_discount_amount
-    const discount_amount = 0; // Currently no regular discount applied
-    const coupon_discount_amount = couponData?.coupon_discount_amount || 0;
-    const due_amount = Math.max(
-      0,
-      grand_total - discount_amount - coupon_discount_amount
-    );
+    // Calculate due amount: grand_total - advance_payment
+    // Note: grand_total already includes discounts from subtotal, so we don't subtract them again
+    const due_amount = Math.max(0, grand_total - advance_payment);
 
     // Generate invoice ID
     const invoiceId = await generateInvoiceId();
@@ -781,6 +882,11 @@ export async function POST(request: NextRequest) {
       advance_payment,
       due_amount,
 
+      // Store original subtotal before discounts (for displaying price breakdown)
+      original_subtotal: computedSubtotal,
+      // Offer discount from offer_products (customer offers)
+      offer_discount_amount: payload.offer_discount_amount || 0,
+
       // Coupon fields
       coupon_id: couponData?.coupon_id,
       coupon_code: couponData?.coupon_code,
@@ -803,7 +909,7 @@ export async function POST(request: NextRequest) {
           discount_amount: 0,
           grand_total: itemSubtotal, // Item total after discount
         });
-      })
+      }),
     );
 
     // 🟢 Remove the whole incomplete order if no items remain
@@ -818,9 +924,9 @@ export async function POST(request: NextRequest) {
       try {
         // First, find the variant to get the product_id
         const { ProductVariantModel } = await import("@/database/models");
-        const variant = await ProductVariantModel.findOne({
+        const variant = (await ProductVariantModel.findOne({
           _id: item.product_variant_id,
-        }).lean();
+        }).lean()) as any;
 
         if (!variant) {
           console.log(`⚠️ Variant not found: ${item.product_variant_id}`);
@@ -828,18 +934,32 @@ export async function POST(request: NextRequest) {
         }
 
         // Now find the product with offer_products using the product_id from variant
-        const product = await ProductModel.findOne({
+        const product = (await ProductModel.findOne({
           _id: variant.product_id,
-        }).lean() as any;
+        }).lean()) as any;
 
-        if (product?.offer_products) {
-          const offer = product.offer_products;
+        // Check if offer_products exists AND has valid required fields
+        // MongoDB subdocuments can exist as empty objects {}, so we need to validate actual content
+        const offer = product?.offer_products;
+        const hasValidOffer =
+          offer &&
+          offer.title &&
+          offer.offer_type &&
+          offer.value !== undefined &&
+          offer.value !== null &&
+          offer.products &&
+          Array.isArray(offer.products) &&
+          offer.products.length > 0;
+
+        if (hasValidOffer) {
           const now = new Date();
 
           // Calculate expiration date if validity is set
           let expiresAt: Date | undefined;
           if (offer.validity && offer.validity > 0) {
-            expiresAt = new Date(now.getTime() + offer.validity * 60 * 60 * 1000);
+            expiresAt = new Date(
+              now.getTime() + offer.validity * 60 * 60 * 1000,
+            );
           }
 
           offersToAdd.push({
@@ -855,10 +975,12 @@ export async function POST(request: NextRequest) {
           });
 
           console.log(
-            `✅ Added offer "${offer.title}" for customer ${customer.phone}`
+            `✅ Added offer "${offer.title}" for customer ${customer.phone}`,
           );
         } else {
-          console.log(`ℹ️ No offer_products found for product: ${variant.product_id}`);
+          console.log(
+            `ℹ️ No offer_products found for product: ${variant.product_id}`,
+          );
         }
       } catch (error) {
         console.error("Error processing offer for item:", error);
@@ -913,15 +1035,15 @@ export async function POST(request: NextRequest) {
           {
             $inc: { used_count: 1 },
           },
-          { new: true }
+          { new: true },
         );
         console.log(
-          `✅ Incremented usage count for coupon: ${couponData.coupon_code}`
+          `✅ Incremented usage count for coupon: ${couponData.coupon_code}`,
         );
       } catch (couponUpdateError) {
         console.error(
           "❌ Failed to increment coupon usage:",
-          couponUpdateError
+          couponUpdateError,
         );
         // Don't fail the order creation, just log the error
       }
@@ -947,7 +1069,7 @@ export async function POST(request: NextRequest) {
         {
           ...payload,
           product_variant_id: payload.items.map(
-            (item) => item.product_variant_id
+            (item) => item.product_variant_id,
           ),
           advance_payment,
           order_id: order._id.toString(),
@@ -955,14 +1077,14 @@ export async function POST(request: NextRequest) {
           grand_total,
         },
         gateway.store_id || "",
-        gateway.store_password || ""
+        gateway.store_password || "",
       );
       // }, env.SSLCOMMERZ_STORE_ID, env.SSLCOMMERZ_STORE_PASSWORD);
 
       if (result?.tran_id) {
         await OrderModel.updateOne(
           { _id: order._id },
-          { $set: { transaction_id: result.tran_id } }
+          { $set: { transaction_id: result.tran_id } },
         );
       }
       return createSuccessResponse(result);
@@ -988,7 +1110,7 @@ export async function POST(request: NextRequest) {
                 app_secret: gateway.app_secret,
               },
             }),
-          }
+          },
         );
 
         const bkashResult = await bkashResponse.json();
@@ -1007,7 +1129,7 @@ export async function POST(request: NextRequest) {
                   redirect_url: bkashResult.data.bkashURL,
                 },
               },
-            }
+            },
           );
 
           return createSuccessResponse({
@@ -1017,7 +1139,7 @@ export async function POST(request: NextRequest) {
           });
         } else {
           throw new Error(
-            bkashResult.message || "Failed to initialize bKash payment"
+            bkashResult.message || "Failed to initialize bKash payment",
           );
         }
       } catch (bkashError) {
@@ -1026,7 +1148,7 @@ export async function POST(request: NextRequest) {
         return createSuccessResponse(
           null,
           StatusCodes.BAD_REQUEST,
-          "Failed to initialize bKash payment. Please try again."
+          "Failed to initialize bKash payment. Please try again.",
         );
       }
     }

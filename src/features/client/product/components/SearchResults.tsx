@@ -55,8 +55,8 @@ export function SearchResults() {
         if (response.success) {
           setAllProducts(
             response.data.products.filter(
-              (p: any) => p.type !== "raw-material" && p.status === "active"
-            ) || []
+              (p: any) => p.type !== "raw-material" && p.status === "active",
+            ) || [],
           );
         } else {
           setError("Failed to fetch products");
@@ -65,7 +65,7 @@ export function SearchResults() {
       } catch (error) {
         console.error("Error fetching products:", error);
         setError(
-          error instanceof Error ? error.message : "Unknown error occurred"
+          error instanceof Error ? error.message : "Unknown error occurred",
         );
         setAllProducts([]);
       } finally {
@@ -81,7 +81,7 @@ export function SearchResults() {
     const maxPrice =
       allProducts.length > 0
         ? Math.max(
-            ...allProducts.map((p) => p.special_price || p.regular_price)
+            ...allProducts.map((p) => p.special_price || p.regular_price),
           )
         : 100000;
 
@@ -98,7 +98,7 @@ export function SearchResults() {
     const maxPrice =
       allProducts.length > 0
         ? Math.max(
-            ...allProducts.map((p) => p.special_price || p.regular_price)
+            ...allProducts.map((p) => p.special_price || p.regular_price),
           )
         : 100000;
 
@@ -127,7 +127,7 @@ export function SearchResults() {
     // Filter by type
     if (filters.type.length > 0) {
       filtered = filtered.filter((product) =>
-        filters.type.includes(product.type)
+        filters.type.includes(product.type),
       );
     }
 
@@ -165,7 +165,7 @@ export function SearchResults() {
 
   if (loading) {
     return (
-      <div className="max-w-7xl min-h-screen mx-auto flex justify-center items-center px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl   min-h-[calc(100vh-13rem)] mx-auto flex justify-center items-center px-4 sm:px-6 lg:px-8">
         <LoadingComponent />
       </div>
     );
@@ -201,7 +201,7 @@ export function SearchResults() {
                   hasProducts: allProducts.length > 0,
                 },
                 null,
-                2
+                2,
               )}
             </pre>
           </details>

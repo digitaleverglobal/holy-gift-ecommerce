@@ -163,6 +163,10 @@ const OrderSchema = new Schema<IOrderDoc>(
     coupon_discount_type: { type: String, enum: ["percentage", "amount"] },
     coupon_discount_amount: { type: Number, default: 0, min: 0 },
     coupon_amount: { type: Number, default: 0, min: 0 },
+    // Original subtotal before any discounts (for displaying price breakdown)
+    original_subtotal: { type: Number, default: 0, min: 0 },
+    // Offer discount from offer_products (customer offers based on phone number)
+    offer_discount_amount: { type: Number, default: 0, min: 0 },
     created_by: { type: Schema.Types.ObjectId, ref: "Admins" },
 
     // Payment gateway data

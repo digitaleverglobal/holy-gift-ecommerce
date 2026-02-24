@@ -10,7 +10,7 @@ import {
   bangladeshCities,
   thanasByCity,
 } from "@/features/client/product/lib/bangladesh-locations";
-import { uploadToCloudinary } from "@/lib/cloudinary";
+import { uploadToSpaces } from "@/lib/uploadToCloud";
 
 const updateProfileSchema = z
   .object({
@@ -39,7 +39,7 @@ const updateProfileSchema = z
       .min(1, "District is required")
       .refine(
         (val) => bangladeshCities.includes(val as any),
-        "Please select a valid district"
+        "Please select a valid district",
       ),
     thana: z.string().min(1, "Thana is required"),
   })
@@ -51,7 +51,7 @@ const updateProfileSchema = z
     {
       message: "Please select a valid thana for the selected district",
       path: ["thana"],
-    }
+    },
   )
   .transform((data) => ({
     ...data,
@@ -92,7 +92,16 @@ export async function PUT(request: NextRequest) {
     let photoUrl: string | undefined;
     if (imageFile) {
       try {
-        photoUrl = await uploadToCloudinary(imageFile);
+        const uploadResult = await uploadToSpaces({
+          file: imageFile,
+          folderName: "customer-profiles",
+        });
+
+        if (!uploadResult.success || !uploadResult.relativePath) {
+          throw new Error(uploadResult.error || "Upload failed");
+        }
+
+        photoUrl = uploadResult.relativePath;
       } catch (error) {
         console.error("Photo upload error:", error);
         return NextResponse.json(
@@ -104,7 +113,7 @@ export async function PUT(request: NextRequest) {
             },
             timestamp: new Date().toISOString(),
           },
-          { status: StatusCodes.INTERNAL_SERVER_ERROR }
+          { status: StatusCodes.INTERNAL_SERVER_ERROR },
         );
       }
     }
@@ -126,7 +135,7 @@ export async function PUT(request: NextRequest) {
             },
             timestamp: new Date().toISOString(),
           },
-          { status: StatusCodes.CONFLICT }
+          { status: StatusCodes.CONFLICT },
         );
       }
     }
@@ -152,7 +161,7 @@ export async function PUT(request: NextRequest) {
     const customerUser = await CustomerUserModel.findByIdAndUpdate(
       validatedData.customerId,
       updateData,
-      { new: true }
+      { new: true },
     );
 
     if (!customerUser) {
@@ -165,7 +174,7 @@ export async function PUT(request: NextRequest) {
           },
           timestamp: new Date().toISOString(),
         },
-        { status: StatusCodes.NOT_FOUND }
+        { status: StatusCodes.NOT_FOUND },
       );
     }
 
@@ -174,7 +183,7 @@ export async function PUT(request: NextRequest) {
         user: customerUser.toJSON(),
       },
       StatusCodes.OK,
-      "Profile updated successfully"
+      "Profile updated successfully",
     );
   } catch (error) {
     return handleApiError(error);
