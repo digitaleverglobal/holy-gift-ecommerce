@@ -76,13 +76,27 @@ export async function GET(request: NextRequest) {
       secret: env.NEXTAUTH_SECRET,
     });
 
-    // console.log("Session Token:", token);
+    console.log("🔐 Token Debug:", {
+      hasToken: !!token,
+      hasTokenUser: !!token?.user,
+      userId: token?.user?._id,
+      userEmail: token?.user?.email,
+      userRole: token?.user?.role,
+      tokenKeys: token ? Object.keys(token) : [],
+    });
 
     if (!token || !token.user) {
+      console.error("❌ Authorization failed - no token or token.user");
       throw new AuthorizationError("Unauthorized");
     }
 
     const currentUser = token.user as any;
+    console.log("👤 Current User:", {
+      _id: currentUser._id,
+      email: currentUser.email,
+      role: currentUser.role,
+      hasAdminRole: !!currentUser.admin_role,
+    });
 
     // 🔹 ROLE-BASED ACCESS CONTROL
     // Check if user is super_admin to determine access level
@@ -106,7 +120,7 @@ export async function GET(request: NextRequest) {
     // This filter is applied early and will be combined with other filters
     if (!isSuperAdmin) {
       console.log(
-        "Not super admin user, checking has permision to seel all order....."
+        "Not super admin user, checking has permission to see all orders.....",
       );
 
       // check the employee has permission to see all orders
@@ -116,17 +130,32 @@ export async function GET(request: NextRequest) {
           populate: { path: "permissions", model: "Permission" },
         })
         .exec();
-      // console.log("Current User Permissions:", user?.admin_role?.permissions);
 
-      const hasPermission = user?.admin_role?.permissions.find(
-        (p: any) => p.permission_code === PERMISSIONS.ORDER.EVERYONE_ALL
+      console.log("🔍 Admin found in DB:", {
+        found: !!user,
+        hasAdminRole: !!(user as any)?.admin_role,
+        permissionsCount: (user as any)?.admin_role?.permissions?.length || 0,
+      });
+
+      const hasPermission = (user as any)?.admin_role?.permissions?.find(
+        (p: any) => p.permission_code === PERMISSIONS.ORDER.EVERYONE_ALL,
       );
 
-      console.log("check permission:", hasPermission);
+      console.log("✅ Permission check result:", {
+        permissionCode: PERMISSIONS.ORDER.EVERYONE_ALL,
+        hasPermission: !!hasPermission,
+        willFilterByAssignment: !hasPermission,
+      });
+
       if (!hasPermission) {
         matchStage.assigned_to = new mongoose.Types.ObjectId(currentUser._id);
         console.log(
-          "🔒 Access Control: Regular admin - only assigned orders visible"
+          "🔒 Access Control: Regular admin - only assigned orders visible to user:",
+          currentUser._id,
+        );
+      } else {
+        console.log(
+          "✅ Access Control: Admin has EVERYONE_ALL permission - all orders visible",
         );
       }
     } else {
@@ -159,12 +188,12 @@ export async function GET(request: NextRequest) {
       if (merged.holdFollowUpFrom)
         matchStage.follow_up_date.$gte = parseDate(
           merged.holdFollowUpFrom,
-          new Date(0)
+          new Date(0),
         );
       if (merged.holdFollowUpTo)
         matchStage.follow_up_date.$lte = parseDate(
           merged.holdFollowUpTo,
-          new Date()
+          new Date(),
         );
     }
     if (merged.orderTag)
@@ -183,7 +212,7 @@ export async function GET(request: NextRequest) {
         matchStage.$or = matchStage.$or || [];
         matchStage.$or.push(
           { assigned_to: { $exists: false } },
-          { assigned_to: null }
+          { assigned_to: null },
         );
         console.log("🔍 Super admin filtering: Unassigned orders");
       } else {
@@ -327,13 +356,13 @@ export async function GET(request: NextRequest) {
       if (merged.orderStatusAddedAtFrom) {
         matchStage.order_status_added_at.$gte = parseDate(
           merged.orderStatusAddedAtFrom,
-          new Date(0)
+          new Date(0),
         );
       }
       if (merged.orderStatusAddedAtTo) {
         matchStage.order_status_added_at.$lte = parseDate(
           merged.orderStatusAddedAtTo,
-          new Date()
+          new Date(),
         );
       }
     }
@@ -343,12 +372,12 @@ export async function GET(request: NextRequest) {
       if (merged.courierSubmittedAtFrom)
         matchStage.courier_submitted_at.$gte = parseDate(
           merged.courierSubmittedAtFrom,
-          new Date(0)
+          new Date(0),
         );
       if (merged.courierSubmittedAtTo)
         matchStage.courier_submitted_at.$lte = parseDate(
           merged.courierSubmittedAtTo,
-          new Date()
+          new Date(),
         );
     }
 
@@ -426,7 +455,7 @@ export async function GET(request: NextRequest) {
       pipeline.push({ $match: earlyMatchStage });
       console.log(
         "✅ Applied early filters:",
-        Object.keys(earlyMatchStage).join(", ")
+        Object.keys(earlyMatchStage).join(", "),
       );
     }
 
@@ -459,7 +488,7 @@ export async function GET(request: NextRequest) {
             path: "$customer",
             preserveNullAndEmptyArrays: true,
           },
-        }
+        },
       );
     }
 
@@ -557,7 +586,7 @@ export async function GET(request: NextRequest) {
           $match: {
             "items.product_variant_id.product_id._id": { $in: productIds },
           },
-        }
+        },
       );
     }
 
@@ -588,7 +617,7 @@ export async function GET(request: NextRequest) {
               path: "$customer",
               preserveNullAndEmptyArrays: true,
             },
-          }
+          },
         );
       }
 
@@ -689,7 +718,7 @@ export async function GET(request: NextRequest) {
           $match: {
             customer_level: levelFilter,
           },
-        }
+        },
       );
     }
 
@@ -730,7 +759,7 @@ export async function GET(request: NextRequest) {
           $project: {
             has_staff_note_in_range: 0,
           },
-        }
+        },
       );
     }
 
@@ -1129,7 +1158,12 @@ export async function GET(request: NextRequest) {
     console.log(
       "⚡ Executing OPTIMIZED aggregation with",
       pipeline.length,
-      "stages"
+      "stages",
+    );
+    console.log("📊 Match Stage Filters:", JSON.stringify(matchStage, null, 2));
+    console.log(
+      "🔍 Pipeline stages:",
+      pipeline.map((stage, i) => `${i}: ${Object.keys(stage)[0]}`).join(", "),
     );
 
     let result;
@@ -1137,6 +1171,7 @@ export async function GET(request: NextRequest) {
       result = await OrderModel.aggregate(pipeline);
     } catch (aggregationError) {
       console.error("🚀 Aggregation Error:", aggregationError);
+      console.error("Failed pipeline:", JSON.stringify(pipeline, null, 2));
       throw aggregationError;
     }
 
@@ -1158,7 +1193,7 @@ export async function GET(request: NextRequest) {
     if (merged.courierSuccessRate && merged.courierSuccessRate !== "All") {
       console.log(
         "🔍 Applying courier success rate filter:",
-        merged.courierSuccessRate
+        merged.courierSuccessRate,
       );
 
       // Step 1: Collect unique phone numbers from current page orders
@@ -1166,12 +1201,12 @@ export async function GET(request: NextRequest) {
         new Set(
           orders
             .map((o: any) => o.customer?.phone || o.customer_full?.phone)
-            .filter(Boolean) as string[]
-        )
+            .filter(Boolean) as string[],
+        ),
       );
 
       console.log(
-        `📞 Fetching courier history for ${uniquePhones.length} unique phone numbers...`
+        `📞 Fetching courier history for ${uniquePhones.length} unique phone numbers...`,
       );
 
       // Step 2: Fetch courier history in parallel for all phones
@@ -1186,18 +1221,18 @@ export async function GET(request: NextRequest) {
           } catch (error) {
             console.warn(
               `Failed to fetch courier history for ${phone}:`,
-              error
+              error,
             );
             // Continue without this history data
           }
-        })
+        }),
       );
 
       // Step 3: Parse filter value (e.g., "70" or "lower-70")
       const filterValue = merged.courierSuccessRate;
       const isLowerThan = filterValue.startsWith("lower-");
       const threshold = parseFloat(
-        isLowerThan ? filterValue.replace("lower-", "") : filterValue
+        isLowerThan ? filterValue.replace("lower-", "") : filterValue,
       );
 
       // Step 4: Filter orders based on success rate
@@ -1229,7 +1264,7 @@ export async function GET(request: NextRequest) {
           filteredOrders.length
         } based on courier success rate ${
           isLowerThan ? "<" : ">="
-        } ${threshold}%`
+        } ${threshold}%`,
       );
 
       // Important: Update total count based on filtered results
@@ -1287,6 +1322,12 @@ export async function GET(request: NextRequest) {
     })();
     */
   } catch (error) {
+    console.error("❌ Order Management API Error:", error);
+    console.error("Error details:", {
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      name: error instanceof Error ? error.name : undefined,
+    });
     return handleApiError(error);
   }
 }
