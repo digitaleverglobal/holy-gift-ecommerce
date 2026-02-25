@@ -15,6 +15,9 @@ export interface ICoupon extends Document {
   applicable_type: ApplicableType;
   applicable_products: mongoose.Types.ObjectId[];
   applicable_categories: mongoose.Types.ObjectId[];
+  // Exclusion fields - coupon will NOT apply to these categories/brands
+  excluded_categories?: mongoose.Types.ObjectId[];
+  excluded_brands?: mongoose.Types.ObjectId[];
   minimum_purchase?: number; // Minimum subtotal required to apply coupon
   created_at: Date;
   updated_at: Date;
@@ -33,6 +36,8 @@ export interface CouponResponse {
   applicable_type: ApplicableType;
   applicable_products: string[];
   applicable_categories: string[];
+  excluded_categories?: string[];
+  excluded_brands?: string[];
   minimum_purchase?: number; // Minimum subtotal required to apply coupon
   created_at: string;
   updated_at: string;
@@ -44,6 +49,7 @@ export interface CartItem {
   product_name?: string;
   category_id?: string;
   category_ids?: string[]; // For hierarchical categories
+  brand_id?: string; // Brand ID for exclusion check
   quantity: number;
   price: number;
 }

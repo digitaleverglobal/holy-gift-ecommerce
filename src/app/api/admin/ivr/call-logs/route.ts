@@ -44,25 +44,7 @@ export async function GET(request: NextRequest) {
 
     await connectToDatabase();
 
-    // Fetch call logs from IVR provider
-    const ivrLogsResponse = await fetchCallLogs({
-      fromDate: fromDate as string,
-      toDate: toDate as string,
-    });
-
-    if (ivrLogsResponse.status !== "success") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            message: "Failed to fetch call logs from IVR provider",
-          },
-        },
-        { status: 500 }
-      );
-    }
-
-    // Get our local IVR call records
+    // Get our local IVR call records first
     const localCalls = await IVRCallModel.find({
       created_at: {
         $gte: new Date(fromDate),
@@ -77,59 +59,78 @@ export async function GET(request: NextRequest) {
       ])
     );
 
-    // Update local records with data from IVR logs
+    // Try to fetch call logs from IVR provider
     let matched = 0;
     let unmatched = 0;
-    const syncedCalls: any[] = [];
+    let syncError: string | null = null;
 
-    for (const logEntry of ivrLogsResponse.data) {
-      const localRecord = localCallMap.get(logEntry.unique_id);
+    try {
+      const ivrLogsResponse = await fetchCallLogs({
+        fromDate: fromDate as string,
+        toDate: toDate as string,
+      });
 
-      if (localRecord) {
-        // Update existing record with call details
-        await IVRCallModel.findByIdAndUpdate(
-          localRecord._id,
-          {
-            $set: {
+      if (ivrLogsResponse.status === "success" && ivrLogsResponse.data) {
+        // Update local records with data from IVR logs
+        for (const logEntry of ivrLogsResponse.data) {
+          const localRecord = localCallMap.get(logEntry.unique_id);
+
+          if (localRecord) {
+            // Update existing record with call details
+            const updated = await IVRCallModel.findByIdAndUpdate(
+              localRecord._id,
+              {
+                $set: {
+                  call_status: mapCallStatus(logEntry.status),
+                  digit_pressed: logEntry.digit_pressed || "",
+                  call_time: logEntry.calltime
+                    ? new Date(logEntry.calltime)
+                    : undefined,
+                },
+              },
+              { new: true }
+            );
+
+            // Update the map with synced data
+            localCallMap.set(logEntry.unique_id, {
+              ...localRecord,
               call_status: mapCallStatus(logEntry.status),
               digit_pressed: logEntry.digit_pressed || "",
               call_time: logEntry.calltime
                 ? new Date(logEntry.calltime)
-                : undefined,
-            },
-          },
-          { new: true }
-        );
-
-        // Add to synced calls with the original local record data
-        syncedCalls.push({
-          ...localRecord,
-          call_status: mapCallStatus(logEntry.status),
-          digit_pressed: logEntry.digit_pressed || "",
-          call_time: logEntry.calltime
-            ? new Date(logEntry.calltime)
-            : localRecord.call_time,
-        });
-        matched++;
+                : localRecord.call_time,
+            });
+            matched++;
+          } else {
+            // Call log from IVR that we don't have locally - add to results
+            localCallMap.set(logEntry.unique_id, {
+              unique_id: logEntry.unique_id,
+              call_status: mapCallStatus(logEntry.status),
+              digit_pressed: logEntry.digit_pressed || "",
+              call_time: logEntry.calltime ? new Date(logEntry.calltime) : undefined,
+              is_external: true, // Mark as not originated from our system
+            });
+            unmatched++;
+          }
+        }
       } else {
-        // Call log from IVR that we don't have locally
-        syncedCalls.push({
-          unique_id: logEntry.unique_id,
-          call_status: mapCallStatus(logEntry.status),
-          digit_pressed: logEntry.digit_pressed || "",
-          call_time: logEntry.calltime,
-          is_external: true, // Mark as not originated from our system
-        });
-        unmatched++;
+        syncError = "IVR provider returned unsuccessful response";
       }
+    } catch (error: any) {
+      console.error("Error fetching from IVR provider:", error);
+      syncError = error.message || "Failed to fetch from IVR provider";
     }
+
+    // Convert map to array for response
+    const syncedCalls = Array.from(localCallMap.values());
 
     return NextResponse.json({
       success: true,
       data: {
-        total: ivrLogsResponse.total,
+        total: syncedCalls.length,
         matched,
         unmatched,
+        syncError,
         calls: syncedCalls,
       },
     });

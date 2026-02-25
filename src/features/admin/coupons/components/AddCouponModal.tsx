@@ -55,6 +55,8 @@ import {
   ShoppingBag,
   Info,
   Wallet,
+  Ban,
+  Tag,
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -75,6 +77,11 @@ interface CategoryOption {
   productCount?: number;
 }
 
+interface BrandOption {
+  _id: string;
+  title: string;
+}
+
 const couponValidationSchema = z
   .object({
     coupon_code: z
@@ -93,6 +100,8 @@ const couponValidationSchema = z
     applicable_type: z.enum(["all", "products", "categories"] as const),
     applicable_products: z.array(z.string()).optional(),
     applicable_categories: z.array(z.string()).optional(),
+    excluded_categories: z.array(z.string()).optional(),
+    excluded_brands: z.array(z.string()).optional(),
     minimum_purchase: z.number().optional(),
   })
   .refine(
@@ -150,12 +159,18 @@ export function AddCouponDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [brands, setBrands] = useState<BrandOption[]>([]);
   const [isLoadingProducts, setIsLoadingProducts] = useState(false);
   const [isLoadingCategories, setIsLoadingCategories] = useState(false);
+  const [isLoadingBrands, setIsLoadingBrands] = useState(false);
   const [productSearchOpen, setProductSearchOpen] = useState(false);
   const [categorySearchOpen, setCategorySearchOpen] = useState(false);
+  const [excludedCategorySearchOpen, setExcludedCategorySearchOpen] = useState(false);
+  const [excludedBrandSearchOpen, setExcludedBrandSearchOpen] = useState(false);
   const [productSearchTerm, setProductSearchTerm] = useState("");
   const [categorySearchTerm, setCategorySearchTerm] = useState("");
+  const [excludedCategorySearchTerm, setExcludedCategorySearchTerm] = useState("");
+  const [excludedBrandSearchTerm, setExcludedBrandSearchTerm] = useState("");
 
   const form = useForm<CouponInput>({
     resolver: zodResolver(couponValidationSchema),
@@ -168,6 +183,8 @@ export function AddCouponDialog({
       applicable_type: "all",
       applicable_products: [],
       applicable_categories: [],
+      excluded_categories: [],
+      excluded_brands: [],
       minimum_purchase: undefined,
     },
   });
@@ -176,12 +193,15 @@ export function AddCouponDialog({
   const watchApplicableType = form.watch("applicable_type");
   const watchSelectedProducts = form.watch("applicable_products") || [];
   const watchSelectedCategories = form.watch("applicable_categories") || [];
+  const watchSelectedExcludedCategories = form.watch("excluded_categories") || [];
+  const watchSelectedExcludedBrands = form.watch("excluded_brands") || [];
 
   // Fetch products when dialog opens
   useEffect(() => {
     if (open) {
       fetchProducts();
       fetchCategories();
+      fetchBrands();
     }
   }, [open]);
 
@@ -221,6 +241,21 @@ export function AddCouponDialog({
     }
   };
 
+  const fetchBrands = async () => {
+    setIsLoadingBrands(true);
+    try {
+      const res = await fetch("/api/admin/brands?limit=100");
+      const json = await res.json();
+      if (json?.success && json?.data?.brands) {
+        setBrands(json.data.brands);
+      }
+    } catch (error) {
+      console.error("Error fetching brands:", error);
+    } finally {
+      setIsLoadingBrands(false);
+    }
+  };
+
   const handleSubmit = async (data: CouponInput) => {
     setIsSubmitting(true);
     try {
@@ -235,6 +270,8 @@ export function AddCouponDialog({
           data.applicable_type === "categories"
             ? data.applicable_categories
             : [],
+        excluded_categories: data.excluded_categories || [],
+        excluded_brands: data.excluded_brands || [],
       };
 
       const response = await createCoupon(couponData);
@@ -280,6 +317,22 @@ export function AddCouponDialog({
     form.setValue("applicable_categories", newValues);
   };
 
+  const toggleExcludedCategory = (categoryId: string) => {
+    const current = watchSelectedExcludedCategories;
+    const newValues = current.includes(categoryId)
+      ? current.filter((id) => id !== categoryId)
+      : [...current, categoryId];
+    form.setValue("excluded_categories", newValues);
+  };
+
+  const toggleExcludedBrand = (brandId: string) => {
+    const current = watchSelectedExcludedBrands;
+    const newValues = current.includes(brandId)
+      ? current.filter((id) => id !== brandId)
+      : [...current, brandId];
+    form.setValue("excluded_brands", newValues);
+  };
+
   // Filter products based on search
   const filteredProducts = products.filter((p) =>
     p.title.toLowerCase().includes(productSearchTerm.toLowerCase())
@@ -288,6 +341,16 @@ export function AddCouponDialog({
   // Filter categories based on search
   const filteredCategories = categories.filter((c) =>
     c.title.toLowerCase().includes(categorySearchTerm.toLowerCase())
+  );
+
+  // Filter excluded categories based on search
+  const filteredExcludedCategories = categories.filter((c) =>
+    c.title.toLowerCase().includes(excludedCategorySearchTerm.toLowerCase())
+  );
+
+  // Filter excluded brands based on search
+  const filteredExcludedBrands = brands.filter((b) =>
+    b.title.toLowerCase().includes(excludedBrandSearchTerm.toLowerCase())
   );
 
   return (
@@ -914,6 +977,242 @@ export function AddCouponDialog({
                   <FormMessage />
                 </div>
               )}
+            </div>
+
+            {/* Exclusions Section */}
+            <div className="space-y-4 p-4 bg-orange-50 rounded-lg border border-orange-200">
+              <div className="flex items-center gap-2">
+                <Ban className="h-5 w-5 text-orange-600" />
+                <h3 className="font-semibold text-gray-900">
+                  Coupon Exclusions
+                </h3>
+              </div>
+              <p className="text-sm text-gray-600">
+                Products in these categories or brands will NOT receive the coupon discount.
+              </p>
+
+              {/* Excluded Categories Selector */}
+              <div className="space-y-3">
+                <FormLabel className="text-sm font-medium flex items-center gap-2">
+                  <Tag className="h-4 w-4 text-orange-600" />
+                  Excluded Categories ({watchSelectedExcludedCategories.length})
+                </FormLabel>
+
+                {watchSelectedExcludedCategories.length > 0 ? (
+                  <div className="flex flex-wrap gap-2 p-3 bg-white rounded-md border border-orange-200">
+                    {watchSelectedExcludedCategories.map((categoryId) => {
+                      const category = categories.find((c) => c._id === categoryId);
+                      return category ? (
+                        <div
+                          key={categoryId}
+                          className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-orange-100 text-orange-700 text-sm font-medium border border-orange-300 shadow-sm"
+                        >
+                          <ShoppingBag className="h-3 w-3" />
+                          <span>{category.title}</span>
+                          <button
+                            type="button"
+                            onClick={() => toggleExcludedCategory(categoryId)}
+                            className="ml-1 hover:text-red-600 hover:bg-red-50 rounded-full w-5 h-5 flex items-center justify-center transition-colors"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ) : null;
+                    })}
+                  </div>
+                ) : (
+                  <div className="p-3 bg-white rounded-md border border-dashed border-orange-300 text-center text-gray-500 text-sm">
+                    No excluded categories. Coupon will apply to all applicable categories.
+                  </div>
+                )}
+
+                <Popover
+                  open={excludedCategorySearchOpen}
+                  onOpenChange={setExcludedCategorySearchOpen}
+                >
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      className="w-full justify-start"
+                    >
+                      {isLoadingCategories
+                        ? "Loading categories..."
+                        : "Search and select categories to exclude..."}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0" align="start">
+                    <Command>
+                      <CommandInput
+                        placeholder="Search categories..."
+                        value={excludedCategorySearchTerm}
+                        onValueChange={setExcludedCategorySearchTerm}
+                      />
+                      <CommandList>
+                        {isLoadingCategories ? (
+                          <div className="py-4 text-center text-sm text-gray-500">
+                            Loading categories...
+                          </div>
+                        ) : filteredExcludedCategories.length === 0 ? (
+                          <CommandEmpty>No categories found</CommandEmpty>
+                        ) : (
+                          <CommandGroup
+                            className="max-h-64 overflow-y-auto touch-pan-y [-webkit-overflow-scrolling:touch]"
+                            style={{ touchAction: "pan-y" }}
+                          >
+                            {filteredExcludedCategories.map((category) => {
+                              const isSelected = watchSelectedExcludedCategories.includes(category._id);
+                              return (
+                                <CommandItem
+                                  key={category._id}
+                                  value={category._id}
+                                  onSelect={() => {
+                                    toggleExcludedCategory(category._id);
+                                  }}
+                                  disabled={isSelected}
+                                  className={isSelected ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
+                                  style={{ touchAction: "manipulation" }}
+                                >
+                                  <div
+                                    className={cn(
+                                      "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                                      isSelected ? "bg-primary text-primary-foreground" : "opacity-50"
+                                    )}
+                                  >
+                                    {isSelected && (
+                                      <div className="h-2 w-2 rounded-full bg-current" />
+                                    )}
+                                  </div>
+                                  <span className={isSelected ? "line-through text-gray-400" : ""}>
+                                    {category.title}
+                                  </span>
+                                  {category.productCount !== undefined && !isSelected && (
+                                    <span className="ml-auto text-xs text-gray-500">
+                                      {category.productCount} products
+                                    </span>
+                                  )}
+                                  {isSelected && (
+                                    <span className="ml-auto text-xs text-gray-400">(Excluded)</span>
+                                  )}
+                                </CommandItem>
+                              );
+                            })}
+                          </CommandGroup>
+                        )}
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              {/* Excluded Brands Selector */}
+              <div className="space-y-3">
+                <FormLabel className="text-sm font-medium flex items-center gap-2">
+                  <Tag className="h-4 w-4 text-orange-600" />
+                  Excluded Brands ({watchSelectedExcludedBrands.length})
+                </FormLabel>
+
+                {watchSelectedExcludedBrands.length > 0 ? (
+                  <div className="flex flex-wrap gap-2 p-3 bg-white rounded-md border border-orange-200">
+                    {watchSelectedExcludedBrands.map((brandId) => {
+                      const brand = brands.find((b) => b._id === brandId);
+                      return brand ? (
+                        <div
+                          key={brandId}
+                          className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-orange-100 text-orange-700 text-sm font-medium border border-orange-300 shadow-sm"
+                        >
+                          <Tag className="h-3 w-3" />
+                          <span>{brand.title}</span>
+                          <button
+                            type="button"
+                            onClick={() => toggleExcludedBrand(brandId)}
+                            className="ml-1 hover:text-red-600 hover:bg-red-50 rounded-full w-5 h-5 flex items-center justify-center transition-colors"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ) : null;
+                    })}
+                  </div>
+                ) : (
+                  <div className="p-3 bg-white rounded-md border border-dashed border-orange-300 text-center text-gray-500 text-sm">
+                    No excluded brands. Coupon will apply to all applicable brands.
+                  </div>
+                )}
+
+                <Popover
+                  open={excludedBrandSearchOpen}
+                  onOpenChange={setExcludedBrandSearchOpen}
+                >
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      className="w-full justify-start"
+                    >
+                      {isLoadingBrands
+                        ? "Loading brands..."
+                        : "Search and select brands to exclude..."}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0" align="start">
+                    <Command>
+                      <CommandInput
+                        placeholder="Search brands..."
+                        value={excludedBrandSearchTerm}
+                        onValueChange={setExcludedBrandSearchTerm}
+                      />
+                      <CommandList>
+                        {isLoadingBrands ? (
+                          <div className="py-4 text-center text-sm text-gray-500">
+                            Loading brands...
+                          </div>
+                        ) : filteredExcludedBrands.length === 0 ? (
+                          <CommandEmpty>No brands found</CommandEmpty>
+                        ) : (
+                          <CommandGroup
+                            className="max-h-64 overflow-y-auto touch-pan-y [-webkit-overflow-scrolling:touch]"
+                            style={{ touchAction: "pan-y" }}
+                          >
+                            {filteredExcludedBrands.map((brand) => {
+                              const isSelected = watchSelectedExcludedBrands.includes(brand._id);
+                              return (
+                                <CommandItem
+                                  key={brand._id}
+                                  value={brand._id}
+                                  onSelect={() => {
+                                    toggleExcludedBrand(brand._id);
+                                  }}
+                                  disabled={isSelected}
+                                  className={isSelected ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
+                                  style={{ touchAction: "manipulation" }}
+                                >
+                                  <div
+                                    className={cn(
+                                      "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                                      isSelected ? "bg-primary text-primary-foreground" : "opacity-50"
+                                    )}
+                                  >
+                                    {isSelected && (
+                                      <div className="h-2 w-2 rounded-full bg-current" />
+                                    )}
+                                  </div>
+                                  <span className={isSelected ? "line-through text-gray-400" : ""}>
+                                    {brand.title}
+                                  </span>
+                                  {isSelected && (
+                                    <span className="ml-auto text-xs text-gray-400">(Excluded)</span>
+                                  )}
+                                </CommandItem>
+                              );
+                            })}
+                          </CommandGroup>
+                        )}
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
             </div>
 
             <DialogFooter>

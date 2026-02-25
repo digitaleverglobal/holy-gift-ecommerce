@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
-import { OrderModel, CustomerModel } from "@/database/models";
+import { OrderModel } from "@/database/models";
 import { IVRCallModel } from "@/features/admin/ivr/schema/ivrCall.schema";
 import { sendIVRCall, getIVRConfig, prepareTextTemplate } from "@/features/admin/ivr/lib/ivrService";
 import { sendCallSchema } from "@/features/admin/ivr/validation/ivr.validation";
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     // Fetch orders with customer details
     const orders = await OrderModel.find({ _id: { $in: order_ids } })
       .populate("customer", "name phone")
-      .select("invoice_id customer order_status")
+      .select("invoice_id customer order_status grand_total")
       .lean()
       .exec();
 
@@ -98,6 +98,7 @@ export async function POST(request: NextRequest) {
           {
             customer_name: customer.name || "গ্রাহক",
             invoice_id: order.invoice_id || order._id.toString(),
+            order_amount: order.grand_total?.toString() || "0",
           }
         );
 

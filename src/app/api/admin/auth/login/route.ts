@@ -20,8 +20,19 @@ const loginSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  let email: string | undefined;
   try {
-    const { email, password } = await validateRequestBody(request, loginSchema);
+    const validatedData = await validateRequestBody(request, loginSchema);
+    email = validatedData.email;
+    const password = validatedData.password;
+
+    console.log(
+      "[Login Attempt] Email:",
+      email,
+      "Timestamp:",
+      new Date().toISOString(),
+    );
+
     await connectToDatabase();
 
     // Extract IP and User Agent using utility function
@@ -31,12 +42,35 @@ export async function POST(request: NextRequest) {
     const isMobile = isMobileDevice(request);
 
     // Get system settings to check mobile login status
-    const systemSettings = await SystemSettingsModel.getCurrentSettings();
+    let systemSettings;
+    try {
+      systemSettings = await SystemSettingsModel.getCurrentSettings();
+    } catch (settingsError) {
+      console.error(
+        "[Login Error] Failed to get system settings:",
+        settingsError,
+      );
+      throw new AuthorizationError(
+        "System configuration error. Please contact administrator.",
+      );
+    }
 
     // Find the admin first to get their role for role-based mobile login check
-    const admin = await AdminModel.findOne({ email })
-      .select("+password")
-      .populate("admin_role");
+    // DO NOT populate admin_role to avoid large payload (127 permissions)
+    let admin;
+    try {
+      admin = await AdminModel.findOne({ email }).select("+password").populate({
+        path: "admin_role",
+        select: "_id role_name", // Only get ID and name, not all permissions
+      });
+    } catch (populateError) {
+      console.error(
+        "[Login Error] Failed to populate admin role:",
+        populateError,
+      );
+      // Try without populate if it fails
+      admin = await AdminModel.findOne({ email }).select("+password");
+    }
 
     if (!admin) {
       throw new AuthorizationError("Invalid email or password");
@@ -65,12 +99,19 @@ export async function POST(request: NextRequest) {
 
     // Get admin's role ID (from populated admin_role or the ObjectId)
     let adminRoleId: string | undefined = undefined;
-    if ((admin as any).admin_role) {
-      if ((admin as any).admin_role._id) {
-        adminRoleId = (admin as any).admin_role._id.toString();
-      } else if (typeof (admin as any).admin_role === "string") {
-        adminRoleId = (admin as any).admin_role;
+    try {
+      if ((admin as any).admin_role) {
+        if ((admin as any).admin_role._id) {
+          adminRoleId = (admin as any).admin_role._id.toString();
+        } else if (typeof (admin as any).admin_role === "string") {
+          adminRoleId = (admin as any).admin_role;
+        }
       }
+    } catch (roleError) {
+      console.error(
+        "[Login Error] Failed to extract admin role ID:",
+        roleError,
+      );
     }
     const legacyRole = admin.role; // "admin" or "superadmin"
 
@@ -100,77 +141,94 @@ export async function POST(request: NextRequest) {
       // First try to find by role_id (custom roles) - this takes priority
       let roleSetting: RoleMobileLoginSetting | undefined = undefined;
 
-      if (adminRoleId) {
-        roleSetting = systemSettings.role_mobile_login_settings?.find(
-          (r: RoleMobileLoginSetting) => {
-            const settingRoleId = r.role_id?.toString();
-            return settingRoleId === adminRoleId;
-          },
-        );
-      }
+      try {
+        if (adminRoleId) {
+          roleSetting = systemSettings.role_mobile_login_settings?.find(
+            (r: RoleMobileLoginSetting) => {
+              try {
+                const settingRoleId = r.role_id?.toString();
+                return settingRoleId === adminRoleId;
+              } catch (e) {
+                console.error("[Mobile Login] Error comparing role IDs:", e);
+                return false;
+              }
+            },
+          );
+        }
 
-      // If not found by role_id, check by legacy role field
-      if (!roleSetting && legacyRole && legacyRole !== "superadmin") {
-        roleSetting = systemSettings.role_mobile_login_settings?.find(
-          (r: RoleMobileLoginSetting) => r.role === legacyRole,
-        );
-      }
+        // If not found by role_id, check by legacy role field
+        if (!roleSetting && legacyRole && legacyRole !== "superadmin") {
+          roleSetting = systemSettings.role_mobile_login_settings?.find(
+            (r: RoleMobileLoginSetting) => r.role === legacyRole,
+          );
+        }
 
-      console.log("[Mobile Login] Found role setting:", roleSetting);
+        console.log("[Mobile Login] Found role setting:", roleSetting);
 
-      // If role-based mode is enabled and no setting exists for this role, DENY access
-      // This ensures only explicitly allowed roles can login from mobile
-      if (roleSetting) {
-        canLoginFromMobile = roleSetting.enabled;
+        // If role-based mode is enabled and no setting exists for this role, DENY access
+        // This ensures only explicitly allowed roles can login from mobile
+        if (roleSetting) {
+          canLoginFromMobile = roleSetting.enabled;
 
-        // Get the role name for error message if disabled
-        if (!canLoginFromMobile) {
-          if (roleSetting.roleInfo) {
-            mobileLoginRoleName = roleSetting.roleInfo.role_name;
-          } else if (roleSetting.role_id) {
-            // Fetch role name if we have role_id but no roleInfo
+          // Get the role name for error message if disabled
+          if (!canLoginFromMobile) {
+            if (roleSetting.roleInfo) {
+              mobileLoginRoleName = roleSetting.roleInfo.role_name;
+            } else if (roleSetting.role_id) {
+              // Fetch role name if we have role_id but no roleInfo
+              try {
+                const roleDoc = await RoleModel.findById(roleSetting.role_id)
+                  .select("role_name")
+                  .lean();
+                if (roleDoc) {
+                  mobileLoginRoleName = (roleDoc as any).role_name;
+                }
+              } catch (e) {
+                console.error("[Mobile Login] Error fetching role name:", e);
+              }
+            } else if (roleSetting.role) {
+              mobileLoginRoleName =
+                roleSetting.role === "superadmin" ? "Super Admin" : "Admin";
+            }
+          }
+        } else {
+          // No setting found for this role in role-based mode - deny by default
+          canLoginFromMobile = false;
+
+          // Try to get role name for the error message
+          if (adminRoleId) {
             try {
-              const roleDoc = await RoleModel.findById(roleSetting.role_id)
+              const roleDoc = await RoleModel.findById(adminRoleId)
                 .select("role_name")
                 .lean();
               if (roleDoc) {
                 mobileLoginRoleName = (roleDoc as any).role_name;
               }
             } catch (e) {
-              // Ignore error
+              console.error(
+                "[Mobile Login] Error fetching role name for error:",
+                e,
+              );
             }
-          } else if (roleSetting.role) {
+          }
+          if (!mobileLoginRoleName && legacyRole) {
             mobileLoginRoleName =
-              roleSetting.role === "superadmin" ? "Super Admin" : "Admin";
+              legacyRole === "superadmin" ? "Super Admin" : "Admin";
           }
         }
-      } else {
-        // No setting found for this role in role-based mode - deny by default
-        canLoginFromMobile = false;
 
-        // Try to get role name for the error message
-        if (adminRoleId) {
-          try {
-            const roleDoc = await RoleModel.findById(adminRoleId)
-              .select("role_name")
-              .lean();
-            if (roleDoc) {
-              mobileLoginRoleName = (roleDoc as any).role_name;
-            }
-          } catch (e) {
-            // Ignore error
-          }
-        }
-        if (!mobileLoginRoleName && legacyRole) {
-          mobileLoginRoleName =
-            legacyRole === "superadmin" ? "Super Admin" : "Admin";
-        }
+        console.log("[Mobile Login] Final decision:", {
+          canLoginFromMobile,
+          mobileLoginRoleName,
+        });
+      } catch (roleCheckError) {
+        console.error(
+          "[Mobile Login] Error in role check logic:",
+          roleCheckError,
+        );
+        // If role check fails, fall back to basic mobile login setting
+        canLoginFromMobile = systemSettings.mobile_login_enabled;
       }
-
-      console.log("[Mobile Login] Final decision:", {
-        canLoginFromMobile,
-        mobileLoginRoleName,
-      });
     }
 
     // Block mobile login if not allowed for this role (super admins bypass this)
@@ -242,11 +300,31 @@ export async function POST(request: NextRequest) {
       },
     }).catch((err) => console.error("Failed to log user activity:", err));
 
+    // Create minimal user object to reduce payload size and avoid Cloudflare 502 errors
+    // Permissions should be fetched separately via dedicated endpoints
+    const userResponse = {
+      _id: admin._id,
+      email: admin.email,
+      name: admin.name,
+      phone: admin.phone,
+      address: admin.address,
+      image: admin.image,
+      role: admin.role,
+      admin_role: admin.admin_role
+        ? {
+            _id: (admin as any).admin_role._id,
+            role_name: (admin as any).admin_role.role_name,
+          }
+        : undefined,
+      isActive: admin.isActive,
+      lastLogin: admin.lastLogin,
+    };
+
     const response = NextResponse.json(
       {
         success: true,
         data: {
-          user: admin.toJSON(),
+          user: userResponse,
         },
         timestamp: new Date().toISOString(),
       },
@@ -255,6 +333,12 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error) {
+    console.error(
+      "[Login Error] Unhandled error for email:",
+      email,
+      "Error:",
+      error,
+    );
     return handleApiError(error);
   }
 }
