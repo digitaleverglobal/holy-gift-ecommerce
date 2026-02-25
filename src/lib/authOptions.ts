@@ -223,26 +223,32 @@ export const authOptions: NextAuthOptions = {
         token.accessToken = user.token; // Ensure token is set
         token.image = user.image;
         token.isActive = user.isActive;
-        // Store only admin_role ID, not the full object with permissions
+
+        // Store only admin_role ID or minimal object, not the full object with permissions
+        let adminRoleValue = undefined;
         if ((user as any).admin_role) {
-          token.admin_role =
+          adminRoleValue =
             typeof (user as any).admin_role === "object"
-              ? (user as any).admin_role._id || (user as any).admin_role
+              ? {
+                  _id: (user as any).admin_role._id,
+                  role_name: (user as any).admin_role.role_name,
+                }
               : (user as any).admin_role;
         }
-        // DO NOT store the entire user object - it causes JWT bloat
-        // Permissions should be fetched separately from the frontend
+        token.admin_role = adminRoleValue;
       }
-      return token;
-    },
-    async session({ session, token }) {
-      // Reconstruct user object from token fields (not storing full user object in JWT)
-      session.user = {
-        _id: token._id,
+
+      // IMPORTANT: Always maintain token.user for API route compatibility
+      // Reconstruct from token fields (these persist across requests)
+      // DO NOT include admin_role.permissions array to prevent JWT bloat
+      // Include BOTH id and _id for backward compatibility (different parts of codebase use different conventions)
+      token.user = {
+        id: token._id, // Many API routes use session.user.id
+        _id: token._id, // Some API routes use session.user._id
         email: token.email,
         name: token.name,
         phone: token.phone,
-        role: token.role as string,
+        role: token.role,
         first_name: token.first_name,
         last_name: token.last_name,
         photo: token.photo,
@@ -253,7 +259,36 @@ export const authOptions: NextAuthOptions = {
         image: token.image,
         isActive: token.isActive,
         admin_role: token.admin_role,
-      } as any;
+      };
+
+      return token;
+    },
+    async session({ session, token }) {
+      // Pass the reconstructed user object from token
+      // This maintains compatibility with existing code while keeping JWT size small
+      if (token.user) {
+        session.user = token.user as typeof session.user;
+      } else {
+        // Fallback: reconstruct from individual token fields (for backward compatibility)
+        session.user = {
+          id: token._id, // Many API routes use session.user.id
+          _id: token._id, // Some API routes use session.user._id
+          email: token.email,
+          name: token.name,
+          phone: token.phone,
+          role: token.role as string,
+          first_name: token.first_name,
+          last_name: token.last_name,
+          photo: token.photo,
+          address: token.address,
+          district: token.district,
+          thana: token.thana,
+          status: token.status,
+          image: token.image,
+          isActive: token.isActive,
+          admin_role: token.admin_role,
+        } as any;
+      }
 
       session.accessToken =
         typeof token.accessToken === "string" ? token.accessToken : "";
