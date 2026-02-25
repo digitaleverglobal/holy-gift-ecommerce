@@ -98,7 +98,9 @@ export function OrderTable({
       const data = await response.json();
 
       if (data.success) {
-        alert(`IVR calls initiated:\n- Success: ${data.succeeded}\n- Failed: ${data.failed}`);
+        alert(
+          `IVR calls initiated:\n- Success: ${data.succeeded}\n- Failed: ${data.failed}`,
+        );
         if (data.succeeded > 0) {
           setSelectedOrders([]);
         }
@@ -210,7 +212,7 @@ export function OrderTable({
                   <TableRow
                     onClick={() =>
                       router.push(
-                        `/admin/order-management/orders/all-orders/${order.id}`
+                        `/admin/order-management/orders/all-orders/${order.id}`,
                       )
                     }
                     key={order.id}
@@ -325,7 +327,7 @@ export function OrderTable({
                             <div className="text-xs text-gray-500">
                               Submitted:{" "}
                               {new Date(
-                                order.courier.submittedAt
+                                order.courier.submittedAt,
                               ).toLocaleDateString()}
                             </div>
                           )}
@@ -352,7 +354,7 @@ export function OrderTable({
                         </div>
                         <div
                           className={`text-xs font-medium ${getPaymentStatusColor(
-                            order.paymentStatus
+                            order.paymentStatus,
                           )}`}
                         >
                           Paid: ৳{order.pricing.paid}
@@ -487,7 +489,9 @@ export function OrderTable({
                 disabled={isSendingIVR}
               >
                 <PhoneIncoming className="h-4 w-4" />
-                {isSendingIVR ? "Sending IVR..." : `IVR Call (${selectedOrders.length})`}
+                {isSendingIVR
+                  ? "Sending IVR..."
+                  : `IVR Call (${selectedOrders.length})`}
               </Button>
             </div>
           </CardContent>

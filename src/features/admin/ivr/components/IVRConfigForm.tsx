@@ -172,7 +172,7 @@ export function IVRConfigForm({ initialConfig }: IVRConfigFormProps) {
               className="font-bengali"
             />
             <p className="text-xs text-muted-foreground">
-              Available variables: {`{customer_name}`}, {`{invoice_id}`}
+              Available variables: {`{customer_name}`}, {`{invoice_id}`}, {`{order_amount}`}
             </p>
           </div>
 
@@ -181,7 +181,8 @@ export function IVRConfigForm({ initialConfig }: IVRConfigFormProps) {
             <p className="text-sm font-bengali">
               {config.confirm_text_bn
                 .replace("{customer_name}", "রহিম উদ্দিন")
-                .replace("{invoice_id}", "HG-12345")}
+                .replace("{invoice_id}", "HG-12345")
+                .replace("{order_amount}", "১২৫০")}
             </p>
           </div>
         </CardContent>
@@ -211,7 +212,7 @@ export function IVRConfigForm({ initialConfig }: IVRConfigFormProps) {
               placeholder="Dear customer..."
             />
             <p className="text-xs text-muted-foreground">
-              Available variables: {`{customer_name}`}, {`{invoice_id}`}
+              Available variables: {`{customer_name}`}, {`{invoice_id}`}, {`{order_amount}`}
             </p>
           </div>
 
@@ -220,7 +221,8 @@ export function IVRConfigForm({ initialConfig }: IVRConfigFormProps) {
             <p className="text-sm">
               {config.confirm_text_en
                 .replace("{customer_name}", "John Doe")
-                .replace("{invoice_id}", "HG-12345")}
+                .replace("{invoice_id}", "HG-12345")
+                .replace("{order_amount}", "1250")}
             </p>
           </div>
         </CardContent>

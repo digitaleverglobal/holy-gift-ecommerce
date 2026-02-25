@@ -26,6 +26,13 @@ export interface IVRCall {
   updated_at: Date;
 }
 
+// IVR Template Variables Interface
+export interface IVRTemplateVariables {
+  customer_name?: string;
+  invoice_id?: string;
+  order_amount?: string | number;
+}
+
 // IVR Configuration Interface
 export interface IVRConfig {
   enabled: boolean;

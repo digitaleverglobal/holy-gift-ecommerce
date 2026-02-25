@@ -67,6 +67,8 @@ export async function GET(request: NextRequest) {
       CouponModel.find(filter)
         .populate("applicable_products", "title")
         .populate("applicable_categories", "title")
+        .populate("excluded_categories", "title")
+        .populate("excluded_brands", "title")
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
@@ -138,6 +140,8 @@ export async function POST(request: NextRequest) {
     await coupon.populate([
       { path: "applicable_products", select: "title" },
       { path: "applicable_categories", select: "title" },
+      { path: "excluded_categories", select: "title" },
+      { path: "excluded_brands", select: "title" },
     ]);
 
     return createSuccessResponse(coupon.toJSON(), StatusCodes.CREATED);

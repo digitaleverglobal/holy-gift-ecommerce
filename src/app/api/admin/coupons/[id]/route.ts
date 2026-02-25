@@ -35,6 +35,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const coupon = await CouponModel.findById(params.id)
       .populate("applicable_products", "title")
       .populate("applicable_categories", "title")
+      .populate("excluded_categories", "title")
+      .populate("excluded_brands", "title")
       .lean();
 
     if (!coupon) {
@@ -106,6 +108,8 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     await coupon.populate([
       { path: "applicable_products", select: "title" },
       { path: "applicable_categories", select: "title" },
+      { path: "excluded_categories", select: "title" },
+      { path: "excluded_brands", select: "title" },
     ]);
 
     return createSuccessResponse(coupon.toJSON());

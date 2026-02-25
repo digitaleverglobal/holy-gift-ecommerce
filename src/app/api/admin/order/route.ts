@@ -856,6 +856,18 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // Send IVR call to customer (best-effort, non-blocking)
+    const { sendIVRCallAfterOrder } = await import("@/features/admin/ivr/lib/ivrTrigger");
+    await sendIVRCallAfterOrder({
+      orderId: order._id,
+      customerId: customerId,
+      customerPhone: customerData.phone,
+      customerName: customerData.name || "",
+      invoiceId: order.invoice_id,
+      orderAmount: order.grand_total,
+      orderStatus: order.order_status,
+    });
+
     // Populate order with related data
     const populatedOrder = await OrderModel.findById(order._id)
       .populate({
