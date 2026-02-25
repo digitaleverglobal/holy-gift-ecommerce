@@ -76,6 +76,12 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Agent incentive: only admins with agent_status = active (CS/TS agents)
+    const agentStatus = searchParams.get("agent_status") || "";
+    if (agentStatus && agentStatus !== "all") {
+      filterQuery.agent_status = agentStatus;
+    }
+
     // Fetch users with pagination and filtering
     const [users, total] = await Promise.all([
       AdminModel.find(filterQuery)

@@ -1063,6 +1063,18 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // Send IVR call to customer (best-effort, non-blocking)
+    const { sendIVRCallAfterOrder } = await import("@/features/admin/ivr/lib/ivrTrigger");
+    await sendIVRCallAfterOrder({
+      orderId: order._id,
+      customerId: customer._id,
+      customerPhone: customer.phone || normalizedPhone,
+      customerName: customer.name || "",
+      invoiceId: order.invoice_id,
+      orderAmount: order.grand_total,
+      orderStatus: order.order_status,
+    });
+
     // If online payment with advance, initiate payment gateway
     if (gateway.type === "sslcommerz" && advance_payment > 0) {
       const result = await sslCommerzInit(

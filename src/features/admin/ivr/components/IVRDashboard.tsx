@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Phone,
   PhoneIncoming,
   PhoneOff,
@@ -23,9 +30,12 @@ import {
   Clock,
   RefreshCw,
   Download,
+  Filter,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { IVRStats, IVRCall } from "../types/ivr.types";
+
+type CallStatusFilter = "all" | "answered" | "not_answered" | "failed" | "pending";
 
 export function IVRDashboard() {
   const [stats, setStats] = useState<IVRStats | null>(null);
@@ -33,6 +43,7 @@ export function IVRDashboard() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<CallStatusFilter>("all");
 
   // Date range for call logs
   const [dateRange, setDateRange] = useState({
@@ -41,6 +52,32 @@ export function IVRDashboard() {
       .split("T")[0],
     to_date: new Date().toISOString().split("T")[0],
   });
+
+  // Filter call logs based on status filter
+  const filteredCallLogs = useMemo(() => {
+    if (statusFilter === "all") return callLogs;
+    if (statusFilter === "answered") {
+      return callLogs.filter(log => log.call_status === "answered");
+    }
+    if (statusFilter === "not_answered") {
+      return callLogs.filter(log =>
+        log.call_status === "no_answer" ||
+        log.call_status === "busy" ||
+        log.call_status === "failed"
+      );
+    }
+    if (statusFilter === "failed") {
+      return callLogs.filter(log =>
+        log.call_status === "failed" || log.call_status === "busy"
+      );
+    }
+    if (statusFilter === "pending") {
+      return callLogs.filter(log =>
+        !log.digit_pressed || log.digit_pressed === ""
+      );
+    }
+    return callLogs;
+  }, [callLogs, statusFilter]);
 
   useEffect(() => {
     fetchStats();
@@ -90,9 +127,18 @@ export function IVRDashboard() {
       if (data.success) {
         setCallLogs(data.data.calls || []);
         await fetchStats();
-        toast.success(
-          `Synced ${data.data.matched} call logs from IVR provider`
-        );
+
+        if (data.data.syncError) {
+          toast.warning(
+            `Loaded ${data.data.total} local calls. Sync warning: ${data.data.syncError}`
+          );
+        } else if (data.data.matched > 0) {
+          toast.success(
+            `Synced ${data.data.matched} call logs from IVR provider`
+          );
+        } else {
+          toast.info("No new call logs from IVR provider");
+        }
       } else {
         toast.error(data.error?.message || "Failed to sync call logs");
       }
@@ -206,7 +252,7 @@ export function IVRDashboard() {
       {/* Date Filter */}
       <Card>
         <CardContent className="pt-6">
-          <div className="flex gap-4 items-end">
+          <div className="flex flex-wrap gap-4 items-end">
             <div className="space-y-2">
               <Label htmlFor="from_date">From Date</Label>
               <Input
@@ -228,6 +274,27 @@ export function IVRDashboard() {
                   setDateRange({ ...dateRange, to_date: e.target.value })
                 }
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="status_filter">
+                <Filter className="h-3 w-5 inline mr-1" />
+                Call Status
+              </Label>
+              <Select
+                value={statusFilter}
+                onValueChange={(value: CallStatusFilter) => setStatusFilter(value)}
+              >
+                <SelectTrigger id="status_filter" className="w-[180px]">
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Calls</SelectItem>
+                  <SelectItem value="answered">Answered</SelectItem>
+                  <SelectItem value="not_answered">Not Answered</SelectItem>
+                  <SelectItem value="failed">Failed/Busy</SelectItem>
+                  <SelectItem value="pending">Pending Response</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <Button onClick={() => { fetchStats(); fetchCallLogs(); }}>
               Apply Filter
@@ -361,7 +428,9 @@ export function IVRDashboard() {
         <CardHeader>
           <CardTitle>Call Logs</CardTitle>
           <CardDescription>
-            Recent IVR calls and their status
+            {statusFilter !== "all"
+              ? `Showing ${filteredCallLogs.length} filtered calls`
+              : `Recent IVR calls and their status (${callLogs.length} total)`}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -369,9 +438,11 @@ export function IVRDashboard() {
             <div className="text-center py-8 text-muted-foreground">
               Loading call logs...
             </div>
-          ) : callLogs.length === 0 ? (
+          ) : filteredCallLogs.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              No call logs found for the selected date range
+              {statusFilter !== "all"
+                ? `No call logs match the selected filter (${statusFilter.replace("_", " ")})`
+                : "No call logs found for the selected date range"}
             </div>
           ) : (
             <div className="rounded-md border overflow-x-auto">
@@ -387,7 +458,7 @@ export function IVRDashboard() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {callLogs.map((log) => (
+                  {filteredCallLogs.map((log) => (
                     <TableRow key={log.unique_id}>
                       <TableCell className="font-mono">
                         {log.order_id || "N/A"}

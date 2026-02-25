@@ -27,6 +27,9 @@ export const createCouponSchema = z
     applicable_type: applicableTypeEnum.default("all"),
     applicable_products: z.array(z.string()).optional().default([]),
     applicable_categories: z.array(z.string()).optional().default([]),
+    // Exclusion fields - products in these categories/brands will NOT receive discount
+    excluded_categories: z.array(z.string()).optional().default([]),
+    excluded_brands: z.array(z.string()).optional().default([]),
     // Minimum purchase amount for coupon to be applicable
     minimum_purchase: z.coerce
       .number()
@@ -101,6 +104,9 @@ export const updateCouponSchema = z
     applicable_type: applicableTypeEnum.optional(),
     applicable_products: z.array(z.string()).optional(),
     applicable_categories: z.array(z.string()).optional(),
+    // Exclusion fields - products in these categories/brands will NOT receive discount
+    excluded_categories: z.array(z.string()).optional(),
+    excluded_brands: z.array(z.string()).optional(),
     // Minimum purchase amount for coupon to be applicable
     minimum_purchase: z.coerce
       .number()

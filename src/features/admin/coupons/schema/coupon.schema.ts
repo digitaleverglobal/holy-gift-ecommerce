@@ -76,6 +76,15 @@ const couponSchema = new Schema<ICoupon>(
       type: Schema.Types.ObjectId,
       ref: "Category",
     }],
+    // Exclusion fields - coupon will NOT apply to these categories/brands
+    excluded_categories: [{
+      type: Schema.Types.ObjectId,
+      ref: "Category",
+    }],
+    excluded_brands: [{
+      type: Schema.Types.ObjectId,
+      ref: "Brand",
+    }],
     minimum_purchase: {
       type: Number,
       min: [0, "Minimum purchase cannot be negative"],

@@ -66,6 +66,29 @@ const adminSchema = new Schema<IAdmin>(
       type: Date,
       required: false,
     },
+    // Agent incentive fields
+    current_agent_type: {
+      type: String,
+      enum: {
+        values: ["CS", "TS", null],
+        message: "Agent type must be either CS, TS, or null",
+      },
+      default: null,
+      index: true,
+    },
+    agent_status: {
+      type: String,
+      enum: {
+        values: ["active", "inactive"],
+        message: "Agent status must be either active or inactive",
+      },
+      default: "inactive",
+    },
+    basic_salary: {
+      type: Number,
+      default: 0,
+      min: [0, "Basic salary cannot be negative"],
+    },
   },
   {
     timestamps: true,
@@ -77,7 +100,7 @@ const adminSchema = new Schema<IAdmin>(
         return ret;
       },
     },
-  }
+  },
 );
 
 // // Indexes
@@ -100,7 +123,7 @@ adminSchema.pre("save", async function (next) {
 
 // Instance method to compare password
 adminSchema.methods.comparePassword = async function (
-  candidatePassword: string
+  candidatePassword: string,
 ): Promise<boolean> {
   return bcrypt.compare(candidatePassword, this.password);
 };

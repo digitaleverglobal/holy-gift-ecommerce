@@ -433,6 +433,12 @@ export async function POST(request: NextRequest) {
 
     await connectToDatabase();
 
+    // If creator is TS agent, order will be marked as ts_sell and assigned to them (for incentive)
+    const creatorAdmin = await AdminModel.findById(session.user.id)
+      .select("current_agent_type")
+      .lean();
+    const isCreatorTSAgent = creatorAdmin?.current_agent_type === "TS";
+
     // Check if request contains FormData (for file uploads)
     const contentType = request.headers.get("content-type");
     let body: any;
@@ -590,7 +596,7 @@ export async function POST(request: NextRequest) {
 
     // Create order (add customer field back) with corrected totals
     const { items: validatedItems, ...validatedOrderData } = validated;
-    const order = new OrderModel({
+    const orderPayload: Record<string, unknown> = {
       ...validatedOrderData,
       customer: customerId,
       invoice_id: invoiceId,
@@ -606,7 +612,15 @@ export async function POST(request: NextRequest) {
           : orderData.coupon_amount
         : 0,
       coupon_code: usedCoupon?.coupon_code,
-    });
+    };
+    // TS Agent: when order is created from /admin/order-management/create by a TS agent, mark as ts_sell and assign to them (incentive = product total)
+    if (isCreatorTSAgent && session.user.id) {
+      orderPayload.sale_type = "ts_sell";
+      orderPayload.assigned_to = new mongoose.Types.ObjectId(session.user.id);
+      orderPayload.assign_by = new mongoose.Types.ObjectId(session.user.id);
+      orderPayload.assigned_at = new Date();
+    }
+    const order = new OrderModel(orderPayload);
     await order.save();
 
     // Create order items
@@ -854,6 +868,18 @@ export async function POST(request: NextRequest) {
         invoice_id: order.invoice_id || order._id.toString(),
         total_amount: (order.grand_total || 0).toFixed(2).toString(),
       },
+    });
+
+    // Send IVR call to customer (best-effort, non-blocking)
+    const { sendIVRCallAfterOrder } = await import("@/features/admin/ivr/lib/ivrTrigger");
+    await sendIVRCallAfterOrder({
+      orderId: order._id,
+      customerId: customerId,
+      customerPhone: customerData.phone,
+      customerName: customerData.name || "",
+      invoiceId: order.invoice_id,
+      orderAmount: order.grand_total,
+      orderStatus: order.order_status,
     });
 
     // Populate order with related data

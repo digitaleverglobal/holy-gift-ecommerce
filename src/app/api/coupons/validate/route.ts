@@ -10,6 +10,7 @@ interface CartItem {
   product_id: string;
   category_id?: string;
   category_ids?: string[];
+  brand_id?: string;
   quantity: number;
   price: number;
   product_name?: string;
@@ -25,6 +26,7 @@ const validateCouponSchema = z.object({
         product_id: z.string().min(1, "Product ID is required"),
         category_id: z.string().optional(),
         category_ids: z.array(z.string()).optional(),
+        brand_id: z.string().optional(),
         quantity: z.number().min(1),
         price: z.number().min(0),
       })
@@ -86,6 +88,8 @@ export async function POST(request: NextRequest) {
     })
       .populate("applicable_products", "title")
       .populate("applicable_categories", "title parent_category")
+      .populate("excluded_categories", "title parent_category")
+      .populate("excluded_brands", "title")
       .lean()
       .exec();
 
@@ -101,6 +105,8 @@ export async function POST(request: NextRequest) {
     const couponData = coupon as unknown as ICoupon & {
       applicable_products?: Array<{ _id: { toString(): string }; title: string }>;
       applicable_categories?: Array<{ _id: { toString(): string }; title: string; parent_category?: { toString(): string } }>;
+      excluded_categories?: Array<{ _id: { toString(): string }; title: string; parent_category?: { toString(): string } }>;
+      excluded_brands?: Array<{ _id: { toString(): string }; title: string }>;
       minimum_purchase?: number;
     };
 
@@ -142,11 +148,11 @@ export async function POST(request: NextRequest) {
       // Get product IDs from cart items
       const productIds = items.map((item) => new mongoose.Types.ObjectId(item.product_id));
 
-      // Fetch products to get their category information
+      // Fetch products to get their category and brand information
       const products = await ProductModel.find({
         _id: { $in: productIds },
       })
-        .select("title category_id")
+        .select("title category_id brand")
         .lean()
         .exec();
 
@@ -157,27 +163,26 @@ export async function POST(request: NextRequest) {
           {
             title: p.title,
             category_id: p.category_id?.toString(),
+            brand_id: p.brand?.toString(),
           },
         ])
       );
 
-      // If applicable_type is "categories", fetch all categories for hierarchy check
+      // Fetch all categories for hierarchy check - needed for both applicable categories AND excluded categories
       let categoryMap = new Map<string, { _id: string; parent_category?: string | null }>();
-      if (applicableType === "categories") {
-        const { default: CategoryModel } = await import(
-          "@/features/admin/categories/schema/categorySchema"
-        );
-        const categories = await CategoryModel.find({})
-          .select("_id title parent_category")
-          .lean()
-          .exec();
-        categoryMap = new Map(
-          categories.map((c: any) => [
-            c._id.toString(),
-            { _id: c._id.toString(), parent_category: c.parent_category?.toString() },
-          ])
-        );
-      }
+      const { default: CategoryModel } = await import(
+        "@/features/admin/categories/schema/categorySchema"
+      );
+      const categories = await CategoryModel.find({})
+        .select("_id title parent_category")
+        .lean()
+        .exec();
+      categoryMap = new Map(
+        categories.map((c: any) => [
+          c._id.toString(),
+          { _id: c._id.toString(), parent_category: c.parent_category?.toString() },
+        ])
+      );
 
       // Convert applicable_products and applicable_categories to string arrays
       const applicableProductIds = (couponData.applicable_products || []).map((p) =>
@@ -185,6 +190,13 @@ export async function POST(request: NextRequest) {
       );
       const applicableCategoryIds = (couponData.applicable_categories || []).map((c) =>
         c._id.toString()
+      );
+      // Convert excluded_categories and excluded_brands to string arrays
+      const excludedCategoryIds = (couponData.excluded_categories || []).map((c) =>
+        c._id.toString()
+      );
+      const excludedBrandIds = (couponData.excluded_brands || []).map((b) =>
+        b._id.toString()
       );
 
       // Separate eligible and non-eligible items
@@ -194,22 +206,42 @@ export async function POST(request: NextRequest) {
       for (const item of items) {
         const product = productMap.get(item.product_id);
         let isEligible = false;
+        let isExcluded = false;
 
-        if (applicableType === "all") {
-          isEligible = true;
-        } else if (applicableType === "products") {
-          isEligible = applicableProductIds.includes(item.product_id);
-        } else if (applicableType === "categories") {
-          // Check if product's category (including parent categories) matches
-          if (product?.category_id) {
-            const allCategoryIds = getAllCategoryIds(product.category_id, categoryMap);
-            isEligible = allCategoryIds.some((id) => applicableCategoryIds.includes(id));
+        // Check if product is in excluded brands
+        if (excludedBrandIds.length > 0 && product?.brand_id) {
+          if (excludedBrandIds.includes(product.brand_id)) {
+            isExcluded = true;
+          }
+        }
+
+        // Check if product is in excluded categories (including parent categories)
+        if (!isExcluded && excludedCategoryIds.length > 0 && product?.category_id) {
+          const allCategoryIds = getAllCategoryIds(product.category_id, categoryMap);
+          if (allCategoryIds.some((id) => excludedCategoryIds.includes(id))) {
+            isExcluded = true;
+          }
+        }
+
+        // If not excluded, check normal eligibility
+        if (!isExcluded) {
+          if (applicableType === "all") {
+            isEligible = true;
+          } else if (applicableType === "products") {
+            isEligible = applicableProductIds.includes(item.product_id);
+          } else if (applicableType === "categories") {
+            // Check if product's category (including parent categories) matches
+            if (product?.category_id) {
+              const allCategoryIds = getAllCategoryIds(product.category_id, categoryMap);
+              isEligible = allCategoryIds.some((id) => applicableCategoryIds.includes(id));
+            }
           }
         }
 
         const enrichedItem: CartItem = {
           ...item,
           product_name: product?.title,
+          brand_id: product?.brand_id,
         };
 
         if (isEligible) {
@@ -242,13 +274,29 @@ export async function POST(request: NextRequest) {
 
       // Check if coupon has no eligible items
       if (eligibleItems.length === 0) {
+        // Check if items were excluded due to brand/category exclusions
+        const hasExcludedBrands = nonEligibleItems.some((item) =>
+          excludedBrandIds.includes(item.brand_id || "")
+        );
+        const hasExcludedCategories = nonEligibleItems.some((item) =>
+          item.category_id && excludedCategoryIds.includes(item.category_id)
+        );
+
+        let message = "This coupon cannot be applied to your cart.";
+        if (hasExcludedBrands) {
+          message = "This coupon is not valid for the brands in your cart.";
+        } else if (hasExcludedCategories) {
+          message = "This coupon is not valid for the categories in your cart.";
+        } else if (applicableType === "products") {
+          message = "This coupon is only valid for specific products. None of the items in your cart are eligible.";
+        } else if (applicableType === "categories") {
+          message = "This coupon is only valid for specific categories. None of the items in your cart are eligible.";
+        }
+
         return NextResponse.json({
           success: false,
           valid: false,
-          message:
-            applicableType === "products"
-              ? "This coupon is only valid for specific products. None of the items in your cart are eligible."
-              : "This coupon is only valid for specific categories. None of the items in your cart are eligible.",
+          message,
         });
       }
 

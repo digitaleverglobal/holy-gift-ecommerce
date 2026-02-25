@@ -37,6 +37,9 @@ export const PAYMENT_STATUSES = [
 ] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+export const SALE_TYPES = ["normal", "cs_sell", "ts_sell"] as const;
+export type SaleType = (typeof SALE_TYPES)[number];
+
 export const COURIERS = [
   "steadfast",
   "redx",
@@ -190,6 +193,11 @@ export interface IOrder {
   // Last update tracking
   last_updated_by?: ObjectId;
   last_updated_at?: Date;
+
+  // Agent incentive tracking
+  sale_type?: SaleType;
+  has_additional_products?: boolean;
+  additional_products_amount?: number;
 
   // Earned offers from this order (to show on success page)
   earned_offers?: Array<{
