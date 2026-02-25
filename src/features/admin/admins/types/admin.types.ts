@@ -13,6 +13,10 @@ export interface IAdmin extends Document {
   image?: string;
   isActive: boolean;
   lastLogin?: Date;
+  // Agent incentive fields
+  current_agent_type?: "CS" | "TS" | null;
+  agent_status?: "active" | "inactive";
+  basic_salary?: number;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;

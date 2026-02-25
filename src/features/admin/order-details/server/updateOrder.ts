@@ -76,7 +76,7 @@ interface IUpdateOrderPayload {
  */
 export const updateOrder = async (
   orderId: string,
-  payload: IUpdateOrderPayload
+  payload: IUpdateOrderPayload,
 ) => {
   try {
     const headerList = await headers();
@@ -121,7 +121,7 @@ export const updateOrder = async (
           if (order.customer) {
             try {
               const customer = await CustomerModel.findById(
-                order.customer
+                order.customer,
               ).session(mongoSession);
 
               if (customer) {
@@ -187,17 +187,17 @@ export const updateOrder = async (
 
               // Recalc item fields
               itemDoc.subtotal = Number(
-                (itemDoc.quantity * itemDoc.unit_price).toFixed(2)
+                (itemDoc.quantity * itemDoc.unit_price).toFixed(2),
               );
               itemDoc.discount_amount = Math.min(
                 Number(itemDoc.discount_amount || 0),
-                itemDoc.subtotal
+                itemDoc.subtotal,
               );
               itemDoc.grand_total = Number(
                 Math.max(
                   0,
-                  itemDoc.subtotal - (itemDoc.discount_amount || 0)
-                ).toFixed(2)
+                  itemDoc.subtotal - (itemDoc.discount_amount || 0),
+                ).toFixed(2),
               );
 
               await itemDoc.save({ session: mongoSession });
@@ -210,17 +210,17 @@ export const updateOrder = async (
               const { product_variant_id, quantity, unit_price } = newItem;
               if (!product_variant_id || !quantity || !unit_price) {
                 throw new Error(
-                  "New items must include product_variant_id, quantity and unit_price"
+                  "New items must include product_variant_id, quantity and unit_price",
                 );
               }
 
               const subtotal = Number((quantity * unit_price).toFixed(2));
               const discount_amount = Math.min(
                 Number(newItem.discount_amount || 0),
-                subtotal
+                subtotal,
               );
               const grand_total = Number(
-                Math.max(0, subtotal - discount_amount).toFixed(2)
+                Math.max(0, subtotal - discount_amount).toFixed(2),
               );
 
               const created = new OrderItemModel({
@@ -233,6 +233,34 @@ export const updateOrder = async (
                 grand_total,
               });
               await created.save({ session: mongoSession });
+            }
+
+            // Track CS Sell: If new products added, mark as cross-sell
+            if (add.length > 0) {
+              order.has_additional_products = true;
+              order.sale_type = "cs_sell";
+
+              // Calculate additional products amount (new products only)
+              const additionalAmount = add.reduce(
+                (sum, item) =>
+                  sum +
+                  Number(item.quantity) * Number(item.unit_price) -
+                  Number(item.discount_amount || 0),
+                0,
+              );
+              order.additional_products_amount = Number(
+                additionalAmount.toFixed(2),
+              );
+
+              // Assign this order to the agent who added the products (for CS tracking)
+              if (session.user.id) {
+                order.assigned_to = new mongoose.Types.ObjectId(
+                  session.user.id,
+                );
+                order.last_updated_by = new mongoose.Types.ObjectId(
+                  session.user.id,
+                );
+              }
             }
           }
         }
@@ -273,14 +301,14 @@ export const updateOrder = async (
 
         const subtotal = items.reduce(
           (s, it) => s + Number(it.subtotal || 0),
-          0
+          0,
         );
         order.subtotal = Number(subtotal.toFixed(2));
 
         // Calculate total discount from all items
         const totalItemDiscounts = items.reduce(
           (total, item) => total + Number(item.discount_amount || 0),
-          0
+          0,
         );
 
         // Ensure numeric defaults
@@ -299,7 +327,7 @@ export const updateOrder = async (
           order.discount_amount = Number(
             (
               Number(payload.order.discount_amount) + totalItemDiscounts
-            ).toFixed(2)
+            ).toFixed(2),
           );
         }
 
@@ -326,7 +354,7 @@ export const updateOrder = async (
         ) {
           const newStatus = order.order_status;
           const customer = await CustomerModel.findById(order.customer).session(
-            mongoSession
+            mongoSession,
           );
 
           if (customer) {
@@ -340,7 +368,7 @@ export const updateOrder = async (
             } else if (wasCompleted && !nowCompleted) {
               customer.total_completed_order = Math.max(
                 0,
-                (customer.total_completed_order || 0) - 1
+                (customer.total_completed_order || 0) - 1,
               );
               await customer.save({ session: mongoSession });
             }
