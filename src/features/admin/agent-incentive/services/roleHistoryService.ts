@@ -129,10 +129,20 @@ export async function calculateDaysWorked(
   month: number,
   year: number,
 ): Promise<{ csDays: number; tsDays: number }> {
-  try {
-    const startDate = new Date(year, month - 1, 1);
-    const endDate = new Date(year, month, 0, 23, 59, 59, 999);
+  const startDate = new Date(year, month - 1, 1);
+  const endDate = new Date(year, month, 0, 23, 59, 59, 999);
+  return calculateDaysWorkedInRange(admin_id, startDate, endDate);
+}
 
+/**
+ * Calculate days worked as CS and TS in a custom date range
+ */
+export async function calculateDaysWorkedInRange(
+  admin_id: mongoose.Types.ObjectId | string,
+  startDate: Date,
+  endDate: Date,
+): Promise<{ csDays: number; tsDays: number }> {
+  try {
     const roleHistory = await getRoleHistoryForPeriod(
       admin_id,
       startDate,

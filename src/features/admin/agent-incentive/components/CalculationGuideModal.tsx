@@ -186,27 +186,45 @@ export default function CalculationGuideModal({
                     </span>
                   </strong>
                 </div>
-                <div className="flex justify-between border-b pb-1 text-red-700">
-                  <span>6️⃣ Shipping Deduction</span>
+                <div className="flex justify-between border-b pb-1">
+                  <span>6️⃣ Excess Return % (above 10% limit)</span>
                   <strong>
-                    -৳250
+                    1.11%
                     <span className="text-gray-500 text-xs ml-1">
-                      (5 returns × ৳50)
+                      (11.11% - 10%)
+                    </span>
+                  </strong>
+                </div>
+                <div className="flex justify-between border-b pb-1">
+                  <span>7️⃣ Excess Return Orders</span>
+                  <strong>
+                    1
+                    <span className="text-gray-500 text-xs ml-1">
+                      ⌈(1.11% / 100) × 45⌉
                     </span>
                   </strong>
                 </div>
                 <div className="flex justify-between border-b pb-1 text-red-700">
-                  <span>7️⃣ Penalty</span>
+                  <span>8️⃣ Shipping Deduction</span>
                   <strong>
-                    -৳500
+                    -৳50
                     <span className="text-gray-500 text-xs ml-1">
-                      (5 returns × ৳100)
+                      (1 excess order × ৳50)
+                    </span>
+                  </strong>
+                </div>
+                <div className="flex justify-between border-b pb-1 text-red-700">
+                  <span>9️⃣ Penalty</span>
+                  <strong>
+                    -৳100
+                    <span className="text-gray-500 text-xs ml-1">
+                      (1 excess order × ৳100)
                     </span>
                   </strong>
                 </div>
                 <div className="flex justify-between pt-2 text-base font-bold text-purple-700 bg-purple-50 p-2 rounded">
                   <span>Net TS Incentive</span>
-                  <span>৳1,125</span>
+                  <span>৳1,725</span>
                 </div>
               </div>
             </div>
@@ -273,30 +291,49 @@ export default function CalculationGuideModal({
                     </span>
                   </strong>
                 </div>
-                <div className="flex justify-between border-b pb-1 text-red-700">
-                  <span>6️⃣ Shipping Deduction</span>
+                <div className="flex justify-between border-b pb-1">
+                  <span>6️⃣ Excess Return % (above 15% limit)</span>
                   <strong>
-                    -৳400
+                    10%
                     <span className="text-gray-500 text-xs ml-1">
-                      (10 returns × ৳40)
+                      (25% - 15%)
+                    </span>
+                  </strong>
+                </div>
+                <div className="flex justify-between border-b pb-1">
+                  <span>7️⃣ Excess Return Orders</span>
+                  <strong>
+                    4
+                    <span className="text-gray-500 text-xs ml-1">
+                      ⌈(10% / 100) × 40⌉
                     </span>
                   </strong>
                 </div>
                 <div className="flex justify-between border-b pb-1 text-red-700">
-                  <span>7️⃣ Penalty</span>
+                  <span>8️⃣ Shipping Deduction</span>
                   <strong>
-                    -৳800
+                    -৳160
                     <span className="text-gray-500 text-xs ml-1">
-                      (10 returns × ৳80)
+                      (4 excess orders × ৳40)
                     </span>
                   </strong>
                 </div>
-                <div className="flex justify-between pt-2 text-base font-bold text-red-700 bg-red-50 p-2 rounded">
+                <div className="flex justify-between border-b pb-1 text-red-700">
+                  <span>9️⃣ Penalty</span>
+                  <strong>
+                    -৳320
+                    <span className="text-gray-500 text-xs ml-1">
+                      (4 excess orders × ৳80)
+                    </span>
+                  </strong>
+                </div>
+                <div className="flex justify-between pt-2 text-base font-bold text-green-700 bg-green-50 p-2 rounded">
                   <span>Net CS Incentive</span>
-                  <span>-৳600</span>
+                  <span>৳120</span>
                 </div>
-                <div className="text-xs text-red-600 italic">
-                  * Negative means penalty exceeded incentive
+                <div className="text-xs text-gray-600 italic">
+                  * With excess-based deduction: only orders beyond the limit
+                  are penalized
                 </div>
               </div>
             </div>
@@ -334,15 +371,15 @@ export default function CalculationGuideModal({
                 </div>
                 <div className="flex justify-between text-green-700">
                   <span>+ Net TS Incentive</span>
-                  <span className="font-semibold">+৳1,125</span>
+                  <span className="font-semibold">+৳1,725</span>
                 </div>
-                <div className="flex justify-between text-red-700">
+                <div className="flex justify-between text-green-700">
                   <span>+ Net CS Incentive</span>
-                  <span className="font-semibold">-৳600</span>
+                  <span className="font-semibold">+৳120</span>
                 </div>
                 <div className="flex justify-between text-lg font-bold text-emerald-700 pt-3 border-t-2 border-emerald-300">
                   <span>GROSS PAY</span>
-                  <span>৳20,525</span>
+                  <span>৳21,845</span>
                 </div>
               </div>
             </div>
@@ -368,11 +405,13 @@ export default function CalculationGuideModal({
               </li>
               <li>
                 <strong>Conditional Deductions:</strong> Shipping deduction &
-                penalty only apply when return % exceeds limit
+                penalty only apply to excess returns beyond the limit (e.g., if
+                limit is 15% and actual is 25%, only the 10% excess orders are
+                penalized)
               </li>
               <li>
-                <strong>Returned Orders Only:</strong> Deductions only on
-                returned orders, not all orders
+                <strong>Excess-based Calculation:</strong> Excess orders =
+                ⌈(excess%) × confirmed orders⌉, not all returned orders
               </li>
               <li>
                 <strong>Full Salary:</strong> Basic salary remains full for the
