@@ -4,6 +4,8 @@ import { authOptions } from "@/lib/authOptions";
 import {
   generateMonthlyReport,
   generateBulkMonthlyReports,
+  generateDateRangeReport,
+  generateBulkDateRangeReports,
   getMonthlyReport,
   getAgentReports,
   getDailySalesReport,
@@ -85,7 +87,7 @@ export async function GET(req: NextRequest) {
 
 /**
  * POST /api/admin/agent-incentive/reports
- * Generate monthly report(s)
+ * Generate monthly report(s) or date-range report(s)
  */
 export async function POST(req: NextRequest) {
   try {
@@ -95,11 +97,56 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { admin_id, month, year, bulk } = body;
+    const { admin_id, month, year, bulk, from_date, to_date } = body;
 
+    // Date-range based report generation
+    if (from_date && to_date) {
+      const fromDate = new Date(from_date);
+      fromDate.setHours(0, 0, 0, 0);
+      const toDate = new Date(to_date);
+      toDate.setHours(23, 59, 59, 999);
+
+      if (isNaN(fromDate.getTime()) || isNaN(toDate.getTime())) {
+        return NextResponse.json(
+          { error: "Invalid date format" },
+          { status: 400 },
+        );
+      }
+
+      if (fromDate > toDate) {
+        return NextResponse.json(
+          { error: "from_date must be before to_date" },
+          { status: 400 },
+        );
+      }
+
+      // Single agent date-range report
+      if (admin_id && admin_id !== "__all__") {
+        const report = await generateDateRangeReport(
+          admin_id,
+          fromDate,
+          toDate,
+        );
+        return NextResponse.json({
+          success: true,
+          message: "Date range report generated successfully",
+          data: [report],
+        });
+      }
+
+      // Bulk date-range report for all agents
+      const reports = await generateBulkDateRangeReports(fromDate, toDate);
+      return NextResponse.json({
+        success: true,
+        message: `Generated ${reports.length} date range reports`,
+        data: reports,
+      });
+    }
+
+    // Legacy month/year based generation
     if (!month || !year) {
       return NextResponse.json(
-        { error: "month and year are required" },
+        { error: "month/year or from_date/to_date are required" },
         { status: 400 },
       );
     }

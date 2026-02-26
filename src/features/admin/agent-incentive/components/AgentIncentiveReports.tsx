@@ -41,16 +41,29 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { toast } from "sonner";
-import { Eye, Printer, FileDown, ChevronsUpDown } from "lucide-react";
-import { formatCurrency, getMonthName } from "../lib/utils";
+import {
+  Eye,
+  Printer,
+  FileDown,
+  ChevronsUpDown,
+  RotateCcw,
+} from "lucide-react";
+import { formatCurrency } from "../lib/utils";
 import * as XLSX from "xlsx";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Admin, MonthlyReport } from "../types/agent.types";
+import { DatePickerWithRange } from "@/components/Shared/DatePickerWithRange";
+import type { DateRange } from "react-day-picker";
+import { subDays, format } from "date-fns";
+import { FaSpinner } from "react-icons/fa";
 
 const ALL_AGENTS_VALUE = "__all__";
 const REPORTS_PAGE_SIZE_OPTIONS = [10, 20, 50];
-const months = Array.from({ length: 12 }, (_, i) => i + 1);
-const years = Array.from({ length: 6 }, (_, i) => new Date().getFullYear() - i);
+
+function formatDateLabel(from: Date | undefined, to: Date | undefined) {
+  if (!from || !to) return "";
+  return `${format(from, "MMM dd, yyyy")} — ${format(to, "MMM dd, yyyy")}`;
+}
 
 export default function AgentIncentiveReports() {
   const router = useRouter();
@@ -67,12 +80,6 @@ export default function AgentIncentiveReports() {
   const [agents, setAgents] = useState<Admin[]>([]);
   const [reports, setReports] = useState<MonthlyReport[]>([]);
   const [selectedAgent, setSelectedAgent] = useState<string>(ALL_AGENTS_VALUE);
-  const [selectedMonth, setSelectedMonth] = useState<number>(
-    new Date().getMonth() + 1,
-  );
-  const [selectedYear, setSelectedYear] = useState<number>(
-    new Date().getFullYear(),
-  );
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
@@ -80,6 +87,12 @@ export default function AgentIncentiveReports() {
   const [viewAgent, setViewAgent] = useState<Admin | null>(null);
   const [agentComboOpen, setAgentComboOpen] = useState(false);
   const [agentSearch, setAgentSearch] = useState("");
+
+  // Date range state — default last 30 days
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: subDays(new Date(), 30),
+    to: new Date(),
+  });
 
   const fetchAgents = useCallback(async () => {
     try {
@@ -100,36 +113,9 @@ export default function AgentIncentiveReports() {
     }
   }, []);
 
-  const fetchReportsForMonth = useCallback(
-    async (month: number, year: number) => {
-      setLoading(true);
-      try {
-        const res = await fetch(
-          `/api/admin/agent-incentive/reports?type=all&month=${month}&year=${year}`,
-        );
-        const data = await res.json();
-        if (data.success && Array.isArray(data.data)) {
-          setReports(data.data);
-        } else {
-          setReports([]);
-        }
-      } catch (error) {
-        console.error("Error fetching reports:", error);
-        setReports([]);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [],
-  );
-
   useEffect(() => {
     fetchAgents();
   }, [fetchAgents]);
-
-  useEffect(() => {
-    fetchReportsForMonth(selectedMonth, selectedYear);
-  }, [selectedMonth, selectedYear, fetchReportsForMonth]);
 
   const getReportForAgent = (agentId: string): MonthlyReport | null => {
     return (
@@ -143,10 +129,20 @@ export default function AgentIncentiveReports() {
     );
   };
 
-  const tableRows = agents.map((agent) => ({
-    agent,
-    report: getReportForAgent(agent._id),
-  }));
+  // When a single agent is selected and reports are generated, show only that agent's row
+  const tableRows = useMemo(() => {
+    if (reports.length === 0) return [];
+    if (selectedAgent !== ALL_AGENTS_VALUE) {
+      const agent = agents.find((a) => a._id === selectedAgent);
+      if (!agent) return [];
+      return [{ agent, report: getReportForAgent(agent._id) }];
+    }
+    return agents.map((agent) => ({
+      agent,
+      report: getReportForAgent(agent._id),
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agents, reports, selectedAgent]);
 
   const reportsTotalPages = Math.max(
     1,
@@ -212,48 +208,29 @@ export default function AgentIncentiveReports() {
   };
 
   const handleGenerateReport = async () => {
-    if (!selectedMonth || !selectedYear) {
-      toast.error("Please select month and year");
+    if (!dateRange?.from || !dateRange?.to) {
+      toast.error("Please select a date range");
       return;
     }
     setGenerating(true);
     try {
-      if (selectedAgent === ALL_AGENTS_VALUE) {
-        const res = await fetch("/api/admin/agent-incentive/reports", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            month: selectedMonth,
-            year: selectedYear,
-            bulk: true,
-          }),
-        });
-        const data = await res.json();
-        if (data.success) {
-          toast.success(
-            `Generated ${Array.isArray(data.data) ? data.data.length : 0} reports`,
-          );
-          await fetchReportsForMonth(selectedMonth, selectedYear);
-        } else {
-          toast.error(data.error || "Failed to generate reports");
-        }
+      const res = await fetch("/api/admin/agent-incentive/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from_date: format(dateRange.from, "yyyy-MM-dd"),
+          to_date: format(dateRange.to, "yyyy-MM-dd"),
+          admin_id:
+            selectedAgent === ALL_AGENTS_VALUE ? undefined : selectedAgent,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        const count = Array.isArray(data.data) ? data.data.length : 1;
+        toast.success(`Generated ${count} report(s) successfully`);
+        setReports(Array.isArray(data.data) ? data.data : [data.data]);
       } else {
-        const res = await fetch("/api/admin/agent-incentive/reports", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            admin_id: selectedAgent,
-            month: selectedMonth,
-            year: selectedYear,
-          }),
-        });
-        const data = await res.json();
-        if (data.success) {
-          toast.success("Report generated successfully");
-          await fetchReportsForMonth(selectedMonth, selectedYear);
-        } else {
-          toast.error(data.error || "Failed to generate report");
-        }
+        toast.error(data.error || "Failed to generate reports");
       }
     } catch (error) {
       toast.error("Error generating report");
@@ -261,6 +238,16 @@ export default function AgentIncentiveReports() {
     } finally {
       setGenerating(false);
     }
+  };
+
+  const handleReset = () => {
+    setSelectedAgent(ALL_AGENTS_VALUE);
+    setDateRange({
+      from: subDays(new Date(), 30),
+      to: new Date(),
+    });
+    setReports([]);
+    setAgentSearch("");
   };
 
   const openViewDialog = (agent: Admin, report: MonthlyReport | null) => {
@@ -279,9 +266,10 @@ export default function AgentIncentiveReports() {
   const buildPrintHtml = (agent: Admin, report: MonthlyReport) => {
     const basic = fullBasicSalary(agent, report);
     const gross = fullGrossPay(agent, report);
+    const dateLabel = formatDateLabel(dateRange?.from, dateRange?.to);
     return `
       <h1>Incentive Report — ${agent.name}</h1>
-      <p class="meta">${getMonthName(report.month)} ${report.year}</p>
+      <p class="meta">${dateLabel}</p>
       <table>
         <tr><td>CS Days</td><td>${report.cs_days_worked}</td></tr>
         <tr><td>TS Days</td><td>${report.ts_days_worked}</td></tr>
@@ -340,6 +328,7 @@ export default function AgentIncentiveReports() {
   };
 
   const exportToXlsx = () => {
+    const dateLabel = formatDateLabel(dateRange?.from, dateRange?.to);
     const data = tableRows.map(({ agent, report }) => ({
       Agent: agent.name,
       Email: agent.email ?? "",
@@ -352,14 +341,10 @@ export default function AgentIncentiveReports() {
     }));
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(
-      wb,
-      ws,
-      `Reports ${getMonthName(selectedMonth)} ${selectedYear}`,
-    );
+    XLSX.utils.book_append_sheet(wb, ws, `Reports`);
     XLSX.writeFile(
       wb,
-      `agent_incentive_reports_${selectedYear}_${selectedMonth}.xlsx`,
+      `agent_incentive_reports_${dateLabel.replace(/[^a-zA-Z0-9]/g, "_")}.xlsx`,
     );
     toast.success("Exported to XLSX");
   };
@@ -373,8 +358,8 @@ export default function AgentIncentiveReports() {
           Agent Incentive Reports
         </h1>
         <p className="text-gray-600 mt-1 text-sm">
-          View and generate monthly incentive reports. Default table shows
-          current month for all agents.
+          Generate incentive reports for a custom date range. Default: last 30
+          days for all agents.
         </p>
       </div>
 
@@ -383,7 +368,7 @@ export default function AgentIncentiveReports() {
           <CardTitle className="text-lg">Filters &amp; Generate</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label>Agent</Label>
               <Popover open={agentComboOpen} onOpenChange={setAgentComboOpen}>
@@ -447,51 +432,29 @@ export default function AgentIncentiveReports() {
                 </PopoverContent>
               </Popover>
             </div>
+            {/* Date Range Picker */}
             <div className="space-y-2">
-              <Label>Month</Label>
-              <Select
-                value={String(selectedMonth)}
-                onValueChange={(v) => setSelectedMonth(Number(v))}
-              >
-                <SelectTrigger className="w-full bg-white">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {months.map((m) => (
-                    <SelectItem key={m} value={String(m)}>
-                      {getMonthName(m)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label>Date Range</Label>
+              <DatePickerWithRange date={dateRange} setDate={setDateRange} />
             </div>
-            <div className="space-y-2">
-              <Label>Year</Label>
-              <Select
-                value={String(selectedYear)}
-                onValueChange={(v) => setSelectedYear(Number(v))}
-              >
-                <SelectTrigger className="w-full bg-white">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {years.map((y) => (
-                    <SelectItem key={y} value={String(y)}>
-                      {y}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 gap-2 items-end">
+            {/* Actions */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end justify-end">
               <Button
                 onClick={handleGenerateReport}
                 disabled={generating || loading}
               >
                 {generating ? (
-                  <Skeleton className="h-4 w-4 rounded mr-2 shrink-0" />
+                  <FaSpinner className="h-4 w-4 rounded  shrink-0 animate-spin" />
                 ) : null}
-                Generate Report
+                Generate
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleReset}
+                title="Reset to default (last 30 days, all agents)"
+              >
+                <RotateCcw className="h-4 w-4 " />
+                Reset
               </Button>
               {hasReportsToExport && (
                 <Button
@@ -499,7 +462,7 @@ export default function AgentIncentiveReports() {
                   onClick={exportToXlsx}
                   title="Export to XLSX"
                 >
-                  <FileDown className=" h-4 w-4" />
+                  <FileDown className="h-4 w-4 " />
                   Export XLSX
                 </Button>
               )}
@@ -508,10 +471,17 @@ export default function AgentIncentiveReports() {
         </CardContent>
       </Card>
 
-      <Card className=" bg-gradient-to-br from-emerald-50 to-white gap-0">
+      <Card className="bg-gradient-to-br from-emerald-50 to-white gap-0">
         <CardHeader className="pb-2">
           <CardTitle className="text-lg">
-            {getMonthName(selectedMonth)} {selectedYear} — Agent summary
+            {formatDateLabel(dateRange?.from, dateRange?.to)
+              ? `${formatDateLabel(dateRange?.from, dateRange?.to)} — Agent summary`
+              : "Agent summary"}
+            {selectedAgent !== ALL_AGENTS_VALUE && (
+              <span className="ml-2 text-sm font-normal text-muted-foreground">
+                (Single agent view)
+              </span>
+            )}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -586,7 +556,8 @@ export default function AgentIncentiveReports() {
             </div>
           ) : tableRows.length === 0 ? (
             <p className="text-muted-foreground py-8 text-center">
-              No agents found. Assign agent roles in Settings.
+              No reports generated yet. Select a date range and click Generate
+              Report.
             </p>
           ) : (
             <>
@@ -716,8 +687,8 @@ export default function AgentIncentiveReports() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              {viewAgent?.name ?? "Agent"} — {getMonthName(selectedMonth)}{" "}
-              {selectedYear}
+              {viewAgent?.name ?? "Agent"} —{" "}
+              {formatDateLabel(dateRange?.from, dateRange?.to)}
             </DialogTitle>
           </DialogHeader>
           {viewAgent && (
@@ -779,9 +750,7 @@ export default function AgentIncentiveReports() {
                           {viewReport.cs_metrics.shipping_deduction > 0 && (
                             <div className="flex justify-between text-xs text-muted-foreground mb-1">
                               <span>
-                                🚚 Shipping Deduction (
-                                {viewReport.cs_metrics.total_returns} returned
-                                orders)
+                                🚚 Shipping Deduction (excess returns)
                               </span>
                               <span className="text-red-600 font-medium">
                                 -
@@ -890,9 +859,7 @@ export default function AgentIncentiveReports() {
                           {viewReport.ts_metrics.shipping_deduction > 0 && (
                             <div className="flex justify-between text-xs text-muted-foreground mb-1">
                               <span>
-                                🚚 Shipping Deduction (
-                                {viewReport.ts_metrics.total_returns} returned
-                                orders)
+                                🚚 Shipping Deduction (excess returns)
                               </span>
                               <span className="text-red-600 font-medium">
                                 -

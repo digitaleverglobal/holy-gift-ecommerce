@@ -32,11 +32,13 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
 import { Trash2, Info } from "lucide-react";
+import { agentConfigSchema } from "../lib/validations";
 import { formatCurrency } from "../lib/utils";
 import Pagination from "@/components/Shared/Pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import CalculationGuideModal from "./CalculationGuideModal";
 import type { IAgentConfig } from "../types/agent.types";
+import { FaSpinner } from "react-icons/fa";
 
 interface Admin {
   _id: string;
@@ -83,6 +85,10 @@ export default function AgentIncentiveSettings() {
 
   // Calculation guide modal state
   const [isCalcGuideOpen, setIsCalcGuideOpen] = useState(false);
+
+  // Form validation errors
+  const [csErrors, setCsErrors] = useState<Record<string, string>>({});
+  const [tsErrors, setTsErrors] = useState<Record<string, string>>({});
 
   // CS Form State
   const [csFormData, setCsFormData] = useState({
@@ -188,6 +194,21 @@ export default function AgentIncentiveSettings() {
 
   const handleCreateCSConfig = async (e: React.FormEvent) => {
     e.preventDefault();
+    setCsErrors({});
+
+    // Zod validation
+    const result = agentConfigSchema.safeParse(csFormData);
+    if (!result.success) {
+      const fieldErrors: Record<string, string> = {};
+      result.error.issues.forEach((issue) => {
+        const key = issue.path[0] as string;
+        if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+      });
+      setCsErrors(fieldErrors);
+      toast.error("Form has errors, please fill all fields correctly");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -242,6 +263,21 @@ export default function AgentIncentiveSettings() {
 
   const handleCreateTSConfig = async (e: React.FormEvent) => {
     e.preventDefault();
+    setTsErrors({});
+
+    // Zod validation
+    const result = agentConfigSchema.safeParse(tsFormData);
+    if (!result.success) {
+      const fieldErrors: Record<string, string> = {};
+      result.error.issues.forEach((issue) => {
+        const key = issue.path[0] as string;
+        if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+      });
+      setTsErrors(fieldErrors);
+      toast.error("Form has errors, please fill all fields correctly");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -476,6 +512,11 @@ export default function AgentIncentiveSettings() {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleCreateCSConfig} className="space-y-4">
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800">
+                  <strong>Note:</strong> Target Orders অথবা Target Sales Amount
+                  — যেকোনো একটি সেট করুন। যদি Target Orders দেওয়া হয়, সেটি
+                  priority পাবে।
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ">
                   <div className="space-y-2 md:col-span-2 lg:col-span-3">
                     <Label htmlFor="cs-config-name">Configuration Name *</Label>
@@ -489,12 +530,16 @@ export default function AgentIncentiveSettings() {
                           config_name: e.target.value,
                         })
                       }
-                      required
                     />
+                    {csErrors.config_name && (
+                      <p className="text-sm text-red-500">
+                        {csErrors.config_name}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="cs-target-orders">Target Orders *</Label>
+                    <Label htmlFor="cs-target-orders">Target Orders</Label>
                     <Input
                       id="cs-target-orders"
                       type="number"
@@ -504,10 +549,17 @@ export default function AgentIncentiveSettings() {
                         setCsFormData({
                           ...csFormData,
                           target_orders: e.target.value,
+                          target_sales_amount: e.target.value
+                            ? ""
+                            : csFormData.target_sales_amount,
                         })
                       }
-                      required
                     />
+                    {csErrors.target_orders && (
+                      <p className="text-sm text-red-500">
+                        {csErrors.target_orders}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -523,9 +575,18 @@ export default function AgentIncentiveSettings() {
                         setCsFormData({
                           ...csFormData,
                           target_sales_amount: e.target.value,
+                          target_orders: e.target.value
+                            ? ""
+                            : csFormData.target_orders,
                         })
                       }
+                      disabled={!!csFormData.target_orders}
                     />
+                    {csErrors.target_sales_amount && (
+                      <p className="text-sm text-red-500">
+                        {csErrors.target_sales_amount}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -571,8 +632,12 @@ export default function AgentIncentiveSettings() {
                           incentive_value: e.target.value,
                         })
                       }
-                      required
                     />
+                    {csErrors.incentive_value && (
+                      <p className="text-sm text-red-500">
+                        {csErrors.incentive_value}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -630,7 +695,7 @@ export default function AgentIncentiveSettings() {
                 <div className="flex justify-end">
                   <Button type="submit" disabled={loading}>
                     {loading && (
-                      <Skeleton className="h-4 w-4 rounded mr-2 shrink-0" />
+                      <FaSpinner className="h-4 w-4 rounded animate-spin shrink-0" />
                     )}
                     Create CS Configuration
                   </Button>
@@ -742,6 +807,11 @@ export default function AgentIncentiveSettings() {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleCreateTSConfig} className="space-y-4">
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800">
+                  <strong>Note:</strong> Target Orders অথবা Target Sales Amount
+                  — যেকোনো একটি সেট করুন। যদি Target Orders দেওয়া হয়, সেটি
+                  priority পাবে।
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ">
                   <div className="space-y-2 md:col-span-2 lg:col-span-3">
                     <Label htmlFor="ts-config-name">Configuration Name *</Label>
@@ -755,12 +825,16 @@ export default function AgentIncentiveSettings() {
                           config_name: e.target.value,
                         })
                       }
-                      required
                     />
+                    {tsErrors.config_name && (
+                      <p className="text-sm text-red-500">
+                        {tsErrors.config_name}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="ts-target-orders">Target Orders *</Label>
+                    <Label htmlFor="ts-target-orders">Target Orders</Label>
                     <Input
                       id="ts-target-orders"
                       type="number"
@@ -770,10 +844,17 @@ export default function AgentIncentiveSettings() {
                         setTsFormData({
                           ...tsFormData,
                           target_orders: e.target.value,
+                          target_sales_amount: e.target.value
+                            ? ""
+                            : tsFormData.target_sales_amount,
                         })
                       }
-                      required
                     />
+                    {tsErrors.target_orders && (
+                      <p className="text-sm text-red-500">
+                        {tsErrors.target_orders}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -789,9 +870,18 @@ export default function AgentIncentiveSettings() {
                         setTsFormData({
                           ...tsFormData,
                           target_sales_amount: e.target.value,
+                          target_orders: e.target.value
+                            ? ""
+                            : tsFormData.target_orders,
                         })
                       }
+                      disabled={!!tsFormData.target_orders}
                     />
+                    {tsErrors.target_sales_amount && (
+                      <p className="text-sm text-red-500">
+                        {tsErrors.target_sales_amount}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -837,8 +927,12 @@ export default function AgentIncentiveSettings() {
                           incentive_value: e.target.value,
                         })
                       }
-                      required
                     />
+                    {tsErrors.incentive_value && (
+                      <p className="text-sm text-red-500">
+                        {tsErrors.incentive_value}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -895,7 +989,7 @@ export default function AgentIncentiveSettings() {
                 <div className="flex justify-end">
                   <Button type="submit" disabled={loading} className="">
                     {loading && (
-                      <Skeleton className="h-4 w-4 rounded mr-2 shrink-0" />
+                      <FaSpinner className="h-4 w-4 rounded animate-spin shrink-0" />
                     )}
                     Create TS Configuration
                   </Button>

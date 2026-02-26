@@ -20,6 +20,7 @@ import {
 } from "../types/agent.types";
 import {
   calculateDaysWorked,
+  calculateDaysWorkedInRange,
   getRoleHistoryForPeriod,
 } from "./roleHistoryService";
 import { getDefaultConfigByType } from "./agentConfigService";
@@ -113,7 +114,7 @@ export async function generateMonthlyReport(
     const allOrders = await OrderModel.find({
       assigned_to: adminObjectId,
       createdAt: { $gte: startDate, $lte: endDate },
-      order_status: { $nin: ["cancelled"] }, // Exclude cancelled
+      order_status: { $nin: ["cancelled", "pending", "processing"] }, // Exclude cancelled, pending, processing
     })
       .select(
         "grand_total order_status createdAt sale_type has_additional_products additional_products_amount shipping_charge",
@@ -201,6 +202,7 @@ export async function generateMonthlyReport(
           cross_sell_amount: 0,
           return_count: 0,
           return_percentage: 0,
+          shipping_deduction: 0,
           incentive_earned: 0,
           penalty_deducted: 0,
           net_cs_incentive: 0,
@@ -334,6 +336,270 @@ export async function generateBulkMonthlyReports(
     return reports;
   } catch (error) {
     console.error("Error generating bulk reports:", error);
+    throw error;
+  }
+}
+
+/**
+ * Generate date-range incentive report for a specific agent (in-memory, not persisted)
+ */
+export async function generateDateRangeReport(
+  adminId: string,
+  fromDate: Date,
+  toDate: Date,
+) {
+  try {
+    const adminObjectId = new Types.ObjectId(adminId);
+
+    const admin = await AdminModel.findById(adminObjectId).select(
+      "name email current_agent_type basic_salary",
+    );
+    if (!admin) {
+      throw new Error("Agent not found");
+    }
+
+    const { csDays, tsDays } = await calculateDaysWorkedInRange(
+      adminId,
+      fromDate,
+      toDate,
+    );
+
+    let csConfig: IAgentConfig | null = null;
+    let tsConfig: IAgentConfig | null = null;
+
+    if (csDays > 0) {
+      const csRoleHistory = await AgentRoleHistoryModel.findOne({
+        admin_id: adminObjectId,
+        agent_type: "CS",
+        start_date: { $lte: toDate },
+        $or: [{ end_date: null }, { end_date: { $gte: fromDate } }],
+      })
+        .populate("config_id")
+        .lean();
+      if (csRoleHistory && (csRoleHistory as any).config_id) {
+        csConfig = (csRoleHistory as any).config_id as IAgentConfig;
+      } else {
+        csConfig = await getDefaultConfigByType("CS");
+      }
+    }
+
+    if (tsDays > 0) {
+      const tsRoleHistory = await AgentRoleHistoryModel.findOne({
+        admin_id: adminObjectId,
+        agent_type: "TS",
+        start_date: { $lte: toDate },
+        $or: [{ end_date: null }, { end_date: { $gte: fromDate } }],
+      })
+        .populate("config_id")
+        .lean();
+      if (tsRoleHistory && (tsRoleHistory as any).config_id) {
+        tsConfig = (tsRoleHistory as any).config_id as IAgentConfig;
+      } else {
+        tsConfig = await getDefaultConfigByType("TS");
+      }
+    }
+
+    const roleHistory = await getRoleHistoryForPeriod(
+      adminId,
+      fromDate,
+      toDate,
+    );
+    const csRoles = roleHistory.filter((role) => role.agent_type === "CS");
+    const tsRoles = roleHistory.filter((role) => role.agent_type === "TS");
+
+    const allOrders = await OrderModel.find({
+      assigned_to: adminObjectId,
+      createdAt: { $gte: fromDate, $lte: toDate },
+      order_status: { $nin: ["cancelled"] },
+    })
+      .select(
+        "grand_total order_status createdAt sale_type has_additional_products additional_products_amount shipping_charge",
+      )
+      .lean();
+
+    const isOrderInRolePeriod = (
+      orderDate: Date,
+      roles: IAgentRoleHistory[],
+    ): boolean => {
+      return roles.some((role) => {
+        const roleStart = role.start_date;
+        const roleEnd = role.end_date || toDate;
+        return orderDate >= roleStart && orderDate <= roleEnd;
+      });
+    };
+
+    const csSales = allOrders.filter(
+      (order: any) =>
+        order.sale_type === "cs_sell" &&
+        order.order_status !== "returned" &&
+        isOrderInRolePeriod(new Date(order.createdAt), csRoles),
+    );
+
+    const tsSales = allOrders.filter(
+      (order: any) =>
+        order.sale_type === "ts_sell" &&
+        order.order_status !== "returned" &&
+        isOrderInRolePeriod(new Date(order.createdAt), tsRoles),
+    );
+
+    const csReturns = allOrders.filter(
+      (order: any) =>
+        order.sale_type === "cs_sell" &&
+        order.order_status === "returned" &&
+        isOrderInRolePeriod(new Date(order.createdAt), csRoles),
+    ).length;
+
+    const tsReturns = allOrders.filter(
+      (order: any) =>
+        order.sale_type === "ts_sell" &&
+        order.order_status === "returned" &&
+        isOrderInRolePeriod(new Date(order.createdAt), tsRoles),
+    ).length;
+
+    const csCrossSellAmount = csSales.reduce((sum, order: any) => {
+      if (order.has_additional_products && order.additional_products_amount) {
+        return sum + order.additional_products_amount;
+      }
+      const orderValue =
+        (order.grand_total || 0) - (order.shipping_charge || 0);
+      return sum + Math.max(0, orderValue);
+    }, 0);
+
+    const tsSalesAmount = tsSales.reduce((sum, order: any) => {
+      const orderValue =
+        (order.grand_total || 0) - (order.shipping_charge || 0);
+      return sum + Math.max(0, orderValue);
+    }, 0);
+
+    const csMetrics = csConfig
+      ? calculateCSMetrics(
+          csConfig,
+          csSales.length,
+          csSales.length,
+          csCrossSellAmount,
+          csReturns,
+        )
+      : {
+          confirmed_orders: 0,
+          cross_sell_count: 0,
+          cross_sell_amount: 0,
+          return_count: 0,
+          return_percentage: 0,
+          shipping_deduction: 0,
+          incentive_earned: 0,
+          penalty_deducted: 0,
+          net_cs_incentive: 0,
+          breakdown: [],
+        };
+
+    const tsMetrics = tsConfig
+      ? calculateTSMetrics(
+          tsConfig,
+          tsSales.length,
+          tsSales.length,
+          tsSalesAmount,
+          tsReturns,
+        )
+      : {
+          confirmed_orders: 0,
+          upsell_count: 0,
+          upsell_amount: 0,
+          return_count: 0,
+          return_percentage: 0,
+          shipping_deduction: 0,
+          incentive_earned: 0,
+          penalty_deducted: 0,
+          net_ts_incentive: 0,
+          breakdown: [],
+        };
+
+    return {
+      admin_id: {
+        _id: admin._id.toString(),
+        name: admin.name,
+        email: admin.email,
+      },
+      from_date: fromDate.toISOString(),
+      to_date: toDate.toISOString(),
+      cs_metrics: {
+        total_sales: csMetrics.confirmed_orders,
+        total_revenue: csMetrics.cross_sell_amount,
+        total_returns: csMetrics.return_count,
+        return_percentage: csMetrics.return_percentage,
+        eligible_sales: csMetrics.confirmed_orders - csMetrics.return_count,
+        shipping_deduction: csMetrics.shipping_deduction,
+        incentive_amount: csMetrics.incentive_earned,
+        penalty_amount: csMetrics.penalty_deducted,
+        net_incentive: csMetrics.net_cs_incentive,
+        breakdown: csMetrics.breakdown || [],
+      },
+      ts_metrics: {
+        total_sales: tsMetrics.confirmed_orders,
+        total_revenue: tsMetrics.upsell_amount,
+        total_returns: tsMetrics.return_count,
+        return_percentage: tsMetrics.return_percentage,
+        basic_salary: admin.basic_salary || 0,
+        incentive_amount: tsMetrics.incentive_earned,
+        shipping_deduction: tsMetrics.shipping_deduction,
+        penalty_amount: tsMetrics.penalty_deducted,
+        total_salary_with_incentive:
+          (admin.basic_salary || 0) + tsMetrics.net_ts_incentive,
+        breakdown: tsMetrics.breakdown || [],
+      },
+      cs_days_worked: csDays,
+      ts_days_worked: tsDays,
+      basic_salary: admin.basic_salary || 0,
+      total_incentive: csMetrics.net_cs_incentive + tsMetrics.net_ts_incentive,
+      total_penalty: csMetrics.penalty_deducted + tsMetrics.penalty_deducted,
+      total_shipping_deduction:
+        csMetrics.shipping_deduction + tsMetrics.shipping_deduction,
+      net_payable:
+        (admin.basic_salary || 0) +
+        csMetrics.net_cs_incentive +
+        tsMetrics.net_ts_incentive,
+      status: "finalized",
+    };
+  } catch (error) {
+    console.error("Error generating date range report:", error);
+    throw error;
+  }
+}
+
+/**
+ * Generate date-range reports for all active agents
+ */
+export async function generateBulkDateRangeReports(
+  fromDate: Date,
+  toDate: Date,
+) {
+  try {
+    const activeAgents = await AdminModel.find({
+      agent_status: "active",
+    })
+      .select("_id")
+      .lean<Array<{ _id: any }>>();
+
+    const reports: any[] = [];
+
+    for (const agent of activeAgents) {
+      try {
+        const report = await generateDateRangeReport(
+          agent._id.toString(),
+          fromDate,
+          toDate,
+        );
+        reports.push(report);
+      } catch (error) {
+        console.error(
+          `Error generating date range report for agent ${agent._id}:`,
+          error,
+        );
+      }
+    }
+
+    return reports;
+  } catch (error) {
+    console.error("Error generating bulk date range reports:", error);
     throw error;
   }
 }
