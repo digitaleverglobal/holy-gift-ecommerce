@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Gift, X, ExternalLink, Clock } from "lucide-react";
+import { Gift, X, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { getFullUrl } from "@/lib/uploadToCloud";
 import Link from "next/link";
@@ -232,15 +232,17 @@ export function OfferProductsDialog({
                 </p>
                 <div className="space-y-1.5">
                   {offer.products.slice(0, 3).map((product) => (
-                    <Link
+                    <div
                       key={product._id}
-                      href={`/products/${product.slug}`}
-                      onClick={handleClose}
-                      className="block"
+                      className="flex items-center gap-2 p-1.5 sm:p-2 bg-white rounded-md border border-transparent hover:border-purple-300 hover:shadow-sm transition-all"
                     >
-                      <div className="flex items-center gap-2 p-1.5 sm:p-2 bg-white rounded-md border border-transparent hover:border-purple-300 hover:shadow-sm transition-all">
-                        {/* Product Image - Smaller */}
-                        <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gray-100 rounded overflow-hidden flex-shrink-0">
+                      {/* Product Image - Smaller */}
+                      <Link
+                        href={`/products/${product.slug}`}
+                        onClick={handleClose}
+                        className="flex-shrink-0"
+                      >
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gray-100 rounded overflow-hidden hover:opacity-80 transition-opacity">
                           {product.images && product.images[0] ? (
                             <img
                               src={getFullUrl(product.images[0])}
@@ -253,31 +255,46 @@ export function OfferProductsDialog({
                             </div>
                           )}
                         </div>
+                      </Link>
 
-                        {/* Product Details - Compact */}
-                        <div className="flex-1 min-w-0">
-                          <h4 className="font-medium text-xs sm:text-sm leading-tight line-clamp-1">
+                      {/* Product Details - Compact */}
+                      <div className="flex-1 min-w-0">
+                        <Link
+                          href={`/products/${product.slug}`}
+                          onClick={handleClose}
+                        >
+                          <h4 className="font-medium text-xs sm:text-sm leading-tight line-clamp-1 hover:text-purple-600 transition-colors">
                             {product.title}
                           </h4>
-                          <div className="flex items-center gap-1.5 mt-0.5">
-                            <span className="text-xs sm:text-sm font-semibold text-purple-600">
-                              {formatPrice(
-                                product.special_price || product.regular_price,
-                              )}
-                            </span>
-                            {product.special_price &&
-                              product.special_price < product.regular_price && (
-                                <span className="text-[10px] sm:text-xs text-gray-400 line-through">
-                                  {formatPrice(product.regular_price)}
-                                </span>
-                              )}
-                          </div>
+                        </Link>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <span className="text-xs sm:text-sm font-semibold text-purple-600">
+                            {formatPrice(
+                              product.special_price || product.regular_price,
+                            )}
+                          </span>
+                          {product.special_price &&
+                            product.special_price < product.regular_price && (
+                              <span className="text-[10px] sm:text-xs text-gray-400 line-through">
+                                {formatPrice(product.regular_price)}
+                              </span>
+                            )}
                         </div>
-
-                        {/* Arrow Icon */}
-                        <ExternalLink className="w-3 h-3 sm:w-4 sm:h-4 text-purple-400 flex-shrink-0" />
                       </div>
-                    </Link>
+
+                      {/* Order Now Button */}
+                      <Link
+                        href={`/products/${product.slug}`}
+                        onClick={handleClose}
+                      >
+                        <Button
+                          size="sm"
+                          className="h-7 px-2 sm:h-8 sm:px-3 text-xs bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 flex-shrink-0"
+                        >
+                          Order Now
+                        </Button>
+                      </Link>
+                    </div>
                   ))}
                   {offer.products.length > 3 && (
                     <p className="text-xs text-purple-600 text-center py-1">
