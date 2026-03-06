@@ -47,6 +47,8 @@ import {
   FileDown,
   ChevronsUpDown,
   RotateCcw,
+  ClipboardEdit,
+  History,
 } from "lucide-react";
 import { formatCurrency } from "../lib/utils";
 import * as XLSX from "xlsx";
@@ -353,14 +355,35 @@ export default function AgentIncentiveReports() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-gray-900">
-          Agent Incentive Reports
-        </h1>
-        <p className="text-gray-600 mt-1 text-sm">
-          Generate incentive reports for a custom date range. Default: last 30
-          days for all agents.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900">
+            Agent Incentive Reports
+          </h1>
+          <p className="text-gray-600 mt-1 text-sm">
+            Generate incentive reports for a custom date range. Default: last 30
+            days for all agents.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              router.push("/admin/agent-incentive/reports/manual/history")
+            }
+          >
+            <History className="h-4 w-4 mr-1" />
+            History
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => router.push("/admin/agent-incentive/reports/manual")}
+          >
+            <ClipboardEdit className="h-4 w-4 mr-1" />
+            Manual Incentive
+          </Button>
+        </div>
       </div>
 
       <Card className=" bg-gradient-to-br from-emerald-50 to-white">

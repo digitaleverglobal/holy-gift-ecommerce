@@ -42,6 +42,7 @@ import { CartModel } from "@/features/client/cart/schema/cart.schema";
 import { AgentConfigModel } from "@/features/admin/agent-incentive/schema/agentConfig.schema";
 import { AgentRoleHistoryModel } from "@/features/admin/agent-incentive/schema/agentRoleHistory.schema";
 import { MonthlyIncentiveReportModel } from "@/features/admin/agent-incentive/schema/monthlyReport.schema";
+import { ManualIncentiveHistoryModel } from "@/features/admin/agent-incentive/schema/manualIncentiveHistory.schema";
 
 // Export all models for use in other files
 export {
@@ -81,6 +82,7 @@ export {
   AgentConfigModel,
   AgentRoleHistoryModel,
   MonthlyIncentiveReportModel,
+  ManualIncentiveHistoryModel,
 };
 
 // This function ensures all models are registered
@@ -124,5 +126,6 @@ export function ensureModelsRegistered() {
     AgentConfigModel,
     AgentRoleHistoryModel,
     MonthlyIncentiveReportModel,
+    ManualIncentiveHistoryModel,
   };
 }
