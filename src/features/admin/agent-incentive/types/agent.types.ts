@@ -144,6 +144,63 @@ export interface Admin {
   basic_salary?: number;
 }
 
+// Manual Incentive History (Frontend)
+export interface ManualIncentiveEntryItem {
+  date_from: string;
+  date_to: string;
+  config_id: string;
+  config_snapshot: {
+    config_name: string;
+    agent_type: AgentType;
+    monthly_target: {
+      confirmed_orders: number;
+      sales_amount: number;
+    };
+    incentive: {
+      type: IncentiveType;
+      value: number;
+    };
+    return_limit: {
+      max_percentage: number;
+      penalty_per_parcel: number;
+    };
+    shipping_deduction_per_order: number;
+  };
+  manual_data: {
+    total_orders: number;
+    total_sales_amount: number;
+    return_count: number;
+  };
+  calculated_result: {
+    return_percentage: number;
+    incentive_earned: number;
+    penalty_deducted: number;
+    shipping_deduction: number;
+    net_incentive: number;
+    breakdown: ICalculationBreakdown[];
+  };
+}
+
+export interface ManualIncentiveHistoryItem {
+  _id: string;
+  admin_id: { _id: string; name?: string; email?: string } | string;
+  created_by: { _id: string; name?: string; email?: string } | string;
+  date_from: string;
+  date_to: string;
+  basic_salary: number;
+  entries: ManualIncentiveEntryItem[];
+  summary: {
+    total_incentive_earned: number;
+    total_penalty: number;
+    total_shipping_deduction: number;
+    total_net_incentive: number;
+    gross_pay: number;
+  };
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface MonthlyReport {
   _id: string;
   admin_id: { _id: string; name?: string; email?: string } | string;
