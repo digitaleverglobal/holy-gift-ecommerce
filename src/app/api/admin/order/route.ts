@@ -85,7 +85,7 @@ const orderFormSchema = z.object({
         discount: z.number().min(0).optional(),
         discountType: z.enum(["amount", "percentage"]).optional(),
         subtotal: z.number().optional(),
-      })
+      }),
     )
     .min(1, "At least one product is required"),
 
@@ -118,7 +118,7 @@ const orderFormSchema = z.object({
         amount: z.number().min(0),
         payment_method: z.string().min(1),
         note: z.string().optional(),
-      })
+      }),
     )
     .optional(),
 });
@@ -127,7 +127,7 @@ const orderFormSchema = z.object({
 async function transformFormDataToOrderData(
   formData: any,
   session: any,
-  attachmentPath?: string
+  attachmentPath?: string,
 ) {
   // Normalize and validate Bangladeshi phone numbers
   const localMsisdn = formData.mobile.replace(/^\+88/, "");
@@ -135,7 +135,7 @@ async function transformFormDataToOrderData(
     return createSuccessResponse(
       null,
       StatusCodes.BAD_REQUEST,
-      "Invalid Bangladeshi phone number."
+      "Invalid Bangladeshi phone number.",
     );
   }
   const normalizedPhone = "+88" + localMsisdn;
@@ -192,11 +192,11 @@ async function transformFormDataToOrderData(
           offer.value !== undefined &&
           offer.value !== null &&
           offer.products &&
-          offer.products.length > 0
+          offer.products.length > 0,
       );
       if (validOffers.length !== customer.offers.length) {
         console.log(
-          `Cleaned up ${customer.offers.length - validOffers.length} invalid offers for customer ${customer.phone}`
+          `Cleaned up ${customer.offers.length - validOffers.length} invalid offers for customer ${customer.phone}`,
         );
         customer.offers = validOffers;
       }
@@ -214,7 +214,7 @@ async function transformFormDataToOrderData(
 
   if (!paymentMethod) {
     throw new BadRequestError(
-      "No active payment method found. Please set up COD payment method."
+      "No active payment method found. Please set up COD payment method.",
     );
   }
 
@@ -265,8 +265,8 @@ async function transformFormDataToOrderData(
       product.discountType === "percentage"
         ? "percentage"
         : product.discount
-        ? "amount"
-        : "none",
+          ? "amount"
+          : "none",
     discount_amount: product.discount || 0,
     grand_total: product.subtotal || 0,
   }));
@@ -291,7 +291,7 @@ async function transformFormDataToOrderData(
 async function createOrderNotes(
   orderId: mongoose.Types.ObjectId,
   formData: any,
-  userId: string
+  userId: string,
 ) {
   const notes = [];
 
@@ -335,7 +335,7 @@ async function reduceProductStock(items: any[], orderStatus: string) {
       await ProductVariantModel.findByIdAndUpdate(
         item.product_variant_id,
         { $inc: { stock: -item.quantity } },
-        { new: true }
+        { new: true },
       );
     }
   }
@@ -366,7 +366,7 @@ async function validateAndUseCoupon(couponCode?: string) {
   // Check usage limit
   if (coupon.used_count >= coupon.maximum_use) {
     throw new BadRequestError(
-      `Coupon "${couponCode}" has reached its usage limit`
+      `Coupon "${couponCode}" has reached its usage limit`,
     );
   }
 
@@ -381,7 +381,7 @@ async function validateAndUseCoupon(couponCode?: string) {
 async function createOrderPayments(
   orderId: mongoose.Types.ObjectId,
   payments: any[],
-  userId: string
+  userId: string,
 ) {
   if (!payments || payments.length === 0) {
     console.log("No payments to create");
@@ -389,7 +389,7 @@ async function createOrderPayments(
   }
 
   console.log(
-    `Creating ${payments.length} payment records for order ${orderId}`
+    `Creating ${payments.length} payment records for order ${orderId}`,
   );
 
   const paymentRecords = await Promise.all(
@@ -413,11 +413,11 @@ async function createOrderPayments(
       await paymentDoc.save();
       console.log(
         `Payment ${index + 1} created successfully with ID:`,
-        paymentDoc._id
+        paymentDoc._id,
       );
 
       return paymentDoc.toJSON();
-    })
+    }),
   );
 
   console.log(`Successfully created ${paymentRecords.length} payment records`);
@@ -434,9 +434,9 @@ export async function POST(request: NextRequest) {
     await connectToDatabase();
 
     // If creator is TS agent, order will be marked as ts_sell and assigned to them (for incentive)
-    const creatorAdmin = await AdminModel.findById(session.user.id)
+    const creatorAdmin = (await AdminModel.findById(session.user.id)
       .select("current_agent_type")
-      .lean();
+      .lean()) as { current_agent_type?: string } | null;
     const isCreatorTSAgent = creatorAdmin?.current_agent_type === "TS";
 
     // Check if request contains FormData (for file uploads)
@@ -509,11 +509,23 @@ export async function POST(request: NextRequest) {
     // Validate form data
     const formData = orderFormSchema.parse(body);
 
+    // Check if the selected order source is "upsell" (required for TS agent incentive)
+    // Matches: upsell, Upsell, UpSell, Up Sell, up sell, etc.
+    const upsellOrderSource = await OrderSourceModel.findOne({
+      name: { $regex: /up\s*sell/i },
+    })
+      .select("_id")
+      .lean();
+    const isUpsellOrderSource =
+      !!upsellOrderSource &&
+      !!formData.orderSource &&
+      formData.orderSource === upsellOrderSource._id.toString();
+
     // Transform form data to API schema format
     const transformedResult = await transformFormDataToOrderData(
       formData,
       session,
-      attachmentPath
+      attachmentPath,
     );
     // If transformFormDataToOrderData returns an error response, return it early
     if ("status" in transformedResult && "json" in transformedResult) {
@@ -573,7 +585,7 @@ export async function POST(request: NextRequest) {
       // Calculate final grand total with coupon
       const afterCoupon = Math.max(
         0,
-        afterOrderDiscount - couponDiscountAmount
+        afterOrderDiscount - couponDiscountAmount,
       );
       const shippingCharge = validated.shipping_charge ?? 0;
       const courierCharge = validated.courier_charge_to_me ?? 0;
@@ -614,11 +626,17 @@ export async function POST(request: NextRequest) {
       coupon_code: usedCoupon?.coupon_code,
     };
     // TS Agent: when order is created from /admin/order-management/create by a TS agent, mark as ts_sell and assign to them (incentive = product total)
-    if (isCreatorTSAgent && session.user.id) {
+    // Only applies when the order source is "upsell"
+    if (isCreatorTSAgent && isUpsellOrderSource && session.user.id) {
       orderPayload.sale_type = "ts_sell";
       orderPayload.assigned_to = new mongoose.Types.ObjectId(session.user.id);
       orderPayload.assign_by = new mongoose.Types.ObjectId(session.user.id);
       orderPayload.assigned_at = new Date();
+    } else if (isUpsellOrderSource && !isCreatorTSAgent) {
+      // If order source is upsell but creator is not TS agent, reject the order creation (incentive abuse prevention)
+      throw new BadRequestError(
+        "You are not authorized to create an upsell order. Please contact your administrator.",
+      );
     }
     const order = new OrderModel(orderPayload);
     await order.save();
@@ -629,7 +647,7 @@ export async function POST(request: NextRequest) {
         const itemDoc = new OrderItemModel({ ...item, order_id: order._id });
         await itemDoc.save();
         return itemDoc.toJSON();
-      })
+      }),
     );
 
     // Reduce stock if order status is 'in_courier'
@@ -642,7 +660,7 @@ export async function POST(request: NextRequest) {
     const paymentRecords = await createOrderPayments(
       order._id,
       payments,
-      session.user.id
+      session.user.id,
     );
 
     // 🔹 ACTIVITY LOGGING FOR ORDER CREATION
@@ -774,7 +792,7 @@ export async function POST(request: NextRequest) {
       if (paymentRecords && paymentRecords.length > 0) {
         const totalPaymentAmount = paymentRecords.reduce(
           (sum, payment) => sum + payment.amount,
-          0
+          0,
         );
 
         await logUserActivity(request, {
@@ -851,7 +869,7 @@ export async function POST(request: NextRequest) {
     } catch (activityLogError) {
       console.error(
         "⚠️ Failed to log activity for order creation:",
-        activityLogError
+        activityLogError,
       );
       // Don't fail the order creation if activity logging fails
     }
@@ -871,13 +889,14 @@ export async function POST(request: NextRequest) {
     });
 
     // Send IVR call to customer (best-effort, non-blocking)
-    const { sendIVRCallAfterOrder } = await import("@/features/admin/ivr/lib/ivrTrigger");
+    const { sendIVRCallAfterOrder } =
+      await import("@/features/admin/ivr/lib/ivrTrigger");
     await sendIVRCallAfterOrder({
       orderId: order._id,
       customerId: customerId,
       customerPhone: customerData.phone,
       customerName: customerData.name || "",
-      invoiceId: order.invoice_id,
+      invoiceId: order.invoice_id || "",
       orderAmount: order.grand_total,
       orderStatus: order.order_status,
     });
@@ -935,7 +954,7 @@ export async function POST(request: NextRequest) {
     return createSuccessResponse(
       responseOrder,
       StatusCodes.CREATED,
-      "Order created successfully."
+      "Order created successfully.",
     );
   } catch (error) {
     console.error("Order creation error:", error);
@@ -1000,10 +1019,10 @@ export async function GET(request: NextRequest) {
     if (params.get("product_variant_id")) {
       const items = await OrderItemModel.find(
         { product_variant_id: params.get("product_variant_id") },
-        "order_id"
+        "order_id",
       );
       orderIdsWithProductVariant = items.map((item: any) =>
-        String(item.order_id)
+        String(item.order_id),
       );
       if (orderIdsWithProductVariant.length > 0) {
         filter._id = { $in: orderIdsWithProductVariant };
