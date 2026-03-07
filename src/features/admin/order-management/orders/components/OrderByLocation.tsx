@@ -12,7 +12,11 @@ import { IDistrictOrderCount } from "../types";
 import { MapPin } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const OrderByLocation = () => {
+const OrderByLocation = ({
+  queryString,
+}: {
+  queryString?: any;
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const [districts, setDistricts] = useState<IDistrictOrderCount[]>([]);
   const [loading, setLoading] = useState(false);
@@ -20,7 +24,7 @@ const OrderByLocation = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const data = await getOrdersByLocation();
+      const data = await getOrdersByLocation(queryString);
       console.log(data);
       setDistricts(data as IDistrictOrderCount[]);
     } catch (error) {
@@ -34,7 +38,7 @@ const OrderByLocation = () => {
     if (isOpen) {
       fetchData();
     }
-  }, [isOpen]);
+  }, [isOpen, queryString]);
 
   return (
     <div>
