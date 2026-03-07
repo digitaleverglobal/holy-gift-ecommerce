@@ -97,6 +97,9 @@ export default function EditProductPage({
   const [offerProducts, setOfferProducts] = useState<ProductOffer | undefined>(
     undefined,
   );
+  const [offerImageFile, setOfferImageFile] = useState<File | undefined>(
+    undefined,
+  );
 
   const form = useForm<ProductFormInput>({
     resolver: zodResolver(
@@ -422,6 +425,11 @@ export default function EditProductPage({
         formData.append("offer_products", JSON.stringify(null));
       }
 
+      // Add offer image file if present
+      if (offerImageFile) {
+        formData.append("offer_image_file", offerImageFile);
+      }
+
       // Send FormData to API
       const response = await fetch(`/api/admin/products/${params.id}`, {
         method: "PUT",
@@ -740,6 +748,7 @@ export default function EditProductPage({
                 value={offerProducts}
                 onChange={setOfferProducts}
                 excludeId={product?._id}
+                onImageFileChange={setOfferImageFile}
               />
 
               {/* Pricing */}

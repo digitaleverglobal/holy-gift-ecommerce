@@ -86,6 +86,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       }
     });
 
+    // Extract offer image file if present
+    const offerImageFile = formData.get("offer_image_file");
+
     // Get existing images to keep (JSON stringified array)
     const keepExistingImagesStr = formData.get("keepExistingImages") as string;
     let keepExistingImages: string[] = [];
@@ -217,6 +220,28 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         .map((result) => result.relativePath)
         .filter((path): path is string => !!path);
       finalImages = [...finalImages, ...newPaths];
+    }
+
+    // Upload offer image if provided
+    if (offerImageFile instanceof File) {
+      const offerImageUpload = await uploadMultipleToSpaces(
+        [offerImageFile],
+        "offer-images",
+      );
+
+      if (offerImageUpload[0].success && offerImageUpload[0].relativePath) {
+        // Add the uploaded image URL to the offer_products
+        if (updateData.offer_products) {
+          updateData.offer_products = {
+            ...updateData.offer_products,
+            offer_image: offerImageUpload[0].relativePath,
+          };
+        }
+      } else {
+        throw new BadRequestError(
+          `Failed to upload offer image: ${offerImageUpload[0].error}`,
+        );
+      }
     }
 
     updateData.images = finalImages;

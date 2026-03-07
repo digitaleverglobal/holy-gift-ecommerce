@@ -66,6 +66,7 @@ export interface ProductOffer {
   value: number;
   validity?: number; // in hours, optional
   products: string[]; // array of product IDs (base products, not variants)
+  offer_image?: string; // optional offer image URL
 }
 
 export interface CreateProductData {

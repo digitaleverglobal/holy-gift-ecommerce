@@ -7,6 +7,7 @@ export interface IOfferProduct {
   value: number;
   validity?: number; // in hours
   products: mongoose.Types.ObjectId[]; // Array of product IDs
+  offer_image?: string; // Optional offer image URL
 }
 
 export interface IProduct extends Document {
@@ -191,6 +192,10 @@ const productSchema = new Schema<IProduct>(
       products: {
         type: [Schema.Types.ObjectId],
         ref: "Product",
+        required: false,
+      },
+      offer_image: {
+        type: String,
         required: false,
       },
     },

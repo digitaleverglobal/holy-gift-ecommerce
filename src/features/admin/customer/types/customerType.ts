@@ -22,6 +22,7 @@ export interface ICustomerOffer {
   value: number;
   validity?: number; // in hours
   products: Types.ObjectId[]; // Array of product IDs
+  offer_image?: string; // Optional offer image URL
   expires_at?: Date; // Calculated expiration date based on validity
   created_at: Date;
   source_product_id: Types.ObjectId; // The product that was purchased to get this offer
