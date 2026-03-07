@@ -12,7 +12,11 @@ import { IEmployeeOrderCount } from "../types";
 import { Users } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const EmployeeOrders = () => {
+const EmployeeOrders = ({
+  queryString,
+}: {
+  queryString?: any;
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const [employees, setEmployees] = useState<IEmployeeOrderCount[]>([]);
   const [loading, setLoading] = useState(false);
@@ -22,7 +26,7 @@ const EmployeeOrders = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await getEmployeeOrderCount();
+      const data = await getEmployeeOrderCount(queryString);
       console.log(data);
       setEmployees(data as IEmployeeOrderCount[]);
     } catch (err) {
@@ -37,7 +41,7 @@ const EmployeeOrders = () => {
     if (isOpen) {
       fetchData();
     }
-  }, [isOpen]);
+  }, [isOpen, queryString]);
 
   const totalOrders = employees.reduce((sum, emp) => sum + emp.orderCount, 0);
 

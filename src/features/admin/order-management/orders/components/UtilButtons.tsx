@@ -21,8 +21,8 @@ const UtilButtons = ({
     <div className="mt-5 flex items-center gap-2.5">
       <PrintOrders />
       <OrderSource data={data} queryString={queryString} />
-      <EmployeeOrders />
-      <OrderByLocation />
+      <EmployeeOrders queryString={queryString} />
+      <OrderByLocation queryString={queryString} />
       <CourierStatuses />
       <OrderPreviousStatus />
     </div>
