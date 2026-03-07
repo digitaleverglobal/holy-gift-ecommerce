@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Check, ChevronsUpDown, X, Gift } from "lucide-react";
+import { Check, ChevronsUpDown, X, Gift, ImageIcon, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,12 +46,14 @@ interface OfferProductsSelectorProps {
   value?: ProductOffer;
   onChange: (value: ProductOffer | undefined) => void;
   excludeId?: string; // Exclude current product from selection
+  onImageFileChange?: (file: File | undefined) => void; // Callback for image file changes
 }
 
 export function OfferProductsSelector({
   value,
   onChange,
   excludeId,
+  onImageFileChange,
 }: OfferProductsSelectorProps) {
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -71,6 +73,9 @@ export function OfferProductsSelector({
   const [validity, setValidity] = useState(value?.validity?.toString() || "");
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>(
     value?.products || []
+  );
+  const [offerImage, setOfferImage] = useState<string | File | undefined>(
+    value?.offer_image
   );
 
   // Fetch base products (not variants) for selection
@@ -146,11 +151,12 @@ export function OfferProductsSelector({
         value: parseFloat(offerValue) || 0,
         validity: validity ? parseFloat(validity) : undefined,
         products: selectedProductIds,
+        offer_image: typeof offerImage === "string" ? offerImage : undefined,
       });
     } else {
       onChange(undefined);
     }
-  }, [title, description, offerType, offerValue, validity, selectedProductIds]);
+  }, [title, description, offerType, offerValue, validity, selectedProductIds, offerImage]);
 
   const handleSelectProduct = (productId: string) => {
     if (selectedProductIds.includes(productId)) {
@@ -178,7 +184,43 @@ export function OfferProductsSelector({
     setOfferValue("");
     setValidity("");
     setSelectedProductIds([]);
+    setOfferImage(undefined);
     onChange(undefined);
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select an image file");
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image size must be less than 5MB");
+      return;
+    }
+
+    setOfferImage(file);
+    onImageFileChange?.(file);
+    toast.success("Offer image selected");
+  };
+
+  const handleRemoveImage = () => {
+    setOfferImage(undefined);
+    onImageFileChange?.(undefined);
+  };
+
+  // Helper to get image URL for display
+  const getImageUrl = (): string | undefined => {
+    if (!offerImage) return undefined;
+    if (offerImage instanceof File) {
+      return URL.createObjectURL(offerImage);
+    }
+    return getFullUrl(offerImage);
   };
 
   return (
@@ -219,6 +261,63 @@ export function OfferProductsSelector({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
+        </div>
+
+        {/* Offer Image - Optional */}
+        <div className="space-y-2">
+          <Label htmlFor="offer-image">Offer Image (Optional)</Label>
+          <div className="flex items-start gap-4">
+            {/* Image Preview */}
+            <div className="w-32 h-32 bg-gray-100 border-2 border-dashed border-gray-300 rounded-lg overflow-hidden flex-shrink-0">
+              {getImageUrl() ? (
+                <img
+                  src={getImageUrl()}
+                  alt="Offer preview"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center">
+                  <ImageIcon className="h-8 w-8 text-gray-400" />
+                </div>
+              )}
+            </div>
+
+            {/* Upload Controls */}
+            <div className="flex-1 space-y-2">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                className="hidden"
+                id="offer-image-input"
+              />
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => document.getElementById("offer-image-input")?.click()}
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  {getImageUrl() ? "Change Image" : "Upload Image"}
+                </Button>
+                {getImageUrl() && (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={handleRemoveImage}
+                  >
+                    <X className="h-4 w-4 mr-2" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Upload an image to display with this offer. Recommended size: 400x300px. Max size: 5MB.
+              </p>
+            </div>
+          </div>
         </div>
 
         {/* Offer Type and Value - Required */}
@@ -421,7 +520,7 @@ export function OfferProductsSelector({
         </div>
 
         {/* Clear Button */}
-        {(title || offerValue || selectedProductIds.length > 0) && (
+        {(title || offerValue || selectedProductIds.length > 0 || offerImage) && (
           <Button
             type="button"
             variant="outline"

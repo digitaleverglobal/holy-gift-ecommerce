@@ -206,6 +206,7 @@ export interface IOrder {
     offer_type: "percentage" | "value";
     value: number;
     validity?: number;
+    offer_image?: string;
     expires_at?: Date;
     source_product_id: ObjectId;
     products: Array<{

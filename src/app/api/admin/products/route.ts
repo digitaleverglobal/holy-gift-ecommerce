@@ -280,10 +280,19 @@ export async function POST(request: NextRequest) {
       }
     });
 
+    // Extract offer image file if present
+    const offerImageFile = formData.get("offer_image_file");
+    if (offerImageFile && offerImageFile instanceof File) {
+      // Keep it for upload, will be handled separately
+    }
+
     // Remove image files from formData and build product data
     imageFiles.forEach((_, index) => {
       formData.delete(`image_file_${index}`);
     });
+    if (offerImageFile instanceof File) {
+      formData.delete("offer_image_file");
+    }
 
     // Build product data from remaining fields
     const productData: any = {};
@@ -363,6 +372,28 @@ export async function POST(request: NextRequest) {
       imageUrls = uploadResults
         .map((result) => result.relativePath)
         .filter((path): path is string => !!path);
+    }
+
+    // Upload offer image if provided
+    if (offerImageFile instanceof File) {
+      const offerImageUpload = await uploadMultipleToSpaces(
+        [offerImageFile],
+        "offer-images",
+      );
+
+      if (offerImageUpload[0].success && offerImageUpload[0].relativePath) {
+        // Add the uploaded image URL to the offer_products
+        if (productData.offer_products) {
+          productData.offer_products = {
+            ...productData.offer_products,
+            offer_image: offerImageUpload[0].relativePath,
+          };
+        }
+      } else {
+        throw new BadRequestError(
+          `Failed to upload offer image: ${offerImageUpload[0].error}`,
+        );
+      }
     }
 
     const productDataWithSKU = {

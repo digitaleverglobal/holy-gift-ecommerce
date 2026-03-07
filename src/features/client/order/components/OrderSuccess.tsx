@@ -123,6 +123,7 @@ interface CustomerOffer {
   value: number;
   validity?: number;
   source_product_id: string | { $oid: string }; // Handle both string and ObjectId format
+  offer_image?: string; // Offer image URL
   products: Array<{
     _id: string;
     title: string;
@@ -185,6 +186,7 @@ export function OrderSuccess() {
         const decodedOffers = decodeURIComponent(escape(atob(offersParam)));
         const offers = JSON.parse(decodedOffers);
         setEarnedOffers(offers);
+        console.log("Parsed offers from URL:", offers);
         if (offers.length > 0) {
           setShowOffersDialog(true);
         }
@@ -696,7 +698,8 @@ export function OrderSuccess() {
                   <div className="flex justify-between text-sm font-semibold">
                     <span className="text-gray-900">Total Discount:</span>
                     <span className="text-green-600">
-                      -{formatPrice(
+                      -
+                      {formatPrice(
                         (orderDetails.coupon_discount_amount || 0) +
                           (orderDetails.offer_discount_amount || 0),
                       )}
@@ -772,134 +775,150 @@ export function OrderSuccess() {
               {earnedOffers.map((offer, offerIndex) => (
                 <div
                   key={offerIndex}
-                  className="border border-purple-200 rounded-lg bg-gradient-to-br from-purple-50 to-pink-50 p-2.5 sm:p-3"
+                  className="border border-purple-200 rounded-lg bg-gradient-to-br from-purple-50 to-pink-50 overflow-hidden"
                 >
-                  {/* Offer Header - Compact */}
-                  <div className="flex items-start justify-between gap-2 mb-2 sm:mb-3">
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-sm sm:text-base text-purple-900 leading-tight line-clamp-2">
-                        {offer.title}
-                      </h3>
-                      {offer.description && (
-                        <div className="mt-0.5">
-                          <p
-                            className={`text-[11px] sm:text-xs text-purple-700 ${expandedDescriptions.has(offerIndex) ? "" : "line-clamp-1"}`}
-                          >
-                            {offer.description}
-                          </p>
-                          {offer.description.length > 50 && (
-                            <button
-                              onClick={() => toggleDescription(offerIndex)}
-                              className="text-[10px] sm:text-xs text-purple-500 hover:text-purple-700 font-medium mt-0.5"
-                            >
-                              {expandedDescriptions.has(offerIndex)
-                                ? "Show less"
-                                : "See more"}
-                            </button>
-                          )}
-                        </div>
-                      )}
+                  {/* Offer Image - Full width banner */}
+                  {offer.offer_image && (
+                    <div className="w-full h-32 sm:h-40 relative">
+                      <img
+                        src={getFullUrl(offer.offer_image)}
+                        alt={offer.title}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
                     </div>
-                    <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-2 py-0.5 text-xs sm:text-sm whitespace-nowrap flex-shrink-0">
-                      {offer.offer_type === "percentage"
-                        ? `${offer.value}%`
-                        : `${formatPrice(offer.value)} off`}
-                    </Badge>
-                  </div>
+                  )}
 
-                  {/* Offer Products - Compact list */}
-                  <div className="space-y-1.5 sm:space-y-2">
-                    <p className="text-xs sm:text-sm font-medium text-gray-600">
-                      Apply on:
-                    </p>
-                    <div className="space-y-1.5">
-                      {offer.products.slice(0, 3).map((product) => (
-                        <div
-                          key={product._id}
-                          className="flex items-center gap-2 p-1.5 sm:p-2 bg-white rounded-md border border-transparent hover:border-purple-300 hover:shadow-sm transition-all"
-                        >
-                          {/* Product Image - Smaller */}
-                          <Link
-                            href={`/products/${product.slug}`}
-                            onClick={handleCloseDialog}
-                            className="flex-shrink-0"
+                  {/* Offer Header - Compact */}
+                  <div
+                    className={`p-2.5 sm:p-3 ${offer.offer_image ? "" : "bg-gradient-to-br from-purple-50 to-pink-50"}`}
+                  >
+                    <div className="flex items-start justify-between gap-2 mb-2 sm:mb-3">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold text-sm sm:text-base text-purple-900 leading-tight line-clamp-2">
+                          {offer.title}
+                        </h3>
+                        {offer.description && (
+                          <div className="mt-0.5">
+                            <p
+                              className={`text-[11px] sm:text-xs text-purple-700 ${expandedDescriptions.has(offerIndex) ? "" : "line-clamp-1"}`}
+                            >
+                              {offer.description}
+                            </p>
+                            {offer.description.length > 50 && (
+                              <button
+                                onClick={() => toggleDescription(offerIndex)}
+                                className="text-[10px] sm:text-xs text-purple-500 hover:text-purple-700 font-medium mt-0.5"
+                              >
+                                {expandedDescriptions.has(offerIndex)
+                                  ? "Show less"
+                                  : "See more"}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-2 py-0.5 text-xs sm:text-sm whitespace-nowrap flex-shrink-0">
+                        {offer.offer_type === "percentage"
+                          ? `${offer.value}%`
+                          : `${formatPrice(offer.value)} off`}
+                      </Badge>
+                    </div>
+
+                    {/* Offer Products - Compact list */}
+                    <div className="space-y-1.5 sm:space-y-2">
+                      <p className="text-xs sm:text-sm font-medium text-gray-600">
+                        Apply on:
+                      </p>
+                      <div className="space-y-1.5">
+                        {offer.products.slice(0, 3).map((product) => (
+                          <div
+                            key={product._id}
+                            className="flex items-center gap-2 p-1.5 sm:p-2 bg-white rounded-md border border-transparent hover:border-purple-300 hover:shadow-sm transition-all"
                           >
-                            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gray-100 rounded overflow-hidden hover:opacity-80 transition-opacity">
-                              {product.images && product.images[0] ? (
-                                <img
-                                  src={getFullUrl(product.images[0])}
-                                  alt={product.title}
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-gray-200">
-                                  <Gift className="w-4 h-4 text-gray-400" />
-                                </div>
-                              )}
-                            </div>
-                          </Link>
+                            {/* Product Image - Smaller */}
+                            <Link
+                              href={`/products/${product.slug}`}
+                              onClick={handleCloseDialog}
+                              className="flex-shrink-0"
+                            >
+                              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gray-100 rounded overflow-hidden hover:opacity-80 transition-opacity">
+                                {product.images && product.images[0] ? (
+                                  <img
+                                    src={getFullUrl(product.images[0])}
+                                    alt={product.title}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center bg-gray-200">
+                                    <Gift className="w-4 h-4 text-gray-400" />
+                                  </div>
+                                )}
+                              </div>
+                            </Link>
 
-                          {/* Product Details - Compact */}
-                          <div className="flex-1 min-w-0">
+                            {/* Product Details - Compact */}
+                            <div className="flex-1 min-w-0">
+                              <Link
+                                href={`/products/${product.slug}`}
+                                onClick={handleCloseDialog}
+                              >
+                                <h4 className="font-medium text-xs sm:text-sm leading-tight line-clamp-1 hover:text-purple-600 transition-colors">
+                                  {product.title}
+                                </h4>
+                              </Link>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <span className="text-xs sm:text-sm font-semibold text-purple-600">
+                                  {formatPrice(
+                                    product.special_price ||
+                                      product.regular_price,
+                                  )}
+                                </span>
+                                {product.special_price &&
+                                  product.special_price <
+                                    product.regular_price && (
+                                    <span className="text-[10px] sm:text-xs text-gray-400 line-through">
+                                      {formatPrice(product.regular_price)}
+                                    </span>
+                                  )}
+                              </div>
+                            </div>
+
+                            {/* Order Now Button */}
                             <Link
                               href={`/products/${product.slug}`}
                               onClick={handleCloseDialog}
                             >
-                              <h4 className="font-medium text-xs sm:text-sm leading-tight line-clamp-1 hover:text-purple-600 transition-colors">
-                                {product.title}
-                              </h4>
+                              <Button
+                                size="sm"
+                                className="h-7 px-2 sm:h-8 sm:px-3 text-xs bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 flex-shrink-0"
+                              >
+                                Order Now
+                              </Button>
                             </Link>
-                            <div className="flex items-center gap-1.5 mt-0.5">
-                              <span className="text-xs sm:text-sm font-semibold text-purple-600">
-                                {formatPrice(
-                                  product.special_price ||
-                                    product.regular_price,
-                                )}
-                              </span>
-                              {product.special_price &&
-                                product.special_price <
-                                  product.regular_price && (
-                                  <span className="text-[10px] sm:text-xs text-gray-400 line-through">
-                                    {formatPrice(product.regular_price)}
-                                  </span>
-                                )}
-                            </div>
                           </div>
-
-                          {/* Order Now Button */}
-                          <Link
-                            href={`/products/${product.slug}`}
-                            onClick={handleCloseDialog}
-                          >
-                            <Button
-                              size="sm"
-                              className="h-7 px-2 sm:h-8 sm:px-3 text-xs bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 flex-shrink-0"
-                            >
-                              Order Now
-                            </Button>
-                          </Link>
-                        </div>
-                      ))}
-                      {offer.products.length > 3 && (
-                        <p className="text-xs text-purple-600 text-center py-1">
-                          +{offer.products.length - 3} more product
-                          {offer.products.length - 3 > 1 ? "s" : ""}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Validity Info - Compact */}
-                  {offer.validity && (
-                    <div className="mt-2 pt-2 border-t border-purple-200">
-                      <div className="flex items-center gap-1 text-xs text-orange-600">
-                        <Clock className="w-3 h-3" />
-                        <span className="font-medium">
-                          Valid: {offer.validity}h
-                        </span>
+                        ))}
+                        {offer.products.length > 3 && (
+                          <p className="text-xs text-purple-600 text-center py-1">
+                            +{offer.products.length - 3} more product
+                            {offer.products.length - 3 > 1 ? "s" : ""}
+                          </p>
+                        )}
                       </div>
                     </div>
-                  )}
+
+                    {/* Validity Info - Compact */}
+                    {offer.validity && (
+                      <div className="mt-2 pt-2 border-t border-purple-200">
+                        <div className="flex items-center gap-1 text-xs text-orange-600">
+                          <Clock className="w-3 h-3" />
+                          <span className="font-medium">
+                            Valid: {offer.validity}h
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

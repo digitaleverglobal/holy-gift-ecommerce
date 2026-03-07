@@ -48,6 +48,7 @@ import OfferProductsSelector from "./OfferProductsSelector";
 import { createProduct, createComboProduct } from "../lib/api/productService";
 import { CreateProductData, ProductOffer } from "../types/products.types";
 import { getCategories } from "../../categories/lib/api/categoryService";
+import { uploadToSpaces } from "@/lib/uploadToCloud";
 import { getBrands } from "../../brands/lib/api/brandService";
 import { Category } from "../../categories/lib/api/categoryService";
 import { Brand } from "../../brands/types/brands.types";
@@ -79,6 +80,9 @@ export default function AddProductPage({
   const [isUploadingImages, setIsUploadingImages] = useState(false);
   const [barcodeValue, setBarcodeValue] = useState("");
   const [offerProducts, setOfferProducts] = useState<ProductOffer | undefined>(
+    undefined,
+  );
+  const [offerImageFile, setOfferImageFile] = useState<File | undefined>(
     undefined,
   );
   const barcodeCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -290,6 +294,11 @@ export default function AddProductPage({
         formData.append("offer_products", JSON.stringify(offerProducts));
       }
 
+      // Add offer image file if present
+      if (offerImageFile) {
+        formData.append("offer_image_file", offerImageFile);
+      }
+
       // Add image files
       files.forEach((file, index) => {
         formData.append(`image_file_${index}`, file);
@@ -329,6 +338,7 @@ export default function AddProductPage({
       form.reset();
       setFiles([]);
       setOfferProducts(undefined);
+      setOfferImageFile(undefined);
       setStep("variants");
     } catch (error: any) {
       console.error("Error creating product:", error?.response?.data);
@@ -592,6 +602,7 @@ export default function AddProductPage({
                 value={offerProducts}
                 onChange={setOfferProducts}
                 excludeId={createdProductId || undefined}
+                onImageFileChange={setOfferImageFile}
               />
 
               <Card>

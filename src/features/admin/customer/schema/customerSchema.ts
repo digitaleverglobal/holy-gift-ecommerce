@@ -43,6 +43,7 @@ const CustomerOfferSchema = new Schema<ICustomerOffer>(
       ref: "Product",
       required: true,
     },
+    offer_image: { type: String }, // Optional offer image URL
     expires_at: { type: Date },
     created_at: { type: Date, default: Date.now },
     source_product_id: {
