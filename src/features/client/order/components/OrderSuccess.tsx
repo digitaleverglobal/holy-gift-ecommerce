@@ -26,6 +26,7 @@ import {
   Clock,
   X,
 } from "lucide-react";
+import { QuickOrderDialog } from "./QuickOrderDialog";
 import Link from "next/link";
 import { FaPrint, FaTruck } from "react-icons/fa";
 import { getFullUrl } from "@/lib/uploadToCloud";
@@ -119,8 +120,8 @@ interface OrderDetails {
 interface CustomerOffer {
   title: string;
   description?: string;
-  offer_type: "percentage" | "value";
-  value: number;
+  offer_type: "percentage" | "value" | "free_delivery";
+  value?: number; // optional for free_delivery
   validity?: number;
   source_product_id: string | { $oid: string }; // Handle both string and ObjectId format
   offer_image?: string; // Offer image URL
@@ -161,6 +162,12 @@ export function OrderSuccess() {
   const [expandedDescriptions, setExpandedDescriptions] = useState<Set<number>>(
     new Set(),
   );
+  // Quick Order Dialog state - include full offer to apply it to the order
+  const [quickOrderProduct, setQuickOrderProduct] = useState<{
+    product: CustomerOffer["products"][0];
+    offer: CustomerOffer;
+  } | null>(null);
+  const [showQuickOrderDialog, setShowQuickOrderDialog] = useState(false);
 
   const toggleDescription = (index: number) => {
     setExpandedDescriptions((prev) => {
@@ -821,7 +828,9 @@ export function OrderSuccess() {
                       <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-2 py-0.5 text-xs sm:text-sm whitespace-nowrap flex-shrink-0">
                         {offer.offer_type === "percentage"
                           ? `${offer.value}%`
-                          : `${formatPrice(offer.value)} off`}
+                          : offer.offer_type === "free_delivery"
+                            ? "Free Delivery"
+                            : `${formatPrice(offer.value || 0)} off`}
                       </Badge>
                     </div>
 
@@ -885,17 +894,19 @@ export function OrderSuccess() {
                             </div>
 
                             {/* Order Now Button */}
-                            <Link
-                              href={`/products/${product.slug}`}
-                              onClick={handleCloseDialog}
+                            <Button
+                              size="sm"
+                              className="h-7 px-2 sm:h-8 sm:px-3 text-xs bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 flex-shrink-0"
+                              onClick={() => {
+                                setQuickOrderProduct({
+                                  product,
+                                  offer: offer,
+                                });
+                                setShowQuickOrderDialog(true);
+                              }}
                             >
-                              <Button
-                                size="sm"
-                                className="h-7 px-2 sm:h-8 sm:px-3 text-xs bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 flex-shrink-0"
-                              >
-                                Order Now
-                              </Button>
-                            </Link>
+                              Order Now
+                            </Button>
                           </div>
                         ))}
                         {offer.products.length > 3 && (
@@ -1051,6 +1062,28 @@ export function OrderSuccess() {
           </p>
         </div>
       </div>
+
+      {/* Quick Order Dialog for Offer Products */}
+      {quickOrderProduct && orderDetails && (
+        <QuickOrderDialog
+          open={showQuickOrderDialog}
+          onOpenChange={setShowQuickOrderDialog}
+          product={quickOrderProduct.product}
+          offer={quickOrderProduct.offer}
+          customerInfo={{
+            name: orderDetails.name || "",
+            phone: orderDetails.phone || "",
+            address: orderDetails.address || "",
+            district: orderDetails.district || "",
+            thana: orderDetails.thana || "",
+          }}
+          sourceOrderId={orderId || ""}
+          onOrderSuccess={(newOrderId) => {
+            // Redirect to the new order success page
+            window.location.href = `/order/success?order_id=${newOrderId}`;
+          }}
+        />
+      )}
     </div>
   );
 }

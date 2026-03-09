@@ -59,8 +59,8 @@ export interface IPaymentGateway {
 export interface ICustomerOffer {
   title: string;
   description?: string;
-  offer_type: "percentage" | "value";
-  value: number;
+  offer_type: "percentage" | "value" | "free_delivery";
+  value?: number; // optional for free_delivery
   validity?: number;
   expires_at?: Date;
   products: Array<{

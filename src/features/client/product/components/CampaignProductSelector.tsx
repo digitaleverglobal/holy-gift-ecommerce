@@ -42,7 +42,7 @@ export function CampaignProductSelector({
 }: CampaignProductSelectorProps) {
   // State to store enriched variants with attribute names
   const [enrichedVariants, setEnrichedVariants] = useState<EnrichedVariant[]>(
-    []
+    [],
   );
   const [isLoadingAttributes, setIsLoadingAttributes] = useState(true);
 
@@ -59,7 +59,7 @@ export function CampaignProductSelector({
               const attributeNames = attributes
                 .map(
                   (attr: VariantAttributeData) =>
-                    attr.attribute_item_id?.item_name || ""
+                    attr.attribute_item_id?.item_name || "",
                 )
                 .filter(Boolean)
                 .join(" • ");
@@ -72,21 +72,21 @@ export function CampaignProductSelector({
               // If fetching attributes fails, fall back to SKU
               console.error(
                 `Error fetching attributes for variant ${variant.variant_id}:`,
-                error
+                error,
               );
               return {
                 ...variant,
                 attributeNames: variant.sku,
               };
             }
-          })
+          }),
         );
         setEnrichedVariants(enriched);
       } catch (error) {
         console.error("Error enriching variants with attributes:", error);
         // Fallback to original products with SKU
         setEnrichedVariants(
-          products.map((p) => ({ ...p, attributeNames: p.sku }))
+          products.map((p) => ({ ...p, attributeNames: p.sku })),
         );
       } finally {
         setIsLoadingAttributes(false);
@@ -101,14 +101,17 @@ export function CampaignProductSelector({
   // Auto-select the current product if it exists in the campaign
 
   // Group incoming products by parent product _id so variants are grouped together
-  const groupedProductsMap = enrichedVariants.reduce((acc: any, p) => {
-    const pid = p.product?._id
-      ? String(p.product._id)
-      : p.product?.slug || p.variant_id;
-    if (!acc[pid]) acc[pid] = { product: p.product, variants: [] };
-    acc[pid].variants.push(p);
-    return acc;
-  }, {} as Record<string, { product: any; variants: EnrichedVariant[] }>);
+  const groupedProductsMap = enrichedVariants.reduce(
+    (acc: any, p) => {
+      const pid = p.product?._id
+        ? String(p.product._id)
+        : p.product?.slug || p.variant_id;
+      if (!acc[pid]) acc[pid] = { product: p.product, variants: [] };
+      acc[pid].variants.push(p);
+      return acc;
+    },
+    {} as Record<string, { product: any; variants: EnrichedVariant[] }>,
+  );
 
   const groupedProducts = Object.values(groupedProductsMap);
 
@@ -116,7 +119,7 @@ export function CampaignProductSelector({
     if (currentProductSlug && !selectedProduct && enrichedVariants.length > 0) {
       // find a variant that belongs to the current product slug and select it
       const currentVariant = enrichedVariants.find(
-        (v) => v.product?.slug === currentProductSlug
+        (v) => v.product?.slug === currentProductSlug,
       );
 
       if (currentVariant) {
@@ -188,17 +191,17 @@ export function CampaignProductSelector({
           // representative price: minimum of variant special/reg
           const groupMinPrice = Math.min(
             ...groupVariants.map(
-              (v: any) => v.variant_price.special || v.variant_price.regular
-            )
+              (v: any) => v.variant_price.special || v.variant_price.regular,
+            ),
           );
 
           const groupSelected = groupVariants.some(
-            (v: any) => v.variant_id === selectedProduct?.variant_id
+            (v: any) => v.variant_id === selectedProduct?.variant_id,
           );
 
           // Determine displayed price: if a variant in this group is selected, show its price; otherwise show group min
           const selectedVariantInGroup = groupVariants.find(
-            (v: any) => v.variant_id === selectedProduct?.variant_id
+            (v: any) => v.variant_id === selectedProduct?.variant_id,
           );
           const displayedPrice = selectedVariantInGroup
             ? selectedVariantInGroup.variant_price.special ||
@@ -294,7 +297,7 @@ export function CampaignProductSelector({
                           </div>
                         </button>
                       );
-                    }
+                    },
                   )}
                 </div>
               )}
@@ -304,7 +307,7 @@ export function CampaignProductSelector({
       </div>
 
       {/* Selected Product Summary - More Compact */}
-      {selectedProduct && (
+      {/* {selectedProduct && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -345,7 +348,7 @@ export function CampaignProductSelector({
             </span>
           </div>
         </motion.div>
-      )}
+      )} */}
     </div>
   );
 }

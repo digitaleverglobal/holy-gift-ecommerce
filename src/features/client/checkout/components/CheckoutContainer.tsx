@@ -332,6 +332,11 @@ export function CheckoutContainer() {
   const offerDiscountAmount = useMemo(() => {
     if (!appliedOffer) return 0;
 
+    // For free delivery, no discount on subtotal
+    if (appliedOffer.offer_type === "free_delivery") {
+      return 0;
+    }
+
     // Find the cart item that the offer applies to
     const applicableItem = items.find(
       (item) => item.product_id._id === appliedOffer.forProductId,
@@ -340,9 +345,9 @@ export function CheckoutContainer() {
     if (!applicableItem) {
       // If no specific product, apply to total
       if (appliedOffer.offer_type === "percentage") {
-        return Math.round((totalPrice * appliedOffer.value) / 100);
+        return Math.round((totalPrice * (appliedOffer.value || 0)) / 100);
       }
-      return Math.min(appliedOffer.value, totalPrice);
+      return Math.min(appliedOffer.value || 0, totalPrice);
     }
 
     const itemPrice =
@@ -353,17 +358,22 @@ export function CheckoutContainer() {
     const itemTotal = itemPrice * applicableItem.quantity;
 
     if (appliedOffer.offer_type === "percentage") {
-      return Math.round((itemTotal * appliedOffer.value) / 100);
+      return Math.round((itemTotal * (appliedOffer.value || 0)) / 100);
     }
-    return Math.min(appliedOffer.value, itemTotal);
+    return Math.min(appliedOffer.value || 0, itemTotal);
   }, [appliedOffer, items, totalPrice]);
+
+  // Check if offer is free delivery
+  const isFreeDeliveryOffer = appliedOffer?.offer_type === "free_delivery";
 
   // Calculate discounted subtotal (after coupon and offer discounts)
   const discountedSubtotal = Math.max(
     0,
     totalPrice - couponDiscount - offerDiscountAmount,
   );
-  const finalTotal = discountedSubtotal + courierFee;
+  // Free delivery waiver: if offer is free_delivery, courier fee is waived
+  const finalCourierFee = isFreeDeliveryOffer ? 0 : courierFee;
+  const finalTotal = discountedSubtotal + finalCourierFee;
 
   const handlePlaceOrder = async () => {
     // Validate required fields based on settings

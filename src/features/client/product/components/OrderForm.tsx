@@ -168,8 +168,13 @@ export function OrderForm({
     const match = deliveryOptions.find(
       (d) => d.location === orderForm.courierOption,
     );
-    return match ? match.amount : 0;
-  }, [deliveryOptions, orderForm.courierOption]);
+    const baseAmount = match ? match.amount : 0;
+    // If free delivery offer is applied, delivery is free
+    if (appliedOffer?.offer_type === "free_delivery") {
+      return 0;
+    }
+    return baseAmount;
+  }, [deliveryOptions, orderForm.courierOption, appliedOffer]);
 
   // Calculate effective subtotal after coupon and offer discounts
   const effectiveSubtotal = useMemo(() => {
@@ -180,8 +185,8 @@ export function OrderForm({
       subtotal -= appliedCoupon.discount_amount;
     }
 
-    // Apply offer discount
-    if (appliedOffer && offerDiscountAmount) {
+    // Apply offer discount (not for free_delivery as that's handled separately)
+    if (appliedOffer && offerDiscountAmount && appliedOffer.offer_type !== "free_delivery") {
       subtotal -= offerDiscountAmount;
     }
 
@@ -1068,7 +1073,9 @@ export function OrderForm({
                             <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">
                               {appliedOffer.offer_type === "percentage"
                                 ? `${appliedOffer.value}% off`
-                                : formatPrice(appliedOffer.value) + " off"}
+                                : appliedOffer.offer_type === "free_delivery"
+                                ? "Free Delivery"
+                                : formatPrice(appliedOffer.value || 0) + " off"}
                             </span>
                           </div>
                           {onRemoveOffer && (
@@ -1086,23 +1093,33 @@ export function OrderForm({
                           {/* {appliedOffer.description &&
                             ` - ${appliedOffer.description}`} */}
                         </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-purple-600">
-                            Offer Discount:
-                          </span>
-                          <span className="font-medium text-purple-600">
-                            -{formatPrice(offerDiscountAmount || 0)}
-                          </span>
-                        </div>
+                        {appliedOffer.offer_type !== "free_delivery" && (
+                          <div className="flex justify-between text-sm">
+                            <span className="text-purple-600">
+                              Offer Discount:
+                            </span>
+                            <span className="font-medium text-purple-600">
+                              -{formatPrice(offerDiscountAmount || 0)}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
 
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Delivery:</span>
-                    <span className="font-medium text-gray-900">
+                    <span
+                      className={`font-medium ${
+                        appliedOffer?.offer_type === "free_delivery"
+                          ? "text-green-600"
+                          : "text-gray-900"
+                      }`}
+                    >
                       {orderForm.courierOption
-                        ? `৳${selectedDeliveryAmount}`
+                        ? appliedOffer?.offer_type === "free_delivery"
+                          ? "FREE"
+                          : `৳${selectedDeliveryAmount}`
                         : "TBD"}
                     </span>
                   </div>

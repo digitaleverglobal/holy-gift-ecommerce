@@ -13,6 +13,7 @@ import {
   Clock,
   Info,
   Sparkles,
+  Truck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -78,9 +79,9 @@ export function OfferProductsSelector({
   // Local state for form fields
   const [title, setTitle] = useState(value?.title || "");
   const [description, setDescription] = useState(value?.description || "");
-  const [offerType, setOfferType] = useState<"percentage" | "value">(
-    value?.offer_type || "percentage",
-  );
+  const [offerType, setOfferType] = useState<
+    "percentage" | "value" | "free_delivery"
+  >(value?.offer_type || "percentage");
   const [offerValue, setOfferValue] = useState(value?.value?.toString() || "");
   const [validity, setValidity] = useState(value?.validity?.toString() || "");
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>(
@@ -154,12 +155,12 @@ export function OfferProductsSelector({
 
   // Update parent when local state changes
   useEffect(() => {
-    if (title || offerValue || selectedProductIds.length > 0) {
+    if (title || selectedProductIds.length > 0) {
       onChange({
         title,
         description: description || undefined,
         offer_type: offerType,
-        value: parseFloat(offerValue) || 0,
+        value: offerType === "free_delivery" ? undefined : (parseFloat(offerValue) || 0),
         validity: validity ? parseFloat(validity) : undefined,
         products: selectedProductIds,
         offer_image: typeof offerImage === "string" ? offerImage : undefined,
@@ -240,7 +241,9 @@ export function OfferProductsSelector({
   };
 
   const hasRequiredFields =
-    title && offerValue && selectedProductIds.length > 0;
+    title &&
+    (offerType === "free_delivery" || offerValue) &&
+    selectedProductIds.length > 0;
 
   return (
     <Card className="border border-purple-100 dark:border-purple-900/30 shadow-sm overflow-hidden">
@@ -395,7 +398,7 @@ export function OfferProductsSelector({
             </Label>
             <Select
               value={offerType}
-              onValueChange={(v: "percentage" | "value") => setOfferType(v)}
+              onValueChange={(v: "percentage" | "value" | "free_delivery") => setOfferType(v)}
             >
               <SelectTrigger
                 id="offer-type"
@@ -416,39 +419,60 @@ export function OfferProductsSelector({
                     <span>Fixed Amount (৳)</span>
                   </div>
                 </SelectItem>
+                <SelectItem value="free_delivery">
+                  <div className="flex items-center gap-2">
+                    <Truck className="h-4 w-4 text-blue-500" />
+                    <span>Free Delivery</span>
+                  </div>
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
 
-          <div className="space-y-2">
-            <Label
-              htmlFor="offer-value"
-              className="text-sm font-semibold flex items-center gap-1.5"
-            >
-              {offerType === "percentage" ? (
-                <Percent className="h-4 w-4 text-purple-500" />
-              ) : (
-                <DollarSign className="h-4 w-4 text-green-500" />
-              )}
-              Offer Value
-              <span className="text-red-500">*</span>
-            </Label>
-            <div className="relative">
-              <Input
-                id="offer-value"
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder={offerType === "percentage" ? "20" : "100"}
-                value={offerValue}
-                onChange={(e) => setOfferValue(e.target.value)}
-                className="border-purple-100 focus-visible:ring-purple-500 pr-10"
-              />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-medium">
-                {offerType === "percentage" ? "%" : "৳"}
-              </span>
+          {offerType !== "free_delivery" ? (
+            <div className="space-y-2">
+              <Label
+                htmlFor="offer-value"
+                className="text-sm font-semibold flex items-center gap-1.5"
+              >
+                {offerType === "percentage" ? (
+                  <Percent className="h-4 w-4 text-purple-500" />
+                ) : (
+                  <DollarSign className="h-4 w-4 text-green-500" />
+                )}
+                Offer Value
+                <span className="text-red-500">*</span>
+              </Label>
+              <div className="relative">
+                <Input
+                  id="offer-value"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder={offerType === "percentage" ? "20" : "100"}
+                  value={offerValue}
+                  onChange={(e) => setOfferValue(e.target.value)}
+                  className="border-purple-100 focus-visible:ring-purple-500 pr-10"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-medium">
+                  {offerType === "percentage" ? "%" : "৳"}
+                </span>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="space-y-2">
+              <Label className="text-sm font-medium flex items-center gap-1.5">
+                <Truck className="h-4 w-4 text-blue-500" />
+                Free Delivery Applied
+              </Label>
+              <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <Truck className="h-5 w-5 text-blue-500" />
+                <span className="text-sm text-blue-700">
+                  Customer will get free delivery on this offer
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Validity Section - Enhanced */}
@@ -703,8 +727,9 @@ export function OfferProductsSelector({
             <div className="flex items-center gap-2 text-xs text-amber-600 bg-amber-50 px-3 py-2 rounded-lg">
               <Info className="h-4 w-4 shrink-0" />
               <span>
-                Please complete all required fields: Title, Offer Value, and
-                select at least one product
+                Please complete all required fields: Title
+                {offerType !== "free_delivery" && ", Offer Value"}
+                , and select at least one product
               </span>
             </div>
           )}
