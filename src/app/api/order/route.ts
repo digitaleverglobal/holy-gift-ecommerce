@@ -244,6 +244,8 @@ const orderValidationSchema = z.object({
   coupon_amount: z.number().min(0).optional(),
   // Offer fields
   offer_discount_amount: z.number().min(0).optional(),
+  // Free delivery flag (from free_delivery offer type)
+  free_delivery: z.boolean().optional(),
 });
 
 export type IOrderType = z.infer<typeof orderValidationSchema>;
@@ -618,7 +620,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Compute totals from items
-    const shipping_charge = Number(delivery.amount || 0);
+    // If free_delivery flag is set, override shipping charge to 0
+    const shipping_charge = payload.free_delivery ? 0 : Number(delivery.amount || 0);
     const computedSubtotal = payload.items.reduce((total, item) => {
       return total + item.quantity * item.unit_price;
     }, 0);
@@ -945,8 +948,9 @@ export async function POST(request: NextRequest) {
           offer &&
           offer.title &&
           offer.offer_type &&
-          offer.value !== undefined &&
-          offer.value !== null &&
+          // For free_delivery, value is optional; for other types, value is required
+          (offer.offer_type === "free_delivery" ||
+            (offer.value !== undefined && offer.value !== null)) &&
           offer.products &&
           Array.isArray(offer.products) &&
           offer.products.length > 0;

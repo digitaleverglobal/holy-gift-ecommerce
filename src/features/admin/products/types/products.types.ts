@@ -62,8 +62,8 @@ export interface ProductSummaryResponse {
 export interface ProductOffer {
   title: string;
   description?: string;
-  offer_type: "percentage" | "value";
-  value: number;
+  offer_type: "percentage" | "value" | "free_delivery";
+  value?: number; // optional for free_delivery
   validity?: number; // in hours, optional
   products: string[]; // array of product IDs (base products, not variants)
   offer_image?: string; // optional offer image URL

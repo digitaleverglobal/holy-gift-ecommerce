@@ -3,8 +3,8 @@ import mongoose, { type Document, Schema } from "mongoose";
 export interface IOfferProduct {
   title: string;
   description?: string;
-  offer_type: "percentage" | "value";
-  value: number;
+  offer_type: "percentage" | "value" | "free_delivery";
+  value?: number; // optional for free_delivery
   validity?: number; // in hours
   products: mongoose.Types.ObjectId[]; // Array of product IDs
   offer_image?: string; // Optional offer image URL
@@ -178,7 +178,7 @@ const productSchema = new Schema<IProduct>(
       },
       offer_type: {
         type: String,
-        enum: ["percentage", "value"],
+        enum: ["percentage", "value", "free_delivery"],
         required: false,
       },
       value: {

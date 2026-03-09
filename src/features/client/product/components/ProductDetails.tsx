@@ -454,18 +454,28 @@ export function ProductDetails({
 
   // Calculate final prices with coupon and offer discounts
   const couponDiscount = appliedCoupon?.discount_amount || 0;
+
+  // Check if offer is free delivery
+  const isFreeDeliveryOffer = appliedOffer?.offer_type === "free_delivery";
+
   const offerDiscount = useMemo(() => {
     if (!appliedOffer) return 0;
     if (appliedOffer.offer_type === "percentage") {
       return Math.round(totalPrice * (appliedOffer.value / 100));
-    } else {
+    } else if (appliedOffer.offer_type === "value") {
       return appliedOffer.value;
+    } else if (appliedOffer.offer_type === "free_delivery") {
+      // For free delivery, no discount on product subtotal
+      return 0;
     }
+    return 0;
   }, [appliedOffer, totalPrice]);
 
   // Apply offer discount only (coupon already applied in API)
   const discountedSubtotal = Math.max(0, totalPrice - offerDiscount);
-  const finalTotal = discountedSubtotal + courierFee;
+  // Free delivery waiver: if offer is free_delivery, courier fee is waived
+  const finalCourierFee = isFreeDeliveryOffer ? 0 : courierFee;
+  const finalTotal = discountedSubtotal + finalCourierFee;
 
   const handleOrderFormChange = (field: string, value: string | boolean) => {
     if (field === "phoneNumber" && typeof value === "string") {

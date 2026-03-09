@@ -123,7 +123,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
             parsed &&
             parsed.title &&
             parsed.offer_type &&
-            parsed.value &&
+            (parsed.offer_type === "free_delivery" || parsed.value) &&
             parsed.products
           ) {
             updateData[key] = parsed;
