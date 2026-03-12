@@ -657,6 +657,13 @@ export function ProductLanding({
       }
 
       const data = json.data || {};
+      console.log("🔍 Order API Response data:", {
+        order_id: data.order_id,
+        offers: data.offers,
+        offersCount: data.offers?.length || 0,
+        GatewayPageURL: !!data.GatewayPageURL,
+        bkashURL: !!data.bkashURL,
+      });
       if (res.status === 403) {
         //ip/mobile blacklisted
         toast.error(data.message || "You are not allowed to place this order.");
@@ -690,8 +697,11 @@ export function ProductLanding({
         });
 
         // For COD orders, redirect to success page
+        // Offers are stored in the order document and fetched by the success page
         if (orderForm.paymentMethod === "cod") {
-          window.location.href = `/order/success?order_id=${data.order_id}`;
+          const successUrl = `/order/success?order_id=${data.order_id}`;
+          console.log("🔍 COD Order - Redirecting to success page:", successUrl);
+          window.location.href = successUrl;
         } else {
           toast.success("Order placed successfully!");
         }
@@ -1326,7 +1336,6 @@ export function ProductLanding({
               </CardContent>
             </Card>
           )}
-
           {/* Order Form Component */}
           <OrderForm
             enhancedName={

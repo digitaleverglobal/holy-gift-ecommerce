@@ -5,7 +5,7 @@ const productOfferSchema = z
   .object({
     title: z.string().min(1, "Offer title is required"),
     description: z.string().optional(),
-    offer_type: z.enum(["percentage", "value"]),
+    offer_type: z.enum(["percentage", "value", "free_delivery"]),
     value: z.number().min(0, "Offer value must be at least 0"),
     validity: z.number().optional(), // in hours
     products: z

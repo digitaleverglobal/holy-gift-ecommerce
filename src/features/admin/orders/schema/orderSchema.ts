@@ -252,7 +252,7 @@ const OrderSchema = new Schema<IOrderDoc>(
       {
         title: { type: String },
         description: { type: String },
-        offer_type: { type: String, enum: ["percentage", "value"] },
+        offer_type: { type: String, enum: ["percentage", "value", "free_delivery"] },
         value: { type: Number },
         validity: { type: Number },
         expires_at: { type: Date },

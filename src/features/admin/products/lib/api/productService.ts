@@ -246,6 +246,14 @@ export const toggleProductStatus = async (
   return response.data;
 };
 
+// Check if a product is used as an offer product in any other product
+export const checkProductUsedInOffer = async (
+  productId: string
+): Promise<{ success: boolean; data: { products: Product[] } }> => {
+  const response = await api.get(`/products/check-offer-product/${productId}`);
+  return response.data;
+};
+
 // Product Variants APIs
 export const createProductVariants = async (
   data: CreateProductVariantsData

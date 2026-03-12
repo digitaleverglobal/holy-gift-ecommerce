@@ -151,7 +151,6 @@ const normalizeSourceProductId = (
 export function OrderSuccess() {
   const searchParams = useSearchParams();
   const orderId = searchParams?.get("order_id");
-  const offersParam = searchParams?.get("offers");
 
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -185,35 +184,15 @@ export function OrderSuccess() {
   const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const lastActivityTimeRef = useRef(Date.now());
 
-  // Parse offers from URL parameter and show dialog if there are offers
-  // Also check for offers in order details (for bKash/SSLCommerz orders)
+  // Parse offers from order details (fetched from API)
+  // Offers are stored in the order's earned_offers field on the server
   useEffect(() => {
-    if (offersParam) {
-      try {
-        const decodedOffers = decodeURIComponent(escape(atob(offersParam)));
-        const offers = JSON.parse(decodedOffers);
-        setEarnedOffers(offers);
-        console.log("Parsed offers from URL:", offers);
-        if (offers.length > 0) {
-          setShowOffersDialog(true);
-        }
-      } catch (err) {
-        console.error("Error parsing offers from URL:", err);
-      }
-    }
-  }, [offersParam]);
-
-  // Check for offers in order details (for bKash/SSLCommerz orders)
-  useEffect(() => {
-    if (
-      !offersParam &&
-      orderDetails?.earned_offers &&
-      orderDetails.earned_offers.length > 0
-    ) {
+    if (orderDetails?.earned_offers && orderDetails.earned_offers.length > 0) {
+      console.log("🔍 Found earned offers in order details:", orderDetails.earned_offers);
       setEarnedOffers(orderDetails.earned_offers);
       setShowOffersDialog(true);
     }
-  }, [orderDetails, offersParam]);
+  }, [orderDetails]);
 
   // Setup activity tracking for session-based offers
   useEffect(() => {
@@ -321,6 +300,12 @@ export function OrderSuccess() {
     }
     if (countdownIntervalRef.current) {
       clearInterval(countdownIntervalRef.current);
+    }
+  };
+
+  const handleDialogOpenChange = (open: boolean) => {
+    if (!open) {
+      handleCloseDialog();
     }
   };
 
@@ -747,7 +732,7 @@ export function OrderSuccess() {
         </Card>
 
         {/* Earned Offers Dialog */}
-        <Dialog open={showOffersDialog} onOpenChange={handleCloseDialog}>
+        <Dialog open={showOffersDialog} onOpenChange={handleDialogOpenChange}>
           <DialogContent className="w-[95vw] max-w-lg max-h-[80vh] sm:max-h-[85vh] overflow-y-auto p-3 sm:p-6">
             <DialogHeader className="pb-2 sm:pb-3">
               <div className="flex items-start justify-between gap-2">

@@ -203,7 +203,7 @@ export interface IOrder {
   earned_offers?: Array<{
     title: string;
     description?: string;
-    offer_type: "percentage" | "value";
+    offer_type: "percentage" | "value" | "free_delivery";
     value: number;
     validity?: number;
     offer_image?: string;
