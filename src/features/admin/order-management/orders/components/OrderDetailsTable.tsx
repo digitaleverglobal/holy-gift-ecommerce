@@ -890,6 +890,8 @@ export function OrderDetailsTable({
             account_id: selectedBulkAccountId || undefined,
           };
 
+          console.log("🔍 Sending to Steadfast with account_id:", steadfastData.account_id, "selectedBulkAccountId:", selectedBulkAccountId);
+
           const response = await sendToSteadFast(order._id, steadfastData);
 
           if (response && response.data && response.data.status) {
@@ -1919,7 +1921,10 @@ Due: ${row.original.due_amount}
                       placeholder="Select Account"
                       className="w-auto"
                       value={selectedBulkAccountId}
-                      onChange={(data) => setSelectedBulkAccountId(data || "")}
+                      onChange={(data) => {
+                        console.log("🔍 Account selection changed:", data, "Previous:", selectedBulkAccountId);
+                        setSelectedBulkAccountId(data || "");
+                      }}
                     />
                   </div>
                 )}

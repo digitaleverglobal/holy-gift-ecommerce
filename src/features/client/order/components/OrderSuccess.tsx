@@ -151,7 +151,6 @@ const normalizeSourceProductId = (
 export function OrderSuccess() {
   const searchParams = useSearchParams();
   const orderId = searchParams?.get("order_id");
-  const offersParam = searchParams?.get("offers");
 
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -185,35 +184,15 @@ export function OrderSuccess() {
   const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const lastActivityTimeRef = useRef(Date.now());
 
-  // Parse offers from URL parameter and show dialog if there are offers
-  // Also check for offers in order details (for bKash/SSLCommerz orders)
+  // Parse offers from order details (fetched from API)
+  // Offers are stored in the order's earned_offers field on the server
   useEffect(() => {
-    if (offersParam) {
-      try {
-        const decodedOffers = decodeURIComponent(escape(atob(offersParam)));
-        const offers = JSON.parse(decodedOffers);
-        setEarnedOffers(offers);
-        console.log("Parsed offers from URL:", offers);
-        if (offers.length > 0) {
-          setShowOffersDialog(true);
-        }
-      } catch (err) {
-        console.error("Error parsing offers from URL:", err);
-      }
-    }
-  }, [offersParam]);
-
-  // Check for offers in order details (for bKash/SSLCommerz orders)
-  useEffect(() => {
-    if (
-      !offersParam &&
-      orderDetails?.earned_offers &&
-      orderDetails.earned_offers.length > 0
-    ) {
+    if (orderDetails?.earned_offers && orderDetails.earned_offers.length > 0) {
+      console.log("🔍 Found earned offers in order details:", orderDetails.earned_offers);
       setEarnedOffers(orderDetails.earned_offers);
       setShowOffersDialog(true);
     }
-  }, [orderDetails, offersParam]);
+  }, [orderDetails]);
 
   // Setup activity tracking for session-based offers
   useEffect(() => {
@@ -321,6 +300,12 @@ export function OrderSuccess() {
     }
     if (countdownIntervalRef.current) {
       clearInterval(countdownIntervalRef.current);
+    }
+  };
+
+  const handleDialogOpenChange = (open: boolean) => {
+    if (!open) {
+      handleCloseDialog();
     }
   };
 
@@ -747,16 +732,16 @@ export function OrderSuccess() {
         </Card>
 
         {/* Earned Offers Dialog */}
-        <Dialog open={showOffersDialog} onOpenChange={handleCloseDialog}>
+        <Dialog open={showOffersDialog} onOpenChange={handleDialogOpenChange}>
           <DialogContent className="w-[95vw] max-w-lg max-h-[80vh] sm:max-h-[85vh] overflow-y-auto p-3 sm:p-6">
             <DialogHeader className="pb-2 sm:pb-3">
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start justify-between gap-2 overflow-hidden">
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
                   <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center flex-shrink-0">
                     <Gift className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <DialogTitle className="text-base sm:text-lg leading-tight">
+                  <div className="min-w-0 flex-1 overflow-hidden">
+                    <DialogTitle className="text-base sm:text-lg leading-tight break-words">
                       🎉 Special Offer{earnedOffers.length > 1 ? "s" : ""}{" "}
                       Earned!
                     </DialogTitle>
@@ -778,7 +763,7 @@ export function OrderSuccess() {
               </div>
             </DialogHeader>
 
-            <div className="space-y-3 mt-2 sm:mt-3">
+            <div className="space-y-3 mt-2 sm:mt-3 overflow-hidden">
               {earnedOffers.map((offer, offerIndex) => (
                 <div
                   key={offerIndex}
@@ -800,22 +785,22 @@ export function OrderSuccess() {
                   <div
                     className={`p-2.5 sm:p-3 ${offer.offer_image ? "" : "bg-gradient-to-br from-purple-50 to-pink-50"}`}
                   >
-                    <div className="flex items-start justify-between gap-2 mb-2 sm:mb-3">
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-sm sm:text-base text-purple-900 leading-tight line-clamp-2">
+                    <div className="flex items-start justify-between gap-2 mb-2 sm:mb-3 overflow-hidden">
+                      <div className="flex-1 min-w-0 overflow-hidden">
+                        <h3 className="font-semibold text-sm sm:text-base text-purple-900 leading-tight line-clamp-2 break-words">
                           {offer.title}
                         </h3>
                         {offer.description && (
                           <div className="mt-0.5">
                             <p
-                              className={`text-[11px] sm:text-xs text-purple-700 ${expandedDescriptions.has(offerIndex) ? "" : "line-clamp-1"}`}
+                              className={`text-[11px] sm:text-xs text-purple-700 break-words ${expandedDescriptions.has(offerIndex) ? "" : "line-clamp-1"}`}
                             >
                               {offer.description}
                             </p>
                             {offer.description.length > 50 && (
                               <button
                                 onClick={() => toggleDescription(offerIndex)}
-                                className="text-[10px] sm:text-xs text-purple-500 hover:text-purple-700 font-medium mt-0.5"
+                                className="text-[10px] sm:text-xs text-purple-500 hover:text-purple-700 font-medium mt-0.5 flex-shrink-0"
                               >
                                 {expandedDescriptions.has(offerIndex)
                                   ? "Show less"
@@ -839,11 +824,11 @@ export function OrderSuccess() {
                       <p className="text-xs sm:text-sm font-medium text-gray-600">
                         Apply on:
                       </p>
-                      <div className="space-y-1.5">
+                      <div className="space-y-1.5 overflow-hidden">
                         {offer.products.slice(0, 3).map((product) => (
                           <div
                             key={product._id}
-                            className="flex items-center gap-2 p-1.5 sm:p-2 bg-white rounded-md border border-transparent hover:border-purple-300 hover:shadow-sm transition-all"
+                            className="flex items-center gap-2 p-1.5 sm:p-2 bg-white rounded-md border border-transparent hover:border-purple-300 hover:shadow-sm transition-all overflow-hidden"
                           >
                             {/* Product Image - Smaller */}
                             <Link
@@ -867,17 +852,18 @@ export function OrderSuccess() {
                             </Link>
 
                             {/* Product Details - Compact */}
-                            <div className="flex-1 min-w-0">
+                            <div className="flex-1 min-w-0 overflow-hidden">
                               <Link
                                 href={`/products/${product.slug}`}
                                 onClick={handleCloseDialog}
+                                className="block"
                               >
-                                <h4 className="font-medium text-xs sm:text-sm leading-tight line-clamp-1 hover:text-purple-600 transition-colors">
+                                <h4 className="font-medium text-xs sm:text-sm leading-tight line-clamp-2 break-words hover:text-purple-600 transition-colors">
                                   {product.title}
                                 </h4>
                               </Link>
-                              <div className="flex items-center gap-1.5 mt-0.5">
-                                <span className="text-xs sm:text-sm font-semibold text-purple-600">
+                              <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                                <span className="text-xs sm:text-sm font-semibold text-purple-600 truncate">
                                   {formatPrice(
                                     product.special_price ||
                                       product.regular_price,
@@ -886,7 +872,7 @@ export function OrderSuccess() {
                                 {product.special_price &&
                                   product.special_price <
                                     product.regular_price && (
-                                    <span className="text-[10px] sm:text-xs text-gray-400 line-through">
+                                    <span className="text-[10px] sm:text-xs text-gray-400 line-through flex-shrink-0">
                                       {formatPrice(product.regular_price)}
                                     </span>
                                   )}
@@ -896,7 +882,7 @@ export function OrderSuccess() {
                             {/* Order Now Button */}
                             <Button
                               size="sm"
-                              className="h-7 px-2 sm:h-8 sm:px-3 text-xs bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 flex-shrink-0"
+                              className="h-7 px-2 sm:px-3 text-[10px] sm:text-xs bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 flex-shrink-0"
                               onClick={() => {
                                 setQuickOrderProduct({
                                   product,
@@ -905,7 +891,7 @@ export function OrderSuccess() {
                                 setShowQuickOrderDialog(true);
                               }}
                             >
-                              Order Now
+                              Order
                             </Button>
                           </div>
                         ))}
@@ -944,13 +930,13 @@ export function OrderSuccess() {
                   variant="outline"
                   size="sm"
                   onClick={handleCloseDialog}
-                  className="flex-1 h-8 sm:h-9 text-xs sm:text-sm"
+                  className="flex-1 h-8 sm:h-9 text-xs sm:text-sm min-w-0"
                 >
                   Close
                 </Button>
                 <Button
                   size="sm"
-                  className="flex-1 h-8 sm:h-9 text-xs sm:text-sm bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+                  className="flex-1 h-8 sm:h-9 text-xs sm:text-sm bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 min-w-0 whitespace-normal"
                   onClick={handleCloseDialog}
                 >
                   Continue Shopping

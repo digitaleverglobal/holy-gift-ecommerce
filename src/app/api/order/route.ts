@@ -941,6 +941,11 @@ export async function POST(request: NextRequest) {
           _id: variant.product_id,
         }).lean()) as any;
 
+        console.log(`🔍 Order API - Checking offers for variant: ${item.product_variant_id}`);
+        console.log(`🔍 Variant product_id: ${variant.product_id}`);
+        console.log(`🔍 Product found: ${product ? product._id : null} (${product ? product.title : 'N/A'})`);
+        console.log(`🔍 Product offer_products:`, product?.offer_products);
+
         // Check if offer_products exists AND has valid required fields
         // MongoDB subdocuments can exist as empty objects {}, so we need to validate actual content
         const offer = product?.offer_products;
@@ -954,6 +959,8 @@ export async function POST(request: NextRequest) {
           offer.products &&
           Array.isArray(offer.products) &&
           offer.products.length > 0;
+
+        console.log(`🔍 Has valid offer: ${hasValidOffer}`);
 
         if (hasValidOffer) {
           const now = new Date();
@@ -984,7 +991,8 @@ export async function POST(request: NextRequest) {
           );
         } else {
           console.log(
-            `ℹ️ No offer_products found for product: ${variant.product_id}`,
+            `ℹ️ No valid offer_products found for product: ${variant.product_id} (${product?.title || 'Unknown'}). Offer data:`,
+            { offer, hasTitle: !!offer?.title, hasType: !!offer?.offer_type, hasProducts: !!offer?.products?.length }
           );
         }
       } catch (error) {
@@ -1005,12 +1013,17 @@ export async function POST(request: NextRequest) {
     const offersResponse: any[] = [];
     if (offersToAdd.length > 0) {
       for (const offer of offersToAdd) {
+        console.log(`🔍 Fetching products for offer: ${offer.title}`);
+        console.log(`🔍 Offer products array:`, offer.products);
+
         const products = await ProductModel.find({
           _id: { $in: offer.products },
           status: "active",
         })
           .select("_id title slug images regular_price special_price")
           .lean();
+
+        console.log(`🔍 Found ${products.length} products for offer (status: active)`);
 
         const offerWithProducts = {
           title: offer.title,
@@ -1025,6 +1038,8 @@ export async function POST(request: NextRequest) {
         };
         offersResponse.push(offerWithProducts);
       }
+
+      console.log(`✅ Final offersResponse:`, JSON.stringify(offersResponse, null, 2));
 
       // Store earned offers in the order for retrieval on success page
       await OrderModel.findByIdAndUpdate(order._id, {
@@ -1076,7 +1091,7 @@ export async function POST(request: NextRequest) {
       customerId: customer._id,
       customerPhone: customer.phone || normalizedPhone,
       customerName: customer.name || "",
-      invoiceId: order.invoice_id,
+      invoiceId: order.invoice_id!,
       orderAmount: order.grand_total,
       orderStatus: order.order_status,
     });
@@ -1171,6 +1186,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    console.log(`🔍 Final API response - order_id: ${order._id}, offers:`, offersResponse);
     return createSuccessResponse({
       order_id: order._id,
       offers: offersResponse.length > 0 ? offersResponse : undefined,

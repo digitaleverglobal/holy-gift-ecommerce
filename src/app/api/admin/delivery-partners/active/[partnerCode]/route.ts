@@ -52,6 +52,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     // Filter only active accounts
     const activeAccounts = partner.accounts
       .filter((acc) => acc.is_active)
+      // @ts-expect-error - Mongoose subdocuments have toJSON() method
       .map((acc) => acc.toJSON());
 
     return createSuccessResponse({

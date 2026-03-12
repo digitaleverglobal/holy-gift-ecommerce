@@ -18,7 +18,7 @@ export interface IBlockInfo {
 export interface ICustomerOffer {
   title: string;
   description?: string;
-  offer_type: "percentage" | "value";
+  offer_type: "percentage" | "value" | "free_delivery";
   value: number;
   validity?: number; // in hours
   products: Types.ObjectId[]; // Array of product IDs

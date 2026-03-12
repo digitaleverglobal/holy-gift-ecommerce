@@ -49,6 +49,7 @@ import {
   getProductCombos,
   createComboItem,
   deleteComboItem,
+  checkProductUsedInOffer,
 } from "../lib/api/productService";
 import {
   Product,
@@ -369,6 +370,29 @@ export default function EditProductPage({
     if (!params || !params.id) {
       toast.error("Product ID is missing");
       return;
+    }
+
+    // Check if trying to deactivate and product is used as offer product
+    if (data.status === "inactive" && product?.status === "active") {
+      try {
+        const checkResponse = await checkProductUsedInOffer(params.id);
+        if (
+          checkResponse.success &&
+          checkResponse.data.products.length > 0
+        ) {
+          const usingProducts = checkResponse.data.products;
+          const productList = usingProducts
+            .map((p) => `"${p.title}"`)
+            .join(", ");
+          toast.error(
+            `Cannot deactivate! This product is used as an offer product in: ${productList}`
+          );
+          return;
+        }
+      } catch (error) {
+        console.error("Error checking offer product usage:", error);
+        // If check fails, allow the operation but log the error
+      }
     }
 
     setIsLoading(true);

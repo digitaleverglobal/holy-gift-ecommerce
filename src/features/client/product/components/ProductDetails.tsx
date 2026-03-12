@@ -910,19 +910,11 @@ export function ProductDetails({
           }
         }
 
-        // For COD orders, redirect to success page with offers data if available
+        // For COD orders, redirect to success page
+        // Offers are stored in the order document and fetched by the success page
         if (orderForm.paymentMethod === "cod") {
           const successUrl = `/order/success?order_id=${data.order_id}`;
-          if (data.offers && data.offers.length > 0) {
-            // Encode offers data as base64 to pass via URL
-            const offersData = JSON.stringify(data.offers);
-            const encodedOffers = btoa(
-              unescape(encodeURIComponent(offersData)),
-            );
-            window.location.href = `${successUrl}&offers=${encodedOffers}`;
-          } else {
-            window.location.href = successUrl;
-          }
+          window.location.href = successUrl;
         } else {
           toast.success("Order placed successfully!");
         }

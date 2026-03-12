@@ -57,6 +57,7 @@ import {
   deleteProduct,
   toggleProductStatus,
   getProductVariants,
+  checkProductUsedInOffer,
 } from "../lib/api/productService";
 import { Product } from "../types/products.types";
 import {
@@ -208,6 +209,30 @@ export function AllProducts({
     const originalProducts = [...products];
     const newStatus: "active" | "inactive" =
       product.status === "active" ? "inactive" : "active";
+
+    // Check if trying to deactivate and product is used as offer product
+    if (newStatus === "inactive") {
+      try {
+        const checkResponse = await checkProductUsedInOffer(product._id);
+        if (
+          checkResponse.success &&
+          checkResponse.data.products.length > 0
+        ) {
+          const usingProducts = checkResponse.data.products;
+          const productList = usingProducts
+            .map((p) => `"${p.title}"`)
+            .join(", ");
+          toast.error(
+            `Cannot deactivate! This product is used as an offer product in: ${productList}`
+          );
+          return;
+        }
+      } catch (error) {
+        console.error("Error checking offer product usage:", error);
+        // If check fails, allow the operation but log the error
+      }
+    }
+
     const updatedProduct: Product = { ...product, status: newStatus };
 
     // Optimistic update for products list

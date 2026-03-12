@@ -33,17 +33,10 @@ export const sendToSteadFast = async (
   data: ISteadFastBody
 ) => {
   try {
-    const response = await api.post(`/orders/${orderId}/steadfast`, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-    });
+    console.log("🔍 [sendToSteadFast] Sending data:", JSON.stringify(data, null, 2));
+    // Axios automatically serializes the data, so pass data directly (not wrapped in body property)
+    const response = await api.post(`/orders/${orderId}/steadfast`, data);
     console.log("response", response);
-    // if (response.success) {
-    //   console.log("Order sent to Steadfast successfully:", response.data);
-    //   return response.data;
-    // }
     return response;
   } catch (error: any) {
     console.error("Error sending order to Steadfast:", error);
