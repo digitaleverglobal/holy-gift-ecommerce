@@ -14,7 +14,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
   Card,
@@ -33,6 +32,8 @@ import {
   Edit,
   CheckCircle,
   XCircle,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -110,6 +111,58 @@ interface AccountFormData {
   test_store_id?: string;
 }
 
+// Password input with eye button component
+function PasswordInputWithToggle({
+  id,
+  show,
+  onToggle,
+  register,
+  placeholder,
+  required,
+  className,
+  error,
+}: {
+  id: string;
+  show: boolean;
+  onToggle: () => void;
+  register: any;
+  placeholder?: string;
+  required?: boolean;
+  className?: string;
+  error?: string;
+}) {
+  return (
+    <div className="relative">
+      <Input
+        id={id}
+        {...register(id)}
+        placeholder={placeholder}
+        type={show ? "text" : "password"}
+        required={required}
+        className={className}
+      />
+      <button
+        type="button"
+        onClick={onToggle}
+        className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+        tabIndex={-1}
+      >
+        {show ? (
+          <EyeOff className="h-4 w-4" />
+        ) : (
+          <Eye className="h-4 w-4" />
+        )}
+      </button>
+      {error && (
+        <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1 mt-1">
+          <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function DeliveryPartnerAccountsDialog({
   partner,
   open,
@@ -125,6 +178,12 @@ export function DeliveryPartnerAccountsDialog({
   const [deletingAccountId, setDeletingAccountId] = useState<string | null>(
     null,
   );
+  // Password visibility states
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [showSecretKey, setShowSecretKey] = useState(false);
+  const [showAccessToken, setShowAccessToken] = useState(false);
+  const [showClientSecret, setShowClientSecret] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
 
   const getValidationSchema = () => {
@@ -347,40 +406,32 @@ export function DeliveryPartnerAccountsDialog({
                 <Label htmlFor="api_key" className="text-xs sm:text-sm">
                   API Key *
                 </Label>
-                <Input
+                <PasswordInputWithToggle
                   id="api_key"
-                  {...form.register("api_key")}
+                  show={showApiKey}
+                  onToggle={() => setShowApiKey(!showApiKey)}
+                  register={form.register}
                   placeholder="Enter API key"
-                  type="password"
                   required
-                  className="h-8 sm:h-9 text-xs sm:text-sm"
+                  className="h-8 sm:h-9 text-xs sm:text-sm pr-10"
+                  error={form.formState.errors.api_key?.message as string}
                 />
-                {form.formState.errors.api_key && (
-                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    {form.formState.errors.api_key.message as string}
-                  </p>
-                )}
               </div>
 
               <div className="space-y-1.5 sm:space-y-2">
                 <Label htmlFor="secret_key" className="text-xs sm:text-sm">
                   Secret Key *
                 </Label>
-                <Input
+                <PasswordInputWithToggle
                   id="secret_key"
-                  {...form.register("secret_key")}
+                  show={showSecretKey}
+                  onToggle={() => setShowSecretKey(!showSecretKey)}
+                  register={form.register}
                   placeholder="Enter secret key"
-                  type="password"
                   required
-                  className="h-8 sm:h-9 text-xs sm:text-sm"
+                  className="h-8 sm:h-9 text-xs sm:text-sm pr-10"
+                  error={form.formState.errors.secret_key?.message as string}
                 />
-                {form.formState.errors.secret_key && (
-                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    {form.formState.errors.secret_key.message as string}
-                  </p>
-                )}
               </div>
             </div>
           </>
@@ -442,13 +493,28 @@ export function DeliveryPartnerAccountsDialog({
               <Label htmlFor="access_token" className="text-xs sm:text-sm">
                 Access Token *
               </Label>
-              <Textarea
-                id="access_token"
-                {...form.register("access_token")}
-                placeholder="Enter Redx access token"
-                className="min-h-[80px] sm:min-h-[100px] font-mono text-xs sm:text-sm"
-                required
-              />
+              <div className="relative">
+                <Input
+                  id="access_token"
+                  {...form.register("access_token")}
+                  placeholder="Enter Redx access token"
+                  className="font-mono text-xs sm:text-sm pr-10 h-8 sm:h-9"
+                  required
+                  type={showAccessToken ? "text" : "password"}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowAccessToken(!showAccessToken)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  tabIndex={-1}
+                >
+                  {showAccessToken ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
               {form.formState.errors.access_token && (
                 <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
                   <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
@@ -552,20 +618,16 @@ export function DeliveryPartnerAccountsDialog({
                 <Label htmlFor="client_secret" className="text-xs sm:text-sm">
                   Client Secret *
                 </Label>
-                <Input
+                <PasswordInputWithToggle
                   id="client_secret"
-                  {...form.register("client_secret")}
+                  show={showClientSecret}
+                  onToggle={() => setShowClientSecret(!showClientSecret)}
+                  register={form.register}
                   placeholder="Enter client secret"
-                  type="password"
                   required
-                  className="h-8 sm:h-9 text-xs sm:text-sm"
+                  className="h-8 sm:h-9 text-xs sm:text-sm pr-10"
+                  error={form.formState.errors.client_secret?.message as string}
                 />
-                {form.formState.errors.client_secret && (
-                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    {form.formState.errors.client_secret.message as string}
-                  </p>
-                )}
               </div>
             </div>
 
@@ -593,20 +655,16 @@ export function DeliveryPartnerAccountsDialog({
                 <Label htmlFor="password" className="text-xs sm:text-sm">
                   Password *
                 </Label>
-                <Input
+                <PasswordInputWithToggle
                   id="password"
-                  {...form.register("password")}
+                  show={showPassword}
+                  onToggle={() => setShowPassword(!showPassword)}
+                  register={form.register}
                   placeholder="Enter password"
-                  type="password"
                   required
-                  className="h-8 sm:h-9 text-xs sm:text-sm"
+                  className="h-8 sm:h-9 text-xs sm:text-sm pr-10"
+                  error={form.formState.errors.password?.message as string}
                 />
-                {form.formState.errors.password && (
-                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    {form.formState.errors.password.message as string}
-                  </p>
-                )}
               </div>
             </div>
           </>
@@ -619,7 +677,7 @@ export function DeliveryPartnerAccountsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto p-3 sm:p-6">
+      <DialogContent className="w-[95vw]  max-h-[90vh] overflow-y-auto p-3 sm:p-6">
         <DialogHeader className="pb-2 sm:pb-4">
           <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
             Manage {partner.name} Accounts

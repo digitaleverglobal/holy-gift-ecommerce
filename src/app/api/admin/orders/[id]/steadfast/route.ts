@@ -21,7 +21,7 @@ async function updateOrderItemsStock(
   session: any,
   orderId: string,
   operation: "restore" | "reduce",
-  reason: string
+  reason: string,
 ) {
   const orderItems = await OrderItemModel.find({ order_id: orderId });
   const stockUpdateResults = [];
@@ -29,12 +29,12 @@ async function updateOrderItemsStock(
   for (const item of orderItems) {
     try {
       const productVariant = await ProductVariantModel.findById(
-        item.product_variant_id
+        item.product_variant_id,
       );
 
       if (!productVariant) {
         console.warn(
-          `Product variant ${item.product_variant_id} not found for order item ${item._id}`
+          `Product variant ${item.product_variant_id} not found for order item ${item._id}`,
         );
         continue;
       }
@@ -43,7 +43,7 @@ async function updateOrderItemsStock(
 
       if (!product) {
         console.warn(
-          `Product not found for variant ${item.product_variant_id}`
+          `Product not found for variant ${item.product_variant_id}`,
         );
         continue;
       }
@@ -56,7 +56,7 @@ async function updateOrderItemsStock(
         });
 
         console.log(
-          `Processing combo product: ${product.title} with ${comboItems.length} items (${operation})`
+          `Processing combo product: ${product.title} with ${comboItems.length} items (${operation})`,
         );
 
         // Update stock for each product in the combo
@@ -67,7 +67,7 @@ async function updateOrderItemsStock(
             // If combo has specific variant_id, use that variant
             if (comboItem.variant_id) {
               targetVariant = await ProductVariantModel.findById(
-                comboItem.variant_id
+                comboItem.variant_id,
               );
             } else {
               // If no specific variant, find the base variant of the product
@@ -79,7 +79,7 @@ async function updateOrderItemsStock(
 
             if (!targetVariant) {
               console.warn(
-                `Target variant not found for combo item in product ${product.title}`
+                `Target variant not found for combo item in product ${product.title}`,
               );
               continue;
             }
@@ -109,7 +109,7 @@ async function updateOrderItemsStock(
 
             stockUpdateResults.push(comboResult);
             console.log(
-              `Stock ${operation} for combo item: ${targetVariant.SKU} - ${oldStock} → ${targetVariant.stock} (${reason})`
+              `Stock ${operation} for combo item: ${targetVariant.SKU} - ${oldStock} → ${targetVariant.stock} (${reason})`,
             );
 
             // Log stock update activity for combo item
@@ -141,7 +141,7 @@ async function updateOrderItemsStock(
           } catch (comboError) {
             console.error(
               `Error updating stock for combo item in ${product.title}:`,
-              comboError
+              comboError,
             );
             stockUpdateResults.push({
               comboProductId: product._id.toString(),
@@ -209,7 +209,7 @@ async function updateOrderItemsStock(
     } catch (error) {
       console.error(
         `Error updating stock for product variant ${item.product_variant_id}:`,
-        error
+        error,
       );
       stockUpdateResults.push({
         variantId: item.product_variant_id.toString(),
@@ -243,7 +243,7 @@ async function updateOrderItemsStock(
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     // Check authentication
@@ -260,7 +260,9 @@ export async function POST(
 
     // Parse request body to get optional account_id
     const body = await request.json().catch(() => ({}));
+    console.log("🔍 [API ROUTE] Received body:", JSON.stringify(body, null, 2));
     const { account_id } = body as { account_id?: string };
+    console.log("🔍 [API ROUTE] Extracted account_id:", account_id, "Type:", typeof account_id);
 
     // Find the order with populated data
     const order = await OrderModel.findById(orderId)
@@ -288,9 +290,9 @@ export async function POST(
       return NextResponse.json(
         sendResponse(
           false,
-          "Order must be confirmed before sending to Steadfast"
+          "Order must be confirmed before sending to Steadfast",
         ),
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -301,11 +303,27 @@ export async function POST(
           consignment_id: order.steadfast_consignment_id,
           tracking_code: order.steadfast_tracking_code,
         }),
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     // Build order request for Steadfast - need to handle that shipping_address is a string
+    // Fetch order items with proper population for product names
+    const orderItems = await OrderItemModel.find({ order_id: orderId })
+      .populate({
+        path: "product_variant_id",
+        model: ProductVariantModel,
+        populate: {
+          path: "product_id",
+          model: ProductModel,
+        },
+      });
+
+    const products = orderItems.map((item: any) => ({
+      name: item.product_variant_id?.product_id?.name || "Product",
+      quantity: item.quantity,
+    }));
+
     const steadfastOrderData = SteadfastService.buildOrderRequest({
       id: order._id.toString(),
       invoiceId: order.invoice_id,
@@ -328,16 +346,20 @@ export async function POST(
         grandTotal: order.grand_total,
         dueAmount: order.due_amount, // Amount to collect on delivery
       },
-      products:
-        (order as any).items?.map((item: any) => ({
-          name: item.product_variant_id?.product_id?.name || "Product",
-          quantity: item.quantity,
-        })) || [],
+      products,
     });
+
+    console.log("steadfastOrderData", steadfastOrderData);
     // Create Steadfast service instance and send order
     // Use account_id if provided, otherwise use the first active account
     const steadfastService = await SteadfastService.getInstance(account_id);
+
+    console.log(
+      `Sending order ${orderId} to Steadfast using account: ${steadfastService}`,
+    );
     const response = await steadfastService.createOrder(steadfastOrderData);
+
+    console.log("Received response from Steadfast for order", response);
 
     console.log("Steadfast API response for order", orderId, ":", {
       status: response.status,
@@ -361,7 +383,7 @@ export async function POST(
         session,
         orderId,
         "reduce",
-        "Order sent to Steadfast - reducing stock (negative stock allowed)"
+        "Order sent to Steadfast - reducing stock (negative stock allowed)",
       );
 
       // Update order with Steadfast consignment details
@@ -405,7 +427,7 @@ export async function POST(
           status: response.consignment.status,
           account_id: account_id || null,
           steadfast_response: response,
-        })
+        }),
       );
     } else {
       // Handle Steadfast API errors
@@ -427,7 +449,7 @@ export async function POST(
             ([field, messages]) =>
               `${field}: ${
                 Array.isArray(messages) ? messages.join(", ") : messages
-              }`
+              }`,
           )
           .join("; ");
         detailedError = `${errorMessage}. Details: ${errorDetails}`;
@@ -456,7 +478,7 @@ export async function POST(
           steadfast_response: response,
           order_data: steadfastOrderData,
         }),
-        { status: response.status || 400 }
+        { status: response.status || 400 },
       );
     }
   } catch (error: any) {
@@ -486,7 +508,7 @@ export async function POST(
 // GET endpoint to check Steadfast status of an order
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     // Check authentication
@@ -501,7 +523,7 @@ export async function GET(
 
     const orderId = (await params).id;
     const order = await OrderModel.findById(orderId).select(
-      "steadfast_consignment_id steadfast_tracking_code steadfast_status steadfast_sent_at order_status"
+      "steadfast_consignment_id steadfast_tracking_code steadfast_status steadfast_sent_at order_status",
     );
 
     if (!order) {
@@ -525,14 +547,14 @@ export async function GET(
       sendResponse(
         true,
         "Steadfast status retrieved successfully",
-        steadfastData
-      )
+        steadfastData,
+      ),
     );
   } catch (error: any) {
     console.error("Error getting Steadfast status:", error);
     return NextResponse.json(
       sendResponse(false, error.message || "Internal server error"),
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

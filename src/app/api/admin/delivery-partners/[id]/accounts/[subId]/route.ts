@@ -49,6 +49,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     }
 
     // Find the specific account
+    // @ts-expect-error - Mongoose subdocument arrays have .id() method but TS doesn't recognize it
     const account = partner.accounts.id(accountId);
 
     if (!account) {
@@ -93,6 +94,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     }
 
     // Find the specific account
+    // @ts-expect-error - Mongoose subdocument arrays have .id() method but TS doesn't recognize it
     const account = partner.accounts.id(accountId);
 
     if (!account) {
@@ -206,6 +208,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     }
 
     // Find and remove the account
+    // @ts-expect-error - Mongoose subdocument arrays have .id() method but TS doesn't recognize it
     const account = partner.accounts.id(accountId);
 
     if (!account) {

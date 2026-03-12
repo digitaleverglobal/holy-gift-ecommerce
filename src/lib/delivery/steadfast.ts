@@ -39,6 +39,8 @@ export interface SteadfastResponse {
 }
 
 export class SteadfastService {
+  // Note: packzy.com may be a white-label/reseller endpoint
+  // If this doesn't work, try portal.steadfast.com.bd
   private static readonly BASE_URL = "https://portal.packzy.com/api/v1";
   private apiKey: string;
   private secretKey: string;
@@ -76,8 +78,26 @@ export class SteadfastService {
 
       // If accountId is provided, use that specific account
       if (accountId) {
-        const account = steadfastPartner.accounts.id(accountId);
+        console.log("Looking for account with ID:", accountId);
+        console.log("Available accounts:", steadfastPartner.accounts.map((acc) => ({
+          _id: acc._id.toString(),
+          account_name: acc.account_name,
+          is_active: acc.is_active,
+        })));
+
+        // Try to find by _id using mongoose's .id() method with type assertion
+        // @ts-expect-error - Mongoose subdocument arrays have .id() method but TS doesn't recognize it
+        let account = steadfastPartner.accounts.id(accountId);
+
+        // If not found by .id(), try manually searching through accounts array
         if (!account) {
+          account = steadfastPartner.accounts.find(
+            (acc) => acc._id.toString() === accountId
+          );
+        }
+
+        if (!account) {
+          console.error(`Account ${accountId} not found. Available IDs:`, steadfastPartner.accounts.map((acc) => acc._id.toString()));
           throw new Error(`Steadfast account with ID ${accountId} not found`);
         }
         if (!account.is_active) {
@@ -106,8 +126,8 @@ export class SteadfastService {
         console.log("Using first active Steadfast account:", account.account_name);
 
         return {
-          apiKey: account.api_key.trim(),
-          secretKey: account.secret_key.trim(),
+          apiKey: account.api_key!.trim(),
+          secretKey: account.secret_key!.trim(),
           accountId: account._id.toString(),
           accountName: account.account_name,
         };
