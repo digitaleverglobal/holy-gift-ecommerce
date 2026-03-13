@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
     const filter = { customer: { $in: customerIds } };
     const skip = (page - 1) * limit;
 
-    const [orders, total] = await Promise.all([
+    const [orders, total, statusCounts] = await Promise.all([
       OrderModel.find(filter)
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -93,13 +93,23 @@ export async function GET(request: NextRequest) {
         })
         .lean(),
       OrderModel.countDocuments(filter),
+      OrderModel.aggregate([
+        { $match: filter },
+        { $group: { _id: "$order_status", count: { $sum: 1 } } },
+      ]),
     ]);
+
+    const statusSummary: Record<string, number> = {};
+    for (const item of statusCounts) {
+      statusSummary[item._id] = item.count;
+    }
 
     return createSuccessResponse({
       data: orders,
       total,
       page,
       limit,
+      statusSummary,
     });
   } catch (error) {
     return handleApiError(error);

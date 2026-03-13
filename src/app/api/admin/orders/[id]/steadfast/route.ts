@@ -262,7 +262,12 @@ export async function POST(
     const body = await request.json().catch(() => ({}));
     console.log("🔍 [API ROUTE] Received body:", JSON.stringify(body, null, 2));
     const { account_id } = body as { account_id?: string };
-    console.log("🔍 [API ROUTE] Extracted account_id:", account_id, "Type:", typeof account_id);
+    console.log(
+      "🔍 [API ROUTE] Extracted account_id:",
+      account_id,
+      "Type:",
+      typeof account_id,
+    );
 
     // Find the order with populated data
     const order = await OrderModel.findById(orderId)
@@ -309,15 +314,16 @@ export async function POST(
 
     // Build order request for Steadfast - need to handle that shipping_address is a string
     // Fetch order items with proper population for product names
-    const orderItems = await OrderItemModel.find({ order_id: orderId })
-      .populate({
-        path: "product_variant_id",
-        model: ProductVariantModel,
-        populate: {
-          path: "product_id",
-          model: ProductModel,
-        },
-      });
+    const orderItems = await OrderItemModel.find({
+      order_id: orderId,
+    }).populate({
+      path: "product_variant_id",
+      model: ProductVariantModel,
+      populate: {
+        path: "product_id",
+        model: ProductModel,
+      },
+    });
 
     const products = orderItems.map((item: any) => ({
       name: item.product_variant_id?.product_id?.name || "Product",
@@ -355,7 +361,7 @@ export async function POST(
     const steadfastService = await SteadfastService.getInstance(account_id);
 
     console.log(
-      `Sending order ${orderId} to Steadfast using account: ${steadfastService}`,
+      `Sending order ${orderId} to Steadfast using account: ${JSON.stringify(steadfastService)}`,
     );
     const response = await steadfastService.createOrder(steadfastOrderData);
 
