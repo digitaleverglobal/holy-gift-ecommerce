@@ -56,25 +56,18 @@ const createAdminSchema = z
     email: z.string().email("Please enter a valid email address"),
     phone: z
       .string()
-      .min(10, "Phone number must be at least 10 digits")
       .regex(
-        /^[\+]?[1-9][\d]{9,15}$/,
-        "Please enter a valid phone number with country code (e.g., +8801234567890)",
+        /^\+?\d{10,15}$/,
+        "Please enter a valid phone number (10-15 digits, optionally starting with +)",
       ),
     address: z
       .string()
-      .min(10, "Address must be at least 10 characters")
+      .min(5, "Address must be at least 5 characters")
       .max(200, "Address must be less than 200 characters"),
     admin_role: z.string().min(1, "Please select a role"),
     basic_salary: z.number().min(0, "Salary must be 0 or greater").optional(),
     isActive: z.boolean(),
-    password: z
-      .string()
-      .min(8, "Password must be at least 8 characters")
-      .regex(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-        "Password must contain at least one uppercase letter, one lowercase letter, and one number",
-      ),
+    password: z.string().min(8, "Password must be at least 8 characters"),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -295,7 +288,7 @@ export default function CreateEmployeePage({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel className="text-sm font-medium text-gray-700">
-                              Phone Number (with country code) *
+                              Phone Number *
                             </FormLabel>
                             <FormControl>
                               <div className="relative">
@@ -469,8 +462,7 @@ export default function CreateEmployeePage({
                               </div>
                             </FormControl>
                             <p className="text-xs text-gray-600 mt-1">
-                              At least 8 characters with uppercase, lowercase,
-                              and number
+                              At least 8 characters
                             </p>
                             <FormMessage className="text-xs text-red-600" />
                           </FormItem>

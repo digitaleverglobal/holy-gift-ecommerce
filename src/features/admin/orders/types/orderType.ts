@@ -129,6 +129,10 @@ export interface IOrder {
   coupon_discount_type?: "percentage" | "amount" | null;
   coupon_discount_amount?: number;
   coupon_amount?: number;
+  // Original subtotal before any discounts (for displaying price breakdown)
+  original_subtotal?: number;
+  // Offer discount from offer_products (customer offers based on phone number)
+  offer_discount_amount?: number;
   created_by?: ObjectId | null;
 
   // Payment gateway data

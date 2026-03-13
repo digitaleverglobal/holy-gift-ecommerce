@@ -8,6 +8,7 @@ import {
   TrendingUp,
   Loader2,
 } from "lucide-react";
+import OrderHistoryTable from "./OrderHistoryTable";
 
 interface CourierData {
   total_parcels: number;
@@ -53,12 +54,12 @@ const courierConfig = {
 };
 
 const fetchCourierHistory = async (
-  mobileNumber: string
+  mobileNumber: string,
 ): Promise<FraudCheckResult> => {
   try {
     // Use the centralized courier history proxy API
     const response = await fetch(
-      `/api/courier-history?phone=${encodeURIComponent(mobileNumber)}`
+      `/api/courier-history?phone=${encodeURIComponent(mobileNumber)}`,
     );
 
     if (!response.ok) {
@@ -119,7 +120,7 @@ const fetchCourierHistory = async (
 export default function FraudChecker() {
   const [mobileNumber, setMobileNumber] = useState("");
   const [searchResult, setSearchResult] = useState<FraudCheckResult | null>(
-    null
+    null,
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -291,7 +292,7 @@ export default function FraudChecker() {
                       {searchResult.success_rate ??
                         getSuccessRate(
                           searchResult.total_delivered,
-                          searchResult.total_parcels
+                          searchResult.total_parcels,
                         )}
                       %
                     </p>
@@ -325,7 +326,7 @@ export default function FraudChecker() {
                     {searchResult.cancel_rate ??
                       getCancelRate(
                         searchResult.total_cancel,
-                        searchResult.total_parcels
+                        searchResult.total_parcels,
                       )}
                     %
                   </p>
@@ -337,8 +338,8 @@ export default function FraudChecker() {
                         searchResult.cancel_rate ??
                           getCancelRate(
                             searchResult.total_cancel,
-                            searchResult.total_parcels
-                          )
+                            searchResult.total_parcels,
+                          ),
                       ).color
                     }`}
                   >
@@ -347,8 +348,8 @@ export default function FraudChecker() {
                         searchResult.cancel_rate ??
                           getCancelRate(
                             searchResult.total_cancel,
-                            searchResult.total_parcels
-                          )
+                            searchResult.total_parcels,
+                          ),
                       ).level
                     }
                   </span>
@@ -374,13 +375,13 @@ export default function FraudChecker() {
                       data.success_rate ??
                       getSuccessRate(
                         data.total_delivered_parcels,
-                        data.total_parcels
+                        data.total_parcels,
                       );
                     const cancelRate =
                       data.cancel_rate ??
                       getCancelRate(
                         data.total_cancelled_parcels,
-                        data.total_parcels
+                        data.total_parcels,
                       );
 
                     return (
@@ -456,8 +457,8 @@ export default function FraudChecker() {
                                 cancelRate >= 20
                                   ? "border-rose-300 bg-gradient-to-r from-red-50 to-rose-50 text-rose-600"
                                   : cancelRate >= 10
-                                  ? "border-amber-300 bg-gradient-to-r from-yellow-50 to-amber-50 text-amber-600"
-                                  : "border-emerald-300 bg-gradient-to-r from-green-50 to-emerald-50 text-emerald-600"
+                                    ? "border-amber-300 bg-gradient-to-r from-yellow-50 to-amber-50 text-amber-600"
+                                    : "border-emerald-300 bg-gradient-to-r from-green-50 to-emerald-50 text-emerald-600"
                               }`}
                             >
                               {cancelRate}%
@@ -466,7 +467,7 @@ export default function FraudChecker() {
                         </div>
                       </div>
                     );
-                  }
+                  },
                 )}
               </div>
             </div>
@@ -486,19 +487,19 @@ export default function FraudChecker() {
                     (a, b) =>
                       getSuccessRate(
                         b[1].total_delivered_parcels,
-                        b[1].total_parcels
+                        b[1].total_parcels,
                       ) -
                       getSuccessRate(
                         a[1].total_delivered_parcels,
-                        a[1].total_parcels
-                      )
+                        a[1].total_parcels,
+                      ),
                   )
                   .map(([courierName, data], index) => {
                     const config =
                       courierConfig[courierName as keyof typeof courierConfig];
                     const successRate = getSuccessRate(
                       data.total_delivered_parcels,
-                      data.total_parcels
+                      data.total_parcels,
                     );
 
                     return (
@@ -540,6 +541,12 @@ export default function FraudChecker() {
                   })}
               </div>
             </div>
+          </div>
+        )}
+
+        {searchResult && (
+          <div className="mt-6">
+            <OrderHistoryTable phone={mobileNumber} />
           </div>
         )}
 
