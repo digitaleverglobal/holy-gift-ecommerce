@@ -16,8 +16,8 @@ import {
 } from "@/components/ui/table";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { Eye, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Eye, Loader2 } from "lucide-react";
+import Pagination from "@/components/Shared/Pagination";
 
 interface OrderHistoryItem {
   _id: string;
@@ -38,6 +38,9 @@ interface OrderHistoryItem {
     _id: string;
     name: string;
   };
+  steadfast_status?: string;
+  steadfast_tracking_code?: string;
+  courier?: string;
   items?: {
     _id?: string;
     quantity: number;
@@ -104,7 +107,13 @@ export default function OrderHistoryTable({ phone }: OrderHistoryTableProps) {
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
-  const [limit] = useState(10);
+  const [limit, setLimit] = useState(10);
+  const [jumpPage, setJumpPage] = useState("");
+  const [statusSummary, setStatusSummary] = useState<Record<string, number>>(
+    {},
+  );
+
+  const limitOptions = [10, 25, 50, 100];
 
   const fetchOrders = useCallback(async () => {
     if (!phone) return;
@@ -117,6 +126,9 @@ export default function OrderHistoryTable({ phone }: OrderHistoryTableProps) {
       if (json.success) {
         setData(json.data.data || []);
         setTotal(json.data.total || 0);
+        if (json.data.statusSummary) {
+          setStatusSummary(json.data.statusSummary);
+        }
       }
     } catch {
       setData([]);
@@ -128,7 +140,7 @@ export default function OrderHistoryTable({ phone }: OrderHistoryTableProps) {
 
   useEffect(() => {
     setPage(1);
-  }, [phone]);
+  }, [phone, limit]);
 
   useEffect(() => {
     fetchOrders();
@@ -236,6 +248,43 @@ export default function OrderHistoryTable({ phone }: OrderHistoryTableProps) {
       ),
     },
     {
+      accessorKey: "courier_status",
+      header: "Courier Status",
+      cell: ({ row }) => (
+        <div className="flex flex-col gap-1 text-xs">
+          {row.original.steadfast_status && (
+            <span
+              className={`px-2 py-1 rounded font-medium w-fit ${
+                row.original.steadfast_status === "delivered"
+                  ? "bg-green-100 text-green-800"
+                  : row.original.steadfast_status === "in_review"
+                    ? "bg-yellow-100 text-yellow-800"
+                    : row.original.steadfast_status === "cancelled"
+                      ? "bg-red-100 text-red-800"
+                      : "bg-blue-100 text-blue-800"
+              }`}
+            >
+              {row.original.steadfast_status}
+            </span>
+          )}
+          {row.original.steadfast_tracking_code && (
+            <Link
+              href={`https://steadfast.com.bd/t/${row.original.steadfast_tracking_code}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-600 hover:text-blue-800 hover:underline font-mono bg-blue-50 px-1 py-0.5 rounded w-fit"
+            >
+              {row.original.steadfast_tracking_code}
+            </Link>
+          )}
+          {!row.original.steadfast_status &&
+            !row.original.steadfast_tracking_code && (
+              <span className="text-gray-400">N/A</span>
+            )}
+        </div>
+      ),
+    },
+    {
       id: "actions",
       header: "View",
       cell: ({ row }) => (
@@ -281,11 +330,48 @@ export default function OrderHistoryTable({ phone }: OrderHistoryTableProps) {
               {total} order{total !== 1 ? "s" : ""} found for this number
             </p>
           </div>
-          <div className="text-sm text-gray-500">
-            Page {page} of {totalPages || 1}
+          <div className="flex items-center gap-2">
+            <label htmlFor="oh-limit" className="text-sm font-medium">
+              Show
+            </label>
+            <select
+              id="oh-limit"
+              value={limit}
+              onChange={(e) => setLimit(Number(e.target.value))}
+              className="border rounded px-2 py-1 text-sm"
+            >
+              {limitOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="oh-limit" className="text-sm font-medium">
+              entries
+            </label>
           </div>
         </div>
       </div>
+
+      {Object.keys(statusSummary).length > 0 && (
+        <div className="px-4 py-3 border-b border-gray-200">
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(statusSummary)
+              .sort(([, a], [, b]) => b - a)
+              .map(([status, count]) => (
+                <span
+                  key={status}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${
+                    STATUS_COLORS[status] || "bg-gray-100 text-gray-600"
+                  }`}
+                >
+                  {ORDER_STATUS_MAP[status] ?? status}
+                  <span className="font-bold">({count})</span>
+                </span>
+              ))}
+          </div>
+        </div>
+      )}
 
       <div className="overflow-x-auto">
         <Table>
@@ -333,35 +419,49 @@ export default function OrderHistoryTable({ phone }: OrderHistoryTableProps) {
         </Table>
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200">
-          <span className="text-sm text-gray-600">
-            Showing {(page - 1) * limit + 1} to {Math.min(page * limit, total)}{" "}
-            of {total}
-          </span>
+      <div className="px-4 py-3 border-t border-gray-200">
+        <div className="flex flex-col md:flex-row items-center gap-4">
+          <div className="flex-1 w-full">
+            <Pagination
+              pagination={{
+                page,
+                limit,
+                total,
+                totalPages,
+              }}
+              currentPage={page}
+              updateQuery={(key, value) => {
+                if (key === "page") {
+                  setPage(Number(value));
+                }
+              }}
+            />
+          </div>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <span className="text-sm font-medium">
-              {page} / {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
+            <label className="text-sm font-medium whitespace-nowrap">
+              Jump to page:
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={totalPages || 1}
+              value={jumpPage}
+              onChange={(e) => setJumpPage(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  const p = Number(jumpPage);
+                  if (p >= 1 && p <= totalPages) {
+                    setPage(p);
+                    setJumpPage("");
+                  }
+                }
+              }}
+              className="border rounded px-2 py-1 w-16 text-sm"
+              placeholder="#"
+            />
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
