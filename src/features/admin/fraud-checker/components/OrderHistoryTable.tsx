@@ -156,7 +156,7 @@ export default function OrderHistoryTable({ phone }: OrderHistoryTableProps) {
       accessorKey: "invoice_id",
       header: "Invoice",
       cell: ({ row }) => (
-        <div className="flex flex-col gap-1 max-w-60">
+        <div className="flex flex-col gap-1 min-w-[200px] max-w-[300px]">
           <Link
             href={`/admin/order-management/${row.original._id}`}
             className="text-primary hover:underline font-medium"
@@ -169,7 +169,7 @@ export default function OrderHistoryTable({ phone }: OrderHistoryTableProps) {
               const variant = item.product_variant_id;
               const product = variant?.product_id;
               return (
-                <div key={index} className="text-xs text-gray-600">
+                <div key={index} className="text-xs text-gray-600 text-wrap">
                   {item.quantity} x {product?.title || "Product"}{" "}
                   {variant?.SKU ? `(${variant.SKU})` : ""} —{" "}
                   {variant?.special_price ?? variant?.regular_price ?? 0}Tk
