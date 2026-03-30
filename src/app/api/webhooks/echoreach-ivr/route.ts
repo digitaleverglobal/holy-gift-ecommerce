@@ -107,12 +107,16 @@ export async function POST(request: NextRequest) {
         : ivrCall._id; // fallback to IVR call id
 
     if (response_code === null || response_code === undefined) {
-      // Intermediate webhook — call connected but customer hasn't pressed a key yet.
-      // EchoReach sends this immediately on pickup before any keypress.
-      // Do NOT mark as processed; wait for the real response_code ("1" or "0").
-      console.log(`[EchoReach Webhook] response_code=null for trans_id=${transIdNum} — call in progress, waiting for keypress. Skipping.`);
-      await ivrCall.save(); // persist webhook fields (status, call_received, etc.)
-      return Response.json({ success: true, message: "Call in progress, waiting for keypress." });
+      console.log(`[EchoReach Webhook] response_code=null for trans_id=${transIdNum} — adding staff note, not marking processed.`);
+      await OrderNoteModel.create({
+        order_id: order._id,
+        note_type: "staff_note",
+        content: `IVR Agent (EchoReach) → Call Not received. (call_received: ${call_received ?? "N/A"}, status: ${status ?? "N/A"})`,
+        status: "active",
+        created_by: systemActorId,
+      });
+      await ivrCall.save();
+      return Response.json({ success: true, message: "Note added, waiting for keypress." });
     }
 
     // Normalize to string so both "1"/1 and "0"/0 match correctly
@@ -157,10 +161,10 @@ export async function POST(request: NextRequest) {
       } else {
         console.log(`[EchoReach Webhook] Cannot confirm order ${order._id} — "confirmed" not in allowed transitions from "${currentStatus}".`);
       }
-    } else if (responseCodeStr === "2") {
-      // Cancel order (EchoReach keypress 2 = cancel)
+    } else {
+      // Any response other than "1" → cancel order
       const allowedStatuses = STATUS_TRANSITIONS[currentStatus] || [];
-      console.log(`[EchoReach Webhook] response_code=2 (cancel). Allowed transitions from "${currentStatus}": [${allowedStatuses.join(", ")}]`);
+      console.log(`[EchoReach Webhook] response_code=${responseCodeStr} (not 1 → cancel). Allowed transitions from "${currentStatus}": [${allowedStatuses.join(", ")}]`);
       if (allowedStatuses.includes("cancelled")) {
         console.log(`[EchoReach Webhook] Cancelling order ${order._id}`);
         order.order_status = "cancelled";
@@ -188,7 +192,7 @@ export async function POST(request: NextRequest) {
         await OrderNoteModel.create({
           order_id: order._id,
           note_type: "staff_note",
-          content: `IVR Agent (EchoReach) → Order cancelled via customer keypress 2.`,
+          content: `IVR Agent (EchoReach) → Order cancelled via IVR response (keypress: ${responseCodeStr}).`,
           status: "active",
           created_by: systemActorId,
         });
@@ -196,16 +200,6 @@ export async function POST(request: NextRequest) {
       } else {
         console.log(`[EchoReach Webhook] Cannot cancel order ${order._id} — "cancelled" not in allowed transitions from "${currentStatus}".`);
       }
-    } else {
-      // Unknown response_code — add staff note and mark processed
-      console.log(`[EchoReach Webhook] Unknown response_code=${response_code}, adding staff note for order ${order._id}.`);
-      await OrderNoteModel.create({
-        order_id: order._id,
-        note_type: "staff_note",
-        content: `IVR Agent (EchoReach) → Call Not received. (call_received: ${call_received ?? "N/A"}, status: ${status ?? "N/A"})`,
-        status: "active",
-        created_by: systemActorId,
-      });
     }
 
     ivrCall.processed = true;
