@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Table,
   TableBody,
@@ -12,6 +12,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   ChevronLeft,
   ChevronRight,
@@ -28,6 +29,9 @@ import {
 } from "@/components/ui/dialog";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "../../permission/lib/constants";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { DateRange } from "react-day-picker";
+import { format } from "date-fns";
 
 interface ProfitLossRecord {
   _id: string;
@@ -65,6 +69,43 @@ interface ProfitLossHistoryTableProps {
   refreshTrigger?: number;
 }
 
+const SKELETON_ROWS = 5;
+
+function TableSkeleton() {
+  return (
+    <>
+      {Array.from({ length: SKELETON_ROWS }).map((_, i) => (
+        <TableRow key={i}>
+          <TableCell>
+            <Skeleton className="h-4 w-24" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="h-4 w-10" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="h-4 w-20" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="h-4 w-20" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="h-4 w-24" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="h-5 w-14 rounded-full" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="h-4 w-20" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="h-8 w-8 rounded" />
+          </TableCell>
+        </TableRow>
+      ))}
+    </>
+  );
+}
+
 export function ProfitLossHistoryTable({
   refreshTrigger,
 }: ProfitLossHistoryTableProps) {
@@ -76,17 +117,30 @@ export function ProfitLossHistoryTable({
     null
   );
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [activeFilter, setActiveFilter] = useState("all");
 
-  const fetchRecords = async () => {
+  const fetchRecords = useCallback(async () => {
     try {
       setIsLoading(true);
+
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: "10",
+      });
+
+      if (dateRange?.from) {
+        params.set("startDate", format(dateRange.from, "yyyy-MM-dd"));
+      }
+      if (dateRange?.to) {
+        params.set("endDate", format(dateRange.to, "yyyy-MM-dd"));
+      }
+
       const response = await fetch(
-        `/api/admin/daily-profit-loss?page=${page}&limit=10`,
+        `/api/admin/daily-profit-loss?${params.toString()}`,
         {
           method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           credentials: "include",
         }
       );
@@ -108,34 +162,38 @@ export function ProfitLossHistoryTable({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [page, dateRange]);
 
   useEffect(() => {
     fetchRecords();
-  }, [page, refreshTrigger]);
+  }, [fetchRecords, refreshTrigger]);
+
+  const handleDateChange = (range: DateRange | undefined) => {
+    setDateRange(range);
+    setPage(1);
+  };
+
+  const handleQuickFilterChange = (
+    filterType: string,
+    range?: DateRange
+  ) => {
+    setActiveFilter(filterType);
+    setDateRange(range);
+    setPage(1);
+  };
 
   const handleViewDetails = (record: ProfitLossRecord) => {
     setSelectedRecord(record);
     setDetailsOpen(true);
   };
 
-  if (isLoading && records.length === 0) {
+  const isInitialLoad = isLoading && records.length === 0 && !dateRange;
+
+  if (isInitialLoad) {
     return (
       <Card>
         <CardContent className="p-8 text-center">
           <p className="text-muted-foreground">Loading history...</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (!isLoading && records.length === 0) {
-    return (
-      <Card>
-        <CardContent className="p-8 text-center">
-          <p className="text-muted-foreground">
-            No profit/loss records found. Calculate your first report above.
-          </p>
         </CardContent>
       </Card>
     );
@@ -147,109 +205,131 @@ export function ProfitLossHistoryTable({
     >
       <Card>
         <CardHeader>
-          <CardTitle>Profit/Loss History</CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle>Profit/Loss History</CardTitle>
+            <DateRangePicker
+              onDateChange={handleDateChange}
+              onQuickFilterChange={handleQuickFilterChange}
+              activeFilter={activeFilter}
+              placeholder="Filter by date range"
+            />
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Products</TableHead>
-                  <TableHead>Revenue</TableHead>
-                  <TableHead>Cost</TableHead>
-                  <TableHead>Profit/Loss</TableHead>
-                  <TableHead>Margin</TableHead>
-                  <TableHead>Created By</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {records.map((record) => {
-                  const isProfit = record.totalProfit >= 0;
-                  return (
-                    <TableRow key={record._id}>
-                      <TableCell className="font-medium">
-                        {new Date(record.date).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell>{record.totalProducts}</TableCell>
-                      <TableCell>
-                        ৳{record.adjustedRevenue.toFixed(2)}
-                      </TableCell>
-                      <TableCell>৳{record.totalCost.toFixed(2)}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          {isProfit ? (
-                            <TrendingUp className="h-4 w-4 text-green-600" />
-                          ) : (
-                            <TrendingDown className="h-4 w-4 text-red-600" />
-                          )}
-                          <span
-                            className={
-                              isProfit ? "text-green-600" : "text-red-600"
-                            }
-                          >
-                            ৳{Math.abs(record.totalProfit).toFixed(2)}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={isProfit ? "default" : "destructive"}
-                          className={
-                            isProfit
-                              ? "bg-green-100 text-green-800 hover:bg-green-200"
-                              : ""
-                          }
-                        >
-                          {record.profitMargin.toFixed(2)}%
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {record.created_by?.name || "Unknown"}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleViewDetails(record)}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+          {!isLoading && records.length === 0 ? (
+            <div className="py-12 text-center text-muted-foreground">
+              {dateRange?.from
+                ? "No records found for the selected date range."
+                : "No profit/loss records found. Calculate your first report above."}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Products</TableHead>
+                    <TableHead>Revenue</TableHead>
+                    <TableHead>Cost</TableHead>
+                    <TableHead>Profit/Loss</TableHead>
+                    <TableHead>Margin</TableHead>
+                    <TableHead>Created By</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isLoading ? (
+                    <TableSkeleton />
+                  ) : (
+                    records.map((record) => {
+                      const isProfit = record.totalProfit >= 0;
+                      return (
+                        <TableRow key={record._id}>
+                          <TableCell className="font-medium">
+                            {new Date(record.date).toLocaleDateString()}
+                          </TableCell>
+                          <TableCell>{record.totalProducts}</TableCell>
+                          <TableCell>
+                            ৳{record.adjustedRevenue.toFixed(2)}
+                          </TableCell>
+                          <TableCell>৳{record.totalCost.toFixed(2)}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              {isProfit ? (
+                                <TrendingUp className="h-4 w-4 text-green-600" />
+                              ) : (
+                                <TrendingDown className="h-4 w-4 text-red-600" />
+                              )}
+                              <span
+                                className={
+                                  isProfit ? "text-green-600" : "text-red-600"
+                                }
+                              >
+                                ৳{Math.abs(record.totalProfit).toFixed(2)}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={isProfit ? "default" : "destructive"}
+                              className={
+                                isProfit
+                                  ? "bg-green-100 text-green-800 hover:bg-green-200"
+                                  : ""
+                              }
+                            >
+                              {record.profitMargin.toFixed(2)}%
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {record.created_by?.name || "Unknown"}
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleViewDetails(record)}
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
 
           {/* Pagination */}
-          <div className="flex items-center justify-between mt-4">
-            <p className="text-sm text-muted-foreground">
-              Page {page} of {totalPages}
-            </p>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page === totalPages}
-              >
-                Next
-                <ChevronRight className="h-4 w-4" />
-              </Button>
+          {!isLoading && records.length > 0 && (
+            <div className="flex items-center justify-between mt-4">
+              <p className="text-sm text-muted-foreground">
+                Page {page} of {totalPages}
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages}
+                >
+                  Next
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
         </CardContent>
       </Card>
 

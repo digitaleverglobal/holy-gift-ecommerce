@@ -76,7 +76,7 @@ export function SummaryCard({
               text: any,
               x: number,
               y: number,
-              options?: any
+              options?: any,
             ) => {
               const str = String(text || "");
               if (options && options.align) {
@@ -108,7 +108,7 @@ export function SummaryCard({
               `Date: ${new Date(summary.date).toLocaleDateString()}`,
               105,
               28,
-              { align: "center" }
+              { align: "center" },
             );
             safeText(`Generated: ${new Date().toLocaleString()}`, 105, 34, {
               align: "center",
@@ -209,13 +209,13 @@ export function SummaryCard({
               safeText(
                 (product.title || "N/A").substring(0, 18),
                 colX[0],
-                yPos
+                yPos,
               );
               safeText((product.SKU || "N/A").substring(0, 10), colX[1], yPos);
               safeText(
                 `${(product.costPrice || 0).toLocaleString()}`,
                 colX[2],
-                yPos
+                yPos,
               );
               safeText(
                 `${(
@@ -224,18 +224,18 @@ export function SummaryCard({
                   0
                 ).toLocaleString()}`,
                 colX[3],
-                yPos
+                yPos,
               );
               safeText(String(product.unitsSold || 0), colX[4], yPos);
               safeText(
                 `${(product.totalRevenue || 0).toLocaleString()}`,
                 colX[5],
-                yPos
+                yPos,
               );
               safeText(
                 `${(product.profit || 0).toLocaleString()}`,
                 colX[6],
-                yPos
+                yPos,
               );
 
               yPos += 8;
@@ -387,7 +387,7 @@ export function SummaryCard({
                 </span>
               </div>
               <p className="text-2xl font-bold text-orange-900">
-                ৳{summary.totalCost.toFixed(2)}
+                ৳{(summary.totalCost - summary.returnAmount).toFixed(2)}
               </p>
             </div>
 
