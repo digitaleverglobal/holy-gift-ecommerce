@@ -23,7 +23,15 @@ import { Button } from "@/components/ui/button";
 import React, { useEffect, useState, useRef } from "react";
 import { useTableStore } from "../utils/tableStore";
 import { useOrderQueryStore } from "../utils/order-query-store";
-import { Copy, Minus, Plus, Truck, Check, Printer, PhoneIncoming } from "lucide-react";
+import {
+  Copy,
+  Minus,
+  Plus,
+  Truck,
+  Check,
+  Printer,
+  PhoneIncoming,
+} from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import TableNoteComponent from "./TableNoteComponent";
 import TableToolTip from "./TableToolTip";
@@ -79,7 +87,7 @@ export function OrderDetailsTable({
 }: DataTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const limitOptions = [10, 25, 50, 100];
+  const limitOptions = [10, 25, 30, 40, 50, 100, 250, 500, 1000, 2000];
   const { query, setQuery } = useOrderQueryStore();
 
   // Local search state for immediate UI updates
@@ -111,7 +119,7 @@ export function OrderDetailsTable({
   } = useTableStore();
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
+    [],
   );
 
   // Initialize from URL on mount only
@@ -160,7 +168,7 @@ export function OrderDetailsTable({
 
   // Debounced search: Update URL and store when local search value changes
   const debounceTimer = React.useRef<ReturnType<typeof setTimeout> | null>(
-    null
+    null,
   );
   const flushSearch = (value?: string) => {
     const q = (value ?? localSearchValue).trim();
@@ -296,7 +304,7 @@ export function OrderDetailsTable({
         // Single order - use normal invoice printing
         const order = selectedRows[0];
         const packagingNotes = await getLastPackagingNoteForInvoice(
-          order.invoice_id || ""
+          order.invoice_id || "",
         );
         const invoiceData: IPrintInvoiceData = {
           orderNumber: order.invoice_id || "N/A",
@@ -342,7 +350,7 @@ export function OrderDetailsTable({
           discount: parseFloat(
             (
               (order.discount_amount || 0) + (order.coupon_discount_amount || 0)
-            ).toString()
+            ).toString(),
           ),
           total: parseFloat((order.grand_total || 0).toString()),
           dueAmount: parseFloat((order.due_amount || 0).toString()),
@@ -379,7 +387,7 @@ export function OrderDetailsTable({
         const multiPageInvoiceData = await Promise.all(
           selectedRows.map(async (order) => {
             const packagingNote = await getLastPackagingNoteForInvoice(
-              order.invoice_id || ""
+              order.invoice_id || "",
             );
             return {
               orderNumber: order.invoice_id || "N/A",
@@ -423,13 +431,13 @@ export function OrderDetailsTable({
                 }) || [],
               subtotal: parseFloat((order.subtotal || 0).toString()),
               shippingCharge: parseFloat(
-                (order.shipping_charge || 0).toString()
+                (order.shipping_charge || 0).toString(),
               ),
               discount: parseFloat(
                 (
                   (order.discount_amount || 0) +
                   (order.coupon_discount_amount || 0)
-                ).toString()
+                ).toString(),
               ),
               total: parseFloat((order.grand_total || 0).toString()),
               dueAmount: parseFloat((order.due_amount || 0).toString()),
@@ -458,7 +466,7 @@ export function OrderDetailsTable({
                   }
                 : undefined,
             };
-          })
+          }),
         );
 
         // Use the first order data as base and pass all orders for multi-page
@@ -469,10 +477,10 @@ export function OrderDetailsTable({
         printInvoice(
           baseInvoiceData as IPrintInvoiceData,
           invoiceSettings,
-          "invoice"
+          "invoice",
         );
         toast.success(
-          `${selectedRows.length} orders printed and marked as printed!`
+          `${selectedRows.length} orders printed and marked as printed!`,
         );
       }
 
@@ -515,7 +523,9 @@ export function OrderDetailsTable({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          order_ids: Array.from(selectedRows).map((row: any) => row._id || row.id),
+          order_ids: Array.from(selectedRows).map(
+            (row: any) => row._id || row.id,
+          ),
         }),
       });
 
@@ -523,7 +533,7 @@ export function OrderDetailsTable({
 
       if (result.success) {
         toast.success(
-          `IVR calls initiated: ${result.succeeded} succeeded, ${result.failed} failed`
+          `IVR calls initiated: ${result.succeeded} succeeded, ${result.failed} failed`,
         );
         if (result.succeeded > 0) {
           setSelectedRows(new Set());
@@ -696,15 +706,15 @@ export function OrderDetailsTable({
                 try {
                   const canvas${order._id.replace(
                     /[^a-zA-Z0-9]/g,
-                    ""
+                    "",
                   )} = document.getElementById('barcode-${order._id}');
                   if (canvas${order._id.replace(
                     /[^a-zA-Z0-9]/g,
-                    ""
+                    "",
                   )} && window.JsBarcode) {
                     window.JsBarcode(canvas${order._id.replace(
                       /[^a-zA-Z0-9]/g,
-                      ""
+                      "",
                     )}, '${order.invoice_id}', {
                       format: 'CODE128',
                       width: 3,
@@ -721,7 +731,7 @@ export function OrderDetailsTable({
                     order.invoice_id
                   }:', error);
                 }
-              `
+              `,
                 )
                 .join("\n")}
               
@@ -794,7 +804,7 @@ export function OrderDetailsTable({
       toast.success(
         `Successfully updated ${result.data.updatedCount} order(s) to ${
           orderStatus[selectedStatusForChange as keyof typeof orderStatus]
-        }`
+        }`,
       );
 
       // Reset selection and status
@@ -808,7 +818,7 @@ export function OrderDetailsTable({
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to update order statuses"
+          : "Failed to update order statuses",
       );
     } finally {
       setIsUpdatingStatus(false);
@@ -824,19 +834,19 @@ export function OrderDetailsTable({
 
     // Filter only confirmed orders from selected rows
     const confirmedOrders = selectedRows.filter(
-      (order) => order.order_status === "confirmed"
+      (order) => order.order_status === "confirmed",
     );
 
     if (confirmedOrders.length === 0) {
       toast.error(
-        "No confirmed orders selected. Only confirmed orders can be sent to Steadfast."
+        "No confirmed orders selected. Only confirmed orders can be sent to Steadfast.",
       );
       return;
     }
 
     if (confirmedOrders.length !== selectedRows.length) {
       toast.warning(
-        `Only ${confirmedOrders.length} out of ${selectedRows.length} selected orders are confirmed and will be sent to Steadfast.`
+        `Only ${confirmedOrders.length} out of ${selectedRows.length} selected orders are confirmed and will be sent to Steadfast.`,
       );
     }
 
@@ -864,7 +874,7 @@ export function OrderDetailsTable({
         processedCount++;
 
         toast.info(
-          `Processing ${processedCount} of ${confirmedOrders.length}: ${order.invoice_id}`
+          `Processing ${processedCount} of ${confirmedOrders.length}: ${order.invoice_id}`,
         );
 
         try {
@@ -882,7 +892,7 @@ export function OrderDetailsTable({
                   (item: any) =>
                     `${
                       item.product_variant_id?.product_id?.title || "Product"
-                    } (${item.quantity}x)`
+                    } (${item.quantity}x)`,
                 )
                 .join(", ") || "Order items",
             total_lot: order.items?.length || 1,
@@ -890,7 +900,12 @@ export function OrderDetailsTable({
             account_id: selectedBulkAccountId || undefined,
           };
 
-          console.log("🔍 Sending to Steadfast with account_id:", steadfastData.account_id, "selectedBulkAccountId:", selectedBulkAccountId);
+          console.log(
+            "🔍 Sending to Steadfast with account_id:",
+            steadfastData.account_id,
+            "selectedBulkAccountId:",
+            selectedBulkAccountId,
+          );
 
           const response = await sendToSteadFast(order._id, steadfastData);
 
@@ -902,13 +917,13 @@ export function OrderDetailsTable({
             });
           } else {
             throw new Error(
-              response?.data?.message || "Failed to send to Steadfast"
+              response?.data?.message || "Failed to send to Steadfast",
             );
           }
         } catch (error) {
           console.error(
             `Error sending order ${order._id} to Steadfast:`,
-            error
+            error,
           );
           results.push({
             orderId: order._id,
@@ -929,7 +944,7 @@ export function OrderDetailsTable({
 
       if (successCount > 0) {
         toast.success(
-          `Successfully sent ${successCount} order(s) to Steadfast`
+          `Successfully sent ${successCount} order(s) to Steadfast`,
         );
       }
 
@@ -939,7 +954,7 @@ export function OrderDetailsTable({
           .map((r) => r.invoiceId || r.orderId)
           .join(", ");
         toast.error(
-          `Failed to send ${failedCount} order(s) to Steadfast: ${failedOrders}`
+          `Failed to send ${failedCount} order(s) to Steadfast: ${failedOrders}`,
         );
       }
 
@@ -991,7 +1006,9 @@ export function OrderDetailsTable({
                 size="sm"
                 onClick={() =>
                   setExpandedRowId(
-                    expandedRowId === row.original._id ? null : row.original._id
+                    expandedRowId === row.original._id
+                      ? null
+                      : row.original._id,
                   )
                 }
               >
@@ -1096,13 +1113,13 @@ Due: ${row.original.due_amount}
                         <div>
                           📅{" "}
                           {new Date(
-                            row.original.printed_at
+                            row.original.printed_at,
                           ).toLocaleDateString()}
                         </div>
                         <div>
                           🕒{" "}
                           {new Date(
-                            row.original.printed_at
+                            row.original.printed_at,
                           ).toLocaleTimeString()}
                         </div>
                       </div>
@@ -1178,7 +1195,7 @@ Due: ${row.original.due_amount}
         const cancelledOrders = row.original.customer?.cancelled_orders || 0;
         const customerLevel = getCustomerLevel(
           completedOrders,
-          cancelledOrders
+          cancelledOrders,
         );
         const levelIcon = getCustomerLevelIcon(customerLevel);
         const levelTitle = getCustomerLevelTitle(customerLevel);
@@ -1361,12 +1378,12 @@ Due: ${row.original.due_amount}
                         (row.original as any).steadfast_status === "delivered"
                           ? "bg-green-100 text-green-800"
                           : (row.original as any).steadfast_status ===
-                            "in_review"
-                          ? "bg-yellow-100 text-yellow-800"
-                          : (row.original as any).steadfast_status ===
-                            "cancelled"
-                          ? "bg-red-100 text-red-800"
-                          : "bg-blue-100 text-blue-800"
+                              "in_review"
+                            ? "bg-yellow-100 text-yellow-800"
+                            : (row.original as any).steadfast_status ===
+                                "cancelled"
+                              ? "bg-red-100 text-red-800"
+                              : "bg-blue-100 text-blue-800"
                       }`}
                     >
                       {(row.original as any).steadfast_status}
@@ -1399,14 +1416,14 @@ Due: ${row.original.due_amount}
                     </span>
                     <span className="text-gray-700">
                       {new Date(
-                        (row.original as any).steadfast_sent_at
+                        (row.original as any).steadfast_sent_at,
                       ).toLocaleDateString("en-GB", {
                         day: "2-digit",
                         month: "short",
                         year: "numeric",
                       })}{" "}
                       {new Date(
-                        (row.original as any).steadfast_sent_at
+                        (row.original as any).steadfast_sent_at,
                       ).toLocaleTimeString("en-GB", {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -1482,14 +1499,14 @@ Due: ${row.original.due_amount}
   });
   useEffect(() => {
     setSelectedRows(
-      table.getSelectedRowModel().rows.map((row) => row.original)
+      table.getSelectedRowModel().rows.map((row) => row.original),
     );
   }, [table.getSelectedRowModel().rows, setSelectedRows]);
 
   const handleActionClick = (
     key: string,
     // toastMsg?: string,
-    handler?: () => void
+    handler?: () => void,
   ) => {
     if (selectedRows.length === 0 && key !== "printSelected") {
       toast.error("No rows selected!");
@@ -1617,7 +1634,7 @@ Due: ${row.original.due_amount}
                       ? null
                       : flexRender(
                           header.column.columnDef.header,
-                          header.getContext()
+                          header.getContext(),
                         )}
                   </TableHead>
                 ))}
@@ -1632,13 +1649,13 @@ Due: ${row.original.due_amount}
                     {row.getVisibleCells().map((cell) => (
                       <TableCell
                         className={cn(
-                          row.original.is_duplicate ? "bg-yellow-600/20" : ""
+                          row.original.is_duplicate ? "bg-yellow-600/20" : "",
                         )}
                         key={cell.id}
                       >
                         {flexRender(
                           cell.column.columnDef.cell,
-                          cell.getContext()
+                          cell.getContext(),
                         )}
                       </TableCell>
                     ))}
@@ -1922,7 +1939,12 @@ Due: ${row.original.due_amount}
                       className="w-auto"
                       value={selectedBulkAccountId}
                       onChange={(data) => {
-                        console.log("🔍 Account selection changed:", data, "Previous:", selectedBulkAccountId);
+                        console.log(
+                          "🔍 Account selection changed:",
+                          data,
+                          "Previous:",
+                          selectedBulkAccountId,
+                        );
                         setSelectedBulkAccountId(data || "");
                       }}
                     />
@@ -1961,7 +1983,7 @@ Due: ${row.original.due_amount}
                       isSendingToSteadfast ||
                       isLoadingAccounts ||
                       selectedRows.filter(
-                        (order) => order.order_status === "confirmed"
+                        (order) => order.order_status === "confirmed",
                       ).length === 0 ||
                       (steadfastAccounts.length > 0 &&
                         !selectedBulkAccountId) ||
@@ -1979,20 +2001,20 @@ Due: ${row.original.due_amount}
                   <p className="text-sm text-gray-600 mt-2">
                     {
                       selectedRows.filter(
-                        (order) => order.order_status === "confirmed"
+                        (order) => order.order_status === "confirmed",
                       ).length
                     }{" "}
                     confirmed orders selected
                     {selectedRows.length >
                       selectedRows.filter(
-                        (order) => order.order_status === "confirmed"
+                        (order) => order.order_status === "confirmed",
                       ).length && (
                       <span className="text-yellow-600">
                         {" "}
                         (
                         {selectedRows.length -
                           selectedRows.filter(
-                            (order) => order.order_status === "confirmed"
+                            (order) => order.order_status === "confirmed",
                           ).length}{" "}
                         non-confirmed orders will be skipped)
                       </span>
