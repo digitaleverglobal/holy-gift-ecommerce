@@ -20,14 +20,30 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get("limit") || "10");
     const skip = (page - 1) * limit;
 
+    const startDate = searchParams.get("startDate");
+    const endDate = searchParams.get("endDate");
+
+    const filter: Record<string, unknown> = {};
+    if (startDate || endDate) {
+      filter.date = {};
+      if (startDate) {
+        (filter.date as Record<string, Date>).$gte = new Date(startDate);
+      }
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        (filter.date as Record<string, Date>).$lte = end;
+      }
+    }
+
     const [records, total] = await Promise.all([
-      DailyProfitLossModel.find()
+      DailyProfitLossModel.find(filter)
         .sort({ date: -1, createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .populate("created_by", "name email")
         .lean(),
-      DailyProfitLossModel.countDocuments(),
+      DailyProfitLossModel.countDocuments(filter),
     ]);
 
     return NextResponse.json({
