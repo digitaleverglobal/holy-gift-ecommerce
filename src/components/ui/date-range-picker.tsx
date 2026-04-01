@@ -127,7 +127,7 @@ export function DateRangePicker({
             )}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
+        <PopoverContent className="w-auto p-0" align="end">
           <div className="flex">
             {/* Quick Filter Buttons - Left Side */}
             <div className="p-4 border-r">
