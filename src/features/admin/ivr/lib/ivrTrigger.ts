@@ -1,19 +1,13 @@
 import { IVRCallModel } from "../schema/ivrCall.schema";
 import { getIVRConfig, sendIVRCall, prepareTextTemplate } from "./ivrService";
-import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
+import { EchoReachSettingsModel } from "../schema/echoReachSettings.schema";
+import { sendEchoReachIVRCallAfterOrder } from "./echoReachTrigger";
 import type mongoose from "mongoose";
 
 /**
- * Send IVR call to customer after order placement
- * This is a non-blocking function - errors are logged but don't throw
- *
- * @param orderId - The order ID
- * @param customerId - The customer ID
- * @param customerPhone - The customer's phone number
- * @param customerName - The customer's name (optional)
- * @param invoiceId - The invoice ID (optional)
- * @param orderAmount - The order amount (optional)
- * @param orderStatus - The current order status (optional)
+ * Send IVR call to customer after order placement.
+ * Automatically routes to the active IVR provider (EchoReach or legacy).
+ * Non-blocking — errors are logged but never thrown.
  */
 export async function sendIVRCallAfterOrder(params: {
   orderId: string | mongoose.Types.ObjectId;
@@ -25,22 +19,29 @@ export async function sendIVRCallAfterOrder(params: {
   orderStatus?: string;
 }): Promise<void> {
   try {
-    // Get IVR configuration
+    // Check EchoReach first — it takes priority when enabled
+    const echoReachConfig = await EchoReachSettingsModel.getCurrentSettings();
+    if (echoReachConfig.enabled) {
+      await sendEchoReachIVRCallAfterOrder({
+        orderId: params.orderId,
+        customerPhone: params.customerPhone,
+      });
+      return;
+    }
+
+    // --- Legacy IVR ---
     const config = await getIVRConfig();
 
-    // Check if IVR is enabled
     if (!config.enabled) {
       console.log("IVR is disabled, skipping call for order:", params.orderId);
       return;
     }
 
-    // Check if API key is configured
     if (!config.api_key) {
       console.warn("IVR API key not configured, skipping call for order:", params.orderId);
       return;
     }
 
-    // Prepare the text template
     const text = prepareTextTemplate(
       config.default_language === "bn" ? config.confirm_text_bn : config.confirm_text_en,
       {
@@ -50,7 +51,6 @@ export async function sendIVRCallAfterOrder(params: {
       }
     );
 
-    // Send IVR call
     const ivrResponse = await sendIVRCall({
       phone: params.customerPhone,
       text: text,
@@ -58,7 +58,6 @@ export async function sendIVRCallAfterOrder(params: {
     });
 
     if (ivrResponse.status === "success" && ivrResponse.unique_id) {
-      // Create IVR call log record
       await IVRCallModel.create({
         unique_id: ivrResponse.unique_id,
         order_id: params.orderId.toString(),
@@ -76,7 +75,6 @@ export async function sendIVRCallAfterOrder(params: {
       console.error("Failed to initiate IVR call for order:", params.orderId, ivrResponse.error);
     }
   } catch (error) {
-    // Log error but don't throw - this should not block order creation
     console.error("Error sending IVR call after order placement:", error);
   }
 }

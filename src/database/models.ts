@@ -43,6 +43,9 @@ import { AgentConfigModel } from "@/features/admin/agent-incentive/schema/agentC
 import { AgentRoleHistoryModel } from "@/features/admin/agent-incentive/schema/agentRoleHistory.schema";
 import { MonthlyIncentiveReportModel } from "@/features/admin/agent-incentive/schema/monthlyReport.schema";
 import { ManualIncentiveHistoryModel } from "@/features/admin/agent-incentive/schema/manualIncentiveHistory.schema";
+import { EchoReachSettingsModel } from "@/features/admin/ivr/schema/echoReachSettings.schema";
+import { EchoReachIVRCallModel } from "@/features/admin/ivr/schema/echoReachIVRCall.schema";
+import { EchoReachProductVoiceModel } from "@/features/admin/ivr/schema/echoReachProductVoice.schema";
 
 // Export all models for use in other files
 export {
@@ -83,6 +86,9 @@ export {
   AgentRoleHistoryModel,
   MonthlyIncentiveReportModel,
   ManualIncentiveHistoryModel,
+  EchoReachSettingsModel,
+  EchoReachIVRCallModel,
+  EchoReachProductVoiceModel,
 };
 
 // This function ensures all models are registered
@@ -127,5 +133,8 @@ export function ensureModelsRegistered() {
     AgentRoleHistoryModel,
     MonthlyIncentiveReportModel,
     ManualIncentiveHistoryModel,
+    EchoReachSettingsModel,
+    EchoReachIVRCallModel,
+    EchoReachProductVoiceModel,
   };
 }

@@ -25,12 +25,14 @@ interface TopbarProps {
   className?: string;
   user: Partial<IUserSession> & { _id: string };
   siteConfig?: ISiteConfig | null;
+  hideIVRDashboard?: boolean;
 }
 
 export const Topbar: React.FC<TopbarProps> = ({
   className,
   user,
   siteConfig,
+  hideIVRDashboard = false,
 }) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const { data: session } = useSession();
@@ -163,6 +165,7 @@ export const Topbar: React.FC<TopbarProps> = ({
             isMobileOpen={isMobileOpen}
             onMobileClose={handleMobileClose}
             siteConfig={siteConfig}
+            hideIVRDashboard={hideIVRDashboard}
           />
         </div>
 

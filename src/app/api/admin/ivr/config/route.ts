@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Types } from "mongoose";
 import { connectToDatabase } from "@/database/db";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { getIVRConfig } from "@/features/admin/ivr/lib/ivrService";
 import { ivrConfigSchema } from "@/features/admin/ivr/validation/ivr.validation";
 import { IVRSettingsModel } from "@/features/admin/ivr/schema/ivrSettings.schema";
+import { EchoReachSettingsModel } from "@/features/admin/ivr/schema/echoReachSettings.schema";
 
 /**
  * GET /api/admin/ivr/config
@@ -24,7 +26,7 @@ export async function GET() {
       ...config,
       api_key: config.api_key
         ? `${config.api_key.substring(0, 4)}${"*".repeat(
-            Math.min(config.api_key.length - 8, 8)
+            Math.min(config.api_key.length - 8, 8),
           )}${config.api_key.slice(-4)}`
         : "",
     };
@@ -41,7 +43,7 @@ export async function GET() {
           message: error.message || "Failed to fetch IVR configuration",
         },
       },
-      { status: error instanceof AuthorizationError ? 403 : 500 }
+      { status: error instanceof AuthorizationError ? 403 : 500 },
     );
   }
 }
@@ -69,7 +71,7 @@ export async function PUT(request: NextRequest) {
             details: validationResult.error.issues,
           },
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -88,13 +90,24 @@ export async function PUT(request: NextRequest) {
       settings.confirm_text_en = validationResult.data.confirm_text_en;
       settings.cancel_text_bn = validationResult.data.cancel_text_bn || "";
       settings.cancel_text_en = validationResult.data.cancel_text_en || "";
-      settings.updatedBy = session.user.id;
+      settings.updatedBy = new Types.ObjectId(session.user.id);
       await settings.save();
     } else {
       // Create new settings
       settings = await IVRSettingsModel.create({
         ...validationResult.data,
-        updatedBy: session.user.id,
+        updatedBy: new Types.ObjectId(session.user.id),
+      });
+    }
+
+    // If enabling legacy IVR, disable EchoReach (mutual exclusivity)
+    if (validationResult.data.enabled) {
+      const echoReachSettings =
+        await EchoReachSettingsModel.getCurrentSettings();
+      await EchoReachSettingsModel.findByIdAndUpdate(echoReachSettings._id, {
+        enabled: false,
+        token: null,
+        token_expires_at: null,
       });
     }
 
@@ -103,7 +116,7 @@ export async function PUT(request: NextRequest) {
       ...validationResult.data,
       api_key: validationResult.data.api_key
         ? `${validationResult.data.api_key.substring(0, 4)}${"*".repeat(
-            Math.min(validationResult.data.api_key.length - 8, 8)
+            Math.min(validationResult.data.api_key.length - 8, 8),
           )}${validationResult.data.api_key.slice(-4)}`
         : "",
     };
@@ -121,7 +134,7 @@ export async function PUT(request: NextRequest) {
           message: error.message || "Failed to update IVR configuration",
         },
       },
-      { status: error instanceof AuthorizationError ? 403 : 500 }
+      { status: error instanceof AuthorizationError ? 403 : 500 },
     );
   }
 }

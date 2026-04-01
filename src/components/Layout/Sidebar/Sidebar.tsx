@@ -24,6 +24,7 @@ interface SidebarProps {
   isMobileOpen?: boolean;
   onMobileClose?: () => void;
   siteConfig?: ISiteConfig | null;
+  hideIVRDashboard?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -31,6 +32,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isMobileOpen,
   onMobileClose,
   siteConfig,
+  hideIVRDashboard = false,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
@@ -90,10 +92,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   );
 
   // Apply permission filtering first, then search filtering
-  const permissionFilteredMenu = useMemo(
-    () => filterMenuByPermissions(menuItems),
-    [filterMenuByPermissions]
-  );
+  const permissionFilteredMenu = useMemo(() => {
+    const filtered = filterMenuByPermissions(menuItems);
+    if (hideIVRDashboard) {
+      return filtered.filter((item) => item.id !== "ivr-dashboard");
+    }
+    return filtered;
+  }, [filterMenuByPermissions, hideIVRDashboard]);
 
   const handleToggleCollapse = () => {
     setIsCollapsed((prev) => !prev);
