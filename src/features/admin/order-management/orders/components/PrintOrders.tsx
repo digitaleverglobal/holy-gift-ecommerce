@@ -132,7 +132,7 @@ const PrintOrders = () => {
   const [refQuery, setRefQuery] = useState<string>(
     (typeof searchParams?.get === "function"
       ? searchParams.get("ref")
-      : null) || ""
+      : null) || "",
   );
 
   useEffect(() => {
@@ -211,7 +211,7 @@ const PrintOrders = () => {
     },
     {
       accessorKey: "order_quantity",
-      header: "Ordered",
+      header: "Ordered Quantity",
       size: 100,
       cell: ({ row }) => (
         <div className="text-center font-medium text-blue-600">
@@ -274,7 +274,7 @@ const PrintOrders = () => {
       now.getDate(),
       0,
       0,
-      0
+      0,
     );
     const todayEnd = new Date(
       now.getFullYear(),
@@ -282,7 +282,7 @@ const PrintOrders = () => {
       now.getDate(),
       23,
       59,
-      59
+      59,
     );
     const defaultFrom =
       from || todayStart.toISOString().split("T")[0] + "T00:00:00Z";
@@ -313,7 +313,7 @@ const PrintOrders = () => {
       const json = await res.json();
       if (!res.ok) {
         throw new Error(
-          json?.error?.message || json?.message || "Failed to fetch orders"
+          json?.error?.message || json?.message || "Failed to fetch orders",
         );
       }
 
@@ -324,7 +324,7 @@ const PrintOrders = () => {
 
       if (Array.isArray(data) && data.length >= MAX_RECORDS_TO_LOAD) {
         toast.warning(
-          `Loaded ${MAX_RECORDS_TO_LOAD} records (maximum). There might be more data available.`
+          `Loaded ${MAX_RECORDS_TO_LOAD} records (maximum). There might be more data available.`,
         );
       }
     } catch (error: unknown) {
@@ -333,8 +333,8 @@ const PrintOrders = () => {
         error instanceof Error
           ? error.message
           : typeof error === "string"
-          ? error
-          : "Failed to fetch orders";
+            ? error
+            : "Failed to fetch orders";
       toast.error(message);
       setOrdersData([]);
       setTotalItems(0);
@@ -377,19 +377,19 @@ const PrintOrders = () => {
     // Calculate totals for summary
     const totalAmount = ordersData.reduce(
       (sum, order) => sum + order.amount,
-      0
+      0,
     );
     const totalDiscount = ordersData.reduce(
       (sum, order) => sum + order.discount,
-      0
+      0,
     );
     const totalAfterDiscount = ordersData.reduce(
       (sum, order) => sum + order.after_discount,
-      0
+      0,
     );
     const totalOrderQuantity = ordersData.reduce(
       (sum, order) => sum + order.order_quantity,
-      0
+      0,
     );
 
     // Generate the HTML content optimized for A4 printing
@@ -398,8 +398,8 @@ const PrintOrders = () => {
       <html>
         <head>
           <title>Orders Report - ${fromDate.split("T")[0]} to ${
-      toDate.split("T")[0]
-    }</title>
+            toDate.split("T")[0]
+          }</title>
           <meta charset="utf-8">
           <style>
             @media print {
@@ -641,8 +641,8 @@ const PrintOrders = () => {
               <h1>Orders Report</h1>
               <p class="subtitle">HolyGift E-commerce Platform</p>
               <p class="date-range">📅 ${fromDate.split("T")[0]} to ${
-      toDate.split("T")[0]
-    }</p>
+                toDate.split("T")[0]
+              }</p>
             </div>
 
             ${
@@ -662,7 +662,7 @@ const PrintOrders = () => {
                   <th class="col-name">Product Name</th>
                   <th class="col-image">Image</th>
                   <th class="col-available">Available</th>
-                  <th class="col-ordered">Ordered</th>
+                  <th class="col-ordered">Ordered Quantity</th>
                   <th class="col-amount">Amount</th>
                   <th class="col-discount">Discount</th>
                   <th class="col-final">Final Amount</th>
@@ -692,13 +692,13 @@ const PrintOrders = () => {
                           order.order_quantity
                         }</td>
                         <td class="text-right font-semibold">৳${order.amount.toFixed(
-                          2
+                          2,
                         )}</td>
                         <td class="text-right font-semibold text-green">৳${order.discount.toFixed(
-                          2
+                          2,
                         )}</td>
                         <td class="text-right font-bold">৳${order.after_discount.toFixed(
-                          2
+                          2,
                         )}</td>
                       </tr>
                     `;
@@ -863,7 +863,9 @@ const PrintOrders = () => {
                 </div>
                 <div className="flex items-center gap-1">
                   <Package className="h-4 w-4" />
-                  <span className="font-medium">{totalItems} total orders</span>
+                  <span className="font-medium">
+                    {totalItems} total products
+                  </span>
                 </div>
               </div>
               {debouncedSearch && (
@@ -947,7 +949,7 @@ const PrintOrders = () => {
                                     ? null
                                     : flexRender(
                                         header.column.columnDef.header,
-                                        header.getContext()
+                                        header.getContext(),
                                       )}
                                 </TableHead>
                               );
@@ -972,7 +974,7 @@ const PrintOrders = () => {
                                 >
                                   {flexRender(
                                     cell.column.columnDef.cell,
-                                    cell.getContext()
+                                    cell.getContext(),
                                   )}
                                 </TableCell>
                               ))}

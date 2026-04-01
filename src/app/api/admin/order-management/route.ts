@@ -197,7 +197,15 @@ export async function GET(request: NextRequest) {
         );
     }
     if (merged.orderTag)
-      matchStage.order_tag = { $in: merged.orderTag.split(",") };
+      matchStage.order_tag = {
+        $in: merged.orderTag.split(",").map((id: string) => {
+          try {
+            return new mongoose.Types.ObjectId(id.trim());
+          } catch {
+            return id;
+          }
+        }),
+      };
     // Order source filtering is now applied early in the pipeline before lookups
     if (merged.orderCourier && merged.orderCourier !== "All Courier")
       matchStage.courier = merged.orderCourier;
