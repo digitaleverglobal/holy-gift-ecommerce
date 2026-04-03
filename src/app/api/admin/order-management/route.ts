@@ -530,72 +530,36 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // 🎯 STEP 4: Product filter (only if productIds provided - requires items lookup)
-    // 🎯 STEP 4: Product filter (only if productIds provided - requires items lookup)
+    // 🎯 STEP 4: Product variant filter (only if productIds provided - requires items lookup)
+    // Note: productIds now contains variant IDs, not root product IDs
     if (merged.productIds) {
-      const productIds = merged.productIds
+      const variantIds = merged.productIds
         .split(",")
         .map((id) => new mongoose.Types.ObjectId(id.trim()));
 
-      pipeline.push(
-        {
-          $lookup: {
-            from: "orderitems",
-            localField: "_id",
-            foreignField: "order_id",
-            as: "items",
-            pipeline: [
-              {
-                $lookup: {
-                  from: "productvariants",
-                  localField: "product_variant_id",
-                  foreignField: "_id",
-                  as: "product_variant_id",
-                  pipeline: [
-                    {
-                      $lookup: {
-                        from: "products",
-                        localField: "product_id",
-                        foreignField: "_id",
-                        as: "product_id",
-                        pipeline: [
-                          {
-                            $project: {
-                              _id: 1,
-                            },
-                          },
-                        ],
-                      },
-                    },
-                    {
-                      $unwind: {
-                        path: "$product_id",
-                        preserveNullAndEmptyArrays: true,
-                      },
-                    },
-                    {
-                      $project: {
-                        product_id: 1,
-                      },
-                    },
-                  ],
-                },
-              },
-              {
-                $unwind: {
-                  path: "$product_variant_id",
-                  preserveNullAndEmptyArrays: true,
-                },
-              },
-            ],
-          },
+      // Early filter: match orders that have items with the selected variant IDs
+      // This is more efficient than doing a lookup first
+      pipeline.push({
+        $lookup: {
+          from: "orderitems",
+          localField: "_id",
+          foreignField: "order_id",
+          as: "items",
         },
-        {
-          $match: {
-            "items.product_variant_id.product_id._id": { $in: productIds },
-          },
+      });
+
+      pipeline.push({
+        $match: {
+          "items.product_variant_id": { $in: variantIds },
         },
-      );
+      });
+
+      // Remove the items field after filtering to avoid carrying it through the pipeline
+      pipeline.push({
+        $project: {
+          items: 0,
+        },
+      });
     }
 
     // 🎯 STEP 5: Customer level filter (if specified)
