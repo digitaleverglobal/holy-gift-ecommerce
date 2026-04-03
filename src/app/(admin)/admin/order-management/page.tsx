@@ -232,13 +232,21 @@ async function fetchOrdersData(
           matchConditions.payment_status = searchParams.paymentStatus;
         }
 
-        // Order tag filter
+        // Order tag filter - convert to ObjectId
         if (searchParams.orderTag) {
           const orderTags =
             typeof searchParams.orderTag === "string"
               ? searchParams.orderTag.split(",")
               : searchParams.orderTag;
-          matchConditions.order_tag = { $in: orderTags };
+          matchConditions.order_tag = {
+            $in: orderTags.map((tag: string) => {
+              try {
+                return new mongoose.Types.ObjectId(tag.trim());
+              } catch {
+                return tag;
+              }
+            }),
+          };
         }
 
         // District filter - use regex to match route.ts behavior

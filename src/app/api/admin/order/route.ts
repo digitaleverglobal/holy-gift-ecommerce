@@ -637,6 +637,11 @@ export async function POST(request: NextRequest) {
       throw new BadRequestError(
         "You are not authorized to create an upsell order. Please contact your administrator.",
       );
+    } else if (session.user.role !== "superadmin" && session.user.id) {
+      // Non-superadmin users: automatically assign the order to them
+      orderPayload.assigned_to = new mongoose.Types.ObjectId(session.user.id);
+      orderPayload.assign_by = new mongoose.Types.ObjectId(session.user.id);
+      orderPayload.assigned_at = new Date();
     }
     const order = new OrderModel(orderPayload);
     await order.save();

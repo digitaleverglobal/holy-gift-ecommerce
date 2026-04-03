@@ -241,7 +241,7 @@ export const getOrderSourcesCount = async (
     match.payment_status = params.paymentStatus;
   }
 
-  // Order tag (support comma-separated, ignore 'all', case-insensitive)
+  // Order tag (support comma-separated, convert to ObjectId)
   if (params.orderTag && params.orderTag !== "all") {
     const tags =
       typeof params.orderTag === "string"
@@ -251,13 +251,14 @@ export const getOrderSourcesCount = async (
       .map((t: any) => String(t).trim())
       .filter((t: string) => t.length > 0);
     if (cleaned.length > 0) {
-      // Escape for regex
-      const escapeRegExp = (s: string) =>
-        s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       match.order_tag = {
-        $in: cleaned.map(
-          (t: string) => new RegExp(`^${escapeRegExp(t)}$`, "i")
-        ),
+        $in: cleaned.map((t: string) => {
+          try {
+            return new mongoose.Types.ObjectId(t);
+          } catch {
+            return t;
+          }
+        }),
       };
     }
   }
@@ -771,7 +772,7 @@ export const getEmployeeOrderCount = async (
     match.payment_status = params.paymentStatus;
   }
 
-  // Order tag
+  // Order tag - convert to ObjectId
   if (params.orderTag && params.orderTag !== "all") {
     const tags =
       typeof params.orderTag === "string"
@@ -781,12 +782,14 @@ export const getEmployeeOrderCount = async (
       .map((t: any) => String(t).trim())
       .filter((t: string) => t.length > 0);
     if (cleaned.length > 0) {
-      const escapeRegExp = (s: string) =>
-        s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       match.order_tag = {
-        $in: cleaned.map(
-          (t: string) => new RegExp(`^${escapeRegExp(t)}$`, "i")
-        ),
+        $in: cleaned.map((t: string) => {
+          try {
+            return new mongoose.Types.ObjectId(t);
+          } catch {
+            return t;
+          }
+        }),
       };
     }
   }
@@ -1094,7 +1097,7 @@ export const getOrdersByLocation = async (
     match.payment_status = params.paymentStatus;
   }
 
-  // Order tag
+  // Order tag - convert to ObjectId
   if (params.orderTag && params.orderTag !== "all") {
     const tags =
       typeof params.orderTag === "string"
@@ -1104,12 +1107,14 @@ export const getOrdersByLocation = async (
       .map((t: any) => String(t).trim())
       .filter((t: string) => t.length > 0);
     if (cleaned.length > 0) {
-      const escapeRegExp = (s: string) =>
-        s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       match.order_tag = {
-        $in: cleaned.map(
-          (t: string) => new RegExp(`^${escapeRegExp(t)}$`, "i")
-        ),
+        $in: cleaned.map((t: string) => {
+          try {
+            return new mongoose.Types.ObjectId(t);
+          } catch {
+            return t;
+          }
+        }),
       };
     }
   }
