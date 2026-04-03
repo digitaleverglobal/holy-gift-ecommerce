@@ -118,7 +118,7 @@ export function MultiSelect({
               {options.map((opt) => (
                 <CommandItem
                   key={opt.value}
-                  value={opt.value}
+                  value={opt.label}
                   onSelect={() => handleSelect(opt.value)}
                 >
                   <Check
