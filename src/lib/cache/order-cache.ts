@@ -30,23 +30,31 @@ export const getCachedEmployees = unstable_cache(
 );
 
 /**
- * Cache active products list for 10 minutes
- * Limit to 1000 products to prevent memory issues
+ * Cache active product variants list for 10 minutes
+ * Limit to 1000 variants to prevent memory issues
  */
 export const getCachedProducts = unstable_cache(
   async () => {
     await connectToDatabase();
-    const products = await ProductModel.find({ status: "active" })
-      .select("title _id")
+    const { ProductVariantModel } = await import("@/features/admin/products/schema/productVariant.schema");
+
+    const variants = await ProductVariantModel.find()
+      .populate({
+        path: "product_id",
+        select: "title status",
+        match: { status: "active" },
+      })
       .limit(1000)
-      .sort({ createdAt: -1 })
+      .sort({ created_at: -1 })
       .lean()
       .exec();
 
-    return products.map((product: any) => ({
-      label: product.title,
-      value: product._id.toString(),
-    }));
+    return variants
+      .filter((variant: any) => variant.product_id) // Only include variants with active products
+      .map((variant: any) => ({
+        label: `${variant.product_id.title} - ${variant.SKU}`,
+        value: variant._id.toString(),
+      }));
   },
   ["products-list"],
   {

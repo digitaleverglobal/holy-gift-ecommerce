@@ -241,7 +241,7 @@ export const getOrderSourcesCount = async (
     match.payment_status = params.paymentStatus;
   }
 
-  // Order tag (support comma-separated, ignore 'all', case-insensitive)
+  // Order tag (support comma-separated, convert to ObjectId)
   if (params.orderTag && params.orderTag !== "all") {
     const tags =
       typeof params.orderTag === "string"
@@ -251,13 +251,14 @@ export const getOrderSourcesCount = async (
       .map((t: any) => String(t).trim())
       .filter((t: string) => t.length > 0);
     if (cleaned.length > 0) {
-      // Escape for regex
-      const escapeRegExp = (s: string) =>
-        s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       match.order_tag = {
-        $in: cleaned.map(
-          (t: string) => new RegExp(`^${escapeRegExp(t)}$`, "i")
-        ),
+        $in: cleaned.map((t: string) => {
+          try {
+            return new mongoose.Types.ObjectId(t);
+          } catch {
+            return t;
+          }
+        }),
       };
     }
   }
@@ -311,10 +312,10 @@ export const getOrderSourcesCount = async (
   // Aggregation to count orders per source respecting filters
   const pipeline: any[] = [];
 
-  // PRODUCT filter (if productIds provided - requires items lookup)
+  // PRODUCT VARIANT filter (if productIds provided - now contains variant IDs)
   const productFilterStages: any[] = [];
   if (params.productIds) {
-    const productIds = (
+    const variantIds = (
       typeof params.productIds === "string"
         ? params.productIds.split(",")
         : (params.productIds as string[])
@@ -329,7 +330,8 @@ export const getOrderSourcesCount = async (
         }
       });
 
-    if (productIds.length > 0) {
+    if (variantIds.length > 0) {
+      // Direct lookup and match by variant_id (more efficient)
       productFilterStages.push(
         {
           $lookup: {
@@ -337,45 +339,16 @@ export const getOrderSourcesCount = async (
             localField: "_id",
             foreignField: "order_id",
             as: "items",
-            pipeline: [
-              {
-                $lookup: {
-                  from: "productvariants",
-                  localField: "product_variant_id",
-                  foreignField: "_id",
-                  as: "product_variant_id",
-                  pipeline: [
-                    {
-                      $lookup: {
-                        from: "products",
-                        localField: "product_id",
-                        foreignField: "_id",
-                        as: "product_id",
-                        pipeline: [{ $project: { _id: 1 } }],
-                      },
-                    },
-                    {
-                      $unwind: {
-                        path: "$product_id",
-                        preserveNullAndEmptyArrays: true,
-                      },
-                    },
-                    { $project: { product_id: 1 } },
-                  ],
-                },
-              },
-              {
-                $unwind: {
-                  path: "$product_variant_id",
-                  preserveNullAndEmptyArrays: true,
-                },
-              },
-            ],
           },
         },
         {
           $match: {
-            "items.product_variant_id.product_id._id": { $in: productIds },
+            "items.product_variant_id": { $in: variantIds },
+          },
+        },
+        {
+          $project: {
+            items: 0,
           },
         }
       );
@@ -771,7 +744,7 @@ export const getEmployeeOrderCount = async (
     match.payment_status = params.paymentStatus;
   }
 
-  // Order tag
+  // Order tag - convert to ObjectId
   if (params.orderTag && params.orderTag !== "all") {
     const tags =
       typeof params.orderTag === "string"
@@ -781,12 +754,14 @@ export const getEmployeeOrderCount = async (
       .map((t: any) => String(t).trim())
       .filter((t: string) => t.length > 0);
     if (cleaned.length > 0) {
-      const escapeRegExp = (s: string) =>
-        s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       match.order_tag = {
-        $in: cleaned.map(
-          (t: string) => new RegExp(`^${escapeRegExp(t)}$`, "i")
-        ),
+        $in: cleaned.map((t: string) => {
+          try {
+            return new mongoose.Types.ObjectId(t);
+          } catch {
+            return t;
+          }
+        }),
       };
     }
   }
@@ -1094,7 +1069,7 @@ export const getOrdersByLocation = async (
     match.payment_status = params.paymentStatus;
   }
 
-  // Order tag
+  // Order tag - convert to ObjectId
   if (params.orderTag && params.orderTag !== "all") {
     const tags =
       typeof params.orderTag === "string"
@@ -1104,12 +1079,14 @@ export const getOrdersByLocation = async (
       .map((t: any) => String(t).trim())
       .filter((t: string) => t.length > 0);
     if (cleaned.length > 0) {
-      const escapeRegExp = (s: string) =>
-        s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       match.order_tag = {
-        $in: cleaned.map(
-          (t: string) => new RegExp(`^${escapeRegExp(t)}$`, "i")
-        ),
+        $in: cleaned.map((t: string) => {
+          try {
+            return new mongoose.Types.ObjectId(t);
+          } catch {
+            return t;
+          }
+        }),
       };
     }
   }

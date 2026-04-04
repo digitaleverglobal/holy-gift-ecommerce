@@ -232,13 +232,21 @@ async function fetchOrdersData(
           matchConditions.payment_status = searchParams.paymentStatus;
         }
 
-        // Order tag filter
+        // Order tag filter - convert to ObjectId
         if (searchParams.orderTag) {
           const orderTags =
             typeof searchParams.orderTag === "string"
               ? searchParams.orderTag.split(",")
               : searchParams.orderTag;
-          matchConditions.order_tag = { $in: orderTags };
+          matchConditions.order_tag = {
+            $in: orderTags.map((tag: string) => {
+              try {
+                return new mongoose.Types.ObjectId(tag.trim());
+              } catch {
+                return tag;
+              }
+            }),
+          };
         }
 
         // District filter - use regex to match route.ts behavior
@@ -667,14 +675,15 @@ async function fetchOrdersData(
           }
         }
 
-        // 🎯 PRODUCT filter (if productIds provided - requires items lookup)
+        // 🎯 PRODUCT VARIANT filter (if productIds provided - now contains variant IDs)
         if (searchParams.productIds) {
-          const productIds = (
+          const variantIds = (
             typeof searchParams.productIds === "string"
               ? searchParams.productIds.split(",")
               : (searchParams.productIds as string[])
           ).map((id) => new mongoose.Types.ObjectId(id.trim()));
 
+          // Direct lookup and match by variant_id (more efficient)
           pipeline.push(
             {
               $lookup: {
@@ -682,45 +691,16 @@ async function fetchOrdersData(
                 localField: "_id",
                 foreignField: "order_id",
                 as: "items",
-                pipeline: [
-                  {
-                    $lookup: {
-                      from: "productvariants",
-                      localField: "product_variant_id",
-                      foreignField: "_id",
-                      as: "product_variant_id",
-                      pipeline: [
-                        {
-                          $lookup: {
-                            from: "products",
-                            localField: "product_id",
-                            foreignField: "_id",
-                            as: "product_id",
-                            pipeline: [{ $project: { _id: 1 } }],
-                          },
-                        },
-                        {
-                          $unwind: {
-                            path: "$product_id",
-                            preserveNullAndEmptyArrays: true,
-                          },
-                        },
-                        { $project: { product_id: 1 } },
-                      ],
-                    },
-                  },
-                  {
-                    $unwind: {
-                      path: "$product_variant_id",
-                      preserveNullAndEmptyArrays: true,
-                    },
-                  },
-                ],
               },
             },
             {
               $match: {
-                "items.product_variant_id.product_id._id": { $in: productIds },
+                "items.product_variant_id": { $in: variantIds },
+              },
+            },
+            {
+              $project: {
+                items: 0,
               },
             }
           );
