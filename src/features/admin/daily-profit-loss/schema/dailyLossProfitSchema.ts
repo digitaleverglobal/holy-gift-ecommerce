@@ -22,6 +22,7 @@ export interface IDailyProfitLoss extends Document {
     totalRevenue: number;
     totalCost: number;
     profit: number;
+    returnAmount: number;
   }>;
   created_by: mongoose.Types.ObjectId;
   createdAt: Date;
@@ -52,6 +53,7 @@ const DailyProfitLossSchema = new Schema<IDailyProfitLoss>(
         totalRevenue: { type: Number, required: true },
         totalCost: { type: Number, required: true },
         profit: { type: Number, required: true },
+        returnAmount: { type: Number, default: 0 },
       },
     ],
     created_by: { type: Schema.Types.ObjectId, ref: "Admins", required: true },

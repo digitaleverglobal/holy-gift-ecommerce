@@ -265,6 +265,44 @@ function VariantPickerDialog({
 }
 
 // ─────────────────────────────────────────
+// Audio Preview Component
+// ─────────────────────────────────────────
+function AudioPreview({ url, compact = false }: { url: string; compact?: boolean }) {
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  if (error) {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs text-red-500 bg-red-50 border border-red-200 rounded px-2 py-1">
+        <span>⚠️</span> {error}
+      </span>
+    );
+  }
+
+  return (
+    <div className="relative inline-flex items-center">
+      {loading && (
+        <span className="absolute inset-0 flex items-center pl-2 text-xs text-muted-foreground pointer-events-none">
+          Loading…
+        </span>
+      )}
+      <audio
+        controls
+        preload="metadata"
+        src={url}
+        className={compact ? "h-7 min-w-[180px]" : "h-8 min-w-[220px]"}
+        onCanPlay={() => setLoading(false)}
+        onLoadedMetadata={() => setLoading(false)}
+        onError={() => {
+          setLoading(false);
+          setError("Audio unavailable");
+        }}
+      />
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────
 // Main Form
 // ─────────────────────────────────────────
 export function EchoReachConfigForm() {
@@ -622,10 +660,8 @@ export function EchoReachConfigForm() {
                 </p>
               </div>
               {config.global_voice_file_url && (
-                <audio
-                  controls
-                  src={`/api/admin/ivr/echoreach/voice/proxy?url=${encodeURIComponent(config.global_voice_file_url)}`}
-                  className="h-8"
+                <AudioPreview
+                  url={`/api/admin/ivr/echoreach/voice/proxy?url=${encodeURIComponent(config.global_voice_file_url)}`}
                 />
               )}
             </div>
@@ -876,10 +912,9 @@ export function EchoReachConfigForm() {
                         <TableCell className="text-sm">{m.voice_title}</TableCell>
                         <TableCell>
                           {m.voice_file_url && (
-                            <audio
-                              controls
-                              src={`/api/admin/ivr/echoreach/voice/proxy?url=${encodeURIComponent(m.voice_file_url)}`}
-                              className="h-7"
+                            <AudioPreview
+                              url={`/api/admin/ivr/echoreach/voice/proxy?url=${encodeURIComponent(m.voice_file_url)}`}
+                              compact
                             />
                           )}
                         </TableCell>
