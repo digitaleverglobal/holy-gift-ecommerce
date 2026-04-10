@@ -31,6 +31,17 @@ import {
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
 import { Printer, Search, FileDown, Calendar, Package } from "lucide-react";
+
+const formatDateFriendly = (dateStr: string): string => {
+  if (!dateStr) return "";
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return dateStr.split("T")[0];
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
 import { Skeleton } from "@/components/ui/skeleton";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
@@ -265,8 +276,8 @@ const PrintOrders = () => {
 
   // Set date range from query params or default to today
   useEffect(() => {
-    const from = searchParams.get("from");
-    const to = searchParams.get("to");
+    const from = searchParams?.get("from");
+    const to = searchParams?.get("to");
     const now = new Date();
     const todayStart = new Date(
       now.getFullYear(),
@@ -305,6 +316,24 @@ const PrintOrders = () => {
       if (debouncedSearch.trim()) {
         params.append("search", debouncedSearch.trim());
       }
+      // Pass all active URL filter params so products reflect the current filtered orders
+      const filterParamKeys = [
+        "employee",
+        "orderSource",
+        "orderTag",
+        "paymentStatus",
+        "district",
+        "thana",
+        "orderStatusAddedAtFrom",
+        "orderStatusAddedAtTo",
+        "productIds",
+        "courierStatus",
+        "orderCourier",
+      ];
+      filterParamKeys.forEach((key) => {
+        const val = searchParams?.get ? searchParams.get(key) : null;
+        if (val) params.append(key, val);
+      });
       const res = await fetch(`/api/admin/order/print?${params.toString()}`, {
         method: "GET",
         headers: { "Content-Type": "application/json" },
@@ -341,7 +370,7 @@ const PrintOrders = () => {
     } finally {
       setIsFetching(false);
     }
-  }, [fromDate, toDate, debouncedSearch, refQuery]);
+  }, [fromDate, toDate, debouncedSearch, refQuery, searchParams]);
 
   useEffect(() => {
     if (isOpen) {
@@ -397,9 +426,7 @@ const PrintOrders = () => {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Orders Report - ${fromDate.split("T")[0]} to ${
-            toDate.split("T")[0]
-          }</title>
+          <title>Orders Report - ${formatDateFriendly(fromDate)} to ${formatDateFriendly(toDate)}</title>
           <meta charset="utf-8">
           <style>
             @media print {
@@ -640,9 +667,7 @@ const PrintOrders = () => {
             <div class="print-header">
               <h1>Orders Report</h1>
               <p class="subtitle">HolyGift E-commerce Platform</p>
-              <p class="date-range">📅 ${fromDate.split("T")[0]} to ${
-                toDate.split("T")[0]
-              }</p>
+              <p class="date-range">📅 ${formatDateFriendly(fromDate)} to ${formatDateFriendly(toDate)}</p>
             </div>
 
             ${
@@ -822,9 +847,7 @@ const PrintOrders = () => {
       XLSX.utils.book_append_sheet(wb, ws, "Orders");
 
       // Generate Excel file
-      const fileName = `orders_${fromDate.split("T")[0]}_to_${
-        toDate.split("T")[0]
-      }_export.xlsx`;
+      const fileName = `orders_${fromDate.split("T")[0]}_to_${toDate.split("T")[0]}_export.xlsx`;
       XLSX.writeFile(wb, fileName);
     } catch (error) {
       console.error("Error generating Excel file:", error);
@@ -858,7 +881,7 @@ const PrintOrders = () => {
                 <div className="flex items-center gap-1">
                   <Calendar className="h-4 w-4" />
                   <span className="font-medium">
-                    {fromDate.split("T")[0]} to {toDate.split("T")[0]}
+                    {formatDateFriendly(fromDate)} to {formatDateFriendly(toDate)}
                   </span>
                 </div>
                 <div className="flex items-center gap-1">
