@@ -54,19 +54,6 @@ export const agentConfigSchema = z
   })
   .refine(
     (data) => {
-      const hasOrders = data.target_orders && data.target_orders.trim() !== "";
-      const hasSales =
-        data.target_sales_amount && data.target_sales_amount.trim() !== "";
-      return hasOrders || hasSales;
-    },
-    {
-      message:
-        "At least one of Target Orders or Target Sales Amount is required",
-      path: ["target_orders"],
-    },
-  )
-  .refine(
-    (data) => {
       if (data.target_orders && data.target_orders.trim() !== "") {
         const val = Number(data.target_orders);
         return !isNaN(val) && val > 0 && Number.isInteger(val);

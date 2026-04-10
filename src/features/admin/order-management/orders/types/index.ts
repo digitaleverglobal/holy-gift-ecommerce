@@ -171,6 +171,9 @@ export type OrderDetailsProps = {
 export type IOrderSelectorProps = {
   label: string;
   value: string;
+  sku?: string;
+  stock?: number;
+  attributes?: string[];
 };
 export type IOrderStatusCount = {
   order_status: string;

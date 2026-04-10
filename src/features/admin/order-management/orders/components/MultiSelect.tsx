@@ -22,6 +22,9 @@ import {
 export type MultiSelectOption = {
   value: string;
   label: string;
+  sku?: string;
+  stock?: number;
+  attributes?: string[];
 };
 
 interface MultiSelectProps {
@@ -115,23 +118,48 @@ export function MultiSelect({
           <CommandList>
             <CommandEmpty>{noResultsText}</CommandEmpty>
             <CommandGroup>
-              {options.map((opt) => (
-                <CommandItem
-                  key={opt.value}
-                  value={opt.label}
-                  onSelect={() => handleSelect(opt.value)}
-                >
-                  <Check
-                    className={cn(
-                      "mr-2 h-4 w-4",
-                      selectedValues.includes(opt.value)
-                        ? "opacity-100"
-                        : "opacity-0"
-                    )}
-                  />
-                  {opt.label}
-                </CommandItem>
-              ))}
+              {options.map((opt) => {
+                const hasExtra = opt.sku || opt.stock !== undefined || (opt.attributes && opt.attributes.length > 0);
+                const searchValue = hasExtra
+                  ? `${opt.label} ${opt.attributes?.join(" ") ?? ""}`
+                  : opt.label;
+                return (
+                  <CommandItem
+                    key={opt.value}
+                    value={searchValue}
+                    onSelect={() => handleSelect(opt.value)}
+                  >
+                    <Check
+                      className={cn(
+                        "mr-2 h-4 w-4 flex-shrink-0",
+                        selectedValues.includes(opt.value)
+                          ? "opacity-100"
+                          : "opacity-0"
+                      )}
+                    />
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-sm">{opt.label}</span>
+                      {hasExtra && (
+                        <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                          {opt.stock !== undefined && (
+                            <span className="text-xs text-gray-500">
+                              Stock: {opt.stock}
+                            </span>
+                          )}
+                          {opt.attributes?.map((attr, i) => (
+                            <span
+                              key={i}
+                              className="text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded"
+                            >
+                              {attr}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </CommandItem>
+                );
+              })}
             </CommandGroup>
           </CommandList>
         </Command>

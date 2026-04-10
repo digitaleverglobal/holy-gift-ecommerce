@@ -44,8 +44,21 @@ export async function GET(request: NextRequest) {
     const from = params.get("from");
     const page = parseInt(params.get("page") || "1");
     const limit = parseInt(params.get("limit") || "10");
-    const search = params.get("search") || ""; // Fixed: search should be string, not number
+    const search = params.get("search") || "";
     const ref = params.get("ref") || "";
+
+    // Additional filter params from the current URL filters
+    const employee = params.get("employee") || "";
+    const orderSource = params.get("orderSource") || "";
+    const orderTag = params.get("orderTag") || "";
+    const paymentStatus = params.get("paymentStatus") || "";
+    const district = params.get("district") || "";
+    const thana = params.get("thana") || "";
+    const orderStatusAddedAtFrom = params.get("orderStatusAddedAtFrom") || "";
+    const orderStatusAddedAtTo = params.get("orderStatusAddedAtTo") || "";
+    const courierStatus = params.get("courierStatus") || "";
+    const orderCourier = params.get("orderCourier") || "";
+    const productIds = params.get("productIds") || "";
 
     console.log("Generating product report with params:", {
       to,
@@ -107,8 +120,99 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Order status added at filter
+    if (orderStatusAddedAtFrom || orderStatusAddedAtTo) {
+      const dateFilter: any = {};
+      if (orderStatusAddedAtFrom) dateFilter.$gte = new Date(orderStatusAddedAtFrom);
+      if (orderStatusAddedAtTo) dateFilter.$lte = new Date(orderStatusAddedAtTo);
+      orderLookupPipeline.push({ $match: { order_status_added_at: dateFilter } });
+    }
+
+    // Employee filter
+    if (employee && employee !== "unassigned") {
+      try {
+        orderLookupPipeline.push({
+          $match: { assigned_to: new mongoose.Types.ObjectId(employee) },
+        });
+      } catch {
+        // invalid ObjectId, skip
+      }
+    } else if (employee === "unassigned") {
+      orderLookupPipeline.push({
+        $match: {
+          $or: [{ assigned_to: { $exists: false } }, { assigned_to: null }],
+        },
+      });
+    }
+
+    // Order source filter
+    if (orderSource) {
+      const sourceIds = orderSource.split(",").map((id: string) => {
+        try { return new mongoose.Types.ObjectId(id.trim()); } catch { return null; }
+      }).filter(Boolean);
+      if (sourceIds.length > 0) {
+        orderLookupPipeline.push({ $match: { order_source: { $in: sourceIds } } });
+      }
+    }
+
+    // Order tag filter
+    if (orderTag) {
+      const tagIds = orderTag.split(",").map((id: string) => {
+        try { return new mongoose.Types.ObjectId(id.trim()); } catch { return null; }
+      }).filter(Boolean);
+      if (tagIds.length > 0) {
+        orderLookupPipeline.push({ $match: { order_tag: { $in: tagIds } } });
+      }
+    }
+
+    // Payment status filter
+    if (paymentStatus && paymentStatus !== "all") {
+      orderLookupPipeline.push({ $match: { payment_status: paymentStatus } });
+    }
+
+    // District filter
+    if (district && district !== "All District") {
+      orderLookupPipeline.push({ $match: { district: { $regex: district, $options: "i" } } });
+    }
+
+    // Thana filter
+    if (thana) {
+      orderLookupPipeline.push({ $match: { thana: { $regex: thana, $options: "i" } } });
+    }
+
+    // Courier status filter
+    if (courierStatus) {
+      const statuses = courierStatus.split(",").map((s: string) => s.trim()).filter(Boolean);
+      if (statuses.length > 0) {
+        orderLookupPipeline.push({ $match: { courier_status: { $in: statuses } } });
+      }
+    }
+
+    // Courier filter
+    if (orderCourier && orderCourier !== "all") {
+      orderLookupPipeline.push({ $match: { courier: orderCourier } });
+    }
+
+    // Product IDs filter — filter OrderItems by specific variant IDs directly
+    const productIdFilter: mongoose.Types.ObjectId[] = [];
+    if (productIds) {
+      productIds.split(",").forEach((id: string) => {
+        try { productIdFilter.push(new mongoose.Types.ObjectId(id.trim())); } catch { /* skip */ }
+      });
+    }
+
+    // Build initial match for OrderItem (productIds filter if specified)
+    const orderItemInitialMatch: any = {};
+    if (productIdFilter.length > 0) {
+      orderItemInitialMatch.product_variant_id = { $in: productIdFilter };
+    }
+
     // First, get total count for pagination
     const totalCountPipeline: any[] = [
+      // Filter OrderItems by productIds early if specified
+      ...(Object.keys(orderItemInitialMatch).length > 0
+        ? [{ $match: orderItemInitialMatch }]
+        : []),
       // Lookup orders by order_id but pre-filtered by date and status
       {
         $lookup: {
@@ -171,6 +275,10 @@ export async function GET(request: NextRequest) {
 
     // Main aggregation pipeline
     const mainPipeline: any[] = [
+      // Filter OrderItems by productIds early if specified
+      ...(Object.keys(orderItemInitialMatch).length > 0
+        ? [{ $match: orderItemInitialMatch }]
+        : []),
       // Lookup orders by order_id but pre-filtered by date and status
       {
         $lookup: {
