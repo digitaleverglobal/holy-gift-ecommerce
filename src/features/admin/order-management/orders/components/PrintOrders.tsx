@@ -50,6 +50,8 @@ import { getFullUrl } from "@/lib/uploadToCloud";
 interface OrderData {
   _id: string;
   title: string;
+  sku: string;
+  attributes: string;
   regular_price: number;
   special_price?: number;
   images: string[];
@@ -176,13 +178,28 @@ const PrintOrders = () => {
     {
       accessorKey: "title",
       header: "Product Name",
-      size: 300,
+      size: 250,
       cell: ({ row }) => (
-        <div
-          className="max-w-[250px] truncate font-medium"
-          title={row.original.title}
-        >
-          {row.original.title}
+        <div className="max-w-[220px]">
+          <div className="truncate font-medium" title={row.original.title}>
+            {row.original.title}
+          </div>
+          {row.original.attributes && (
+            <div
+              className="text-xs text-blue-600 truncate"
+              title={row.original.attributes}
+            >
+              {row.original.attributes}
+            </div>
+          )}
+          {row.original.sku && (
+            <div
+              className="text-xs text-gray-500 truncate"
+              title={row.original.sku}
+            >
+              SKU: {row.original.sku}
+            </div>
+          )}
         </div>
       ),
     },
@@ -684,7 +701,7 @@ const PrintOrders = () => {
               <thead>
                 <tr>
                   <th class="col-sno">S.No.</th>
-                  <th class="col-name">Product Name</th>
+                  <th class="col-name">Variant Name</th>
                   <th class="col-image">Image</th>
                   <th class="col-available">Available</th>
                   <th class="col-ordered">Ordered Quantity</th>
@@ -702,9 +719,11 @@ const PrintOrders = () => {
                           return `
                       <tr>
                         <td class="text-center font-semibold">${serialNo}</td>
-                        <td class="font-semibold" style="max-width: 180px; word-wrap: break-word;">${
-                          order.title
-                        }</td>
+                        <td class="font-semibold" style="max-width: 180px; word-wrap: break-word;">
+                          ${order.title}
+                          ${order.attributes ? `<br><span style="font-size: 9px; color: #2563eb; font-weight: 500;">${order.attributes}</span>` : ""}
+                          ${order.sku ? `<br><span style="font-size: 9px; color: #64748b; font-weight: 400;">SKU: ${order.sku}</span>` : ""}
+                        </td>
                         <td class="text-center">
                           ${
                             order.images[0]
@@ -819,6 +838,8 @@ const PrintOrders = () => {
         return {
           "S.No.": serialNo,
           "Product Name": order.title,
+          Attributes: order.attributes || "",
+          SKU: order.sku || "",
           "Available Quantity": order.available_quantity,
           "Order Quantity": order.order_quantity,
           "Amount (৳)": order.amount,
@@ -835,6 +856,8 @@ const PrintOrders = () => {
       const colWidths = [
         { wch: 8 }, // S.No.
         { wch: 40 }, // Product Name
+        { wch: 25 }, // Attributes
+        { wch: 20 }, // SKU
         { wch: 18 }, // Available Quantity
         { wch: 15 }, // Order Quantity
         { wch: 15 }, // Amount (৳)
@@ -881,13 +904,14 @@ const PrintOrders = () => {
                 <div className="flex items-center gap-1">
                   <Calendar className="h-4 w-4" />
                   <span className="font-medium">
-                    {formatDateFriendly(fromDate)} to {formatDateFriendly(toDate)}
+                    {formatDateFriendly(fromDate)} to{" "}
+                    {formatDateFriendly(toDate)}
                   </span>
                 </div>
                 <div className="flex items-center gap-1">
                   <Package className="h-4 w-4" />
                   <span className="font-medium">
-                    {totalItems} total products
+                    {totalItems} total variants
                   </span>
                 </div>
               </div>
@@ -906,7 +930,7 @@ const PrintOrders = () => {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
                 type="text"
-                placeholder="Search orders by product name..."
+                placeholder="Search by product name or SKU..."
                 value={searchQuery}
                 onChange={handleSearchChange}
                 className=" bg-white sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none pl-8"
@@ -946,7 +970,7 @@ const PrintOrders = () => {
                       <span className="font-medium text-gray-900">
                         {totalItems}
                       </span>{" "}
-                      products{" "}
+                      variants{" "}
                       {totalItems >= MAX_RECORDS_TO_LOAD
                         ? "(max limit reached)"
                         : ""}

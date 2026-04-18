@@ -29,7 +29,7 @@ interface OrdersData {
 }
 
 async function fetchCODChangeOrdersData(
-  searchParams: Record<string, string | string[] | undefined>
+  searchParams: Record<string, string | string[] | undefined>,
 ): Promise<OrdersData> {
   try {
     // Connect to database
@@ -39,7 +39,7 @@ async function fetchCODChangeOrdersData(
     const params = Object.fromEntries(
       orderManagementQueryKeysName
         .filter((key) => searchParams[key] !== undefined)
-        .map((key) => [key, searchParams[key]])
+        .map((key) => [key, searchParams[key]]),
     );
 
     // Build query string
@@ -47,7 +47,7 @@ async function fetchCODChangeOrdersData(
       .map(([key, value]) =>
         Array.isArray(value)
           ? value.map((v) => `${key}=${encodeURIComponent(v)}`).join("&")
-          : `${key}=${encodeURIComponent(value ?? "")}`
+          : `${key}=${encodeURIComponent(value ?? "")}`,
       )
       .join("&");
 
@@ -64,29 +64,46 @@ async function fetchCODChangeOrdersData(
     ] = await Promise.all([
       // API call for COD change orders data
       (async () => {
-        try {
-          const cookieStore = await cookies();
-          const cookieHeader = cookieStore.toString();
+        const maxRetries = 2;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          try {
+            const cookieStore = await cookies();
+            const cookieHeader = cookieStore.toString();
 
-          const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management/cod-change?${queryString}`;
-          const response = await fetch(apiUrl, {
-            headers: {
-              "Content-Type": "application/json",
-              Cookie: cookieHeader,
-            },
-            cache: "no-store",
-          });
+            const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management/cod-change?${queryString}`;
 
-          if (!response.ok) {
-            console.error("API response not OK:", response.status);
+            // Add timeout to prevent hanging requests
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+
+            const response = await fetch(apiUrl, {
+              headers: {
+                "Content-Type": "application/json",
+                Cookie: cookieHeader,
+              },
+              signal: controller.signal,
+              cache: "no-store",
+            });
+
+            clearTimeout(timeoutId);
+
+            if (!response.ok) {
+              console.error("API response not OK:", response.status);
+              if (attempt < maxRetries) continue;
+              return null;
+            }
+
+            return await response.json();
+          } catch (error) {
+            console.error(
+              `Failed to fetch COD change orders data (attempt ${attempt + 1}):`,
+              error,
+            );
+            if (attempt < maxRetries) continue;
             return null;
           }
-
-          return await response.json();
-        } catch (error) {
-          console.error("Failed to fetch COD change orders data:", error);
-          return null;
         }
+        return null;
       })(),
 
       // Fetch employees
