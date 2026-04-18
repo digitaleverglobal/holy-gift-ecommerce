@@ -40,7 +40,11 @@ export function ProductSelector({
   }, [products]);
 
   const availableProducts = products.filter(
+<<<<<<< HEAD
     (p) => !selectedProductIds.includes(p._id)
+=======
+    (p) => !selectedProductIds.includes(p._id),
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
   );
 
   console.log("Available products after filtering:", availableProducts);
@@ -65,7 +69,11 @@ export function ProductSelector({
             variant="outline"
             role="combobox"
             aria-expanded={open}
+<<<<<<< HEAD
             className="w-[300px] justify-between"
+=======
+            className="w-full justify-between"
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
           >
             {value
               ? products.find((product) => product._id === value)?.title ||
@@ -75,7 +83,11 @@ export function ProductSelector({
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
+<<<<<<< HEAD
         <PopoverContent className="w-[300px] p-0">
+=======
+        <PopoverContent className="w-md p-0">
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
           <Command>
             <CommandInput placeholder="Search product variants..." />
             <CommandList>
@@ -102,7 +114,11 @@ export function ProductSelector({
                     <Check
                       className={cn(
                         "ml-auto h-4 w-4",
+<<<<<<< HEAD
                         value === product._id ? "opacity-100" : "opacity-0"
+=======
+                        value === product._id ? "opacity-100" : "opacity-0",
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
                       )}
                     />
                   </CommandItem>

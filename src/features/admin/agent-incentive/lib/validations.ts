@@ -54,6 +54,7 @@ export const agentConfigSchema = z
   })
   .refine(
     (data) => {
+<<<<<<< HEAD
       const hasOrders = data.target_orders && data.target_orders.trim() !== "";
       const hasSales =
         data.target_sales_amount && data.target_sales_amount.trim() !== "";
@@ -67,6 +68,8 @@ export const agentConfigSchema = z
   )
   .refine(
     (data) => {
+=======
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
       if (data.target_orders && data.target_orders.trim() !== "") {
         const val = Number(data.target_orders);
         return !isNaN(val) && val > 0 && Number.isInteger(val);

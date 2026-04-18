@@ -426,7 +426,11 @@ const FilterComponent = ({
               </div>
 
               {/* Status */}
+<<<<<<< HEAD
               {searchParams.get("ref") !== "all" && (
+=======
+              {searchParams && searchParams.get("ref") !== "all" && (
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
                 <div>
                   <h5 className="mb-1">Status</h5>
                   <ReusableSelect

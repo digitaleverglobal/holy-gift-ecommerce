@@ -22,6 +22,10 @@ export interface SelectedProduct extends Product {
   totalRevenue: number;
   totalCost: number;
   profit: number;
+<<<<<<< HEAD
+=======
+  returnAmount?: number;
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
 }
 
 export interface ProfitLossSummary {

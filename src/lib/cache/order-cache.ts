@@ -32,12 +32,17 @@ export const getCachedEmployees = unstable_cache(
 /**
  * Cache active product variants list for 10 minutes
  * Limit to 1000 variants to prevent memory issues
+<<<<<<< HEAD
+=======
+ * Includes variant attributes for rich display in filter dropdowns
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
  */
 export const getCachedProducts = unstable_cache(
   async () => {
     await connectToDatabase();
     const { ProductVariantModel } = await import("@/features/admin/products/schema/productVariant.schema");
 
+<<<<<<< HEAD
     const variants = await ProductVariantModel.find()
       .populate({
         path: "product_id",
@@ -55,6 +60,67 @@ export const getCachedProducts = unstable_cache(
         label: `${variant.product_id.title} - ${variant.SKU}`,
         value: variant._id.toString(),
       }));
+=======
+    const variants = await ProductVariantModel.aggregate([
+      // Lookup active product details
+      {
+        $lookup: {
+          from: "products",
+          localField: "product_id",
+          foreignField: "_id",
+          as: "productData",
+          pipeline: [
+            { $match: { status: "active" } },
+            { $project: { title: 1, status: 1 } },
+          ],
+        },
+      },
+      {
+        $unwind: {
+          path: "$productData",
+          preserveNullAndEmptyArrays: false,
+        },
+      },
+      // Lookup variant attributes (attribute item names only)
+      {
+        $lookup: {
+          from: "variantattributes",
+          localField: "_id",
+          foreignField: "variant_id",
+          as: "variantAttributes",
+          pipeline: [
+            {
+              $lookup: {
+                from: "attributeitems",
+                localField: "attribute_item_id",
+                foreignField: "_id",
+                as: "attributeItem",
+              },
+            },
+            {
+              $unwind: {
+                path: "$attributeItem",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+            { $project: { _id: 1, item_name: "$attributeItem.item_name" } },
+          ],
+        },
+      },
+      { $sort: { created_at: -1 } },
+      { $limit: 1000 },
+    ]);
+
+    return variants.map((variant: any) => ({
+      label: `${variant.productData.title} - ${variant.SKU}`,
+      value: variant._id.toString(),
+      sku: variant.SKU as string,
+      stock: variant.stock as number,
+      attributes: (variant.variantAttributes as any[])
+        .map((a) => a.item_name as string)
+        .filter(Boolean),
+    }));
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
   },
   ["products-list"],
   {

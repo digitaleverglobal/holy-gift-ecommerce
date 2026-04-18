@@ -154,6 +154,7 @@ export const createProductSchema = z
     },
   );
 
+<<<<<<< HEAD
 export const updateProductSchema = z
   .object({
     title: z
@@ -234,6 +235,9 @@ export const updateProductSchema = z
       path: ["partial_payment_amount"],
     },
   );
+=======
+export const updateProductSchema = createProductSchema.partial();
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
 
 export const paginationSchema = z.object({
   page: z.coerce.number().min(1).default(1),

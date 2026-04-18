@@ -3,6 +3,10 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+<<<<<<< HEAD
+=======
+import { Skeleton } from "@/components/ui/skeleton";
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
 import { Calculator, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useSession } from "next-auth/react";
@@ -23,7 +27,11 @@ export default function DailyProfitLossPage() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>(
+<<<<<<< HEAD
     []
+=======
+    [],
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
   );
   const [marketingSpends, setMarketingSpends] = useState(0);
   const [otherExpenses, setOtherExpenses] = useState(0);
@@ -64,7 +72,11 @@ export default function DailyProfitLossPage() {
               "Content-Type": "application/json",
             },
             credentials: "include", // Include session cookies
+<<<<<<< HEAD
           }
+=======
+          },
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
         );
 
         console.log(`Response status for page ${page}:`, response.status); // Debug log
@@ -76,7 +88,11 @@ export default function DailyProfitLossPage() {
           } else {
             // If subsequent pages fail, just break and use what we have
             console.warn(
+<<<<<<< HEAD
               `Failed to fetch page ${page}, using ${allVariants.length} variants`
+=======
+              `Failed to fetch page ${page}, using ${allVariants.length} variants`,
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
             );
             break;
           }
@@ -96,7 +112,11 @@ export default function DailyProfitLossPage() {
           console.log(
             `Fetched ${result.data.variants.length} variants from page ${
               page - 1
+<<<<<<< HEAD
             }, total so far: ${allVariants.length}`
+=======
+            }, total so far: ${allVariants.length}`,
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
           );
         } else {
           console.error(`Page ${page} returned unexpected structure:`, result);
@@ -131,7 +151,11 @@ export default function DailyProfitLossPage() {
       } else {
         // Fallback: try to fetch regular products if no variants are found
         console.log(
+<<<<<<< HEAD
           "No variants found, trying to fetch regular products as fallback..."
+=======
+          "No variants found, trying to fetch regular products as fallback...",
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
         );
         const productsResponse = await fetch("/api/admin/products?limit=100", {
           method: "GET",
@@ -156,11 +180,19 @@ export default function DailyProfitLossPage() {
                 stock: product.stock,
                 product_id: product._id,
                 variant_type: "default",
+<<<<<<< HEAD
               })
             );
             setProducts(transformedFallbackProducts);
             console.log(
               `Fallback: Set ${transformedFallbackProducts.length} regular products`
+=======
+              }),
+            );
+            setProducts(transformedFallbackProducts);
+            console.log(
+              `Fallback: Set ${transformedFallbackProducts.length} regular products`,
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
             );
           }
         } else {
@@ -172,7 +204,11 @@ export default function DailyProfitLossPage() {
       console.error("Error fetching products:", error);
       if (session) {
         toast.error(
+<<<<<<< HEAD
           "Failed to fetch product variants. Please check your authentication."
+=======
+          "Failed to fetch product variants. Please check your authentication.",
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
         );
       } else {
         toast.error("Please sign in to view products.");
@@ -198,18 +234,31 @@ export default function DailyProfitLossPage() {
 
   const handleUpdateProduct = (
     productId: string,
+<<<<<<< HEAD
     updates: Partial<SelectedProduct>
   ) => {
     setSelectedProducts((prev) =>
       prev.map((product) =>
         product._id === productId ? { ...product, ...updates } : product
       )
+=======
+    updates: Partial<SelectedProduct>,
+  ) => {
+    setSelectedProducts((prev) =>
+      prev.map((product) =>
+        product._id === productId ? { ...product, ...updates } : product,
+      ),
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
     );
   };
 
   const handleRemoveProduct = (productId: string) => {
     setSelectedProducts((prev) =>
+<<<<<<< HEAD
       prev.filter((product) => product._id !== productId)
+=======
+      prev.filter((product) => product._id !== productId),
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
     );
   };
 
@@ -220,12 +269,20 @@ export default function DailyProfitLossPage() {
     }
 
     const hasIncompleteProducts = selectedProducts.some(
+<<<<<<< HEAD
       (product) => product.special_price <= 0 || product.unitsSold <= 0
+=======
+      (product) => product.special_price <= 0 || product.unitsSold <= 0,
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
     );
 
     if (hasIncompleteProducts) {
       toast.error(
+<<<<<<< HEAD
         "Please fill in selling price and units sold for all products"
+=======
+        "Please fill in selling price and units sold for all products",
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
       );
       return;
     }
@@ -252,7 +309,11 @@ export default function DailyProfitLossPage() {
         setSummary(result.data);
         toast.success(
           result.message ||
+<<<<<<< HEAD
             "Profit/Loss calculation completed and saved successfully!"
+=======
+            "Profit/Loss calculation completed and saved successfully!",
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
         );
         setRefreshHistory((prev) => prev + 1); // Trigger history refresh
       } else {
@@ -291,6 +352,7 @@ export default function DailyProfitLossPage() {
 
   if (status === "loading" || isLoading) {
     return (
+<<<<<<< HEAD
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
@@ -300,6 +362,85 @@ export default function DailyProfitLossPage() {
               : "Loading product variants..."}
           </p>
         </div>
+=======
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-64" />
+          <Skeleton className="h-4 w-96" />
+        </div>
+
+        {/* Top controls: Date + Product Selector */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {[0, 1].map((i) => (
+            <Card key={i}>
+              <CardHeader>
+                <Skeleton className="h-5 w-32" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-10 w-full" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Product table placeholder */}
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-5 w-48" />
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Skeleton className="h-9 w-full" />
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-12 w-full" />
+            ))}
+          </CardContent>
+        </Card>
+
+        {/* Expense inputs + actions */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {[0, 1, 2, 3].map((i) => (
+            <Card key={i}>
+              <CardHeader>
+                <Skeleton className="h-5 w-28" />
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-10 w-full mt-1" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Summary card placeholder */}
+        <Card className="overflow-hidden">
+          <div className="h-20 bg-gradient-to-r from-gray-200 to-gray-300 animate-pulse" />
+          <CardContent className="p-5 space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-20 w-full rounded-xl" />
+              ))}
+            </div>
+            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-36 w-full rounded-xl" />
+          </CardContent>
+        </Card>
+
+        {/* History table placeholder */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <Skeleton className="h-5 w-36" />
+            <Skeleton className="h-9 w-52" />
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Skeleton className="h-9 w-full" />
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className="h-12 w-full" />
+            ))}
+          </CardContent>
+        </Card>
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
       </div>
     );
   }
@@ -324,7 +465,11 @@ export default function DailyProfitLossPage() {
     <div className="min-h-screen ">
       <div className=" mx-auto">
         {/* Header */}
+<<<<<<< HEAD
         <div className="mb-8">
+=======
+        <div className="mb-4">
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
           <h1 className="text-2xl font-semibold text-gray-900 ">
             Daily Profit/Loss Calculator
           </h1>
@@ -335,8 +480,13 @@ export default function DailyProfitLossPage() {
         </div>
 
         {/* Controls Section */}
+<<<<<<< HEAD
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           <Card className="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-100   ">
+=======
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <Card className="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-100 gap-1  ">
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
             <CardHeader>
               <CardTitle>Date Selection</CardTitle>
             </CardHeader>
@@ -348,7 +498,11 @@ export default function DailyProfitLossPage() {
             </CardContent>
           </Card>
 
+<<<<<<< HEAD
           <Card className="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-100 ">
+=======
+          <Card className="bg-gradient-to-br gap-1 from-indigo-50 via-purple-50 to-pink-100 ">
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
             <CardHeader>
               <CardTitle>Add Product Variants</CardTitle>
             </CardHeader>
@@ -363,7 +517,11 @@ export default function DailyProfitLossPage() {
         </div>
 
         {/* Product Table */}
+<<<<<<< HEAD
         <div className="mb-8">
+=======
+        <div className="mb-6">
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
           <ProductTable
             selectedProducts={selectedProducts}
             onUpdateProduct={handleUpdateProduct}
@@ -371,6 +529,7 @@ export default function DailyProfitLossPage() {
           />
         </div>
 
+<<<<<<< HEAD
         <div className="mb-8 grid grid-cols-1 lg:grid-cols-4 gap-6">
           <Card>
             <CardHeader>
@@ -440,12 +599,108 @@ export default function DailyProfitLossPage() {
               <CardTitle>Actions</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
+=======
+        <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Marketing Spends */}
+          <div className="rounded-xl border border-blue-100 bg-white p-4 flex flex-col gap-3 shadow-sm">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-base">📢</span>
+                <span className="text-sm font-semibold text-gray-800">
+                  Marketing Spends
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Daily ad &amp; promotion costs
+              </p>
+            </div>
+            <input
+              type="number"
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200 bg-blue-50/50"
+              placeholder="৳ 0.00"
+              value={marketingSpends || ""}
+              onChange={(e) =>
+                setMarketingSpends(parseFloat(e.target.value) || 0)
+              }
+            />
+          </div>
+
+          {/* Other Expenses */}
+          <div className="rounded-xl border border-purple-100 bg-white p-4 flex flex-col gap-3 shadow-sm">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-base">📋</span>
+                <span className="text-sm font-semibold text-gray-800">
+                  Other Expenses
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Miscellaneous costs for the day
+              </p>
+            </div>
+            <input
+              type="number"
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-200 bg-purple-50/50"
+              placeholder="৳ 0.00"
+              value={otherExpenses || ""}
+              onChange={(e) =>
+                setOtherExpenses(parseFloat(e.target.value) || 0)
+              }
+            />
+          </div>
+
+          {/* Return Rate */}
+          <div className="rounded-xl border border-orange-100 bg-white p-4 flex flex-col gap-3 shadow-sm">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-base">🔄</span>
+                <span className="text-sm font-semibold text-gray-800">
+                  Return Rate (%)
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                % of each product&apos;s revenue treated as returned.{" "}
+                <span className="font-medium text-orange-600">
+                  E.g. 20 → 20% of every product&apos;s revenue is deducted.
+                </span>
+              </p>
+            </div>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              max="100"
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-200 bg-orange-50/50"
+              placeholder="% (e.g. 20)"
+              value={returnPercentage || ""}
+              onChange={(e) =>
+                setReturnPercentage(parseFloat(e.target.value) || 0)
+              }
+            />
+          </div>
+
+          {/* Actions */}
+          <div className="rounded-xl border border-gray-100 bg-white p-4 flex flex-col gap-3 shadow-sm">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-base">⚡</span>
+                <span className="text-sm font-semibold text-gray-800">
+                  Actions
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Calculate and save today&apos;s report
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 mt-auto">
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
               <Button
                 onClick={calculateProfitLoss}
                 disabled={isCalculating || selectedProducts.length === 0}
                 className="w-full"
               >
                 <Calculator className="mr-2 h-4 w-4" />
+<<<<<<< HEAD
                 {isCalculating ? "Calculating..." : "Calculate Profit/Loss"}
               </Button>
 
@@ -458,6 +713,19 @@ export default function DailyProfitLossPage() {
               </Button>
             </CardContent>
           </Card>
+=======
+                {isCalculating ? "Calculating..." : "Calculate"}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={resetCalculation}
+                className="w-full text-gray-600"
+              >
+                ↺ Reset
+              </Button>
+            </div>
+          </div>
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
         </div>
 
         {/* Summary */}

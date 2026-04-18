@@ -25,8 +25,13 @@ export function DateSelector({ date, onDateChange }: DateSelectorProps) {
           <Button
             variant="outline"
             className={cn(
+<<<<<<< HEAD
               "w-[240px] justify-start text-left font-normal",
               !date && "text-muted-foreground"
+=======
+              "w-full justify-start text-left font-normal",
+              !date && "text-muted-foreground",
+>>>>>>> 54145b9488091ca764b0bca51d9d78b43c6f7c1f
             )}
           >
             <CalendarIcon className="mr-2 h-4 w-4" />
