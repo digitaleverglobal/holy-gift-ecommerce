@@ -1,0 +1,130 @@
+// lib/api/client/purchase.api.ts
+import api from "@/lib/api";
+import {
+  CreatePurchaseData,
+  Purchase,
+  UpdatePurchaseData,
+} from "../../types/purchase.types";
+
+// Purchase APIs (Client-side mutations)
+export const createPurchase = async (
+  data: CreatePurchaseData
+): Promise<{ success: boolean; data: Purchase }> => {
+  const response = await api.post("/purchase", data);
+  return response.data;
+};
+
+export const updatePurchase = async (
+  id: string,
+  data: UpdatePurchaseData
+): Promise<{ success: boolean; data: Purchase }> => {
+  const response = await api.put(`/purchase/${id}`, data);
+  return response.data;
+};
+
+export const deletePurchase = async (
+  id: string
+): Promise<{ success: boolean }> => {
+  const response = await api.delete(`/purchase/${id}`);
+  return response.data;
+};
+
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api";
+
+class ApiClient {
+  private baseURL: string;
+
+  constructor(baseURL: string) {
+    this.baseURL = baseURL;
+  }
+
+  async get(endpoint: string) {
+    const response = await fetch(`${this.baseURL}${endpoint}`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`API Error: ${response.status} ${response.statusText}`);
+    }
+
+    return response.json();
+  }
+}
+
+// Product Variants API Types
+export interface ProductVariant {
+  _id: string;
+  product_id: {
+    _id: string;
+    title: string;
+    category_id: string;
+    brand: string;
+    SKU: string;
+  };
+  SKU: string;
+  regular_price: number;
+  special_price: number;
+  unit_price: number;
+  stock: number;
+  variant_type: "base" | "variant";
+  variant_attributes?: string[];
+  image_url: string[];
+  product_unit: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProductVariantsResponse {
+  success: boolean;
+  data: {
+    variants: ProductVariant[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+    filters: {
+      product_id: string | null;
+      variant_type: string | null;
+      min_price: number | null;
+      max_price: number | null;
+      min_stock: number | null;
+      max_stock: number | null;
+      has_sale: boolean | null;
+    };
+  };
+  timestamp: string;
+}
+
+export const getProductVariants = async (
+  page = 1,
+  limit = 50,
+  sort = "created_at",
+  order: "asc" | "desc" = "desc",
+  productId?: string,
+  search?: string
+): Promise<ProductVariantsResponse> => {
+  const params = new URLSearchParams({
+    page: page.toString(),
+    limit: limit.toString(),
+    sort,
+    order,
+  });
+
+  if (productId) {
+    params.append("product_id", productId);
+  }
+
+  if (search) {
+    params.append("search", search);
+  }
+
+  const response = await api.get(`/products/variants?${params.toString()}`);
+  console.log(response);
+  return response.data;
+};

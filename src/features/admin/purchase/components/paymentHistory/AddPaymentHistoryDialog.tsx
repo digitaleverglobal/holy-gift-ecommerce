@@ -1,0 +1,197 @@
+"use client";
+
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Calendar, User, Wallet } from "lucide-react";
+import { Supplier } from "../../types/purchase.types";
+import { createPaymentHistorySchema } from "@/features/admin/paymentHistory/validation/paymentValidation";
+
+type PaymentHistoryFormData = z.infer<typeof createPaymentHistorySchema>;
+
+interface AddPaymentHistoryDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (data: PaymentHistoryFormData) => void;
+  suppliers: Supplier[];
+}
+
+export function AddPaymentHistoryDialog({
+  open,
+  onOpenChange,
+  onSubmit,
+  suppliers,
+}: AddPaymentHistoryDialogProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const form = useForm<PaymentHistoryFormData>({
+    resolver: zodResolver(createPaymentHistorySchema),
+    defaultValues: {
+      supplier_id: "",
+      amount: 0,
+      payment_date: "",
+      payment_note: "",
+    },
+  });
+
+  const handleSubmit = async (data: PaymentHistoryFormData) => {
+    setIsSubmitting(true);
+    try {
+      const payload = {
+        ...data,
+        payment_date: new Date(data.payment_date).toISOString(), // ensure ISO format
+      };
+      console.log("Submitting payment history:", payload);
+
+      await onSubmit(payload);
+      form.reset();
+      onOpenChange(false);
+    } catch (error) {
+      console.error("Error adding payment history:", error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-2xl">
+            <div className="p-2 rounded-lg bg-gradient-to-br from-primary/20 to-primary/10">
+              <Wallet className="h-6 w-6 text-primary" />
+            </div>
+            Add Payment History
+          </DialogTitle>
+          <DialogDescription>
+            Record a new payment made to a supplier. All fields marked with *
+            are required.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {/* Supplier Selection */}
+            <div className="space-y-2">
+              <Label className="text-base font-medium flex items-center gap-2">
+                <User className="h-4 w-4 text-primary" />
+                Supplier*
+              </Label>
+              <Select
+                onValueChange={(value) => form.setValue("supplier_id", value)}
+                value={form.watch("supplier_id")}
+              >
+                <SelectTrigger className="h-12 border-2 focus:border-primary/50 w-full ">
+                  <SelectValue placeholder="Select supplier..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {suppliers?.map((supplier) => (
+                    <SelectItem key={supplier._id} value={supplier._id}>
+                      <div className="flex flex-col">
+                        <span className="font-medium">
+                          {supplier.name} ({supplier.previous_due})
+                        </span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {form.formState.errors.supplier_id && (
+                <p className="text-destructive text-sm font-medium">
+                  {form.formState.errors.supplier_id.message}
+                </p>
+              )}
+            </div>
+
+            {/* Payment Amount */}
+            <div className="space-y-2">
+              <Label className="text-base font-medium flex items-center gap-2">
+                <Wallet className="h-4 w-4 text-primary" />
+                Amount*
+              </Label>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                className="h-9 border-2 focus:border-primary/50"
+                placeholder="0.00"
+                {...form.register("amount", { valueAsNumber: true })}
+              />
+              {form.formState.errors.amount && (
+                <p className="text-destructive text-sm font-medium">
+                  {form.formState.errors.amount.message}
+                </p>
+              )}
+            </div>
+
+            {/* Payment Date */}
+            <div className="space-y-2">
+              <Label className="text-base font-medium flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-primary" />
+                Payment Date*
+              </Label>
+              <Input
+                type="date"
+                className="h-9 border-2 focus:border-primary/50"
+                {...form.register("payment_date")}
+              />
+              {form.formState.errors.payment_date && (
+                <p className="text-destructive text-sm font-medium">
+                  {form.formState.errors.payment_date.message}
+                </p>
+              )}
+            </div>
+            {/* Payment Note */}
+            <div className="space-y-2">
+              <Label className="text-base font-medium">Payment Note</Label>
+              <Textarea
+                className="min-h-9 border-2 focus:border-primary/50 resize-none"
+                placeholder="Notes (optional)..."
+                {...form.register("payment_note")}
+                rows={3}
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70"
+            >
+              {isSubmitting ? "Adding..." : "Add Payment"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

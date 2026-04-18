@@ -1,0 +1,2045 @@
+"use client";
+import {
+  ColumnDef,
+  ColumnFiltersState,
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  SortingState,
+  useReactTable,
+} from "@tanstack/react-table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { IOrderSelectorProps, OrderDetailsProps } from "../types";
+import { Button } from "@/components/ui/button";
+import React, { useEffect, useState, useRef } from "react";
+import { useTableStore } from "../utils/tableStore";
+import { useOrderQueryStore } from "../utils/order-query-store";
+import {
+  Copy,
+  Minus,
+  Plus,
+  Truck,
+  Check,
+  Printer,
+  PhoneIncoming,
+} from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import TableNoteComponent from "./TableNoteComponent";
+import TableToolTip from "./TableToolTip";
+import Link from "next/link";
+import { toast } from "sonner";
+import { FaPhone, FaWhatsapp } from "react-icons/fa";
+import { Input } from "@/components/ui/input";
+import { useRouter, useSearchParams } from "next/navigation";
+import { SelectComboWithSearch } from "./SelectWithSearch";
+import { orderStatus, STATUS_TRANSITIONS } from "../utils/constant";
+import { formatDate } from "../utils/lib";
+import Pagination from "@/components/Shared/Pagination";
+import TransferButton from "./TransferButton";
+import { cn } from "@/lib/utils";
+import ExportDialog from "./ExportDialog";
+import { printInvoice } from "@/features/admin/invoice/lib/printInvoice";
+import { IPrintInvoiceData } from "@/features/admin/invoice/lib/invoiceUtils";
+import { IInvoiceSettings } from "@/features/admin/invoice/types/invoice.types";
+import { SendSMSDialog } from "./SendSMSDialog";
+import { Badge } from "@/components/ui/badge";
+import {
+  getCustomerLevel,
+  getCustomerLevelIcon,
+  getCustomerLevelTitle,
+  getCustomerLevelBadgeClass,
+} from "@/features/admin/customers/utils/customer";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  sendToSteadFast,
+  getSteadfastAccounts,
+} from "@/features/admin/order-details/actions/sendToSteadFast";
+import { copyWithFeedback } from "@/utils/copyUtils";
+import { getLastPackagingNoteForInvoice } from "@/features/admin/invoice/server/getLastPackagingNoteForInvoice";
+import { CourierHistoryDisplay } from "./CourierHistoryDisplay";
+
+interface DataTableProps {
+  employee: IOrderSelectorProps[];
+  data: OrderDetailsProps[];
+  total: number;
+  page: number;
+  invoiceSettings?: IInvoiceSettings;
+  siteConfig?: any;
+}
+
+export function OrderDetailsTable({
+  data,
+  employee,
+  total,
+  page,
+  invoiceSettings,
+  siteConfig,
+}: DataTableProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const limitOptions = [10, 25, 30, 40, 50, 100, 250, 500, 1000, 2000];
+  const { query, setQuery } = useOrderQueryStore();
+
+  // Local search state for immediate UI updates
+  const [localSearchValue, setLocalSearchValue] = useState("");
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+  const [isSMSDialogOpen, setIsSMSDialogOpen] = useState(false);
+  const [selectedStatusForChange, setSelectedStatusForChange] =
+    useState<string>("");
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
+  const [isSendingToSteadfast, setIsSendingToSteadfast] = useState(false);
+  const [steadfastAccounts, setSteadfastAccounts] = useState<
+    Array<{ id: string; account_name: string; account_label?: string }>
+  >([]);
+  const [selectedBulkAccountId, setSelectedBulkAccountId] =
+    useState<string>("");
+  const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
+  const [isSendingIVR, setIsSendingIVR] = useState(false);
+
+  const {
+    expandedRowId,
+    setExpandedRowId,
+    searchValue,
+    setSearchValue,
+    selectedEmployeeId,
+    setSelectedEmployeeId,
+    selectedRows,
+    setSelectedRows,
+  } = useTableStore();
+  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
+    [],
+  );
+
+  // Initialize from URL on mount only
+  useEffect(() => {
+    const urlLimit = searchParams?.get("limit");
+    const urlQuery = searchParams?.get("query") || "";
+    const newLimit = urlLimit ? Number(urlLimit) : 10;
+
+    setQuery({ limit: newLimit, query: urlQuery });
+    setSearchValue(urlQuery);
+    setLocalSearchValue(urlQuery); // Initialize local search state
+  }, []); // Only run on mount
+
+  // Handle subsequent search param changes (sync all states)
+  useEffect(() => {
+    const urlQuery = searchParams?.get("query") || "";
+    setSearchValue(urlQuery);
+    setLocalSearchValue(urlQuery);
+    setQuery({ query: urlQuery }); // Sync with order query store
+  }, [searchParams, setSearchValue, setQuery]);
+
+  // Fetch Steadfast accounts when confirmed tab is active
+  useEffect(() => {
+    if (query.ref === "confirmed") {
+      fetchSteadfastAccounts();
+    }
+  }, [query.ref]);
+
+  const fetchSteadfastAccounts = async () => {
+    setIsLoadingAccounts(true);
+    try {
+      const response = await getSteadfastAccounts();
+      if (response?.data?.accounts) {
+        setSteadfastAccounts(response.data.accounts);
+        // Auto-select first account if available
+        if (response.data.accounts.length > 0 && !selectedBulkAccountId) {
+          setSelectedBulkAccountId(response.data.accounts[0].id);
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching Steadfast accounts:", error);
+    } finally {
+      setIsLoadingAccounts(false);
+    }
+  };
+
+  // Debounced search: Update URL and store when local search value changes
+  const debounceTimer = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+  const flushSearch = (value?: string) => {
+    const q = (value ?? localSearchValue).trim();
+
+    // clear any pending timer
+    if (debounceTimer.current) {
+      clearTimeout(debounceTimer.current as unknown as number);
+      debounceTimer.current = null;
+    }
+
+    setSearchValue(q);
+    const params = new URLSearchParams(window.location.search);
+    if (q) {
+      params.set("query", q);
+    } else {
+      params.delete("query");
+    }
+    params.set("page", "1");
+    router.replace(`?${params.toString()}`);
+  };
+
+  // Replace effect-based debounce with explicit debounce inside input handler.
+  useEffect(() => {
+    return () => {
+      if (debounceTimer.current) {
+        clearTimeout(debounceTimer.current as unknown as number);
+        debounceTimer.current = null;
+      }
+    };
+  }, []);
+
+  // Handle limit changes - update URL and reset to page 1
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    params.set("limit", String(query.limit));
+    params.set("page", "1"); // Reset to page 1 when changing limit
+    router.replace(`?${params.toString()}`);
+  }, [query.limit, router]);
+
+  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const value = event.target.value;
+    setLocalSearchValue(value); // Update local state immediately for UI responsiveness
+
+    // clear previous timer
+    if (debounceTimer.current) {
+      clearTimeout(debounceTimer.current as unknown as number);
+      debounceTimer.current = null;
+    }
+
+    // If cleared, flush immediately
+    if (!value || value.trim().length === 0) {
+      flushSearch("");
+      return;
+    }
+
+    // Set new debounce
+    debounceTimer.current = setTimeout(() => {
+      flushSearch(value);
+    }, 800);
+  };
+
+  // Custom copy handler with visual feedback using utility
+  const handleCopyWithFeedback = async (text: string, itemId: string) => {
+    await copyWithFeedback(text, itemId, setCopiedItems);
+  };
+
+  // CopyButton component with tick feedback
+  const CopyButton = ({
+    text,
+    itemId,
+    size = 15,
+    className = "cursor-pointer",
+  }: {
+    text: string;
+    itemId: string;
+    size?: number;
+    className?: string;
+  }) => {
+    const isCopied = copiedItems.has(itemId);
+
+    return (
+      <div
+        className={`${className} ${isCopied ? "text-green-600" : ""}`}
+        onClick={() => handleCopyWithFeedback(text, itemId)}
+      >
+        {isCopied ? (
+          <Check
+            size={size}
+            className="animate-in fade-in-0 zoom-in-95 duration-200"
+          />
+        ) : (
+          <Copy size={size} />
+        )}
+      </div>
+    );
+  };
+
+  // Print Selected Functionality
+  const handlePrintSelected = async () => {
+    if (selectedRows.length === 0) {
+      toast.error("No rows selected!");
+      return;
+    }
+
+    if (!invoiceSettings) {
+      toast.error("Invoice settings not available!");
+      return;
+    }
+
+    try {
+      // Update print status in database first
+      const orderIds = selectedRows.map((row) => row._id);
+
+      const updateResponse = await fetch("/api/admin/orders/print-status", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          orderIds,
+          is_printed: true,
+        }),
+      });
+
+      if (!updateResponse.ok) {
+        const errorData = await updateResponse.json();
+        toast.error(errorData.message || "Failed to update print status");
+        return;
+      }
+
+      // Proceed with printing after successful database update
+      if (selectedRows.length === 1) {
+        // Single order - use normal invoice printing
+        const order = selectedRows[0];
+        const packagingNotes = await getLastPackagingNoteForInvoice(
+          order.invoice_id || "",
+        );
+        const invoiceData: IPrintInvoiceData = {
+          orderNumber: order.invoice_id || "N/A",
+          invoiceNumber: order.invoice_id || "N/A",
+          orderDate: order.createdAt
+            ? typeof order.createdAt === "string"
+              ? order.createdAt
+              : order.createdAt.toString()
+            : new Date().toISOString(),
+          customer: {
+            name: order.customer?.name || "N/A",
+            phone: order.customer?.phone || "N/A",
+            email: order.customer?.email || undefined,
+            address: order.shipping_address || "N/A",
+            district: order.district || undefined,
+          },
+          items:
+            order.items?.map((item) => {
+              const variant = item.product_variant_id;
+              const product = variant?.product_id;
+              const unitPrice =
+                item?.unit_price ||
+                variant?.special_price ||
+                variant?.regular_price ||
+                0;
+              const quantity = item.quantity || 1;
+
+              return {
+                name: product?.title || "Product",
+                sku: variant?.SKU || "N/A",
+                quantity: quantity,
+                unitPrice: parseFloat(unitPrice.toString()),
+                total: parseFloat((unitPrice * quantity).toString()),
+                attributes:
+                  (item as any).attributes &&
+                  (item as any).attributes.length > 0
+                    ? (item as any).attributes
+                    : undefined,
+              };
+            }) || [],
+          subtotal: parseFloat((order.subtotal || 0).toString()),
+          shippingCharge: parseFloat((order.shipping_charge || 0).toString()),
+          discount: parseFloat(
+            (
+              (order.discount_amount || 0) + (order.coupon_discount_amount || 0)
+            ).toString(),
+          ),
+          total: parseFloat((order.grand_total || 0).toString()),
+          dueAmount: parseFloat((order.due_amount || 0).toString()),
+          packagingNote: packagingNotes?.data?.content || "",
+          paymentMethod:
+            order.payment_gateway?.title ||
+            order.payment_gateway?.type ||
+            "COD",
+          paymentStatus: order.payment_status || "Pending",
+          paid: parseFloat((order.paid_amount || 0).toString()),
+          orderNote: (order as any).customer_note || undefined,
+          staffNote: order.staff_note?.content || undefined,
+          courierName: (order as any).courier_name || "Standard Delivery",
+          // Courier tracking information
+          courier: order.courier || undefined,
+          courierInvId: (order as any).courier_inv_id || undefined,
+          steadfastConsignmentId:
+            (order as any).steadfast_consignment_id || undefined,
+          steadfastTrackingCode:
+            (order as any).steadfast_tracking_code || undefined,
+          siteConfig: siteConfig
+            ? {
+                customer_support_number: siteConfig.customer_support_number,
+                whatsapp_number: siteConfig.whatsapp_number,
+                office_address: siteConfig.office_address,
+              }
+            : undefined,
+        };
+
+        printInvoice(invoiceData, invoiceSettings, "invoice");
+        toast.success("Order invoice printed and marked as printed!");
+      } else {
+        // Multiple orders - use multi-page printing with invoice templates
+        const multiPageInvoiceData = await Promise.all(
+          selectedRows.map(async (order) => {
+            const packagingNote = await getLastPackagingNoteForInvoice(
+              order.invoice_id || "",
+            );
+            return {
+              orderNumber: order.invoice_id || "N/A",
+              invoiceNumber: order.invoice_id || "N/A",
+              orderDate: order.createdAt
+                ? typeof order.createdAt === "string"
+                  ? order.createdAt
+                  : order.createdAt.toString()
+                : new Date().toISOString(),
+              customer: {
+                name: order.customer?.name || "N/A",
+                phone: order.customer?.phone || "N/A",
+                email: order.customer?.email || undefined,
+                address: order.shipping_address || "N/A",
+                district: order.district || undefined,
+                thana: order.thana || undefined,
+              },
+              items:
+                order.items?.map((item) => {
+                  const variant = item.product_variant_id;
+                  const product = variant?.product_id;
+                  const unitPrice =
+                    item?.unit_price ||
+                    variant?.special_price ||
+                    variant?.regular_price ||
+                    0;
+                  const quantity = item.quantity || 1;
+
+                  return {
+                    name: product?.title || "Product",
+                    sku: variant?.SKU || "N/A",
+                    quantity: quantity,
+                    unitPrice: parseFloat(unitPrice.toString()),
+                    total: parseFloat((unitPrice * quantity).toString()),
+                    attributes:
+                      (item as any).attributes &&
+                      (item as any).attributes.length > 0
+                        ? (item as any).attributes
+                        : undefined,
+                  };
+                }) || [],
+              subtotal: parseFloat((order.subtotal || 0).toString()),
+              shippingCharge: parseFloat(
+                (order.shipping_charge || 0).toString(),
+              ),
+              discount: parseFloat(
+                (
+                  (order.discount_amount || 0) +
+                  (order.coupon_discount_amount || 0)
+                ).toString(),
+              ),
+              total: parseFloat((order.grand_total || 0).toString()),
+              dueAmount: parseFloat((order.due_amount || 0).toString()),
+              packagingNote: packagingNote?.data?.content || "",
+              paymentMethod:
+                order.payment_gateway?.title ||
+                order.payment_gateway?.type ||
+                "COD",
+              paymentStatus: order.payment_status || "Pending",
+              paid: parseFloat((order.paid_amount || 0).toString()),
+              orderNote: (order as any).customer_note || undefined,
+              staffNote: order.staff_note?.content || undefined,
+              courierName: (order as any).courier_name || "Standard Delivery",
+              // Courier tracking information
+              courier: order.courier || undefined,
+              courierInvId: (order as any).courier_inv_id || undefined,
+              steadfastConsignmentId:
+                (order as any).steadfast_consignment_id || undefined,
+              steadfastTrackingCode:
+                (order as any).steadfast_tracking_code || undefined,
+              siteConfig: siteConfig
+                ? {
+                    customer_support_number: siteConfig.customer_support_number,
+                    whatsapp_number: siteConfig.whatsapp_number,
+                    office_address: siteConfig.office_address,
+                  }
+                : undefined,
+            };
+          }),
+        );
+
+        // Use the first order data as base and pass all orders for multi-page
+        const baseInvoiceData = multiPageInvoiceData[0];
+        (baseInvoiceData as any).multiPageOrders = multiPageInvoiceData;
+        (baseInvoiceData as any).isMultiPage = true;
+
+        printInvoice(
+          baseInvoiceData as IPrintInvoiceData,
+          invoiceSettings,
+          "invoice",
+        );
+        toast.success(
+          `${selectedRows.length} orders printed and marked as printed!`,
+        );
+      }
+
+      // Refresh the page to show updated print status
+      router.refresh();
+    } catch (error) {
+      console.error("Error printing invoices:", error);
+      toast.error("Failed to print invoices or update print status");
+    }
+  };
+
+  // Export Selected Functionality
+  const handleExportSelected = () => {
+    if (selectedRows.length === 0) {
+      toast.error("No rows selected!");
+      return;
+    }
+    setIsExportDialogOpen(true);
+  };
+
+  // Send SMS Functionality
+  const handleSendSMS = () => {
+    if (selectedRows.length === 0) {
+      toast.error("No rows selected!");
+      return;
+    }
+    setIsSMSDialogOpen(true);
+  };
+
+  // IVR Call Functionality
+  const handleIVRCall = async () => {
+    if (selectedRows.length === 0) {
+      toast.error("No orders selected!");
+      return;
+    }
+
+    setIsSendingIVR(true);
+    try {
+      const response = await fetch("/api/admin/ivr/send-call", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_ids: Array.from(selectedRows).map(
+            (row: any) => row._id || row.id,
+          ),
+        }),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        toast.success(
+          `IVR calls initiated: ${result.succeeded} succeeded, ${result.failed} failed`,
+        );
+        if (result.succeeded > 0) {
+          setSelectedRows(new Set());
+        }
+      } else {
+        toast.error(result.error?.message || "Failed to send IVR calls");
+      }
+    } catch (error) {
+      console.error("Error sending IVR calls:", error);
+      toast.error("Failed to send IVR calls");
+    } finally {
+      setIsSendingIVR(false);
+    }
+  };
+
+  // Print Barcode Functionality
+  const handlePrintBarcode = () => {
+    if (selectedRows.length === 0) {
+      toast.error("No orders selected!");
+      return;
+    }
+
+    // Create print window
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      toast.error("Popup blocked! Please allow popups for this site.");
+      return;
+    }
+
+    // Load JsBarcode dynamically if not available
+    const loadJsBarcode = (): Promise<void> => {
+      return new Promise((resolve, reject) => {
+        if (typeof (printWindow as any).JsBarcode !== "undefined") {
+          resolve();
+          return;
+        }
+
+        const script = printWindow.document.createElement("script");
+        script.src =
+          "https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js";
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error("Failed to load JsBarcode"));
+        printWindow.document.head.appendChild(script);
+      });
+    };
+
+    // Generate print content
+    const generatePrintContent = () => {
+      let printContent = `
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <title>Print Order Barcodes</title>
+            <style>
+              @media print {
+                @page { 
+                  size: A4;
+                  margin: 0; 
+                }
+                body { margin: 0; padding: 0; }
+                .page-break { page-break-before: always; }
+              }
+              body {
+                font-family: Arial, sans-serif;
+                padding: 0;
+                margin: 0;
+                line-height: 1.4;
+              }
+              .order-container {
+                width: 100%;
+                height: 100vh;
+                padding: 40px 40px 20px 40px;
+                margin: 0;
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-start;
+                align-items: center;
+                text-align: center;
+                box-sizing: border-box;
+              }
+              .barcode-section {
+                margin-bottom: 25px;
+                margin-top: 10px;
+              }
+              .invoice-title {
+                font-size: 24px;
+                font-weight: bold;
+                margin-bottom: 20px;
+                color: #000;
+                letter-spacing: 1px;
+              }
+              .barcode-canvas {
+                margin: 15px 0;
+              }
+              .customer-info {
+                margin-top: 20px;
+                font-size: 16px;
+                line-height: 1.4;
+                max-width: 500px;
+              }
+              .customer-name {
+                font-size: 20px;
+                font-weight: bold;
+                margin-bottom: 8px;
+                color: #000;
+              }
+              .customer-phone {
+                font-size: 18px;
+                font-weight: 600;
+                margin-bottom: 8px;
+                color: #000;
+              }
+              .customer-address {
+                font-size: 16px;
+                margin-bottom: 10px;
+                max-width: 500px;
+                word-wrap: break-word;
+                line-height: 1.3;
+                color: #000;
+              }
+              .steadfast-id {
+                font-size: 16px;
+                font-weight: bold;
+                color: #0066cc;
+                margin-top: 10px;
+              }
+            </style>
+            <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+          </head>
+          <body>
+      `;
+
+      selectedRows.forEach((order, index) => {
+        const isFirstPage = index === 0;
+        printContent += `
+          <div class="order-container ${!isFirstPage ? "page-break" : ""}">
+            <div class="barcode-section">
+              <div class="invoice-title">Invoice: ${order.invoice_id}</div>
+              <canvas id="barcode-${order._id}" class="barcode-canvas"></canvas>
+            </div>
+            
+            <div class="customer-info">
+              ${
+                order.customer?.name
+                  ? `<div class="customer-name">${order.customer.name}</div>`
+                  : ""
+              }
+              ${
+                order.customer?.phone
+                  ? `<div class="customer-phone">${order.customer.phone}</div>`
+                  : ""
+              }
+              ${
+                order.shipping_address
+                  ? `<div class="customer-address">${order.shipping_address}</div>`
+                  : ""
+              }
+            </div>
+          </div>
+        `;
+      });
+
+      printContent += `
+          <script>
+            window.onload = function() {
+              // Generate barcodes after page loads
+              ${selectedRows
+                .map(
+                  (order) => `
+                try {
+                  const canvas${order._id.replace(
+                    /[^a-zA-Z0-9]/g,
+                    "",
+                  )} = document.getElementById('barcode-${order._id}');
+                  if (canvas${order._id.replace(
+                    /[^a-zA-Z0-9]/g,
+                    "",
+                  )} && window.JsBarcode) {
+                    window.JsBarcode(canvas${order._id.replace(
+                      /[^a-zA-Z0-9]/g,
+                      "",
+                    )}, '${order.invoice_id}', {
+                      format: 'CODE128',
+                      width: 3,
+                      height: 80,
+                      displayValue: true,
+                      fontSize: 16,
+                      textMargin: 8,
+                      background: '#ffffff',
+                      lineColor: '#000000'
+                    });
+                  }
+                } catch (error) {
+                  console.error('Error generating barcode for ${
+                    order.invoice_id
+                  }:', error);
+                }
+              `,
+                )
+                .join("\n")}
+              
+              // Auto print after a short delay
+              setTimeout(function() {
+                window.print();
+              }, 1000);
+            };
+          </script>
+        </body>
+      </html>
+      `;
+
+      return printContent;
+    };
+
+    // Write content and close
+    const content = generatePrintContent();
+    printWindow.document.write(content);
+    printWindow.document.close();
+
+    // Handle print completion
+    printWindow.onafterprint = () => {
+      printWindow.close();
+    };
+
+    // Fallback in case onafterprint doesn't fire
+    setTimeout(() => {
+      if (!printWindow.closed) {
+        printWindow.close();
+      }
+    }, 10000);
+  };
+
+  // Bulk Status Change Functionality
+  const handleBulkStatusChange = async () => {
+    if (selectedRows.length === 0) {
+      toast.error("Please select at least one order to change status");
+      return;
+    }
+
+    if (!selectedStatusForChange) {
+      toast.error("Please select a status to change to");
+      return;
+    }
+
+    try {
+      setIsUpdatingStatus(true);
+
+      // Extract order IDs from selected row objects
+      const orderIds = selectedRows.map((order) => order._id);
+
+      const response = await fetch("/api/admin/orders/bulk-status-update", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          orderIds: orderIds,
+          newStatus: selectedStatusForChange,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to update order statuses");
+      }
+
+      toast.success(
+        `Successfully updated ${result.data.updatedCount} order(s) to ${
+          orderStatus[selectedStatusForChange as keyof typeof orderStatus]
+        }`,
+      );
+
+      // Reset selection and status
+      setSelectedRows([]);
+      setSelectedStatusForChange("");
+
+      // Refresh the page to show updated data
+      router.refresh();
+    } catch (error) {
+      console.error("Error updating order statuses:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to update order statuses",
+      );
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  // Bulk Send to Steadfast Functionality
+  const handleBulkSendToSteadfast = async () => {
+    if (selectedRows.length === 0) {
+      toast.error("Please select at least one order");
+      return;
+    }
+
+    // Filter only confirmed orders from selected rows
+    const confirmedOrders = selectedRows.filter(
+      (order) => order.order_status === "confirmed",
+    );
+
+    if (confirmedOrders.length === 0) {
+      toast.error(
+        "No confirmed orders selected. Only confirmed orders can be sent to Steadfast.",
+      );
+      return;
+    }
+
+    if (confirmedOrders.length !== selectedRows.length) {
+      toast.warning(
+        `Only ${confirmedOrders.length} out of ${selectedRows.length} selected orders are confirmed and will be sent to Steadfast.`,
+      );
+    }
+
+    // Validate account selection if accounts exist
+    if (steadfastAccounts.length > 0 && !selectedBulkAccountId) {
+      toast.error("Please select a Steadfast account");
+      return;
+    }
+
+    setIsSendingToSteadfast(true);
+
+    try {
+      // Process orders SEQUENTIALLY to avoid overwhelming Steadfast API
+      // and to provide better error tracking
+      const results: Array<{
+        orderId: string;
+        invoiceId: string;
+        success: boolean;
+        error?: string;
+      }> = [];
+
+      let processedCount = 0;
+
+      for (const order of confirmedOrders) {
+        processedCount++;
+
+        toast.info(
+          `Processing ${processedCount} of ${confirmedOrders.length}: ${order.invoice_id}`,
+        );
+
+        try {
+          const steadfastData = {
+            invoice: order.invoice_id,
+            recipient_name: order.customer?.name || "Customer",
+            recipient_phone: order.customer?.phone || "",
+            alternative_phone: "", // Not available in this type
+            recipient_email: "", // Not available in this type
+            recipient_address: order.shipping_address,
+            cod_amount: order.due_amount > 0 ? order.due_amount : 0,
+            item_description:
+              order.items
+                ?.map(
+                  (item: any) =>
+                    `${
+                      item.product_variant_id?.product_id?.title || "Product"
+                    } (${item.quantity}x)`,
+                )
+                .join(", ") || "Order items",
+            total_lot: order.items?.length || 1,
+            delivery_type: 0,
+            account_id: selectedBulkAccountId || undefined,
+          };
+
+          console.log(
+            "🔍 Sending to Steadfast with account_id:",
+            steadfastData.account_id,
+            "selectedBulkAccountId:",
+            selectedBulkAccountId,
+          );
+
+          const response = await sendToSteadFast(order._id, steadfastData);
+
+          if (response && response.data && response.data.status) {
+            results.push({
+              orderId: order._id,
+              invoiceId: order.invoice_id,
+              success: true,
+            });
+          } else {
+            throw new Error(
+              response?.data?.message || "Failed to send to Steadfast",
+            );
+          }
+        } catch (error) {
+          console.error(
+            `Error sending order ${order._id} to Steadfast:`,
+            error,
+          );
+          results.push({
+            orderId: order._id,
+            invoiceId: order.invoice_id,
+            success: false,
+            error: error instanceof Error ? error.message : "Unknown error",
+          });
+        }
+
+        // Add small delay between requests to avoid rate limiting
+        if (processedCount < confirmedOrders.length) {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+      }
+
+      const successCount = results.filter((r) => r.success).length;
+      const failedCount = results.length - successCount;
+
+      if (successCount > 0) {
+        toast.success(
+          `Successfully sent ${successCount} order(s) to Steadfast`,
+        );
+      }
+
+      if (failedCount > 0) {
+        const failedOrders = results
+          .filter((r) => !r.success)
+          .map((r) => r.invoiceId || r.orderId)
+          .join(", ");
+        toast.error(
+          `Failed to send ${failedCount} order(s) to Steadfast: ${failedOrders}`,
+        );
+      }
+
+      // Clear selections and refresh
+      setSelectedRows([]);
+      router.refresh();
+    } catch (error) {
+      console.error("Bulk Steadfast send error:", error);
+      toast.error("Failed to send orders to Steadfast");
+    } finally {
+      setIsSendingToSteadfast(false);
+    }
+  };
+
+  // Get available status options based on current tab and selected orders
+  const getAvailableStatusOptions = () => {
+    if (query.ref === "all") {
+      return []; // Don't show status change when viewing all orders
+    }
+
+    // Get the current status from the current tab/ref
+    const currentStatus = query.ref;
+
+    // Get allowed transitions for this status
+    const allowedStatuses = STATUS_TRANSITIONS[currentStatus] || [];
+
+    // Convert to options format
+    return allowedStatuses.map((status) => ({
+      label: orderStatus[status as keyof typeof orderStatus] || status,
+      value: status,
+    }));
+  };
+
+  const statusOptions = getAvailableStatusOptions();
+
+  const columns: ColumnDef<OrderDetailsProps>[] = [
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => {
+        return (
+          <>
+            {orderStatus[
+              row.original.order_status as keyof typeof orderStatus
+            ] ?? ""}
+            {expandedRowId === row.original._id ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setExpandedRowId(
+                    expandedRowId === row.original._id
+                      ? null
+                      : row.original._id,
+                  )
+                }
+              >
+                <Minus />
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="cursor-pointer"
+                onClick={() => setExpandedRowId(row.original._id)}
+              >
+                <Plus />
+              </Button>
+            )}
+          </>
+        );
+      },
+    },
+    {
+      id: "select",
+      header: ({ table }) => (
+        <Checkbox
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
+          className="cursor-pointer border-primary"
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+        />
+      ),
+      cell: ({ row }) => (
+        <div className="flex items-center gap-2">
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            aria-label="Select row"
+            className="cursor-pointer  border-primary"
+          />
+          <CopyButton
+            text={`
+${row.original.customer?.name || ""} 
+${row.original.shipping_address || ""} 
+${row.original.customer?.phone || ""} 
+-------------------------------------
+${row.original.items
+  .map((item) => {
+    const variant = item.product_variant_id;
+    const product = variant?.product_id;
+
+    return `${item.quantity} x ${product?.title || ""} ${
+      variant?.SKU ? `(SKU: ${variant.SKU})` : ""
+    } — ${variant?.special_price ?? variant?.regular_price}Tk - Stock: ${
+      variant?.stock ?? "N/A"
+    } Unit`;
+  })
+  .join("\n")}
+-------------------------------------
+Shipping: ${row.original.shipping_charge ?? "N/A"}
+Total: ${row.original.subtotal}
+Paid: ${row.original.paid_amount}
+Due: ${row.original.due_amount}
+`}
+            itemId={`select-${row.original._id}`}
+            size={15}
+          />
+          {row.original.order_status === "in_courier" ? (
+            <TableToolTip
+              trigger={<Truck className="cursor-pointer" size={15} />}
+              value={`Courier mark`}
+            />
+          ) : (
+            <></>
+          )}
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    },
+    {
+      accessorKey: "note",
+      header: "Note",
+      cell: ({ row }) => (
+        <div className="flex items-center gap-2">
+          <TableNoteComponent
+            data={{
+              id: row.original?._id,
+              note: row?.original?.staff_note?.content || "",
+              url: "/order-management/stuff-note",
+            }}
+          />
+          <div className="flex-shrink-0 relative">
+            {row.original?.is_printed ? (
+              <div className="relative group inline-block">
+                <Printer className="h-4 w-4 text-primary fill-accent-foreground cursor-pointer" />
+                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-3 py-2 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
+                  <div className="text-center">
+                    <div className="font-semibold text-green-400">Printed</div>
+                    {row.original?.printed_at && (
+                      <div className="text-gray-200 mt-1">
+                        <div>
+                          📅{" "}
+                          {new Date(
+                            row.original.printed_at,
+                          ).toLocaleDateString()}
+                        </div>
+                        <div>
+                          🕒{" "}
+                          {new Date(
+                            row.original.printed_at,
+                          ).toLocaleTimeString()}
+                        </div>
+                      </div>
+                    )}
+                    {row.original?.printed_by && (
+                      <div className="text-blue-300 mt-1">
+                        👤 By:{" "}
+                        {typeof row.original.printed_by === "object"
+                          ? (row.original.printed_by as any)?.name || "Admin"
+                          : "Admin"}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="relative group inline-block">
+                <Printer className="h-4 w-4 text-gray-400 cursor-pointer" />
+                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                  Not Printed
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "invoiceId",
+      header: "Invoice ID",
+      cell: ({ row }) => (
+        <div className="flex flex-col text-wrap gap-1 max-w-60">
+          <Link
+            href={`/admin/order-management/${row.original._id}`}
+            className="text-primary hover:underline"
+          >
+            {row.original.invoice_id}
+          </Link>
+          <div className="flex-1">
+            {row.original.items.map((item, index) => {
+              const variant = item.product_variant_id;
+              const product = variant?.product_id;
+              const attributes = (item as any).attributes;
+
+              return (
+                <div key={index} className="text-sm">
+                  <div>
+                    {item.quantity} x {product?.title}{" "}
+                    {variant?.SKU ? `(SKU: ${variant.SKU})` : ""} —{" "}
+                    {variant?.special_price ?? variant?.regular_price}Tk -
+                    Stock: {variant?.stock} Unit{" "}
+                    {attributes && attributes.length > 0 && (
+                      <span className="text-xs text-orange-600 mt-0.5">
+                        -{" "}
+                        {attributes
+                          .map((attr: any) => attr.item_name)
+                          .join(", ")}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "nameAndNumber",
+      header: "Name & Number",
+      cell: ({ row }) => {
+        const completedOrders = row.original.customer?.completed_orders || 0;
+        const cancelledOrders = row.original.customer?.cancelled_orders || 0;
+        const customerLevel = getCustomerLevel(
+          completedOrders,
+          cancelledOrders,
+        );
+        const levelIcon = getCustomerLevelIcon(customerLevel);
+        const levelTitle = getCustomerLevelTitle(customerLevel);
+        const levelBadgeClass = getCustomerLevelBadgeClass(customerLevel);
+
+        return (
+          <div className="flex flex-col gap-1 max-w-60">
+            {/* Customer Level Badge */}
+            <div className="mb-1">
+              <Badge
+                variant="outline"
+                className={`text-xs px-2 py-1 border ${levelBadgeClass}`}
+              >
+                {levelIcon} {levelTitle}
+              </Badge>
+            </div>
+            <div className="grid grid-cols-[1fr_auto] pr-2.5 gap-2">
+              {" "}
+              <Link
+                href={`/admin/order-management/${row.original._id}`}
+                className="text-primary hover:underline truncate"
+              >
+                {row.original.customer?.name}
+              </Link>
+              <CopyButton
+                text={row.original.customer?.name || ""}
+                itemId={`name-${row.original._id}`}
+                size={15}
+              />
+            </div>
+
+            <div className="">
+              <div className="flex items-center rounded-lg justify-between border w-auto px-2">
+                <span className="font-semibold text-base mr-1 py-1 text-[#333333]">
+                  {row.original.customer?.phone}
+                </span>
+                <div className="flex gap-2 items-center">
+                  <Link
+                    href={`https://wa.me/${row.original.customer?.phone}`}
+                    className="bg-[#075E54] p-1 rounded cursor-pointer"
+                  >
+                    <FaWhatsapp size={12} color="#fff" />
+                  </Link>
+                  <Link
+                    href={`tel:${row.original?.customer?.phone}`}
+                    className="bg-[#2590d3] p-1 rounded cursor-pointer"
+                  >
+                    <FaPhone size={12} color="#fff" />
+                  </Link>
+                  <div className="bg-[#007bff] p-1 rounded cursor-pointer">
+                    <CopyButton
+                      text={row.original.customer?.phone || ""}
+                      itemId={`phone-${row.original._id}`}
+                      size={12}
+                      className="text-white cursor-pointer"
+                    />
+                  </div>
+                </div>
+              </div>
+              {row?.original.order_source?.name ? (
+                <div className="flex gap-2 mt-1">
+                  <strong>Source:</strong>{" "}
+                  {row?.original.order_source?.name ?? ""}
+                </div>
+              ) : (
+                ""
+              )}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "progress",
+      header: "Progress",
+      cell: ({ row }) => {
+        const createdAt = new Date(row.original.createdAt);
+        const updatedAt = new Date(row.original.updatedAt);
+        const now = new Date();
+
+        // Calculate time since last update
+        const timeSinceUpdate = now.getTime() - updatedAt.getTime();
+        const hoursSinceUpdate = timeSinceUpdate / (1000 * 60 * 60);
+
+        // Check if order has been updated (status changed)
+        const hasBeenUpdated = updatedAt.getTime() > createdAt.getTime();
+
+        let status = "need-action";
+        let bgColor = "bg-orange-100 text-orange-800";
+        let label = "Need Action";
+
+        if (hasBeenUpdated) {
+          if (hoursSinceUpdate > 10) {
+            status = "poor";
+            bgColor = "bg-red-100 text-red-800";
+            label = "Poor";
+          } else {
+            status = "normal";
+            bgColor = "bg-green-100 text-green-800";
+            label = "Normal";
+          }
+        }
+
+        return (
+          <div className="flex flex-col gap-1">
+            <span
+              className={`px-2 py-1 rounded text-xs font-medium ${bgColor}`}
+            >
+              {label}
+            </span>
+            <span className="text-xs text-gray-500">
+              {hasBeenUpdated
+                ? `${Math.floor(hoursSinceUpdate)}h since update`
+                : "No updates yet"}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "date",
+      header: "Date",
+      cell: ({ row }) => (
+        <div className="flex flex-col gap-1">
+          <Link
+            href={`/admin/order-management/${row.original._id}`}
+            className="text-primary hover:underline"
+          >
+            <strong>C:</strong> {formatDate(row.original.createdAt)}
+            <br />
+            <strong>U:</strong> {formatDate(row.original.updatedAt)}
+            <br />
+            <strong>By:</strong>{" "}
+            {row.original?.last_updated_by?.name
+              ? row.original?.last_updated_by?.name
+              : "N/A"}
+          </Link>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "address",
+      header: "Address",
+      cell: ({ row }) => (
+        <div className="flex flex-col gap-1">
+          <Link
+            href={`/admin/order-management/${row.original._id}`}
+            className="text-[#333333] hover:underline"
+          >
+            <div className="flex-1 max-w-[300px]  text-wrap">
+              {row.original.shipping_address}
+            </div>
+          </Link>
+          <CopyButton
+            text={row.original.shipping_address}
+            itemId={`address-${row.original._id}`}
+            size={15}
+          />
+        </div>
+      ),
+    },
+    {
+      accessorKey: "courier",
+      header: "Courier",
+      cell: ({ row }) => {
+        return (
+          <div className="flex flex-col gap-2 min-w-[200px]">
+            {/* Courier History - Lazy loaded from frontend */}
+            <CourierHistoryDisplay phone={row.original.customer?.phone} />
+
+            {/* Steadfast Information */}
+            {row.original.courier === "steadfast" && (
+              <div className="border-t pt-2 space-y-1 text-xs">
+                {/* Steadfast Status */}
+                {(row.original as any)?.steadfast_status && (
+                  <div className="flex items-center gap-1">
+                    <span className="font-medium text-gray-600">Status:</span>
+                    <span
+                      className={`px-2 py-1 rounded text-xs font-medium ${
+                        (row.original as any).steadfast_status === "delivered"
+                          ? "bg-green-100 text-green-800"
+                          : (row.original as any).steadfast_status ===
+                              "in_review"
+                            ? "bg-yellow-100 text-yellow-800"
+                            : (row.original as any).steadfast_status ===
+                                "cancelled"
+                              ? "bg-red-100 text-red-800"
+                              : "bg-blue-100 text-blue-800"
+                      }`}
+                    >
+                      {(row.original as any).steadfast_status}
+                    </span>
+                  </div>
+                )}
+
+                {/* Steadfast Invoice (Tracking Code) */}
+                {(row.original as any)?.steadfast_tracking_code && (
+                  <div className="flex items-center gap-1">
+                    <span className="font-medium text-gray-600">Invoice:</span>
+                    <Link
+                      href={`https://steadfast.com.bd/t/${
+                        (row.original as any).steadfast_tracking_code
+                      }`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:text-blue-800 hover:underline font-mono text-xs bg-blue-50 px-1 py-0.5 rounded"
+                    >
+                      {(row.original as any).steadfast_tracking_code}
+                    </Link>
+                  </div>
+                )}
+
+                {/* Submitted At */}
+                {(row.original as any)?.steadfast_sent_at && (
+                  <div className="flex items-center gap-1">
+                    <span className="font-medium text-gray-600">
+                      Submitted:
+                    </span>
+                    <span className="text-gray-700">
+                      {new Date(
+                        (row.original as any).steadfast_sent_at,
+                      ).toLocaleDateString("en-GB", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}{" "}
+                      {new Date(
+                        (row.original as any).steadfast_sent_at,
+                      ).toLocaleTimeString("en-GB", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "summary",
+      header: "Summary",
+      cell: ({ row }) => {
+        // Calculate total discount (regular discount + coupon discount)
+        const discountAmount = row?.original?.discount_amount || 0;
+        const couponDiscountAmount = row?.original?.coupon_discount_amount || 0;
+        const totalDiscount = discountAmount + couponDiscountAmount;
+
+        return (
+          <div className="flex flex-col gap-1 text-sm">
+            <span className="text-blue-600">
+              Total: {row?.original?.grand_total}
+            </span>
+            {totalDiscount > 0 && (
+              <span className="text-orange-500">Less: {totalDiscount}</span>
+            )}
+            <span className="text-green-600">
+              Paid: {row?.original?.paid_amount}
+            </span>
+            <span className="text-red-600">
+              Due: {row?.original?.due_amount}
+            </span>
+          </div>
+        );
+      },
+    },
+
+    {
+      accessorKey: "employee",
+      header: "Employee",
+      cell: ({ row }) => {
+        return (
+          <div className="flex flex-col gap-1">
+            {row.original?.assigned_to?.name || "N/A"}
+          </div>
+        );
+      },
+    },
+  ];
+  const table = useReactTable({
+    data,
+    columns,
+    getPaginationRowModel: getPaginationRowModel(),
+    getCoreRowModel: getCoreRowModel(),
+    onSortingChange: setSorting,
+    getSortedRowModel: getSortedRowModel(),
+    onColumnFiltersChange: setColumnFilters,
+    getFilteredRowModel: getFilteredRowModel(),
+    pageCount: Math.ceil(total / query.limit), // Calculate total pages correctly
+    manualPagination: true,
+    state: {
+      sorting,
+      columnFilters,
+      pagination: {
+        pageIndex: page - 1, // TanStack Table uses 0-based indexing
+        pageSize: query.limit,
+      },
+    },
+  });
+  useEffect(() => {
+    setSelectedRows(
+      table.getSelectedRowModel().rows.map((row) => row.original),
+    );
+  }, [table.getSelectedRowModel().rows, setSelectedRows]);
+
+  const handleActionClick = (
+    key: string,
+    // toastMsg?: string,
+    handler?: () => void,
+  ) => {
+    if (selectedRows.length === 0 && key !== "printSelected") {
+      toast.error("No rows selected!");
+      return;
+    }
+
+    if (handler) {
+      handler();
+    }
+  };
+
+  return (
+    <div className="">
+      <div className="flex items-center justify-between py-4 gap-4">
+        {/* Results Count */}
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gray-600 font-medium">
+            {/* Showing 1 to 3 of 3 results */}
+            Showing {data.length > 0 ? (page - 1) * query.limit + 1 : 0} to{" "}
+            {Math.min(page * query.limit, total)} of {total} results
+          </span>
+          {/* {total > 0 && (
+            <span className="text-xs text-gray-500">
+              (Page {page} of {Math.ceil(total / query.limit)})
+            </span>
+          )} */}
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Input
+                placeholder="Search orders..."
+                value={localSearchValue}
+                onChange={handleSearchChange}
+                onBlur={() => flushSearch()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") flushSearch();
+                }}
+                className="max-w-60 bg-white sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none pr-8"
+              />
+              {/* Show loading indicator when there's a pending search */}
+              {localSearchValue !== searchValue &&
+                localSearchValue.length > 0 && (
+                  <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                  </div>
+                )}
+              {/* Show search icon when not searching */}
+              {localSearchValue === searchValue && (
+                <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400">
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
+                  </svg>
+                </div>
+              )}
+            </div>
+
+            {/* Refresh Button */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => router.refresh()}
+              className="flex items-center gap-2 px-3 py-2 bg-white hover:bg-gray-50 border border-gray-300 rounded-md transition-colors duration-200 hover:border-primary/50"
+              title="Refresh orders"
+            >
+              <svg
+                className="h-4 w-4 text-gray-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                />
+              </svg>
+            </Button>
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="limit" className="text-sm font-medium">
+              Show
+            </label>
+            <select
+              id="limit"
+              value={query.limit}
+              onChange={(e) => {
+                const newLimit = Number(e.target.value);
+                setQuery({ limit: newLimit });
+              }}
+              className="border rounded px-2 py-1"
+            >
+              {limitOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="limit" className="text-sm font-medium">
+              entries
+            </label>
+          </div>
+        </div>
+      </div>
+      <div className="overflow-hidden rounded-md border bg-white/70">
+        <Table>
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <TableHead key={header.id}>
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext(),
+                        )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows.length ? (
+              table.getRowModel().rows.map((row) => (
+                <React.Fragment key={row.id}>
+                  <TableRow data-state={row.getIsSelected() && "selected"}>
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell
+                        className={cn(
+                          row.original.is_duplicate ? "bg-yellow-600/20" : "",
+                        )}
+                        key={cell.id}
+                      >
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
+                        )}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                  {expandedRowId === row.original._id && (
+                    <TableRow>
+                      <TableCell colSpan={columns.length}>
+                        <div
+                          className={`transition-all duration-300 ease-in-out p-4 bg-gray-50 rounded shadow overflow-hidden ${
+                            expandedRowId === row.original._id
+                              ? "max-h-72 opacity-100"
+                              : "max-h-0 opacity-0"
+                          }`}
+                        >
+                          <div>
+                            <strong>Name:</strong>{" "}
+                            {row.original?.customer?.name}
+                          </div>
+                          <div>
+                            <strong>Phone:</strong>{" "}
+                            {row.original.customer?.phone}
+                          </div>
+                          <div>
+                            <strong>Status:</strong>{" "}
+                            {orderStatus[
+                              row.original
+                                .order_status as keyof typeof orderStatus
+                            ] ?? ""}
+                          </div>
+                          <div>
+                            <strong>Invoice ID:</strong>{" "}
+                            {row.original.invoice_id}
+                          </div>
+                          <div>
+                            <strong>Address:</strong>{" "}
+                            {row.original.shipping_address}
+                          </div>
+                          {/* Add more fields as needed */}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </React.Fragment>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-24 text-center"
+                >
+                  No results.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      <Pagination
+        pagination={{
+          page: page,
+          limit: query.limit,
+          total: total,
+          totalPages: Math.ceil(total / query.limit),
+        }}
+        currentPage={page}
+        updateQuery={(key, value) => {
+          const params = new URLSearchParams(window.location.search);
+          params.set(key, value);
+          router.replace(`?${params.toString()}`);
+        }}
+      />
+      <div className="border rounded-lg p-4 mt-4 bg-gradient-to-b from-white/20 to-amber-100 backdrop-blur-xs">
+        <h5 className="text-xl font-semibold mb-2">Actions</h5>
+        <hr className="mb-4" />
+        <div className="flex flex-wrap gap-3">
+          {/* {actionButtons.map((btn) => (
+            <>
+              {btn.key === "printSelected" ? (
+                <StrictUserPermissionsWrapper
+                  permission={PERMISSIONS.ORDER.PRINT_SELECTED}
+                >
+                  <Button
+                    key={btn.key}
+                    variant={btn.key === "printSelected" ? "ghost" : "outline"}
+                    className={btn.color}
+                    onClick={() =>
+                      // handleActionClick(btn.key, btn.toastMsg, btn.handler)
+                      handleActionClick(btn.key, btn.handler)
+                    }
+                  >
+                    {btn.label}
+                  </Button>
+                </StrictUserPermissionsWrapper>
+              ) : (
+                <>
+                  <Button
+                    key={btn.key}
+                    variant={"outline"}
+                    className={btn.color}
+                    onClick={() =>
+                      // handleActionClick(btn.key, btn.toastMsg, btn.handler)
+                      handleActionClick(btn.key, btn.handler)
+                    }
+                  >
+                    {btn.label}
+                  </Button>
+                </>
+              )}
+            </>
+          ))} */}
+          <div className="flex flex-wrap gap-3">
+            {/* Print Selected Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.PRINT_SELECTED}
+            >
+              <Button
+                variant="ghost"
+                className="bg-blue-600 hover:bg-blue-700 text-white hover:text-white"
+                onClick={() =>
+                  handleActionClick("printSelected", handlePrintSelected)
+                }
+              >
+                Print Selected
+              </Button>
+            </StrictUserPermissionsWrapper>
+
+            {/* Print Barcode Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.PRINT_BARCODE}
+            >
+              <Button
+                variant="outline"
+                className="border-green-600 text-white bg-emerald-500"
+                onClick={() =>
+                  handleActionClick("printBarcode", handlePrintBarcode)
+                }
+              >
+                Print Barcode
+              </Button>
+            </StrictUserPermissionsWrapper>
+
+            {/* Export Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.EXPORT_ORDER_DATA}
+            >
+              <Button
+                variant="outline"
+                className="border-rose-600 text-white bg-rose-500"
+                onClick={() =>
+                  handleActionClick("export", handleExportSelected)
+                }
+              >
+                Export
+              </Button>
+            </StrictUserPermissionsWrapper>
+
+            {/* Send SMS Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.ORDER_SEND_SMS}
+            >
+              <Button
+                variant="outline"
+                className="border-pink-600 text-white bg-pink-500"
+                onClick={() => handleActionClick("sendSMS", handleSendSMS)}
+              >
+                Send SMS
+              </Button>
+            </StrictUserPermissionsWrapper>
+
+            {/* IVR Call Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.SETTINGS.GENERAL}
+            >
+              <Button
+                variant="outline"
+                className="border-purple-600 text-white bg-purple-500"
+                onClick={() => handleActionClick("ivrCall", handleIVRCall)}
+                disabled={isSendingIVR}
+              >
+                <PhoneIncoming className="h-4 w-4 mr-2" />
+                {isSendingIVR ? "Sending IVR..." : "IVR Call"}
+              </Button>
+            </StrictUserPermissionsWrapper>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
+          <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.TRANSFER}>
+            <div>
+              <h5 className="text-md text-[#333333] mt-5 font-semibold mb-2">
+                Transfer To*
+              </h5>
+              <SelectComboWithSearch
+                options={employee}
+                placeholder="Select an Employee"
+                className="w-auto"
+                value={
+                  employee.find((emp) => emp?.value === selectedEmployeeId)
+                    ?.value || undefined
+                }
+                onChange={(data) => setSelectedEmployeeId(data)}
+              />
+              <TransferButton
+                selectedEmployeeId={selectedEmployeeId}
+                table={table}
+              />
+            </div>
+          </StrictUserPermissionsWrapper>
+
+          {/* Bulk Status Change Section */}
+          {statusOptions.length > 0 && (
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.BULK_UPDATE_STATUS}
+            >
+              <div>
+                <h5 className="text-md mt-5 text-[#333333] font-semibold mb-2">
+                  Change Status*
+                </h5>
+                <div className="">
+                  <div className="">
+                    <SelectComboWithSearch
+                      options={statusOptions}
+                      placeholder="Select Status"
+                      className="w-auto"
+                      value={selectedStatusForChange}
+                      onChange={(data) =>
+                        setSelectedStatusForChange(data || "")
+                      }
+                    />
+                  </div>
+                  <Button
+                    onClick={handleBulkStatusChange}
+                    disabled={
+                      !selectedStatusForChange ||
+                      selectedRows.length === 0 ||
+                      isUpdatingStatus
+                    }
+                    className="bg-green-600 hover:bg-green-700 mt-4 text-white"
+                  >
+                    {isUpdatingStatus ? "Updating..." : "Change Status"}
+                  </Button>
+                </div>
+                {selectedRows.length > 0 && selectedStatusForChange && (
+                  <p className="text-sm text-gray-600 mt-2">
+                    Will update {selectedRows.length} order(s) to{" "}
+                    <strong>
+                      {
+                        orderStatus[
+                          selectedStatusForChange as keyof typeof orderStatus
+                        ]
+                      }
+                    </strong>
+                  </p>
+                )}
+              </div>
+            </StrictUserPermissionsWrapper>
+          )}
+
+          {/* Send to Steadfast Section - Only show when in confirmed tab or viewing confirmed orders */}
+          {query.ref === "confirmed" && (
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.BULK_COURIER_SUBMISSION}
+            >
+              <div>
+                <h5 className="text-md mt-5 text-[#333333] font-semibold mb-2">
+                  Send to Steadfast
+                </h5>
+
+                {/* Account Selection for Bulk Send */}
+                {steadfastAccounts.length > 1 && (
+                  <div className="mb-3">
+                    <SelectComboWithSearch
+                      options={steadfastAccounts.map((account) => ({
+                        value: account.id,
+                        label:
+                          account.account_name +
+                          (account.account_label
+                            ? ` (${account.account_label})`
+                            : ""),
+                      }))}
+                      placeholder="Select Account"
+                      className="w-auto"
+                      value={selectedBulkAccountId}
+                      onChange={(data) => {
+                        console.log(
+                          "🔍 Account selection changed:",
+                          data,
+                          "Previous:",
+                          selectedBulkAccountId,
+                        );
+                        setSelectedBulkAccountId(data || "");
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* Single account indicator */}
+                {steadfastAccounts.length === 1 && (
+                  <div className="mb-3 flex items-center gap-2 text-sm text-gray-600 bg-gray-100 p-2 rounded">
+                    <Truck className="h-4 w-4" />
+                    <span>
+                      Using account:{" "}
+                      <strong>{steadfastAccounts[0].account_name}</strong>
+                      {steadfastAccounts[0].account_label && (
+                        <span className="text-gray-500">
+                          ({steadfastAccounts[0].account_label})
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                )}
+
+                {/* No accounts warning */}
+                {steadfastAccounts.length === 0 && !isLoadingAccounts && (
+                  <div className="mb-3 text-sm text-amber-600 bg-amber-50 p-2 rounded border border-amber-200">
+                    ⚠️ No active Steadfast accounts found. Please add accounts
+                    in Delivery Partners settings.
+                  </div>
+                )}
+
+                <div className="">
+                  <Button
+                    onClick={handleBulkSendToSteadfast}
+                    disabled={
+                      selectedRows.length === 0 ||
+                      isSendingToSteadfast ||
+                      isLoadingAccounts ||
+                      selectedRows.filter(
+                        (order) => order.order_status === "confirmed",
+                      ).length === 0 ||
+                      (steadfastAccounts.length > 0 &&
+                        !selectedBulkAccountId) ||
+                      steadfastAccounts.length === 0
+                    }
+                    className="bg-gradient-to-b from-orange-400 to-orange-700 hover:bg-orange-700 mt-2 text-white flex items-center gap-2"
+                  >
+                    <Truck className="h-4 w-4" />
+                    {isSendingToSteadfast
+                      ? "Sending... to Steadfast"
+                      : "Send to Steadfast"}
+                  </Button>
+                </div>
+                {selectedRows.length > 0 && (
+                  <p className="text-sm text-gray-600 mt-2">
+                    {
+                      selectedRows.filter(
+                        (order) => order.order_status === "confirmed",
+                      ).length
+                    }{" "}
+                    confirmed orders selected
+                    {selectedRows.length >
+                      selectedRows.filter(
+                        (order) => order.order_status === "confirmed",
+                      ).length && (
+                      <span className="text-yellow-600">
+                        {" "}
+                        (
+                        {selectedRows.length -
+                          selectedRows.filter(
+                            (order) => order.order_status === "confirmed",
+                          ).length}{" "}
+                        non-confirmed orders will be skipped)
+                      </span>
+                    )}
+                  </p>
+                )}
+              </div>
+            </StrictUserPermissionsWrapper>
+          )}
+        </div>
+      </div>
+
+      {/* Export Dialog */}
+      <ExportDialog
+        isOpen={isExportDialogOpen}
+        onClose={() => setIsExportDialogOpen(false)}
+        selectedOrders={Array.from(selectedRows)}
+      />
+
+      {/* Send SMS Dialog */}
+      <SendSMSDialog
+        isOpen={isSMSDialogOpen}
+        onClose={() => setIsSMSDialogOpen(false)}
+        selectedOrders={Array.from(selectedRows)}
+      />
+    </div>
+  );
+}

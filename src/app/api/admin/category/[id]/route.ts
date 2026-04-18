@@ -1,0 +1,199 @@
+import { NextRequest } from "next/server";
+import { connectToDatabase } from "@/database/db";
+import { getServerAuthSession } from "@/lib/authOptions";
+import {
+  AlreadyExistsError,
+  AuthorizationError,
+  BadRequestError,
+  NotFoundError,
+} from "@/lib/errors/custom-errors";
+import {
+  createSuccessResponse,
+  handleApiError,
+} from "@/lib/errors/error-handler";
+import { validateRequestBody } from "@/utils/validation";
+import CategoryModel from "@/features/admin/categories/schema/categorySchema";
+import { CategoryValidation } from "@/features/admin/categories/validation/categoryValidation";
+import { revalidatePath } from "next/cache";
+import { uploadToSpaces, deleteFromSpaces } from "@/lib/uploadToCloud";
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    await connectToDatabase();
+
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    const categoryId = params.id;
+
+    const admin = await CategoryModel.findById(categoryId);
+
+    if (!admin) {
+      throw new NotFoundError("Admin not found");
+    }
+    revalidatePath("/admin/product-management/categories");
+    return createSuccessResponse(admin.toJSON());
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    await connectToDatabase();
+
+    // Authenticate and authorize
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    // Check if the category exists
+    const existingCategory = await CategoryModel.findById(params.id);
+    if (!existingCategory) {
+      throw new NotFoundError("Category not found");
+    }
+
+    // Parse FormData
+    const formData = await request.formData();
+
+    // Extract new image file
+    const imageFile = formData.get("image_file") as File | null;
+    const keepExistingImage = formData.get("keepExistingImage") === "true";
+
+    // Remove image-related fields from formData
+    formData.delete("image_file");
+    formData.delete("keepExistingImage");
+
+    // Build category data from remaining form fields
+    const categoryData: any = {};
+    formData.forEach((value, key) => {
+      if (value !== undefined && value !== null && value !== "") {
+        categoryData[key] = value;
+      }
+    });
+
+    // If updating slug, check for uniqueness
+    if (categoryData.slug && categoryData.slug !== existingCategory.slug) {
+      const slugExists = await CategoryModel.findOne({
+        slug: categoryData.slug,
+      });
+      if (slugExists) {
+        throw new AlreadyExistsError("Category with this slug already exists");
+      }
+    }
+
+    // Handle image updates
+    if (!keepExistingImage && existingCategory.image_url) {
+      // Delete old image from Spaces
+      try {
+        await deleteFromSpaces(existingCategory.image_url);
+        console.log(
+          `✅ Deleted old category image: ${existingCategory.image_url}`
+        );
+      } catch (error) {
+        console.error(`❌ Failed to delete old image:`, error);
+        // Continue even if delete fails
+      }
+      categoryData.image_url = "";
+    }
+
+    // Upload new image if provided
+    if (imageFile) {
+      // Delete old image first if exists
+      if (existingCategory.image_url) {
+        try {
+          await deleteFromSpaces(existingCategory.image_url);
+          console.log(
+            `✅ Deleted old category image: ${existingCategory.image_url}`
+          );
+        } catch (error) {
+          console.error(`❌ Failed to delete old image:`, error);
+        }
+      }
+
+      // Upload new image
+      const uploadResult = await uploadToSpaces({
+        file: imageFile,
+        folderName: "categories",
+      });
+
+      if (!uploadResult.success) {
+        throw new BadRequestError(
+          `Failed to upload image: ${uploadResult.error}`
+        );
+      }
+
+      categoryData.image_url = uploadResult.relativePath;
+    }
+
+    // Update fields
+    Object.assign(existingCategory, categoryData);
+    await existingCategory.save();
+    revalidatePath("/admin/product-management/categories");
+    return createSuccessResponse(existingCategory.toJSON());
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    await connectToDatabase();
+
+    // Authenticate and authorize
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    // Check if category exists
+    const category = await CategoryModel.findById(params.id);
+    if (!category) {
+      throw new NotFoundError("Category not found.");
+    }
+
+    // Check if category has any children
+    const hasChildren = await CategoryModel.exists({
+      parent_category: category._id,
+    });
+
+    if (hasChildren) {
+      throw new BadRequestError(
+        "Cannot delete category with child categories. Please delete or reassign its children first."
+      );
+    }
+
+    // Delete image from DigitalOcean Spaces if exists
+    if (category.image_url) {
+      try {
+        await deleteFromSpaces(category.image_url);
+        console.log(`✅ Deleted category image: ${category.image_url}`);
+      } catch (error) {
+        console.error(`❌ Failed to delete category image:`, error);
+        // Continue even if delete fails
+      }
+    }
+
+    // Delete category from database
+    await CategoryModel.findByIdAndDelete(params.id);
+    revalidatePath("/admin/product-management/categories");
+    return createSuccessResponse(
+      { message: "Category deleted successfully", id: params.id },
+      200
+    );
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

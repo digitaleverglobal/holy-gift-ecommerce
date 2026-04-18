@@ -1,0 +1,252 @@
+{
+  "categories": [
+    {
+      "_id": "cat_1",
+      "name": "Electronics",
+      "description": "Electronic devices and gadgets",
+      "image": "/placeholder.svg?height=200&width=200&text=Electronics",
+      "status": "active"
+    },
+    {
+      "_id": "cat_2",
+      "name": "Clothing",
+      "description": "Fashion and apparel",
+      "image": "/placeholder.svg?height=200&width=200&text=Clothing",
+      "status": "active"
+    },
+    {
+      "_id": "cat_3",
+      "name": "Home & Garden",
+      "description": "Home improvement and garden supplies",
+      "image": "/placeholder.svg?height=200&width=200&text=Home",
+      "status": "active"
+    },
+    {
+      "_id": "cat_4",
+      "name": "Sports",
+      "description": "Sports equipment and accessories",
+      "image": "/placeholder.svg?height=200&width=200&text=Sports",
+      "status": "active"
+    }
+  ],
+  "brands": [
+    {
+      "_id": "brand_1",
+      "title": "TechPro",
+      "translation": "TechPro",
+      "priority": 1,
+      "description": "Premium technology brand",
+      "image": "/placeholder.svg?height=100&width=100&text=TechPro",
+      "status": "active"
+    },
+    {
+      "_id": "brand_2",
+      "title": "StyleMax",
+      "translation": "StyleMax",
+      "priority": 2,
+      "description": "Fashion forward clothing brand",
+      "image": "/placeholder.svg?height=100&width=100&text=StyleMax",
+      "status": "active"
+    },
+    {
+      "_id": "brand_3",
+      "title": "HomeComfort",
+      "translation": "HomeComfort",
+      "priority": 3,
+      "description": "Quality home products",
+      "image": "/placeholder.svg?height=100&width=100&text=HomeComfort",
+      "status": "active"
+    },
+    {
+      "_id": "brand_4",
+      "title": "SportElite",
+      "translation": "SportElite",
+      "priority": 4,
+      "description": "Professional sports equipment",
+      "image": "/placeholder.svg?height=100&width=100&text=SportElite",
+      "status": "active"
+    }
+  ],
+  "attributes": [
+    {
+      "_id": "attr_1",
+      "attribute_name": "Color",
+      "items": [
+        { "_id": "item_1", "item_name": "Red" },
+        { "_id": "item_2", "item_name": "Blue" },
+        { "_id": "item_3", "item_name": "Green" },
+        { "_id": "item_4", "item_name": "Black" },
+        { "_id": "item_5", "item_name": "White" }
+      ]
+    },
+    {
+      "_id": "attr_2",
+      "attribute_name": "Size",
+      "items": [
+        { "_id": "item_6", "item_name": "XS" },
+        { "_id": "item_7", "item_name": "S" },
+        { "_id": "item_8", "item_name": "M" },
+        { "_id": "item_9", "item_name": "L" },
+        { "_id": "item_10", "item_name": "XL" }
+      ]
+    },
+    {
+      "_id": "attr_3",
+      "attribute_name": "Material",
+      "items": [
+        { "_id": "item_11", "item_name": "Cotton" },
+        { "_id": "item_12", "item_name": "Polyester" },
+        { "_id": "item_13", "item_name": "Leather" },
+        { "_id": "item_14", "item_name": "Metal" },
+        { "_id": "item_15", "item_name": "Plastic" }
+      ]
+    }
+  ],
+  "products": [
+    {
+      "_id": "prod_1",
+      "title": "Wireless Bluetooth Headphones",
+      "category_id": "cat_1",
+      "attributes": ["attr_1", "attr_3"],
+      "brand": "brand_1",
+      "subtitle": "Premium Sound Quality",
+      "status": "active",
+      "short_description": "High-quality wireless headphones with noise cancellation",
+      "long_description": "<p>Experience premium audio quality with our latest wireless Bluetooth headphones. Featuring advanced noise cancellation technology, 30-hour battery life, and comfortable over-ear design.</p><p>Perfect for music lovers, professionals, and anyone who values superior sound quality.</p>",
+      "images": [
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw",
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw",
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw"
+      ],
+      "slug": "wireless-bluetooth-headphones",
+      "SKU": "WBH-001",
+      "regular_price": 19999,
+      "special_price": 15999,
+      "barcode": 1234567890123,
+      "shipping_weight": 350,
+      "created_at": "2024-01-15T10:30:00Z",
+      "updated_at": "2024-01-20T14:45:00Z"
+    },
+    {
+      "_id": "prod_2",
+      "title": "Cotton Casual T-Shirt",
+      "category_id": "cat_2",
+      "attributes": ["attr_1", "attr_2", "attr_3"],
+      "brand": "brand_2",
+      "subtitle": "Comfortable Everyday Wear",
+      "status": "active",
+      "short_description": "Soft cotton t-shirt perfect for casual occasions",
+      "long_description": "<p>Made from 100% premium cotton, this t-shirt offers exceptional comfort and durability. Available in multiple colors and sizes to suit your style.</p><p>Features include pre-shrunk fabric, reinforced seams, and fade-resistant colors.</p>",
+      "images": [
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw",
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw"
+      ],
+      "slug": "cotton-casual-t-shirt",
+      "SKU": "CCT-002",
+      "regular_price": 2999,
+      "special_price": 2499,
+      "barcode": 2345678901234,
+      "shipping_weight": 200,
+      "created_at": "2024-01-16T09:15:00Z",
+      "updated_at": "2024-01-21T11:30:00Z"
+    },
+    {
+      "_id": "prod_3",
+      "title": "Smart Home Security Camera",
+      "category_id": "cat_1",
+      "attributes": ["attr_1", "attr_3"],
+      "brand": "brand_1",
+      "subtitle": "24/7 Home Monitoring",
+      "status": "active",
+      "short_description": "WiFi-enabled security camera with night vision and mobile app",
+      "long_description": "<p>Keep your home secure with our advanced smart security camera. Features include 1080p HD recording, night vision, motion detection, and real-time alerts to your smartphone.</p><p>Easy installation and setup with our user-friendly mobile app. Cloud storage available.</p>",
+      "images": [
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw",
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw",
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw",
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw"
+      ],
+      "slug": "smart-home-security-camera",
+      "SKU": "SHSC-003",
+      "regular_price": 12999,
+      "special_price": 9999,
+      "barcode": 3456789012345,
+      "shipping_weight": 450,
+      "created_at": "2024-01-17T13:20:00Z",
+      "updated_at": "2024-01-22T16:10:00Z"
+    },
+    {
+      "_id": "prod_4",
+      "title": "Ergonomic Office Chair",
+      "category_id": "cat_3",
+      "attributes": ["attr_1", "attr_3"],
+      "brand": "brand_3",
+      "subtitle": "Comfort Meets Productivity",
+      "status": "active",
+      "short_description": "Adjustable office chair with lumbar support and breathable mesh",
+      "long_description": "<p>Enhance your workspace with our ergonomic office chair designed for all-day comfort. Features adjustable height, lumbar support, and breathable mesh back.</p><p>Perfect for home offices, corporate environments, and anyone who spends long hours at a desk.</p>",
+      "images": [
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw",
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw",
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw",
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw",
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw"
+      ],
+      "slug": "ergonomic-office-chair",
+      "SKU": "EOC-004",
+      "regular_price": 24999,
+      "special_price": 19999,
+      "barcode": 4567890123456,
+      "shipping_weight": 1200,
+      "created_at": "2024-01-18T08:45:00Z",
+      "updated_at": "2024-01-23T12:20:00Z"
+    },
+    {
+      "_id": "prod_5",
+      "title": "Professional Tennis Racket",
+      "category_id": "cat_4",
+      "attributes": ["attr_1", "attr_2", "attr_3"],
+      "brand": "brand_4",
+      "subtitle": "Tournament Grade Performance",
+      "status": "active",
+      "short_description": "High-performance tennis racket for competitive players",
+      "long_description": "<p>Designed for serious tennis players, this professional-grade racket offers exceptional control, power, and precision. Made with premium materials and advanced engineering.</p><p>Used by professional players worldwide. Comes with protective case and grip tape.</p>",
+      "images": [
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw",
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw"
+      ],
+      "slug": "professional-tennis-racket",
+      "SKU": "PTR-005",
+      "regular_price": 15999,
+      "special_price": 13999,
+      "barcode": 5678901234567,
+      "shipping_weight": 320,
+      "created_at": "2024-01-19T15:30:00Z",
+      "updated_at": "2024-01-24T09:15:00Z"
+    },
+    {
+      "_id": "prod_6",
+      "title": "Stainless Steel Water Bottle",
+      "category_id": "cat_4",
+      "attributes": ["attr_1", "attr_2"],
+      "brand": "brand_4",
+      "subtitle": "Stay Hydrated in Style",
+      "status": "inactive",
+      "short_description": "Insulated water bottle that keeps drinks cold for 24 hours",
+      "long_description": "<p>Premium stainless steel water bottle with double-wall vacuum insulation. Keeps cold drinks cold for 24 hours and hot drinks hot for 12 hours.</p><p>Leak-proof design with wide mouth for easy filling and cleaning. Perfect for sports, travel, and everyday use.</p>",
+      "images": [
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw",
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw",
+        "https://images.pexels.com/photos/33242733/pexels-photo-33242733.jpeg?_gl=1*1rq57zq*_ga*MjA2NTY2NzUxMS4xNzQ5MTkwMDEy*_ga_8JE65Q40S6*czE3NTQyMzU1MjkkbzQkZzEkdDE3NTQyMzU1NTIkajM3JGwwJGgw"
+      ],
+      "slug": "stainless-steel-water-bottle",
+      "SKU": "SSWB-006",
+      "regular_price": 3999,
+      "special_price": 3499,
+      "barcode": 6789012345678,
+      "shipping_weight": 280,
+      "created_at": "2024-01-20T11:10:00Z",
+      "updated_at": "2024-01-25T14:30:00Z"
+    }
+  ]
+}

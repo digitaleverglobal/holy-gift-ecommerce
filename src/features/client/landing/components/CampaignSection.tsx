@@ -1,0 +1,627 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { formatCurrency } from "@/utils/formatCurrency";
+import { Clock, Star } from "lucide-react";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Autoplay, Pagination, EffectFade } from "swiper/modules";
+import {
+  getHomeCampaigns,
+  type HomeCampaign,
+  type HomeCampaignProduct,
+} from "@/lib/api/home-campaigns";
+
+// Utility function to extract YouTube video ID from URL
+function getYouTubeVideoId(url: string): string | null {
+  const regex =
+    /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+  const match = url.match(regex);
+  return match ? match[1] : null;
+}
+
+// Import Swiper styles
+import "swiper/css";
+import "swiper/css/pagination";
+import "swiper/css/effect-fade";
+import { Button } from "@/components/ui/button";
+import { FaCartPlus } from "react-icons/fa";
+import { getFullUrl } from "@/lib/uploadToCloud";
+
+// Custom styles for Swiper and animations
+const customStyles = `
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700&family=Hind+Siliguri:wght@300;400;500;600;700&display=swap');
+  
+  .campaign-title-bengali {
+    font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', system-ui, sans-serif;
+    font-feature-settings: 'kern' 1, 'liga' 1;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+  }
+  
+  .campaign-description-bengali {
+    font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', system-ui, sans-serif;
+    font-feature-settings: 'kern' 1, 'liga' 1;
+    line-height: 1.6;
+    letter-spacing: 0.01em;
+  }
+  
+  .campaign-swiper .swiper-pagination {
+    bottom: 16px !important;
+  }
+  .campaign-swiper .swiper-pagination-bullet {
+    width: 8px !important;
+    height: 8px !important;
+    margin: 0 4px !important;
+    transition: all 0.3s ease !important;
+    background: rgba(255, 255, 255, 0.6) !important;
+  }
+  .campaign-swiper .swiper-pagination-bullet-active {
+    transform: scale(1.2) !important;
+    background: #3b82f6 !important;
+  }
+`;
+
+// Inject styles
+if (typeof document !== "undefined") {
+  const styleSheet = document.createElement("style");
+  styleSheet.textContent = customStyles;
+  document.head.appendChild(styleSheet);
+}
+
+// Utility function to detect Bengali text
+const isBengaliText = (text: string): boolean => {
+  // Bengali character range: \u0980-\u09FF
+  const bengaliRegex = /[\u0980-\u09FF]/;
+  return bengaliRegex.test(text);
+};
+
+// Utility function to get appropriate font class
+const getFontClass = (text: string, type: "title" | "description"): string => {
+  const isBengali = isBengaliText(text);
+  if (type === "title") {
+    return isBengali ? "campaign-title-bengali" : "";
+  } else {
+    return isBengali ? "campaign-description-bengali" : "";
+  }
+};
+
+interface CountdownProps {
+  endDate: string;
+}
+
+function CountdownTimer({ endDate }: CountdownProps) {
+  const [timeLeft, setTimeLeft] = useState({
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+  });
+  const [isExpired, setIsExpired] = useState(false);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const now = new Date().getTime();
+      const end = new Date(endDate).getTime();
+      const difference = end - now;
+
+      if (difference > 0) {
+        const days = Math.floor(difference / (1000 * 60 * 60 * 24));
+        const hours = Math.floor(
+          (difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
+        );
+        const minutes = Math.floor(
+          (difference % (1000 * 60 * 60)) / (1000 * 60)
+        );
+        const seconds = Math.floor((difference % (1000 * 60)) / 1000);
+
+        setTimeLeft({ days, hours, minutes, seconds });
+        setIsExpired(false);
+      } else {
+        setIsExpired(true);
+        clearInterval(timer);
+      }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [endDate]);
+
+  if (isExpired) {
+    return (
+      <div className="flex items-center space-x-2 bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400 px-4 py-2 rounded-full">
+        <Clock className="w-4 h-4" />
+        <span className="font-medium">Campaign Ended</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-gradient-to-r from-blue-50 via-white to-pink-100 dark:bg-gray-900 p-3 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm max-w-xs mx-auto">
+      <div className="flex items-center justify-center space-x-2 mb-2">
+        <Clock className="w-4 h-4 text-gray-600 dark:text-gray-300" />
+        <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
+          Campaign Ends In
+        </span>
+      </div>
+
+      <div className="grid grid-cols-4 gap-2 text-center">
+        {[
+          { label: "Days", value: timeLeft.days, emoji: "📆" },
+          { label: "Hours", value: timeLeft.hours, emoji: "⏰" },
+          { label: "Mins", value: timeLeft.minutes, emoji: "🕒" },
+          { label: "Secs", value: timeLeft.seconds, emoji: "⏱️" },
+        ].map((item) => (
+          <div key={item.label} className="flex flex-col items-center">
+            <div
+              key={item.value}
+              className="text-lg font-semibold text-gray-900 dark:text-white"
+            >
+              {item.value.toString().padStart(2, "0")}
+            </div>
+
+            <span className="text-[10px] text-gray-500 dark:text-gray-400 flex items-center gap-1">
+              <span>{item.emoji}</span>
+              {item.label}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CampaignSkeleton() {
+  return (
+    <div className="space-y-8">
+      {/* Header skeleton */}
+      <div className="text-center space-y-2">
+        <div className="h-8 bg-muted rounded w-64 mx-auto animate-pulse" />
+        <div className="h-4 bg-muted rounded w-96 mx-auto animate-pulse" />
+      </div>
+
+      {/* Campaign card skeleton */}
+      <div className="bg-card rounded-2xl p-6 border border-border shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="space-y-4">
+            <div className="h-6 bg-muted rounded w-3/4 animate-pulse" />
+            <div className="h-4 bg-muted rounded w-full animate-pulse" />
+            <div className="h-4 bg-muted rounded w-2/3 animate-pulse" />
+            <div className="flex space-x-4">
+              <div className="h-10 bg-muted rounded w-24 animate-pulse" />
+              <div className="h-10 bg-muted rounded w-32 animate-pulse" />
+            </div>
+          </div>
+          <div className="h-64 bg-muted rounded-xl animate-pulse" />
+        </div>
+
+        {/* Products skeleton */}
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="bg-muted/50 rounded-lg p-4 animate-pulse">
+              <div className="h-32 bg-muted rounded-lg mb-3" />
+              <div className="h-4 bg-muted rounded w-3/4 mb-2" />
+              <div className="h-4 bg-muted rounded w-1/2" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProductCard({ product }: { product: HomeCampaignProduct }) {
+  const getDiscountPercentage = (regular: number, special?: number) => {
+    if (!special || special >= regular) return 0;
+    return Math.round(((regular - special) / regular) * 100);
+  };
+
+  const discount = getDiscountPercentage(
+    product.variant_price.regular,
+    product.variant_price.special
+  );
+
+  // Determine the correct URL path
+  // Default to regular products route if is_campaigned_product is undefined or false
+  const isCampaignedProduct = Boolean(product.product.is_campaigned_product);
+  const productUrl = isCampaignedProduct
+    ? `/product/${product.product.slug}`
+    : `/products/${product.product.slug}`;
+
+  return (
+    <div className="group">
+      <Link href={productUrl}>
+        <div className="bg-white dark:bg-card rounded-xl p-4 border border-border/50 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden">
+          <div className="relative mb-4">
+            <div className="aspect-square overflow-hidden rounded-lg bg-muted">
+              <img
+                src={
+                  getFullUrl(product.product.images?.[0]) || "/placeholder.svg"
+                }
+                alt={product.product.title}
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                loading="lazy"
+              />
+            </div>
+            {discount > 0 && (
+              <div className="absolute -top-2 -right-2 bg-destructive text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg z-10">
+                -{discount}%
+              </div>
+            )}
+            {product.stock <= 5 && product.stock > 0 && (
+              <div className="absolute top-2 left-2 bg-orange-500 text-white text-xs px-2 py-1 rounded-full">
+                Only {product.stock} left
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <h4 className="font-semibold text-sm line-clamp-2 group-hover:text-primary transition-colors truncate">
+              {product.product.title}
+            </h4>
+
+            <div className="flex items-center space-x-2">
+              {product.variant_price.special ? (
+                <>
+                  <span className="text-sm text-primary">
+                    {formatCurrency(product.variant_price.special)}
+                  </span>
+                  <span className="text-xs text-muted-foreground line-through">
+                    {formatCurrency(product.variant_price.regular)}
+                  </span>
+                </>
+              ) : (
+                <span className="text-lg font-bold text-primary">
+                  {formatCurrency(product.variant_price.regular)}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <Button
+                variant="outline"
+                size="sm"
+                className="px-2 py-1 bg-gradient-to-b from-green-50 to-green-100 hover:from-green-100 hover:to-green-200"
+              >
+                🛒 Buy Now
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Link>
+    </div>
+  );
+}
+
+function CampaignCard({
+  campaign,
+  index,
+}: {
+  campaign: HomeCampaign;
+  index: number;
+}) {
+  const timeLeft =
+    new Date(campaign.ending_date).getTime() - new Date().getTime();
+  const daysLeft = Math.ceil(timeLeft / (1000 * 60 * 60 * 24));
+
+  // Handle new data structure with backward compatibility
+  const campaignTitles = campaign.titles || [
+    campaign.title || "Special Campaign",
+  ];
+  const campaignImages = campaign.cover_images || campaign.images || [];
+  const campaignYouTubeUrls = campaign.cover_youtube_urls || [];
+  const allImages = [...campaignImages, ...(campaign.gallery_images || [])];
+
+  // Check if campaign uses YouTube content
+  const hasYouTubeContent =
+    campaign.cover_content_type === "youtube" && campaignYouTubeUrls.length > 0;
+  return (
+    <div className="bg-[url('/bg1.jpg')] bg-cover bg-center rounded-xl p-8 border border-border/30 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden relative">
+      {/* Background Pattern */}
+      <div className="absolute inset-0 opacity-85">
+        <div className="absolute inset-0 bg-white" />
+      </div>
+
+      <div className="relative z-10 ">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+          {/* Campaign Info */}
+          <div className="space-y-6">
+            <div>
+              {/* <motion.div
+                initial={{ opacity: 0, x: -30 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.2 + 0.3 }}
+                className="flex items-center space-x-2 text-sm text-primary font-medium mb-2"
+              >
+                <Star className="w-4 h-4 fill-current" />
+                <span>Featured Campaign</span>
+              </motion.div> */}
+
+              {/* Multiple Titles with Bengali Support */}
+              <div className="space-y-3 mb-4">
+                {campaignTitles.map((title, titleIndex) => (
+                  <motion.h3
+                    key={titleIndex}
+                    initial={{ opacity: 0, x: -30 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.2 + 0.4 + titleIndex * 0.1 }}
+                    className={`text-lg lg:text-xl font-semibold text-foreground leading-tight ${getFontClass(
+                      title,
+                      "title"
+                    )} ${
+                      titleIndex === 0
+                        ? "text-2xl lg:text-2xl text-center"
+                        : "text-base! lg:text-lg! text-gray-700"
+                    }`}
+                  >
+                    {title}
+                  </motion.h3>
+                ))}
+              </div>
+
+              {/* Description (for backward compatibility) */}
+              {campaign.description && (
+                <motion.div
+                  initial={{ opacity: 0, x: -30 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.2 + 0.5 }}
+                  className={`text-muted-foreground leading-relaxed  line-clamp-2 prose prose-sm max-w-none ${getFontClass(
+                    campaign.description,
+                    "description"
+                  )}`}
+                  dangerouslySetInnerHTML={{ __html: campaign.description }}
+                />
+              )}
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.2 + 0.6 }}
+              className="space-y-4"
+            >
+              {/* Smart Countdown Timer */}
+              <CountdownTimer endDate={campaign.ending_date} />
+            </motion.div>
+          </div>
+
+          {/* Auto-Rotating Campaign Images */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8, rotate: 5 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            transition={{
+              delay: index * 0.2 + 0.4,
+              duration: 0.8,
+              ease: "easeOut",
+            }}
+            className="relative"
+          >
+            <div className="aspect-video rounded-xl overflow-hidden shadow-lg bg-muted">
+              {hasYouTubeContent ? (
+                // Render YouTube videos
+                campaignYouTubeUrls.length > 1 ? (
+                  <Swiper
+                    modules={[Autoplay, Pagination, EffectFade]}
+                    effect="fade"
+                    autoplay={{
+                      delay: 4000,
+                      disableOnInteraction: false,
+                      pauseOnMouseEnter: true,
+                    }}
+                    pagination={{
+                      clickable: true,
+                    }}
+                    loop={true}
+                    className="campaign-swiper w-full h-full rounded-xl"
+                  >
+                    {campaignYouTubeUrls.map((videoUrl, vidIndex) => (
+                      <SwiperSlide key={vidIndex}>
+                        <iframe
+                          src={`https://www.youtube.com/embed/${getYouTubeVideoId(
+                            videoUrl
+                          )}`}
+                          title={`Campaign Video ${vidIndex + 1}`}
+                          className="w-full h-full"
+                          frameBorder="0"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      </SwiperSlide>
+                    ))}
+                  </Swiper>
+                ) : (
+                  <iframe
+                    src={`https://www.youtube.com/embed/${getYouTubeVideoId(
+                      campaignYouTubeUrls[0]
+                    )}`}
+                    title="Campaign Video"
+                    className="w-full h-full"
+                    frameBorder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                )
+              ) : allImages && allImages.length > 1 ? (
+                // Render multiple images with Swiper
+                <Swiper
+                  modules={[Autoplay, Pagination, EffectFade]}
+                  effect="fade"
+                  autoplay={{
+                    delay: 4000,
+                    disableOnInteraction: false,
+                    pauseOnMouseEnter: true,
+                  }}
+                  pagination={{
+                    clickable: true,
+                  }}
+                  loop={true}
+                  className="campaign-swiper w-full h-full rounded-xl"
+                >
+                  {allImages.map((image, imgIndex) => (
+                    <SwiperSlide key={imgIndex}>
+                      <img
+                        src={getFullUrl(image) || "/placeholder.svg"}
+                        alt={`Campaign Image ${imgIndex + 1}`}
+                        className="w-full h-full object-contain hover:scale-105 transition-transform duration-700"
+                        loading={imgIndex === 0 ? "eager" : "lazy"}
+                      />
+                    </SwiperSlide>
+                  ))}
+                </Swiper>
+              ) : (
+                // Render single image
+                <img
+                  src={getFullUrl(allImages[0]) || "/placeholder.svg"}
+                  alt="Campaign"
+                  className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                  loading="lazy"
+                />
+              )}
+            </div>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent rounded-xl opacity-0 hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+
+            {/* Content Counter Badge */}
+            {((hasYouTubeContent && campaignYouTubeUrls.length > 1) ||
+              (!hasYouTubeContent && allImages && allImages.length > 1)) && (
+              <div className="absolute top-4 right-4 bg-black/50 text-white text-xs px-2 py-1 rounded-full backdrop-blur-sm">
+                {hasYouTubeContent
+                  ? `${campaignYouTubeUrls.length} videos`
+                  : `${allImages.length} images`}
+              </div>
+            )}
+
+            {/* Gallery Image Titles */}
+            {campaign.gallery_image_titles &&
+              campaign.gallery_image_titles.length > 0 && (
+                <div className="absolute bottom-4 left-4 right-4">
+                  <div className="bg-black/50 text-white text-xs px-3 py-2 rounded-full backdrop-blur-sm">
+                    <div
+                      className={`${getFontClass(
+                        campaign.gallery_image_titles[0],
+                        "description"
+                      )} text-center`}
+                    >
+                      {campaign.gallery_image_titles[0]}
+                    </div>
+                  </div>
+                </div>
+              )}
+          </motion.div>
+        </div>
+
+        {/* Featured Products */}
+        {campaign.products && campaign.products.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.2 + 0.8 }}
+            className="space-y-6"
+          >
+            <div className="flex items-center justify-between">
+              <h4 className="text-xl font-semibold text-foreground">
+                Featured Products
+              </h4>
+              <div className="text-sm text-muted-foreground">
+                {campaign.products.length} item
+                {campaign.products.length !== 1 ? "s" : ""}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+              {campaign.products.slice(0, 6).map((product, productIndex) => (
+                <motion.div
+                  key={product.variant_id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.2 + 0.9 + productIndex * 0.1 }}
+                >
+                  <ProductCard product={product} />
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CampaignContent() {
+  const [campaigns, setCampaigns] = useState<HomeCampaign[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchCampaigns = async () => {
+      try {
+        setLoading(true);
+        const data = await getHomeCampaigns({ limit: 10 }); // Increased limit to show more campaigns
+        const fetchedCampaigns = data.campaigns || [];
+        setCampaigns(fetchedCampaigns);
+      } catch (err) {
+        console.error("Failed to fetch campaigns:", err);
+        setError("Failed to load campaigns");
+        setCampaigns([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCampaigns();
+  }, []);
+
+  if (loading) {
+    return <CampaignSkeleton />;
+  }
+
+  if (error || campaigns.length === 0) {
+    return null; // Don't render anything if no campaigns or error
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Section Header */}
+      <div className="text-center space-y-2 md:space-y-4 w-full">
+        <h2 className="text-2xl lg:text-3xl font-bold text-foreground">
+          🎉Special Campaigns🎉
+        </h2>
+        <p className="text-sm md:text-lg text-muted-foreground  mx-auto leading-relaxed">
+          Discover our exclusive campaigns featuring amazing deals and curated
+          product collections
+        </p>
+      </div>
+
+      {/* All Campaigns - Individual Sections */}
+      <div className="space-y-4">
+        {campaigns.map((campaign, index) => (
+          <motion.div
+            key={campaign._id}
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.3, duration: 0.8 }}
+            className="relative"
+          >
+            <CampaignCard campaign={campaign} index={index} />
+
+            {/* Campaign Separator */}
+            {index < campaigns.length - 1 && (
+              <div className="mt-6 flex justify-center">
+                <div className="w-32 h-px bg-gradient-to-r from-transparent via-muted-foreground/30 to-transparent"></div>
+              </div>
+            )}
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function CampaignSection() {
+  return (
+    <section className="py-6 md:py-12 ">
+      <div className="">
+        <CampaignContent />
+      </div>
+    </section>
+  );
+}

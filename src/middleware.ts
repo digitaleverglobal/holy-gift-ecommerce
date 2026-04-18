@@ -1,0 +1,154 @@
+import { getToken } from "next-auth/jwt";
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { env } from "./config";
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const token = await getToken({
+    req: request,
+    secret: env.NEXTAUTH_SECRET,
+  });
+
+  // Get user role from token
+  const userRole = token?.role as string | undefined;
+
+  // Define route types
+  const isAdminLoginPage = pathname === "/admin/login";
+  const isCustomerLoginPage = pathname === "/login";
+  const isCustomerRegistrationPage = pathname === "/registration";
+  const isAdminRoute = pathname.startsWith("/admin") && !isAdminLoginPage;
+  const isCustomerDashboardRoute = pathname.startsWith("/customer/dashboard");
+  const isAdminRoot = pathname === "/admin" || pathname === "/admin/";
+
+  // ========== ADMIN ROUTE PROTECTION ==========
+
+  // If accessing /admin or /admin/ → redirect to dashboard (only if admin)
+  if (isAdminRoot) {
+    if (!token) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/admin/login";
+      return NextResponse.redirect(loginUrl);
+    }
+    if (userRole === "customer") {
+      // Customers cannot access admin area
+      const customerDashboard = request.nextUrl.clone();
+      customerDashboard.pathname = "/customer/dashboard/profile";
+      return NextResponse.redirect(customerDashboard);
+    }
+    const dashboardUrl = request.nextUrl.clone();
+    dashboardUrl.pathname = "/admin/dashboard";
+    return NextResponse.redirect(dashboardUrl);
+  }
+
+  // If admin/superadmin logged in and trying to go to /admin/login → redirect to admin dashboard
+  if (
+    isAdminLoginPage &&
+    token &&
+    (userRole === "admin" || userRole === "superadmin")
+  ) {
+    const dashboardUrl = request.nextUrl.clone();
+    dashboardUrl.pathname = "/admin/dashboard";
+    return NextResponse.redirect(dashboardUrl);
+  }
+
+  // If customer trying to access admin login → redirect to customer login
+  if (isAdminLoginPage && token && userRole === "customer") {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    return NextResponse.redirect(loginUrl);
+  }
+
+  // If accessing any protected /admin/* page without token → redirect to admin login
+  if (isAdminRoute && !token) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/admin/login";
+    loginUrl.searchParams.set("redirect", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  // If customer trying to access admin routes → block and redirect
+  if (isAdminRoute && userRole === "customer") {
+    const customerDashboard = request.nextUrl.clone();
+    customerDashboard.pathname = "/customer/dashboard/profile";
+    return NextResponse.redirect(customerDashboard);
+  }
+
+  // ========== CUSTOMER ROUTE PROTECTION ==========
+
+  // If customer logged in and trying to access /login → redirect to customer dashboard
+  if (isCustomerLoginPage && token && userRole === "customer") {
+    const dashboardUrl = request.nextUrl.clone();
+    dashboardUrl.pathname = "/customer/dashboard/profile";
+    return NextResponse.redirect(dashboardUrl);
+  }
+
+  // If admin/superadmin trying to access customer login → redirect to admin dashboard
+  if (
+    isCustomerLoginPage &&
+    token &&
+    (userRole === "admin" || userRole === "superadmin")
+  ) {
+    const dashboardUrl = request.nextUrl.clone();
+    dashboardUrl.pathname = "/admin/dashboard";
+    return NextResponse.redirect(dashboardUrl);
+  }
+
+  // If customer logged in and trying to access /registration → redirect to customer dashboard
+  if (isCustomerRegistrationPage && token && userRole === "customer") {
+    const dashboardUrl = request.nextUrl.clone();
+    dashboardUrl.pathname = "/customer/dashboard/profile";
+    return NextResponse.redirect(dashboardUrl);
+  }
+
+  // If admin/superadmin trying to access customer registration → redirect to admin dashboard
+  if (
+    isCustomerRegistrationPage &&
+    token &&
+    (userRole === "admin" || userRole === "superadmin")
+  ) {
+    const dashboardUrl = request.nextUrl.clone();
+    dashboardUrl.pathname = "/admin/dashboard";
+    return NextResponse.redirect(dashboardUrl);
+  }
+
+  // If accessing customer dashboard without token → redirect to customer login
+  if (isCustomerDashboardRoute && !token) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.searchParams.set("redirect", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  // If admin/superadmin trying to access customer dashboard → block and redirect
+  if (
+    isCustomerDashboardRoute &&
+    (userRole === "admin" || userRole === "superadmin")
+  ) {
+    const adminDashboard = request.nextUrl.clone();
+    adminDashboard.pathname = "/admin/dashboard";
+    return NextResponse.redirect(adminDashboard);
+  }
+
+  // Default response
+  const response = NextResponse.next();
+
+  // Optional: Set CORS headers for API routes
+  if (pathname.startsWith("/api/")) {
+    response.headers.set("Access-Control-Allow-Origin", "*");
+    response.headers.set(
+      "Access-Control-Allow-Methods",
+      "GET, POST, PUT, DELETE, OPTIONS"
+    );
+    response.headers.set(
+      "Access-Control-Allow-Headers",
+      "Content-Type, Authorization"
+    );
+  }
+
+  return response;
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};

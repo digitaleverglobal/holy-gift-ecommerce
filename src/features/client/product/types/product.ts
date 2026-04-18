@@ -1,0 +1,171 @@
+import {
+  ProductCampaign,
+  ProductCampaignProduct,
+} from "@/lib/api/product-campaigns";
+
+export interface IProductVariant {
+  id: string;
+  size?: string;
+  color?: string;
+  price: number;
+  stock: number;
+  image: string;
+}
+
+export interface IProduct {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  category: string;
+  basePrice: number;
+  images: string[];
+  variants: IProductVariant[];
+  rating: number;
+  reviewCount: number;
+  tags: string[];
+}
+
+export interface ICategory {
+  id: string;
+  title: string;
+  slug: string;
+  image: string;
+  productCount: number;
+}
+
+// Order Form Related Types
+export interface IDeliveryCharge {
+  _id: string;
+  location: "inside_dhaka" | "outside_dhaka";
+  amount: number;
+  refundable: boolean;
+  status: "active" | "inactive";
+}
+
+export interface IPaymentGateway {
+  title: string;
+  description?: string;
+  type: "cod" | "bkash" | "sslcommerz";
+  charge_option?:
+    | "full_payment"
+    | "delivery_charge_only"
+    | "percentage"
+    | "fixed_amount";
+  percentage_value?: number;
+  fixed_amount?: number;
+}
+
+export interface ICustomerOffer {
+  title: string;
+  description?: string;
+  offer_type: "percentage" | "value" | "free_delivery";
+  value?: number; // optional for free_delivery
+  validity?: number;
+  expires_at?: Date;
+  products: Array<{
+    _id: string;
+    title: string;
+    slug: string;
+    images?: string[];
+    regular_price: number;
+    special_price?: number;
+  }>;
+  source_product_id: string;
+}
+
+export interface IOrderFormData {
+  userName: string;
+  phoneNumber: string;
+  email?: string;
+  address: string;
+  district: string;
+  thana: string;
+  courierOption: string;
+  paymentMethod: string;
+  agreeToTerms: boolean;
+  notes?: string;
+  coupon_code?: string;
+  coupon_discount_amount?: number;
+  applied_coupon?: {
+    _id: string;
+    coupon_code: string;
+    description?: string;
+    discount_type: "percentage" | "amount";
+    coupon_amount: number;
+    discount_amount: number;
+    expiry_date: string;
+    remaining_uses: number;
+  };
+  applied_offer?: ICustomerOffer;
+}
+
+export interface IOrderFormProps {
+  enhancedName: string;
+  currentPrice: number;
+  quantity: number;
+  totalPrice: number;
+  courierFee: number;
+  orderForm: IOrderFormData;
+  onOrderFormChange: (field: string, value: string | boolean) => void;
+  onPlaceOrder: () => void;
+  onQuantityChange?: (newQuantity: number) => void;
+  campaign?: ProductCampaign | null;
+  selectedCampaignProduct?: ProductCampaignProduct | null;
+  currentProductSlug?: string;
+  onCampaignProductSelect?: (product: ProductCampaignProduct) => void;
+  // Coupon props
+  couponInput?: string;
+  setCouponInput?: (value: string) => void;
+  onValidateCoupon?: () => void;
+  onRemoveCoupon?: () => void;
+  appliedCoupon?: any;
+  couponLoading?: boolean;
+  couponError?: string | null;
+  discountedSubtotal?: number;
+  finalTotal?: number;
+  // Offer props
+  appliedOffer?: ICustomerOffer | null;
+  onRemoveOffer?: () => void;
+  offerDiscountAmount?: number;
+  currentProductId?: string;
+  // Product payment configuration
+  productPaymentOption?: "partial-payment" | "full-payment" | "no-payment";
+  productPartialPaymentAmount?: number;
+  // Checkout mode props (for cart items)
+  isCheckoutMode?: boolean;
+  cartItems?: any[];
+  cartProductIds?: string; // Comma-separated product IDs for cart
+  cartPaymentConfigs?: Array<{
+    payment_option: string;
+    partial_payment_amount: number;
+    quantity: number;
+    unit_price: number;
+  }>;
+}
+
+export interface Product {
+  _id: string;
+  title: string;
+  slug: string;
+  regular_price: number;
+  special_price?: number;
+  is_campaigned_product: boolean;
+  is_add_to_cart: boolean;
+  images: string[];
+  category_id:
+    | {
+        _id: string;
+        title: string;
+        slug: string;
+      }
+    | string;
+  status: "active" | "inactive";
+  created_at: string;
+}
+
+export interface ProductCardProps {
+  product: Product;
+  index: number;
+  viewMode?: "grid" | "list";
+}

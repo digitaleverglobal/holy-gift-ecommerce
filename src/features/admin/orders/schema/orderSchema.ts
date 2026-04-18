@@ -1,0 +1,324 @@
+import mongoose, { Schema, Model, Document } from "mongoose";
+import {
+  COURIERS,
+  DISCOUNT_TYPES,
+  IOrder,
+  IOrderItem,
+  PAYMENT_STATUSES,
+  SALE_TYPES,
+} from "../types/orderType";
+import { ICustomerDoc } from "../../customer/types/customerType";
+
+export interface IOrderDoc extends Omit<IOrder, "items">, Document {
+  _id: mongoose.Types.ObjectId;
+  device_id?: string;
+  customer: mongoose.Types.ObjectId | ICustomerDoc; // relation to Customer
+}
+export interface IOrderItemDoc extends Omit<IOrderItem, "_id">, Document {
+  _id: mongoose.Types.ObjectId;
+}
+
+// ----- ORDER ITEM SCHEMA -----
+const OrderItemSchema = new Schema<IOrderItemDoc>(
+  {
+    order_id: {
+      type: Schema.Types.ObjectId,
+      ref: "Order",
+      required: true,
+      index: true,
+    },
+    product_variant_id: {
+      type: Schema.Types.ObjectId,
+      ref: "ProductVariant",
+      required: true,
+    },
+
+    quantity: { type: Number, required: true, min: 1 },
+    unit_price: { type: Number, required: true, min: 0 },
+    subtotal: { type: Number, required: true, min: 0 },
+    discount_type: { type: String, enum: DISCOUNT_TYPES, default: "none" },
+    discount_amount: { type: Number, default: 0, min: 0 },
+    grand_total: { type: Number, required: true, min: 0 },
+
+    // 🔹 Return tracking
+    return_quantity: { type: Number, default: 0, min: 0 },
+    return_reason: { type: String },
+    return_date: { type: Date },
+    return_status: {
+      type: String,
+      enum: ["none", "requested", "approved", "rejected", "completed"],
+      default: "none",
+    },
+  },
+  { timestamps: true },
+);
+
+// ----- ORDER SCHEMA -----
+const OrderSchema = new Schema<IOrderDoc>(
+  {
+    customer: {
+      type: Schema.Types.ObjectId,
+      ref: "Customer",
+      required: true,
+      index: true,
+    },
+    shipping_address: { type: String },
+    district: { type: String },
+    thana: { type: String },
+    delivery_location: {
+      type: String,
+      enum: ["inside_dhaka", "outside_dhaka"],
+      default: "outside_dhaka",
+    },
+    user_ip: { type: String },
+    order_type: {
+      type: String,
+      enum: ["online", "pos", "pre_order", "dashboard"],
+      default: "online",
+    },
+    pos_id: { type: Schema.Types.ObjectId, ref: "POSSession" }, // for pos orders
+    pre_order_id: { type: Schema.Types.ObjectId, ref: "PreOrder" }, // for pre-orders
+
+    // classification (FK refs)
+    order_source: { type: Schema.Types.ObjectId, ref: "OrderSource" },
+    order_tag: { type: Schema.Types.ObjectId, ref: "OrderTag" },
+    customer_tag: { type: Schema.Types.ObjectId, ref: "CustomerTag" },
+
+    // status & payment
+    is_duplicate: { type: Boolean, default: false },
+    order_status: {
+      type: String,
+      enum: [
+        "pending",
+        "not_responding",
+        "processing",
+        "delivered",
+        "completed",
+        "in_courier",
+        "cancelled",
+        "returned",
+        "partially_returned",
+        "confirmed",
+        "hold",
+        "pending_return",
+        "damaged",
+        "hand_delivery",
+        "hand_delivery_completed",
+        "other",
+        "in_complete",
+      ],
+      required: true,
+      index: true,
+    }, // now free text
+    order_status_added_at: { type: Date, default: Date.now, index: true },
+    payment_method: {
+      type: Schema.Types.ObjectId,
+      ref: "PaymentMethod",
+      required: false,
+      default: null,
+    },
+    payment_status: {
+      type: String,
+      enum: PAYMENT_STATUSES,
+      default: "unpaid",
+      index: true,
+    },
+
+    // notes (now handled by separate OrderNote schema)
+    attachment: { type: String },
+    reference_no: { type: String, index: true },
+    invoice_id: { type: String, index: true },
+
+    // assignment
+    courier_submitted_at: { type: Date },
+    assigned_to: { type: Schema.Types.ObjectId, ref: "Admins" },
+    assign_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+    assigned_at: { type: Date },
+
+    // courier
+    selected_delivery_option: {
+      type: Schema.Types.ObjectId,
+      ref: "DeliveryOption",
+      default: null,
+    },
+    device_id: { type: String },
+    courier: { type: String, enum: [...COURIERS, "others"], default: "others" },
+    courier_inv_id: { type: String },
+    courier_status: { type: String },
+
+    // money
+    transaction_id: { type: String, index: true },
+    shipping_charge: { type: Number, default: 0, min: 0 },
+    subtotal: { type: Number, required: true, min: 0 },
+    discount_type: { type: String, enum: DISCOUNT_TYPES, default: "none" },
+    discount_amount: { type: Number, default: 0, min: 0 },
+    grand_total: { type: Number, required: true, min: 0 },
+
+    advance_payment: { type: Number, default: 0, min: 0 },
+    due_amount: { type: Number, default: 0, min: 0 },
+    paid_amount: { type: Number, default: 0, min: 0 },
+    courier_charge_to_me: { type: Number, default: 0, min: 0 },
+
+    coupon_id: { type: Schema.Types.ObjectId, ref: "Coupon" },
+    coupon_code: { type: String },
+    coupon_discount_type: { type: String, enum: ["percentage", "amount"] },
+    coupon_discount_amount: { type: Number, default: 0, min: 0 },
+    coupon_amount: { type: Number, default: 0, min: 0 },
+    // Original subtotal before any discounts (for displaying price breakdown)
+    original_subtotal: { type: Number, default: 0, min: 0 },
+    // Offer discount from offer_products (customer offers based on phone number)
+    offer_discount_amount: { type: Number, default: 0, min: 0 },
+    created_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+
+    // Payment gateway data
+    payment_gateway_data: {
+      gateway: { type: String },
+      payment_id: { type: String },
+      redirect_url: { type: String },
+    },
+
+    // Payment details for successful transactions
+    payment_details: {
+      gateway: { type: String },
+      transaction_id: { type: String },
+      payment_id: { type: String },
+      amount: { type: Number },
+      currency: { type: String },
+      payment_time: { type: Date },
+      raw_response: { type: Schema.Types.Mixed },
+    },
+
+    // Steadfast delivery fields
+    steadfast_consignment_id: { type: Number },
+    steadfast_tracking_code: { type: String },
+    steadfast_status: { type: String },
+    steadfast_sent_at: { type: Date },
+
+    // Delivery completion tracking
+    delivered_at: { type: Date },
+    completed_at: { type: Date },
+    cancelled_at: { type: Date },
+    cancel_reason: { type: Schema.Types.ObjectId, ref: "CancelReason" },
+    cancel_note: { type: String },
+
+    // Return tracking fields
+    return_amount: { type: Number, default: 0, min: 0 },
+    return_note: { type: String },
+    return_processed_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+    return_processed_at: { type: Date },
+
+    // Follow-up tracking fields (for hold status)
+    follow_up_date: { type: Date },
+    follow_up_note: { type: String },
+    hold_reason: { type: String },
+    hold_set_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+    hold_set_at: { type: Date },
+
+    // Print tracking
+    is_printed: { type: Boolean, default: false },
+    printed_at: { type: Date },
+    printed_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+
+    // COD Change tracking
+    cod_change: { type: Boolean, default: false, index: true },
+    cod_changed_at: { type: Date },
+    cod_change_approved: { type: Boolean, default: false, index: true },
+    cod_change_approved_at: { type: Date },
+    cod_change_approved_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+
+    // Last update tracking
+    last_updated_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+    last_updated_at: { type: Date },
+
+    // Agent incentive tracking
+    sale_type: {
+      type: String,
+      enum: [...SALE_TYPES],
+      default: "normal",
+      index: true,
+    },
+    has_additional_products: {
+      type: Boolean,
+      default: false,
+    },
+    additional_products_amount: {
+      type: Number,
+      default: 0,
+      min: [0, "Additional products amount cannot be negative"],
+    },
+
+    // Earned offers from this order (to show on success page)
+    earned_offers: [
+      {
+        title: { type: String },
+        description: { type: String },
+        offer_type: { type: String, enum: ["percentage", "value", "free_delivery"] },
+        value: { type: Number },
+        validity: { type: Number },
+        expires_at: { type: Date },
+        source_product_id: { type: Schema.Types.ObjectId },
+        products: [
+          {
+            _id: { type: Schema.Types.ObjectId },
+            title: { type: String },
+            slug: { type: String },
+            images: [String],
+            regular_price: { type: Number },
+            special_price: { type: Number },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  },
+);
+
+// Virtual items
+OrderSchema.virtual("items", {
+  ref: "OrderItem",
+  localField: "_id",
+  foreignField: "order_id",
+});
+
+// Indexes for performance optimization
+OrderSchema.index({ createdAt: -1 });
+OrderSchema.index({ phone: 1, createdAt: -1 });
+
+// Status and assignment indexes for filtering
+OrderSchema.index({ order_status: 1, createdAt: -1 });
+OrderSchema.index({ assigned_to: 1, createdAt: -1 });
+OrderSchema.index({ assigned_to: 1, order_status: 1, createdAt: -1 }); // Compound for common queries
+OrderSchema.index({ last_updated_by: 1 }); // Index for last updated by admin
+
+// Location and courier indexes
+OrderSchema.index({ district: 1 });
+OrderSchema.index({ thana: 1 });
+OrderSchema.index({ courier: 1 });
+OrderSchema.index({ courier_status: 1 });
+
+// Payment and status tracking
+OrderSchema.index({ payment_status: 1 });
+OrderSchema.index({ is_printed: 1 });
+OrderSchema.index({ order_source: 1 });
+OrderSchema.index({ order_tag: 1 });
+
+// Date range queries
+OrderSchema.index({ courier_submitted_at: -1 });
+OrderSchema.index({ steadfast_sent_at: -1 });
+OrderSchema.index({ delivered_at: -1 });
+OrderSchema.index({ follow_up_date: 1 }); // For hold follow-up queries
+
+// Agent incentive indexes
+OrderSchema.index({ sale_type: 1 });
+OrderSchema.index({ assigned_to: 1, sale_type: 1, createdAt: -1 }); // For agent reports
+
+export const OrderModel: Model<IOrderDoc> =
+  mongoose.models.Order || mongoose.model<IOrderDoc>("Order", OrderSchema);
+
+export const OrderItemModel: Model<IOrderItemDoc> =
+  mongoose.models.OrderItem ||
+  mongoose.model<IOrderItemDoc>("OrderItem", OrderItemSchema);

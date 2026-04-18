@@ -1,0 +1,470 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Loader2, Upload, X } from "lucide-react";
+import { getSupportCategories } from "../lib/api/support-categories";
+import { toast } from "sonner";
+import { updateTicketValidationSchema } from "../validations/supportValidation";
+import { SupportTicket } from "../types/supportType";
+import { updateSupportTicket } from "../lib/api/support-tickets";
+import { SupportCategory } from "../types/supportCategoryTypes";
+import {
+  deleteFromCloudinaryByUrl,
+  uploadToCloudinary,
+} from "@/lib/cloudinary";
+import { getFullUrl } from "@/lib/uploadToCloud";
+
+type UpdateTicketInput = z.infer<typeof updateTicketValidationSchema>;
+
+interface EditSupportTicketDialogProps {
+  ticket: SupportTicket | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSuccess: () => void;
+}
+
+export function EditSupportTicketDialog({
+  ticket,
+  open,
+  onOpenChange,
+  onSuccess,
+}: EditSupportTicketDialogProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [categories, setCategories] = useState<SupportCategory[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
+  const [existingAttachments, setExistingAttachments] = useState<string[]>([]); // Store relative paths
+
+  const form = useForm<UpdateTicketInput>({
+    resolver: zodResolver(updateTicketValidationSchema),
+    defaultValues: {
+      support_category: "",
+      title: "",
+      customer_name: "",
+      customer_number: "",
+      customer_email: "",
+      description: "",
+      status: "pending",
+      priority: "medium",
+    },
+  });
+
+  // Fetch categories
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await getSupportCategories({ status: "active" });
+        setCategories(response.data.support_ticket_categories);
+      } catch (error) {
+        console.error("Failed to fetch categories:", error);
+        toast.error("Failed to fetch support categories");
+      }
+    };
+
+    if (open) {
+      fetchCategories();
+    }
+  }, [open]);
+
+  // Update form and existing attachments when ticket changes
+  useEffect(() => {
+    if (ticket) {
+      form.reset({
+        support_category: ticket.support_category._id,
+        title: ticket.title,
+        customer_name: ticket.customer_name,
+        customer_number: ticket.customer_number,
+        customer_email: ticket.customer_email,
+        description: ticket.description,
+        priority: ticket.priority,
+        status: ticket.status,
+      });
+      // Store relative paths from database
+      setExistingAttachments(ticket.attachments || []);
+      setFiles([]);
+    }
+  }, [ticket, form]);
+
+  // Clean up object URLs when dialog closes or files change
+  useEffect(() => {
+    return () => {
+      files.forEach((file) => URL.revokeObjectURL(URL.createObjectURL(file)));
+    };
+  }, [files]);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = event.target.files;
+    if (selectedFiles) {
+      const newFiles = Array.from(selectedFiles).filter((file) =>
+        file.type.startsWith("image/")
+      );
+      if (selectedFiles.length > newFiles.length) {
+        toast.error("Only image files are allowed");
+      }
+      setFiles((prev) => [...prev, ...newFiles]);
+      event.target.value = "";
+    }
+  };
+
+  const removeFile = (index: number) => {
+    setFiles((prev) => {
+      const newFiles = prev.filter((_, i) => i !== index);
+      URL.revokeObjectURL(URL.createObjectURL(prev[index]));
+      return newFiles;
+    });
+  };
+
+  const removeExistingAttachment = (index: number) => {
+    // Remove from local state - actual deletion will happen on form submit
+    setExistingAttachments((prev) => prev.filter((_, i) => i !== index));
+    toast.success("Image marked for removal");
+  };
+
+  const handleSubmit = async (data: UpdateTicketInput) => {
+    if (!ticket) return;
+
+    setIsSubmitting(true);
+    try {
+      // Create FormData
+      const formData = new FormData();
+
+      // Add form fields
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(key, value.toString());
+        }
+      });
+
+      // Add existing attachments that should be kept (relative paths)
+      formData.append(
+        "existingAttachments",
+        JSON.stringify(existingAttachments)
+      );
+
+      // Add new files
+      files.forEach((file, index) => {
+        formData.append(`file_${index}`, file);
+      });
+
+      // Send FormData to API
+      const response = await fetch(`/api/admin/supports/${ticket.id}`, {
+        method: "PUT",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error?.message || "Failed to update support ticket"
+        );
+      }
+
+      form.reset();
+      setFiles([]);
+      setExistingAttachments([]);
+      toast.success("Support ticket updated successfully");
+      onSuccess();
+    } catch (error: any) {
+      toast.error(error.message || "Failed to update support ticket");
+      console.error("Update support ticket error:", error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleOpenChange = (newOpen: boolean) => {
+    if (!newOpen) {
+      files.forEach((file) => URL.revokeObjectURL(URL.createObjectURL(file)));
+      form.reset();
+      setFiles([]);
+      setExistingAttachments([]);
+    }
+    onOpenChange(newOpen);
+  };
+
+  if (!ticket) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Edit Support Ticket</DialogTitle>
+          <DialogDescription>
+            Update ticket #{ticket.ticket_number} information.
+          </DialogDescription>
+        </DialogHeader>
+
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(handleSubmit)}
+            className="space-y-4"
+          >
+            <div className="grid gap-4 md:grid-cols-2 items-start">
+              <FormField
+                control={form.control}
+                name="support_category"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Category *</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {categories.map((category) => (
+                          <SelectItem key={category._id} value={category._id}>
+                            {category.category_name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="priority"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Priority *</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select priority" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="low">Low</SelectItem>
+                        <SelectItem value="medium">Medium</SelectItem>
+                        <SelectItem value="high">High</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Title *</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Brief description of the issue"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="grid gap-4 md:grid-cols-3 items-start">
+              <FormField
+                control={form.control}
+                name="customer_name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Customer Name *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="John Doe" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="customer_number"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Phone Number *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="+1234567890" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="customer_email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="john@example.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description *</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Detailed description of the issue..."
+                      className="resize-none"
+                      rows={4}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="space-y-2">
+              <FormLabel>Attachments</FormLabel>
+              <div className="flex gap-2">
+                <Input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleFileChange}
+                  className="max-w-sm"
+                  id="file-input"
+                />
+                <Button
+                  type="button"
+                  onClick={() => document.getElementById("file-input")?.click()}
+                  size="sm"
+                >
+                  <Upload className="h-4 w-4" />
+                </Button>
+              </div>
+              {(existingAttachments.length > 0 || files.length > 0) && (
+                <div className="flex flex-wrap gap-4">
+                  {existingAttachments.map((relativePath, index) => (
+                    <div key={`url-${index}`} className="relative w-32 h-32">
+                      <img
+                        src={getFullUrl(relativePath)}
+                        alt={`Attachment ${index + 1}`}
+                        className="w-full h-full object-cover rounded-md border"
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon"
+                        className="absolute top-1 right-1 h-6 w-6 rounded-full"
+                        onClick={() => removeExistingAttachment(index)}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  {files.map((file, index) => (
+                    <div key={`file-${index}`} className="relative w-32 h-32">
+                      <img
+                        src={URL.createObjectURL(file)}
+                        alt={file.name}
+                        className="w-full h-full object-cover rounded-md border"
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon"
+                        className="absolute top-1 right-1 h-6 w-6 rounded-full"
+                        onClick={() => removeFile(index)}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <FormDescription>
+                Upload images to attach to this ticket (e.g., screenshots).
+              </FormDescription>
+            </div>
+
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Status *</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="inprogress">In Progress</SelectItem>
+                      <SelectItem value="resolved">Resolved</SelectItem>
+                      <SelectItem value="closed">Closed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleOpenChange(false)}
+                disabled={isSubmitting}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                {isSubmitting ? "Updating..." : "Update Ticket"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

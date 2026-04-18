@@ -1,0 +1,64 @@
+# Dependencies
+node_modules
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local env files
+#.env
+#.env*.local
+#.env.development
+#.env.staging
+#.env.production
+
+# Vercel
+.vercel
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Next.js
+.next/
+out/
+
+# Testing
+coverage/
+.nyc_output
+
+# Storybook
+.storybook/
+storybook-static/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs
+*.log
+
+# Git
+.git
+.gitignore
+README.md
+
+# GitHub
+.github/
+
+# Docker
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Misc
+.eslintrc.json
+.prettierrc*
+.editorconfig

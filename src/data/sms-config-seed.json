@@ -1,0 +1,12 @@
+{
+  "enabled": false,
+  "provider": "CUSTOM",
+  "sendFollowupSMS": false,
+  "receive_sms_number": "01800000000",
+  "apiKey": "msMH4firREcRXMHJMv25",
+  "senderId": "8809617614969",
+  "apiUrl": "https://api.smsinbd.com/sms-api/sendsms",
+  "httpMethod": "GET",
+  "parameters": "api_token=YX01rejAvr6xOb3uQGgplViioFcIdT2dyE8t7B3s&senderid=8809617614969&message={sms_text}&contact_number={mobile_number}",
+  "headers": ""
+}

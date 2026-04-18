@@ -1,0 +1,228 @@
+import { Types } from "mongoose";
+
+export type ObjectId = Types.ObjectId | string;
+
+// ----- ENUMS -----
+export const DISCOUNT_TYPES = ["percentage", "amount", "none"] as const;
+export type DiscountType = (typeof DISCOUNT_TYPES)[number];
+
+export const PAYMENT_METHODS = ["cod", "bkash", "sslcommerz", "nagad"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+// Todo: Sajid Should delete those types
+// Order Sources
+export const ORDER_SOURCES = [
+  "website",
+  "mobile_app",
+  "api",
+  "admin_panel",
+] as const;
+export type OrderSource = (typeof ORDER_SOURCES)[number];
+
+// Order Statuses
+export const ORDER_STATUSES = [
+  "pending",
+  "processing",
+  "confirmed",
+  "hold",
+  "cancelled",
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const PAYMENT_STATUSES = [
+  "unpaid",
+  "partial",
+  "paid",
+  "refunded",
+] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+export const SALE_TYPES = ["normal", "cs_sell", "ts_sell"] as const;
+export type SaleType = (typeof SALE_TYPES)[number];
+
+export const COURIERS = [
+  "steadfast",
+  "redx",
+  "pathao",
+  "paperfly",
+  "others",
+] as const;
+export type Courier = (typeof COURIERS)[number];
+
+// ----- ORDER ITEM -----
+export interface IOrderItem {
+  _id?: ObjectId;
+  order_id: ObjectId;
+  product_variant_id: ObjectId;
+  quantity: number;
+  unit_price: number;
+  subtotal: number;
+  discount_type?: DiscountType;
+  discount_amount?: number;
+  grand_total: number;
+  // 🔹 Return tracking
+  return_quantity?: number;
+  return_reason?: string;
+  return_date?: Date;
+  return_status?: "none" | "requested" | "approved" | "rejected" | "completed";
+}
+
+// ----- ORDER -----
+export interface IOrder {
+  _id?: ObjectId;
+
+  // customer
+  shipping_address?: string;
+  district?: string;
+  thana?: string;
+  delivery_location?: "inside_dhaka" | "outside_dhaka";
+  user_ip?: string;
+  order_type: "online" | "pos" | "pre_order" | "dashboard";
+  pos_id?: ObjectId; // ref pos._id
+  pre_order_id?: ObjectId; // ref preOrder._id
+
+  // classification (FKs)
+  order_source?: ObjectId | null; // ref orderSource._id
+  order_tag?: ObjectId | null; // ref orderTag._id
+  customer_tag?: ObjectId | null; // ref customerTag._id
+
+  // status & payment
+  is_duplicate?: boolean;
+  order_status: string; // free text now
+  order_status_added_at?: Date; // timestamp when status was last updated
+  payment_method: ObjectId; // ref paymentMethod._id
+  payment_status?: PaymentStatus;
+
+  // notes (now handled by separate OrderNote schema)
+  attachment?: string | null;
+  reference_no?: string | null;
+
+  // invoice & assignment
+  invoice_id?: string | null;
+  courier_submitted_at?: Date | null;
+  assigned_to?: ObjectId | null;
+  assign_by?: ObjectId | null;
+  assigned_at?: Date | null;
+
+  // courier
+  selected_delivery_option?: ObjectId | null; // ref deliveryOption._id
+  courier?: Courier | null;
+  courier_inv_id?: string | null;
+  courier_status?: string | null;
+
+  // money
+  transaction_id?: string | null;
+  shipping_charge?: number;
+  subtotal: number;
+  discount_type?: DiscountType;
+  discount_amount?: number;
+  grand_total: number;
+
+  advance_payment?: number;
+  due_amount?: number;
+  paid_amount?: number;
+  courier_charge_to_me?: number;
+
+  // coupon & audit
+  coupon_id?: ObjectId | null;
+  coupon_code?: string | null;
+  coupon_discount_type?: "percentage" | "amount" | null;
+  coupon_discount_amount?: number;
+  coupon_amount?: number;
+  // Original subtotal before any discounts (for displaying price breakdown)
+  original_subtotal?: number;
+  // Offer discount from offer_products (customer offers based on phone number)
+  offer_discount_amount?: number;
+  created_by?: ObjectId | null;
+
+  // Payment gateway data
+  payment_gateway_data?: {
+    gateway?: string;
+    payment_id?: string;
+    redirect_url?: string;
+  };
+
+  // Payment details for successful transactions
+  payment_details?: {
+    gateway?: string;
+    transaction_id?: string;
+    payment_id?: string;
+    amount?: number;
+    currency?: string;
+    payment_time?: Date;
+    raw_response?: any;
+  };
+
+  // Steadfast delivery fields
+  steadfast_consignment_id?: number;
+  steadfast_tracking_code?: string;
+  steadfast_status?: string;
+  steadfast_sent_at?: Date;
+
+  // Delivery completion tracking
+  delivered_at?: Date;
+  completed_at?: Date;
+  cancelled_at?: Date;
+  cancel_reason?: ObjectId;
+  cancel_note?: string;
+
+  // Return tracking fields
+  return_amount?: number;
+  return_note?: string;
+  return_processed_by?: ObjectId;
+  return_processed_at?: Date;
+
+  // relations
+  items?: IOrderItem[];
+
+  // Follow-up tracking fields (for hold status)
+  follow_up_date?: Date;
+  follow_up_note?: string;
+  hold_reason?: string;
+  hold_set_by?: ObjectId;
+  hold_set_at?: Date;
+
+  // Print tracking
+  is_printed?: boolean;
+  printed_at?: Date;
+  printed_by?: ObjectId;
+
+  // COD Change tracking
+  cod_change?: boolean;
+  cod_changed_at?: Date;
+  cod_change_approved?: boolean;
+  cod_change_approved_at?: Date;
+  cod_change_approved_by?: ObjectId;
+
+  // Last update tracking
+  last_updated_by?: ObjectId;
+  last_updated_at?: Date;
+
+  // Agent incentive tracking
+  sale_type?: SaleType;
+  has_additional_products?: boolean;
+  additional_products_amount?: number;
+
+  // Earned offers from this order (to show on success page)
+  earned_offers?: Array<{
+    title: string;
+    description?: string;
+    offer_type: "percentage" | "value" | "free_delivery";
+    value: number;
+    validity?: number;
+    offer_image?: string;
+    expires_at?: Date;
+    source_product_id: ObjectId;
+    products: Array<{
+      _id: ObjectId;
+      title: string;
+      slug: string;
+      images?: string[];
+      regular_price: number;
+      special_price?: number;
+    }>;
+  }>;
+
+  createdAt?: Date;
+  updatedAt?: Date;
+}

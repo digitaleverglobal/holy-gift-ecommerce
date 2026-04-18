@@ -1,0 +1,617 @@
+[
+  {
+    "feature_name": "Product",
+    "permission_code": "PRODUCT_VIEW",
+    "permission": "Product"
+  },
+  {
+    "feature_name": "Category",
+    "permission_code": "CATEGORY_VIEW",
+    "permission": "Category"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_CREATE",
+    "permission": "Create Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_EDIT",
+    "permission": "Edit Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_ALL",
+    "permission": "All Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_PENDING",
+    "permission": "Pending Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_PROCESSING",
+    "permission": "Processing Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DELIVERED",
+    "permission": "Delivered Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_COMPLETED",
+    "permission": "Completed Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_IN_COURIER",
+    "permission": "In Courier Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_CANCELED",
+    "permission": "Canceled Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_RETURNED",
+    "permission": "Returned Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_CONFIRMED",
+    "permission": "Confirmed Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_HOLD",
+    "permission": "Hold Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_HOLD_FOLLOWUPS",
+    "permission": "Hold Followups Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_PENDING_RETURN",
+    "permission": "Pending Return Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_EVERYONE_RETURN_PENDING",
+    "permission": "Everyone's Returned/Pending Return"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_EVERYONE_CONFIRMED",
+    "permission": "Everyone's Confirmed"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_EVERYONE_CANCELED",
+    "permission": "Everyone's Canceled"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_EVERYONE_ALL",
+    "permission": "Everyone's Orders"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DAMAGE",
+    "permission": "Damage Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_HAND_DELIVERY",
+    "permission": "Hand Delivery Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_HAND_DELIVERY_COMPLETED",
+    "permission": "Hand Delivery Completed Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_OTHERS",
+    "permission": "Others Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_OTHERS_2",
+    "permission": "Others 2 Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_FAILED",
+    "permission": "Failed Orders"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_FAILED_BULK_PENDING",
+    "permission": "Failed Orders Bulk Pending"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "PRINT_SELECTED",
+    "permission": "Print Selected"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_BULK_COURIER_SUBMISSION",
+    "permission": "Bulk Courier Submission"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_RETURN_COLLECTION",
+    "permission": "Return Collection"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_POS",
+    "permission": "POS"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_COMPLETED_ADD_RETURN",
+    "permission": "Complected/Delivered Add/Return Option"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_COMPLETED_FROM_CREATE_PAGE",
+    "permission": "Make Complected/Delivered from Create Page"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DISCOUNT_OPTION",
+    "permission": "Discount Option"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DISCOUNT_REQUESTS",
+    "permission": "Discount Requests"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_CUSTOMER_PRODUCT_PRICE",
+    "permission": "Customer Product Price"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_PRE_ORDER",
+    "permission": "Pre Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_EVERYONE_PRE_ORDER",
+    "permission": "Everyone's Pre Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DELETE_PRE_ORDER",
+    "permission": "Delete Pre Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_CANCEL_PRE_ORDER",
+    "permission": "Cancel Pre Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_TRANSFER",
+    "permission": "Order Transfer"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DELETE_NOTE",
+    "permission": "Delete Note"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DELETE",
+    "permission": "Delete Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DELETE_PRODUCT",
+    "permission": "Delete Order Product"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "PRINT_BARCODE",
+    "permission": "Print Barcode"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_PAYMENTS",
+    "permission": "Order Payments"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_COD_CHANGED",
+    "permission": "COD Changed Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_COPY_INFORMATION",
+    "permission": "Copy Information"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_ALLOW_CUSTOM_DATE",
+    "permission": "Allow Custom Date"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_SUMMARY",
+    "permission": "Order Summary"
+  },
+  {
+    "feature_name": "Customer",
+    "permission_code": "CUSTOMER_VIEW",
+    "permission": "Customer"
+  },
+  {
+    "feature_name": "Customer",
+    "permission_code": "CUSTOMER_DELETE",
+    "permission": "Delete Customer"
+  },
+  {
+    "feature_name": "Customer",
+    "permission_code": "CUSTOMER_FOLLOWUPS",
+    "permission": "Followups"
+  },
+  {
+    "feature_name": "Customer",
+    "permission_code": "CUSTOMER_EVERYONE_FOLLOWUPS",
+    "permission": "Everyone's Customer Followups"
+  },
+  {
+    "feature_name": "Notifications",
+    "permission_code": "NOTIFICATIONS_VIEW",
+    "permission": "Notifications"
+  },
+  {
+    "feature_name": "Notifications",
+    "permission_code": "NOTIFICATIONS_STEADFAST",
+    "permission": "Steadfast Notifications"
+  },
+  {
+    "feature_name": "Attribute",
+    "permission_code": "ATTRIBUTE_VIEW",
+    "permission": "Attribute"
+  },
+  {
+    "feature_name": "Coupons",
+    "permission_code": "COUPONS_VIEW",
+    "permission": "Coupons"
+  },
+  {
+    "feature_name": "Purchase",
+    "permission_code": "PURCHASE_CREATE_VIEW",
+    "permission": "Create/View"
+  },
+  {
+    "feature_name": "Purchase",
+    "permission_code": "PURCHASE_EDIT",
+    "permission": "Edit"
+  },
+  {
+    "feature_name": "Purchase",
+    "permission_code": "PURCHASE_DELETE",
+    "permission": "Delete"
+  },
+  {
+    "feature_name": "Purchase",
+    "permission_code": "PURCHASE_RETURN",
+    "permission": "Purchase Return"
+  },
+  {
+    "feature_name": "Manufacture",
+    "permission_code": "MANUFACTURE_VIEW",
+    "permission": "Manufacture"
+  },
+  {
+    "feature_name": "Mixer",
+    "permission_code": "MIXER_VIEW",
+    "permission": "Mixer"
+  },
+  {
+    "feature_name": "Stock Adjustment",
+    "permission_code": "STOCK_ADJUSTMENT_VIEW",
+    "permission": "Stock Adjustment"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_GENERAL",
+    "permission": "General Settings"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_COURIER",
+    "permission": "Courier"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_SMS",
+    "permission": "SMS"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_BULK_SMS",
+    "permission": "Bulk SMS"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_EMAIL",
+    "permission": "Email"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_IMPORT",
+    "permission": "Import"
+  },
+  {
+    "feature_name": "Report",
+    "permission_code": "REPORT_SUMMARY",
+    "permission": "Report Summary"
+  },
+  {
+    "feature_name": "Report",
+    "permission_code": "REPORT_COURIER",
+    "permission": "Courier"
+  },
+  {
+    "feature_name": "Report",
+    "permission_code": "REPORT_ORDERS",
+    "permission": "Orders"
+  },
+  {
+    "feature_name": "Report",
+    "permission_code": "REPORT_REPEAT_CUSTOMERS",
+    "permission": "Repeat Customers"
+  },
+  {
+    "feature_name": "Report",
+    "permission_code": "REPORT_PRODUCTS",
+    "permission": "Products"
+  },
+  {
+    "feature_name": "Report",
+    "permission_code": "REPORT_POS",
+    "permission": "POS"
+  },
+  {
+    "feature_name": "Report",
+    "permission_code": "REPORT_PRODUCT_DAILY_SALES",
+    "permission": "Product Daily Sales"
+  },
+  {
+    "feature_name": "Report",
+    "permission_code": "REPORT_TOP_RETURN_PRODUCTS",
+    "permission": "Top Return Products"
+  },
+  {
+    "feature_name": "Report",
+    "permission_code": "REPORT_TOP_PURCHASED_PRODUCTS",
+    "permission": "Top Purchased Products"
+  },
+  {
+    "feature_name": "Report",
+    "permission_code": "REPORT_LOGIN_HISTORIES",
+    "permission": "Login Histories"
+  },
+  {
+    "feature_name": "Report",
+    "permission_code": "REPORT_EMPLOYEE_ACTIVITY",
+    "permission": "Employee Activity"
+  },
+  {
+    "feature_name": "Report",
+    "permission_code": "REPORT_ORDERS_BY_EMPLOYEE",
+    "permission": "Orders by Employee"
+  },
+  {
+    "feature_name": "Other Expense",
+    "permission_code": "OTHER_EXPENSE_VIEW",
+    "permission": "Other Expense"
+  },
+  {
+    "feature_name": "Other Incomes",
+    "permission_code": "OTHER_INCOMES_VIEW",
+    "permission": "Other Incomes"
+  },
+  {
+    "feature_name": "Role Permission",
+    "permission_code": "ROLE_PERMISSION_VIEW",
+    "permission": "Role Permission"
+  },
+  {
+    "feature_name": "Recycle Bin",
+    "permission_code": "RECYCLE_BIN_VIEW",
+    "permission": "Recycle Bin"
+  },
+  {
+    "feature_name": "Supplier",
+    "permission_code": "SUPPLIER_ADD",
+    "permission": "Add Supplier"
+  },
+  {
+    "feature_name": "Admin",
+    "permission_code": "ADMIN_MANAGE",
+    "permission": "Create/Edit/Delete"
+  },
+  {
+    "feature_name": "Admin",
+    "permission_code": "ADMIN_ANALYTICS",
+    "permission": "Analytics"
+  },
+  {
+    "feature_name": "Admin",
+    "permission_code": "ADMIN_ORDER_DISTRIBUTION_SWITCH",
+    "permission": "Order Distribution Switch"
+  },
+  {
+    "feature_name": "Billing",
+    "permission_code": "BILLING_VIEW",
+    "permission": "Billing"
+  },
+  {
+    "feature_name": "Dashboard",
+    "permission_code": "DASHBOARD_GRAPH",
+    "permission": "Dashboard Graphs"
+  },
+  {
+    "feature_name": "Dashboard",
+    "permission_code": "DASHBOARD_PROFIT",
+    "permission": "Dashboard Stats Card"
+  },
+  {
+    "feature_name": "Others",
+    "permission_code": "OTHERS_IP_MOBILE_BLOCKED",
+    "permission": "IP/Mobile Blocked"
+  },
+  {
+    "feature_name": "Others",
+    "permission_code": "OTHERS_DATA_EXPORT",
+    "permission": "Data Export"
+  },
+  {
+    "feature_name": "Brands",
+    "permission_code": "BRANDS_VIEW",
+    "permission": "View brands page"
+  },
+  {
+    "feature_name": "Campaign",
+    "permission_code": "CAMPAIGN_MANAGE",
+    "permission": "Campaign Manage"
+  },
+  {
+    "feature_name": "Collection",
+    "permission_code": "COLLECTION_MANAGE",
+    "permission": "Collection Manage"
+  },
+  {
+    "feature_name": "Support",
+    "permission_code": "SUPPORT_MANAGE",
+    "permission": "Support Manage"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_GATEWAY",
+    "permission": "Payment Gateway"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_INVOICE",
+    "permission": "Invoice Settings"
+  },
+  {
+    "feature_name": "Content Management",
+    "permission_code": "CONTENT_MANAGEMENT_MANAGE",
+    "permission": "Content Management"
+  },
+  {
+    "feature_name": "Loss Profit",
+    "permission_code": "DAILY_LOSS_PROFIT_VIEW",
+    "permission": "Loss Profit"
+  },
+  {
+    "feature_name": "Loss Profit",
+    "permission_code": "LOSS_PROFIT_CALCULATED_VALUE",
+    "permission": "See Calculated Value"
+  },
+  {
+    "feature_name": "Others",
+    "permission_code": "OTHERS_FRAUD_CHECKER",
+    "permission": "Fraud Checker"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "EXPORT_ORDER_DATA",
+    "permission": "Export Order Data"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_SEND_SMS",
+    "permission": "Order Send SMS"
+  },
+  {
+    "feature_name": "Incomplete Order",
+    "permission_code": "INCOMPLETE_ORDER_VIEW",
+    "permission": "Incomplete Order View"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "BLOCK_CUSTOMER_VIEW",
+    "permission": "Order Block Customer"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "WHITE_LIST_CUSTOMER_VIEW",
+    "permission": "Order White List View"
+  },
+  {
+    "feature_name": "Highlight",
+    "permission_code": "HIGHLIGHT_VIEW",
+    "permission": "Highlight View"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_ORDER_LIMITER",
+    "permission": "Order Limiter"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_SITE",
+    "permission": "Site Settings"
+  },
+  {
+    "feature_name": "Dashboard",
+    "permission": "Dashboard",
+    "permission_code": "DASHBOARD_VIEW"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "UPDATE_STATUS",
+    "permission": "Bulk Update Status"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "UPDATE_STATUS_SINGLE",
+    "permission": "Single Order Status Update"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "APPROVED_COD_CHANGE",
+    "permission": "Approve COD Change"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ADD_PAYMENT",
+    "permission": "Add Payment"
+  },
+  {
+    "feature_name": "Follow Ups",
+    "permission_code": "FOLLOW_UPS",
+    "permission": "Product Follow Ups"
+  },
+  {
+    "feature_name": "Product",
+    "permission_code": "PRODUCT_CREATE",
+    "permission": "Product Create"
+  },
+  {
+    "feature_name": "Product",
+    "permission_code": "PRODUCT_EDIT",
+    "permission": "Product Edit"
+  },
+  {
+    "feature_name": "Product",
+    "permission_code": "PRODUCT_DELETE",
+    "permission": "Product Delete"
+  }
+]
