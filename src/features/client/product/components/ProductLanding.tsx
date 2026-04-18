@@ -700,7 +700,10 @@ export function ProductLanding({
         // Offers are stored in the order document and fetched by the success page
         if (orderForm.paymentMethod === "cod") {
           const successUrl = `/order/success?order_id=${data.order_id}`;
-          console.log("🔍 COD Order - Redirecting to success page:", successUrl);
+          console.log(
+            "🔍 COD Order - Redirecting to success page:",
+            successUrl,
+          );
           window.location.href = successUrl;
         } else {
           toast.success("Order placed successfully!");
@@ -1285,38 +1288,53 @@ export function ProductLanding({
 
                 {/* Content */}
                 <div className="p-6">
-                  {product.long_description ? (
-                    <div className="prose prose-lg max-w-none">
-                      <div
-                        className={`text-gray-700 leading-relaxed text-base tracking-wide ${
-                          /[\u0980-\u09FF]/.test(product.long_description)
-                            ? "font-bengali"
-                            : "font-english"
-                        }`}
-                        style={{ lineHeight: "1.8" }}
-                        dangerouslySetInnerHTML={{
-                          __html: product.long_description,
-                        }}
-                      />
-                    </div>
-                  ) : (
-                    <div className="bg-gray-50 rounded-lg p-6 border-l-4 border-blue-500">
-                      <div
-                        className={`text-gray-600 text-base italic ${
-                          /[\u0980-\u09FF]/.test(
-                            product.short_description || "",
-                          )
-                            ? "font-bengali"
-                            : "font-english"
-                        }`}
-                        dangerouslySetInnerHTML={{
-                          __html:
-                            product.short_description ||
-                            "No detailed description available for this product.",
-                        }}
-                      />
+                  {/* Short Description Section */}
+                  {product.short_description && (
+                    <div className="mb-6">
+                      <div className="bg-gray-50 rounded p-4  border-l-4 border-blue-500">
+                        <div
+                          className={`text-gray-700 text-base leading-relaxed ${
+                            /[\u0980-\u09FF]/.test(product.short_description)
+                              ? "font-bengali"
+                              : "font-english"
+                          }`}
+                          dangerouslySetInnerHTML={{
+                            __html: product.short_description,
+                          }}
+                        />
+                      </div>
                     </div>
                   )}
+
+                  {/* Long Description Section */}
+                  {product.long_description ? (
+                    <div>
+                      {/* {product.short_description && (
+                        <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">
+                          Full Description
+                        </h3>
+                      )} */}
+                      <div className="prose prose-lg max-w-none">
+                        <div
+                          className={`text-gray-700 leading-relaxed text-base tracking-wide ${
+                            /[\u0980-\u09FF]/.test(product.long_description)
+                              ? "font-bengali"
+                              : "font-english"
+                          }`}
+                          style={{ lineHeight: "1.8" }}
+                          dangerouslySetInnerHTML={{
+                            __html: product.long_description,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ) : !product.short_description ? (
+                    <div className="bg-gray-50 rounded-lg p-6 border-l-4 border-blue-500">
+                      <div className="text-gray-600 text-base italic font-english">
+                        No detailed description available for this product.
+                      </div>
+                    </div>
+                  ) : null}
 
                   {/* Additional Info Footer */}
                   <div className="mt-6 pt-4 border-t border-gray-100">
