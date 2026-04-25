@@ -20,7 +20,7 @@ export default async function getAdmins(params?: AdminQueryParams) {
         .filter(([_, v]) => v !== undefined && v !== null && v !== "")
         .map(
           ([k, v]) =>
-            `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`
+            `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`,
         )
         .join("&")
     : "";
@@ -34,8 +34,9 @@ export default async function getAdmins(params?: AdminQueryParams) {
       },
       method: "GET",
       cache: "no-store",
-    }
+    },
   );
+
 
   if (!response.ok) {
     throw new Error("Failed to fetch admin data");
@@ -55,7 +56,7 @@ export async function getSingleAdmin(id: string) {
         Cookie: cookieHeader,
       },
       method: "GET",
-    }
+    },
   );
   if (!response.ok) {
     throw new Error("Failed to fetch admin data");

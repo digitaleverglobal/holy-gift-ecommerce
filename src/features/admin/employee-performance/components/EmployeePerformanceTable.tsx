@@ -75,7 +75,7 @@ export function EmployeePerformanceTable({
   // Get performance color
   const getPerformanceColor = (percentage: number) => {
     if (isNaN(percentage) || percentage === 0) return "text-gray-500";
-    if (percentage >= 80) return "text-green-600";
+    if (percentage >= 80) return "text-orange-200";
     if (percentage >= 60) return "text-blue-600";
     if (percentage >= 40) return "text-yellow-600";
     return "text-white";
@@ -83,7 +83,7 @@ export function EmployeePerformanceTable({
 
   // Get performance badge variant
   const getPerformanceBadgeVariant = (
-    percentage: number
+    percentage: number,
   ): "default" | "secondary" | "destructive" | "outline" => {
     if (isNaN(percentage) || percentage === 0) return "outline";
     if (percentage >= 80) return "default";
@@ -153,6 +153,9 @@ export function EmployeePerformanceTable({
                 <TableHead className="text-center">Cancelled</TableHead>
                 <TableHead className="text-center">Pending</TableHead>
                 <TableHead className="text-center">Total Amount</TableHead>
+                <TableHead className="text-center">
+                  Total Success (Completed+Delivered)
+                </TableHead>
                 <TableHead className="text-center">Performance</TableHead>
                 <TableHead className="text-center">Actions</TableHead>
               </TableRow>
@@ -260,6 +263,25 @@ export function EmployeePerformanceTable({
                       <div className="text-xs text-gray-500">Total Amount</div>
                     </div>
                   </TableCell>
+                  <TableCell className="text-center">
+                    <div className="space-y-1">
+                      <Badge
+                        variant="default"
+                        className="bg-green-100 text-green-800 font-mono"
+                      >
+                        {formatNumber(
+                          employee.completedOrders + employee.deliveredOrders,
+                        )}
+                      </Badge>
+                      <div className="text-xs text-green-700">
+                        ৳
+                        {formatNumber(
+                          employee.completedAmount + employee.deliveredAmount ||
+                            0,
+                        )}
+                      </div>
+                    </div>
+                  </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Progress
@@ -277,10 +299,10 @@ export function EmployeePerformanceTable({
                       />
                       <Badge
                         variant={getPerformanceBadgeVariant(
-                          employee.performancePercentage
+                          employee.performancePercentage,
                         )}
                         className={`min-w-[60px] font-mono ${getPerformanceColor(
-                          employee.performancePercentage
+                          employee.performancePercentage,
                         )}`}
                       >
                         {isNaN(employee.performancePercentage) ||

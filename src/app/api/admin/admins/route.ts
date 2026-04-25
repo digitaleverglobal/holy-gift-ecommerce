@@ -36,9 +36,11 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get("search") || "";
     const role = searchParams.get("role") || "";
     const status = searchParams.get("status") || "";
+    const fetchAll = searchParams.get("all") === "true"; // Flag to fetch all users without pagination
 
     // Calculate skip value for pagination
-    const skip = (page - 1) * limit;
+    const skip = fetchAll ? 0 : (page - 1) * limit;
+    const effectiveLimit = fetchAll ? 0 : limit; // 0 limit means no limit in MongoDB
 
     // Build sort object
     const sortObj: Record<string, 1 | -1> = sort
@@ -89,7 +91,7 @@ export async function GET(request: NextRequest) {
         .populate({ path: "admin_role", model: RoleModel })
         .sort(sortObj)
         .skip(skip)
-        .limit(limit)
+        .limit(effectiveLimit)
         .lean(),
       AdminModel.countDocuments(filterQuery),
     ]);

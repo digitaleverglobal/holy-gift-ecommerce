@@ -1,36 +1,66 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { CalendarIcon, Filter, RotateCcw } from "lucide-react";
+import { CalendarIcon, Filter, RotateCcw, ChevronsUpDown } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { format } from "date-fns";
 import { DateRange } from "react-day-picker";
+
+interface Employee {
+  _id: string;
+  name: string;
+  email?: string;
+}
 
 interface EmployeePerformanceFiltersProps {
   employees: Array<{ _id: string; name: string }>;
 }
 
+const ALL_EMPLOYEES_VALUE = "all";
+
 export function EmployeePerformanceFilters({
-  employees,
+  employees: initialEmployees,
 }: EmployeePerformanceFiltersProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  // Fetch all employees client-side
+  const [allEmployees, setAllEmployees] = useState<Employee[]>(initialEmployees);
+  const [employeeComboOpen, setEmployeeComboOpen] = useState(false);
+  const [employeeSearch, setEmployeeSearch] = useState("");
+  const [performanceComboOpen, setPerformanceComboOpen] = useState(false);
+
+  useEffect(() => {
+    const fetchAllEmployees = async () => {
+      try {
+        const res = await fetch("/api/admin/admins?all=true");
+        const response = await res.json();
+        if (response.success && response.data?.users) {
+          setAllEmployees(response.data.users);
+        }
+      } catch (error) {
+        console.error("Error fetching employees:", error);
+      }
+    };
+    fetchAllEmployees();
+  }, []);
 
   // Get initial values from URL params
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
@@ -46,7 +76,7 @@ export function EmployeePerformanceFilters({
   });
 
   const [selectedEmployee, setSelectedEmployee] = useState(
-    searchParams.get("employeeId") || "all"
+    searchParams.get("employeeId") || ALL_EMPLOYEES_VALUE
   );
 
   const [performanceRange, setPerformanceRange] = useState(
@@ -95,7 +125,7 @@ export function EmployeePerformanceFilters({
   const handleEmployeeChange = useCallback(
     (value: string) => {
       setSelectedEmployee(value);
-      updateQuery("employeeId", value === "all" ? null : value);
+      updateQuery("employeeId", value === ALL_EMPLOYEES_VALUE ? null : value);
     },
     [updateQuery]
   );
@@ -112,7 +142,7 @@ export function EmployeePerformanceFilters({
   // Reset all filters
   const handleReset = useCallback(() => {
     setDateRange(undefined);
-    setSelectedEmployee("all");
+    setSelectedEmployee(ALL_EMPLOYEES_VALUE);
     setPerformanceRange("all");
     router.push("/admin/reports/employee-performance", { scroll: false });
   }, [router]);
@@ -120,8 +150,23 @@ export function EmployeePerformanceFilters({
   // Count active filters
   const activeFiltersCount =
     (dateRange?.from ? 1 : 0) +
-    (selectedEmployee !== "all" ? 1 : 0) +
+    (selectedEmployee !== ALL_EMPLOYEES_VALUE ? 1 : 0) +
     (performanceRange !== "all" ? 1 : 0);
+
+  // Filter employees based on search
+  const filteredEmployeesForCombo = allEmployees.filter((emp) => {
+    if (!employeeSearch.trim()) return true;
+    const q = employeeSearch.toLowerCase();
+    return (
+      emp.name?.toLowerCase().includes(q) ||
+      emp.email?.toLowerCase().includes(q)
+    );
+  });
+
+  const selectedEmployeeLabel =
+    selectedEmployee === ALL_EMPLOYEES_VALUE
+      ? "All Employees"
+      : allEmployees.find((e) => e._id === selectedEmployee)?.name ?? "Select employee";
 
   return (
     <Card className="mb-4 gap-0 bg-gradient-to-br from-white via-amber-50 to-amber-100 backdrop-blur-sm">
@@ -187,47 +232,149 @@ export function EmployeePerformanceFilters({
             </Popover>
           </div>
 
-          {/* Employee Filter */}
+          {/* Employee Filter - Searchable Dropdown */}
           <div className="space-y-2">
             <Label className="text-sm font-medium">Employee</Label>
-            <Select
-              value={selectedEmployee}
-              onValueChange={handleEmployeeChange}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select employee" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Employees</SelectItem>
-                {Array.isArray(employees) &&
-                  employees.map((employee) => (
-                    <SelectItem key={employee._id} value={employee._id}>
-                      {employee.name || employee._id}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
+            <Popover open={employeeComboOpen} onOpenChange={setEmployeeComboOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={employeeComboOpen}
+                  className="w-full justify-between font-normal"
+                >
+                  <span className="truncate">{selectedEmployeeLabel}</span>
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                className="w-[var(--radix-popover-trigger-width)] p-0"
+                align="start"
+              >
+                <Command shouldFilter={false}>
+                  <CommandInput
+                    placeholder="Search employee..."
+                    value={employeeSearch}
+                    onValueChange={setEmployeeSearch}
+                  />
+                  <CommandList>
+                    <CommandEmpty>No employee found.</CommandEmpty>
+                    <CommandGroup>
+                      <CommandItem
+                        value={ALL_EMPLOYEES_VALUE}
+                        onSelect={() => {
+                          handleEmployeeChange(ALL_EMPLOYEES_VALUE);
+                          setEmployeeComboOpen(false);
+                          setEmployeeSearch("");
+                        }}
+                      >
+                        All Employees
+                      </CommandItem>
+                      {filteredEmployeesForCombo.map((emp) => (
+                        <CommandItem
+                          key={emp._id}
+                          value={emp._id}
+                          onSelect={() => {
+                            handleEmployeeChange(emp._id);
+                            setEmployeeComboOpen(false);
+                            setEmployeeSearch("");
+                          }}
+                        >
+                          <div className="flex flex-col">
+                            <span>{emp.name}</span>
+                            {emp.email && (
+                              <span className="text-xs text-muted-foreground">
+                                {emp.email}
+                              </span>
+                            )}
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
 
           {/* Performance Range Filter */}
           <div className="space-y-2">
             <Label className="text-sm font-medium">Performance Range</Label>
-            <Select
-              value={performanceRange}
-              onValueChange={handlePerformanceRangeChange}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select performance range" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Performance</SelectItem>
-                <SelectItem value="0-30">0% - 30%</SelectItem>
-                <SelectItem value="31-50">31% - 50%</SelectItem>
-                <SelectItem value="51-70">51% - 70%</SelectItem>
-                <SelectItem value="71-90">71% - 90%</SelectItem>
-                <SelectItem value="91-100">91% - 100%</SelectItem>
-              </SelectContent>
-            </Select>
+            <Popover open={performanceComboOpen} onOpenChange={setPerformanceComboOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start font-normal"
+                >
+                  {performanceRange === "all"
+                    ? "All Performance"
+                    : `${performanceRange}%`}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                <Command>
+                  <CommandList>
+                    <CommandGroup>
+                      <CommandItem
+                        value="all"
+                        onSelect={() => {
+                          handlePerformanceRangeChange("all");
+                          setPerformanceComboOpen(false);
+                        }}
+                      >
+                        All Performance
+                      </CommandItem>
+                      <CommandItem
+                        value="0-30"
+                        onSelect={() => {
+                          handlePerformanceRangeChange("0-30");
+                          setPerformanceComboOpen(false);
+                        }}
+                      >
+                        0% - 30%
+                      </CommandItem>
+                      <CommandItem
+                        value="31-50"
+                        onSelect={() => {
+                          handlePerformanceRangeChange("31-50");
+                          setPerformanceComboOpen(false);
+                        }}
+                      >
+                        31% - 50%
+                      </CommandItem>
+                      <CommandItem
+                        value="51-70"
+                        onSelect={() => {
+                          handlePerformanceRangeChange("51-70");
+                          setPerformanceComboOpen(false);
+                        }}
+                      >
+                        51% - 70%
+                      </CommandItem>
+                      <CommandItem
+                        value="71-90"
+                        onSelect={() => {
+                          handlePerformanceRangeChange("71-90");
+                          setPerformanceComboOpen(false);
+                        }}
+                      >
+                        71% - 90%
+                      </CommandItem>
+                      <CommandItem
+                        value="91-100"
+                        onSelect={() => {
+                          handlePerformanceRangeChange("91-100");
+                          setPerformanceComboOpen(false);
+                        }}
+                      >
+                        91% - 100%
+                      </CommandItem>
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
 
@@ -244,14 +391,12 @@ export function EmployeePerformanceFilters({
                   </span>
                 </div>
               )}
-              {selectedEmployee !== "all" && (
+              {selectedEmployee !== ALL_EMPLOYEES_VALUE && (
                 <div className="flex items-center gap-2 px-3 py-1 bg-blue-50 border border-blue-200 rounded-md text-sm">
                   <span className="font-medium">Employee:</span>
                   <span>
-                    {Array.isArray(employees)
-                      ? employees.find((emp) => emp._id === selectedEmployee)
-                          ?.name || "Selected Employee"
-                      : "Selected Employee"}
+                    {allEmployees.find((emp) => emp._id === selectedEmployee)
+                      ?.name || "Selected Employee"}
                   </span>
                 </div>
               )}

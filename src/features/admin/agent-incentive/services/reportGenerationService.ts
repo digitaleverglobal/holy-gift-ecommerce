@@ -111,10 +111,11 @@ export async function generateMonthlyReport(
     const tsRoles = roleHistory.filter((role) => role.agent_type === "TS");
 
     // Fetch ALL orders for the month (we'll filter by role dates in-memory)
+    // Only delivered or completed orders count for incentive calculation
     const allOrders = await OrderModel.find({
       assigned_to: adminObjectId,
       createdAt: { $gte: startDate, $lte: endDate },
-      order_status: { $nin: ["cancelled", "pending", "processing"] }, // Exclude cancelled, pending, processing
+      order_status: { $in: ["delivered", "completed", "returned"] }, // Only delivered/completed/returned orders
     })
       .select(
         "grand_total order_status createdAt sale_type has_additional_products additional_products_amount shipping_charge",
@@ -133,19 +134,19 @@ export async function generateMonthlyReport(
       });
     };
 
-    // Filter CS sales (sale_type = "cs_sell" and within CS role period)
+    // Filter CS sales (sale_type = "cs_sell", within CS role period, delivered/completed only)
     const csSales = allOrders.filter(
       (order: any) =>
         order.sale_type === "cs_sell" &&
-        order.order_status !== "returned" &&
+        (order.order_status === "delivered" || order.order_status === "completed") &&
         isOrderInRolePeriod(new Date(order.createdAt), csRoles),
     );
 
-    // Filter TS sales (sale_type = "ts_sell" and within TS role period)
+    // Filter TS sales (sale_type = "ts_sell", within TS role period, delivered/completed only)
     const tsSales = allOrders.filter(
       (order: any) =>
         order.sale_type === "ts_sell" &&
-        order.order_status !== "returned" &&
+        (order.order_status === "delivered" || order.order_status === "completed") &&
         isOrderInRolePeriod(new Date(order.createdAt), tsRoles),
     );
 
@@ -407,10 +408,11 @@ export async function generateDateRangeReport(
     const csRoles = roleHistory.filter((role) => role.agent_type === "CS");
     const tsRoles = roleHistory.filter((role) => role.agent_type === "TS");
 
+    // Only delivered or completed orders count for incentive calculation
     const allOrders = await OrderModel.find({
       assigned_to: adminObjectId,
       createdAt: { $gte: fromDate, $lte: toDate },
-      order_status: { $nin: ["cancelled"] },
+      order_status: { $in: ["delivered", "completed", "returned"] }, // Only delivered/completed/returned orders
     })
       .select(
         "grand_total order_status createdAt sale_type has_additional_products additional_products_amount shipping_charge",
@@ -431,14 +433,14 @@ export async function generateDateRangeReport(
     const csSales = allOrders.filter(
       (order: any) =>
         order.sale_type === "cs_sell" &&
-        order.order_status !== "returned" &&
+        (order.order_status === "delivered" || order.order_status === "completed") &&
         isOrderInRolePeriod(new Date(order.createdAt), csRoles),
     );
 
     const tsSales = allOrders.filter(
       (order: any) =>
         order.sale_type === "ts_sell" &&
-        order.order_status !== "returned" &&
+        (order.order_status === "delivered" || order.order_status === "completed") &&
         isOrderInRolePeriod(new Date(order.createdAt), tsRoles),
     );
 
@@ -698,24 +700,24 @@ export async function getDailySalesReport(
 
     const adminObjectId = new Types.ObjectId(adminId);
 
-    // Fetch CS sales for the day
+    // Fetch CS sales for the day (only delivered/completed orders count for incentive)
     const csSales = await OrderModel.find({
       assigned_to: adminObjectId,
       sale_type: "cs_sell",
       createdAt: { $gte: startOfDay, $lte: endOfDay },
-      order_status: { $nin: ["cancelled", "returned"] },
+      order_status: { $in: ["delivered", "completed"] }, // Only delivered/completed orders
     })
       .select(
         "order_id customer_name customer_phone grand_total order_status createdAt has_additional_products additional_products_amount",
       )
       .lean();
 
-    // Fetch TS sales for the day
+    // Fetch TS sales for the day (only delivered/completed orders count for incentive)
     const tsSales = await OrderModel.find({
       assigned_to: adminObjectId,
       sale_type: "ts_sell",
       createdAt: { $gte: startOfDay, $lte: endOfDay },
-      order_status: { $nin: ["cancelled", "returned"] },
+      order_status: { $in: ["delivered", "completed"] }, // Only delivered/completed orders
     })
       .select(
         "order_id customer_name customer_phone grand_total order_status createdAt shipping_charge",

@@ -176,11 +176,8 @@ async function transformFormDataToOrderData(
           : undefined,
       total_order: 1,
     };
-
-    console.log("Creating customer with data:", customerData);
     customer = new CustomerModel(customerData);
     await customer.save();
-    console.log("Customer created successfully:", customer._id);
   } else {
     // Sanitize offers: remove any offers with missing required fields
     if (customer.offers && customer.offers.length > 0) {
@@ -195,9 +192,6 @@ async function transformFormDataToOrderData(
           offer.products.length > 0,
       );
       if (validOffers.length !== customer.offers.length) {
-        console.log(
-          `Cleaned up ${customer.offers.length - validOffers.length} invalid offers for customer ${customer.phone}`,
-        );
         customer.offers = validOffers;
       }
     }
@@ -384,24 +378,11 @@ async function createOrderPayments(
   userId: string,
 ) {
   if (!payments || payments.length === 0) {
-    console.log("No payments to create");
     return [];
   }
 
-  console.log(
-    `Creating ${payments.length} payment records for order ${orderId}`,
-  );
-
   const paymentRecords = await Promise.all(
     payments.map(async (payment, index) => {
-      console.log(`Creating payment ${index + 1}:`, {
-        order_id: orderId,
-        amount: payment.amount,
-        payment_method: payment.payment_method,
-        note: payment.note || "",
-        created_by: userId,
-      });
-
       const paymentDoc = new OrderPaymentModel({
         order_id: orderId,
         amount: payment.amount,
@@ -411,16 +392,11 @@ async function createOrderPayments(
       });
 
       await paymentDoc.save();
-      console.log(
-        `Payment ${index + 1} created successfully with ID:`,
-        paymentDoc._id,
-      );
 
       return paymentDoc.toJSON();
     }),
   );
 
-  console.log(`Successfully created ${paymentRecords.length} payment records`);
   return paymentRecords;
 }
 
@@ -516,6 +492,10 @@ export async function POST(request: NextRequest) {
     })
       .select("_id")
       .lean();
+
+    console.log("Upsell Order Source:", upsellOrderSource);
+    console.log("Form Data Order Source:", formData.orderSource);
+
     const isUpsellOrderSource =
       !!upsellOrderSource &&
       !!formData.orderSource &&
@@ -540,9 +520,6 @@ export async function POST(request: NextRequest) {
       isNewCustomer,
       customerData,
     } = transformedResult;
-
-    // Log payments data for debugging
-    console.log("Payments received from form:", payments);
 
     // Validate and update coupon if provided
     let usedCoupon = null;
@@ -594,13 +571,6 @@ export async function POST(request: NextRequest) {
       // Recalculate due amount
       const advancePayment = validated.advance_payment ?? 0;
       finalDueAmount = Math.max(0, finalGrandTotal - advancePayment);
-
-      console.log("Coupon applied:", {
-        afterOrderDiscount,
-        couponDiscountAmount,
-        finalGrandTotal,
-        finalDueAmount,
-      });
     }
 
     // Generate invoice ID
@@ -625,6 +595,13 @@ export async function POST(request: NextRequest) {
         : 0,
       coupon_code: usedCoupon?.coupon_code,
     };
+
+    console.log(
+      "Order Create Processing",
+      isCreatorTSAgent,
+      isUpsellOrderSource,
+      session.user.id,
+    );
     // TS Agent: when order is created from /admin/order-management/create by a TS agent, mark as ts_sell and assign to them (incentive = product total)
     // Only applies when the order source is "upsell"
     if (isCreatorTSAgent && isUpsellOrderSource && session.user.id) {
@@ -869,8 +846,6 @@ export async function POST(request: NextRequest) {
           });
         }
       }
-
-      console.log("✅ Activity logging completed for order creation");
     } catch (activityLogError) {
       console.error(
         "⚠️ Failed to log activity for order creation:",
@@ -974,7 +949,6 @@ export async function GET(request: NextRequest) {
       throw new AuthorizationError("Unauthorized");
     }
     await connectToDatabase();
-    console.log(mongoose.modelNames()); // Should include "OrderSource", "Order", "OrderItem", etc.
     const url = new URL(request.url);
     const params = url.searchParams;
 

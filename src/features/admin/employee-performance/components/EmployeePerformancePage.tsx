@@ -16,13 +16,14 @@ interface EmployeePerformancePageProps {
       hasPrev: boolean;
     };
   };
-  employeesData: Array<{ _id: string; name: string; email: string }>;
+  employeesData?: Array<{ _id: string; name: string; email: string }>;
 }
 
 export function EmployeePerformancePage({
   performanceData,
-  employeesData,
+  employeesData = [],
 }: EmployeePerformancePageProps) {
+  console.log("employeesData", employeesData);
   return (
     <div className="space-y-6">
       {/* Filters */}

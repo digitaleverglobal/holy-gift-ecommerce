@@ -25,7 +25,7 @@ export default async function Page({
     const [performanceResponse, employeesResponse] = await Promise.all([
       getEmployeePerformanceServer({
         page: Number(params.page) || 1,
-        limit: Number(params.limit) || 10,
+        limit: Number(params.limit) || 100,
         sort: (params.sort as string) || "performancePercentage",
         order: (params.order as "asc" | "desc") || "desc",
         startDate: params.startDate as string,
@@ -33,8 +33,11 @@ export default async function Page({
         employeeId: params.employeeId as string,
         performanceRange: params.performanceRange as string,
       }),
-      getAdmins({ role: "admin" }), // Only get employees (admins with role "admin")
+      getAdmins({ role: "" }), // Initial employees data - will fetch all client-side
     ]);
+
+    console.log("Performance Response:", performanceResponse);
+    console.log("Employees Response:", employeesResponse);
 
     const breadcrumbsItems = [
       { label: "Dashboard", href: "/admin/dashboard" },
@@ -45,7 +48,7 @@ export default async function Page({
       },
     ];
 
-    if (!performanceResponse?.success || !employeesResponse?.success) {
+    if (!performanceResponse?.success) {
       return (
         <>
           <Breadcrumbs items={breadcrumbsItems} />
@@ -72,7 +75,7 @@ export default async function Page({
           <Breadcrumbs items={breadcrumbsItems} />
           <EmployeePerformancePage
             performanceData={performanceResponse.data}
-            employeesData={employeesResponse.data?.users || []}
+            employeesData={employeesResponse?.data?.users}
           />
         </StrictUserPermissionsWrapper>
       </>
