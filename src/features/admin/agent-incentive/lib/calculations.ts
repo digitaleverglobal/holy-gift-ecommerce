@@ -1,51 +1,33 @@
 import { IAgentConfig, ICSMetrics, ITSMetrics } from "../types/agent.types";
 
 /**
- * Calculate CS Agent Incentive with Target-based Logic
- * Incentive is only calculated on orders/amount exceeding the target
+ * Calculate CS Agent Incentive
+ * Formula: (Total Sales Amount × Incentive %) - (Excess Return Orders × 100)
  */
 export function calculateCSIncentive(
   config: IAgentConfig,
   totalOrders: number,
   totalAmount: number,
+  returnCount: number,
 ): number {
-  const targetOrders = config.monthly_target.confirmed_orders;
-  const targetSalesAmount = config.monthly_target.sales_amount;
+  // Step 1: Calculate incentive on FULL sales amount (not extra above target)
+  const incentiveAmount = (totalAmount * config.incentive.value) / 100;
 
-  // Determine which target to use (orders takes priority over sales amount)
-  // If target orders is set, use it; otherwise fall back to sales amount
-  if (targetOrders > 0) {
-    // Use orders target (priority)
-    const extraOrders = Math.max(0, totalOrders - targetOrders);
+  // Step 2: Calculate excess return orders for deduction
+  const returnPercentage = totalOrders > 0 ? (returnCount / totalOrders) * 100 : 0;
+  const maxReturnPercentage = config.return_limit.max_percentage;
 
-    if (config.incentive.type === "percentage") {
-      // For percentage, calculate extraAmount proportionally
-      const avgOrderValue = totalOrders > 0 ? totalAmount / totalOrders : 0;
-      const extraAmount = extraOrders * avgOrderValue;
-      return (extraAmount * config.incentive.value) / 100;
-    } else {
-      // Flat rate per extra order
-      return extraOrders * config.incentive.value;
-    }
-  } else if (targetSalesAmount > 0) {
-    // Use sales amount target
-    const extraAmount = Math.max(0, totalAmount - targetSalesAmount);
-
-    if (config.incentive.type === "percentage") {
-      return (extraAmount * config.incentive.value) / 100;
-    } else {
-      // Flat rate: Calculate based on number of extra orders
-      const extraOrders = Math.max(0, totalOrders - targetOrders);
-      return extraOrders * config.incentive.value;
-    }
+  let excessReturnOrders = 0;
+  if (returnPercentage > maxReturnPercentage) {
+    const excessPercentage = returnPercentage - maxReturnPercentage;
+    excessReturnOrders = Math.ceil((excessPercentage / 100) * totalOrders);
   }
 
-  // No target set, calculate on full amount
-  if (config.incentive.type === "percentage") {
-    return (totalAmount * config.incentive.value) / 100;
-  } else {
-    return totalOrders * config.incentive.value;
-  }
+  // Step 3: Flat deduction of 100 per excess return order
+  const deduction = excessReturnOrders * 100;
+
+  // Net incentive
+  return Math.max(0, incentiveAmount - deduction);
 }
 
 /**
@@ -191,22 +173,17 @@ export function calculateCSMetrics(
     confirmedOrders,
     returnCount,
   );
-  const incentiveEarned = calculateCSIncentive(
+  // New formula: (Total Amount × Incentive %) - (Excess Return Orders × 100)
+  // The function already returns net amount after deduction
+  const netCSIncentive = calculateCSIncentive(
     config,
     crossSellCount,
     crossSellAmount,
-  );
-  const shippingDeduction = calculateShippingDeduction(
-    config,
-    confirmedOrders,
     returnCount,
   );
-  const penaltyDeducted = calculateReturnPenalty(
-    config,
-    confirmedOrders,
-    returnCount,
-  );
-  const netCSIncentive = incentiveEarned - shippingDeduction - penaltyDeducted;
+  // For breakdown display - calculate components separately
+  const grossIncentive = (crossSellAmount * config.incentive.value) / 100;
+  const deduction = grossIncentive - netCSIncentive;
 
   // Generate breakdown
   const breakdown = generateCSBreakdown(
@@ -216,9 +193,8 @@ export function calculateCSMetrics(
     crossSellAmount,
     returnCount,
     returnPercentage,
-    incentiveEarned,
-    shippingDeduction,
-    penaltyDeducted,
+    grossIncentive,
+    deduction,
     netCSIncentive,
   );
 
@@ -228,9 +204,9 @@ export function calculateCSMetrics(
     cross_sell_amount: crossSellAmount,
     return_count: returnCount,
     return_percentage: returnPercentage,
-    shipping_deduction: shippingDeduction,
-    incentive_earned: incentiveEarned,
-    penalty_deducted: penaltyDeducted,
+    shipping_deduction: 0, // Not used in new formula
+    incentive_earned: grossIncentive,
+    penalty_deducted: deduction, // Total deduction (excess returns × 100)
     net_cs_incentive: netCSIncentive,
     breakdown,
   };
@@ -315,6 +291,7 @@ export function getMonthDateRange(month: number, year: number) {
 
 /**
  * Generate CS Calculation Breakdown
+ * New Formula: (Total Amount × Incentive %) - (Excess Return Orders × 100)
  */
 function generateCSBreakdown(
   config: IAgentConfig,
@@ -323,16 +300,13 @@ function generateCSBreakdown(
   crossSellAmount: number,
   returnCount: number,
   returnPercentage: number,
-  incentiveEarned: number,
-  shippingDeduction: number,
-  penaltyDeducted: number,
+  grossIncentive: number,
+  deduction: number,
   netCSIncentive: number,
 ) {
   const breakdown = [];
-  const targetOrders = config.monthly_target.confirmed_orders;
-  const targetSalesAmount = config.monthly_target.sales_amount;
-  const incentiveType = config.incentive.type;
   const incentiveValue = config.incentive.value;
+  const maxReturnPercentage = config.return_limit.max_percentage;
 
   // Step 1: Total Orders
   breakdown.push({
@@ -341,127 +315,85 @@ function generateCSBreakdown(
     result: confirmedOrders,
   });
 
-  // Step 2: Target (orders takes priority)
-  if (targetOrders > 0) {
-    breakdown.push({
-      step: 2,
-      description: "Target Orders",
-      result: targetOrders,
-    });
-    const extraOrders = Math.max(0, crossSellCount - targetOrders);
-    breakdown.push({
-      step: 3,
-      description: "Extra Orders",
-      calculation: `${crossSellCount} - ${targetOrders}`,
-      result: extraOrders,
-    });
-  } else if (targetSalesAmount > 0) {
-    breakdown.push({
-      step: 2,
-      description: "Target Sales Amount",
-      result: `৳${targetSalesAmount.toLocaleString()}`,
-    });
-    breakdown.push({
-      step: 3,
-      description: "Total Sales Amount (excluding shipping)",
-      result: `৳${crossSellAmount.toLocaleString()}`,
-    });
-    const extraAmount = Math.max(0, crossSellAmount - targetSalesAmount);
-    breakdown.push({
-      step: 4,
-      description: "Extra Sales Amount",
-      calculation: `৳${crossSellAmount.toLocaleString()} - ৳${targetSalesAmount.toLocaleString()}`,
-      result: `৳${extraAmount.toLocaleString()}`,
-    });
-  }
-
-  // Step: Incentive Calculation
-  const incentiveStep = breakdown.length + 1;
-  if (incentiveType === "percentage") {
-    const extraAmount =
-      targetOrders > 0
-        ? (() => {
-            const avgVal =
-              crossSellCount > 0 ? crossSellAmount / crossSellCount : 0;
-            return Math.max(0, crossSellCount - targetOrders) * avgVal;
-          })()
-        : targetSalesAmount > 0
-          ? Math.max(0, crossSellAmount - targetSalesAmount)
-          : crossSellAmount;
-    breakdown.push({
-      step: incentiveStep,
-      description: `Incentive (${incentiveValue}% on extra sales)`,
-      calculation: `৳${extraAmount.toLocaleString()} × ${incentiveValue}%`,
-      result: `৳${incentiveEarned.toLocaleString()}`,
-    });
-  } else {
-    const extraOrders = Math.max(0, crossSellCount - targetOrders);
-    breakdown.push({
-      step: incentiveStep,
-      description: `Incentive (৳${incentiveValue} per extra order)`,
-      calculation: `${extraOrders} × ৳${incentiveValue}`,
-      result: `৳${incentiveEarned.toLocaleString()}`,
-    });
-  }
-
-  // Step: Returns
+  // Step 2: Total Sales Amount
   breakdown.push({
-    step: breakdown.length + 1,
+    step: 2,
+    description: "Total Sales Amount",
+    result: `৳${crossSellAmount.toLocaleString()}`,
+  });
+
+  // Step 3: Gross Incentive (on full amount)
+  breakdown.push({
+    step: 3,
+    description: `Gross Incentive (${incentiveValue}% on total sales)`,
+    calculation: `৳${crossSellAmount.toLocaleString()} × ${incentiveValue}%`,
+    result: `৳${grossIncentive.toLocaleString()}`,
+  });
+
+  // Step 4: Return Count
+  breakdown.push({
+    step: 4,
     description: "Return Count",
     result: returnCount,
   });
 
+  // Step 5: Return Percentage
   breakdown.push({
-    step: breakdown.length + 1,
+    step: 5,
     description: "Return Percentage",
     calculation: `(${returnCount} / ${confirmedOrders}) × 100`,
     result: `${returnPercentage.toFixed(2)}%`,
   });
 
-  // Step: Excess Return % and orders
-  if (returnPercentage > config.return_limit.max_percentage) {
+  // Step 6: Excess Return calculation
+  if (returnPercentage > maxReturnPercentage) {
     const excessPct = Number(
-      (returnPercentage - config.return_limit.max_percentage).toFixed(2),
+      (returnPercentage - maxReturnPercentage).toFixed(2),
     );
     const excessOrders = Math.ceil((excessPct / 100) * confirmedOrders);
+    const totalDeduction = excessOrders * 100;
+
     breakdown.push({
-      step: breakdown.length + 1,
-      description: `Excess Return % (above ${config.return_limit.max_percentage}% limit)`,
-      calculation: `${returnPercentage.toFixed(2)}% - ${config.return_limit.max_percentage}%`,
+      step: 6,
+      description: `Return Limit`,
+      result: `${maxReturnPercentage}%`,
+    });
+
+    breakdown.push({
+      step: 7,
+      description: `Excess Return %`,
+      calculation: `${returnPercentage.toFixed(2)}% - ${maxReturnPercentage}%`,
       result: `${excessPct}%`,
     });
+
     breakdown.push({
-      step: breakdown.length + 1,
+      step: 8,
       description: "Excess Return Orders",
       calculation: `⌈(${excessPct}% / 100) × ${confirmedOrders}⌉`,
       result: excessOrders,
     });
 
-    // Step: Shipping Deduction
     breakdown.push({
-      step: breakdown.length + 1,
-      description: `Shipping Deduction (৳${config.shipping_deduction_per_order} × ${excessOrders} excess orders)`,
-      calculation: `৳${config.shipping_deduction_per_order} × ${excessOrders}`,
-      result: `-৳${shippingDeduction.toLocaleString()}`,
-    });
-
-    // Step: Penalty
-    breakdown.push({
-      step: breakdown.length + 1,
-      description: `Penalty (৳${config.return_limit.penalty_per_parcel} × ${excessOrders} excess orders)`,
-      calculation: `৳${config.return_limit.penalty_per_parcel} × ${excessOrders}`,
-      result: `-৳${penaltyDeducted.toLocaleString()}`,
+      step: 9,
+      description: `Deduction (৳100 × ${excessOrders} excess orders)`,
+      calculation: `100 × ${excessOrders}`,
+      result: `-৳${totalDeduction.toLocaleString()}`,
     });
   } else {
     breakdown.push({
-      step: breakdown.length + 1,
-      description: "Shipping Deduction",
-      result: `৳0 (within ${config.return_limit.max_percentage}% limit)`,
+      step: 6,
+      description: "Return Limit",
+      result: `${maxReturnPercentage}%`,
     });
     breakdown.push({
-      step: breakdown.length + 1,
-      description: "Penalty",
-      result: `৳0 (within ${config.return_limit.max_percentage}% limit)`,
+      step: 7,
+      description: "Excess Return",
+      result: `0% (within ${maxReturnPercentage}% limit)`,
+    });
+    breakdown.push({
+      step: 8,
+      description: "Deduction",
+      result: `৳0 (no excess returns)`,
     });
   }
 
@@ -469,7 +401,7 @@ function generateCSBreakdown(
   breakdown.push({
     step: breakdown.length + 1,
     description: "Net CS Incentive",
-    calculation: `৳${incentiveEarned.toLocaleString()} - ৳${shippingDeduction.toLocaleString()} - ৳${penaltyDeducted.toLocaleString()}`,
+    calculation: `৳${grossIncentive.toLocaleString()} - ৳${deduction.toLocaleString()}`,
     result: `৳${netCSIncentive.toLocaleString()}`,
   });
 
