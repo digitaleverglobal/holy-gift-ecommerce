@@ -21,7 +21,9 @@ export interface SelectedProduct extends Product {
   sellingPrice: number;
   totalRevenue: number;
   totalCost: number;
+  adjustedCost?: number; // Cost after considering returns (20% returned = only 80% cost)
   profit: number;
+  adjustedProfit?: number; // Profit after considering returns and adjusted cost
   returnAmount?: number;
 }
 
