@@ -224,7 +224,7 @@ export function OrderDetailsPage({
       holdReason?: string;
       cancelReasonId?: string;
       cancelNote?: string;
-    }
+    },
   ) => {
     if (!orderData || isUpdating || isPending) return;
 
@@ -233,7 +233,7 @@ export function OrderDetailsPage({
       !OrderUpdateService.isStatusTransitionAllowed(orderData.status, newStatus)
     ) {
       const allowedStatuses = OrderUpdateService.getAllowedStatusTransitions(
-        orderData.status
+        orderData.status,
       );
       const errorMessage =
         `Invalid status transition from '${orderData.status}' to '${newStatus}'. ` +
@@ -251,7 +251,7 @@ export function OrderDetailsPage({
       const result = await updateOrderStatusWithRevalidation(
         orderId,
         newStatus,
-        holdData
+        holdData,
       );
 
       if (result.success) {
@@ -469,7 +469,7 @@ export function OrderDetailsPage({
   // Handle product updates from OrderProductsTable
   const handleProductUpdate = (
     productId: string,
-    updates: Partial<IOrderProduct>
+    updates: Partial<IOrderProduct>,
   ) => {
     setProductUpdates((prev) => ({
       ...prev,
@@ -566,7 +566,7 @@ export function OrderDetailsPage({
       return;
     }
     const packagingNotes = await getLastPackagingNoteForInvoice(
-      orderData.invoiceId || ""
+      orderData.invoiceId || "",
     );
 
     const invoiceData: IPrintInvoiceData = {
@@ -610,8 +610,8 @@ export function OrderDetailsPage({
         orderData.orderSummary?.dueAmount === 0
           ? "Paid"
           : orderData.orderSummary?.paidAmount > 0
-          ? "Partial"
-          : "Unpaid",
+            ? "Partial"
+            : "Unpaid",
       paid: orderData.orderSummary?.paidAmount || 0,
       packagingNote: packagingNotes?.data?.content || "",
       orderNote:
@@ -807,13 +807,13 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                             <div>
                               📅{" "}
                               {new Date(
-                                orderData.printed_at
+                                orderData.printed_at,
                               ).toLocaleDateString()}
                             </div>
                             <div>
                               🕒{" "}
                               {new Date(
-                                orderData.printed_at
+                                orderData.printed_at,
                               ).toLocaleTimeString()}
                             </div>
                           </div>
@@ -845,8 +845,8 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                 {isUpdating || isPending
                   ? "Updating..."
                   : hasPendingChanges()
-                  ? "Update Order (Changes Pending)"
-                  : "Update Order"}
+                    ? "Update Order (Changes Pending)"
+                    : "Update Order"}
               </Button>
               <Button
                 variant="default"
@@ -880,7 +880,7 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-5">
           {/* Main Content - Left Column */}
           <div className="lg:col-span-2 space-y-6">
             {/* Shipping Information */}
@@ -923,7 +923,7 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
             {orderData.courierSuccessRates && (
               <CourierSuccessRateSection
                 courierSuccessRates={Object.entries(
-                  orderData.courierSuccessRates
+                  orderData.courierSuccessRates,
                 )
                   .filter(([k]) =>
                     [
@@ -933,7 +933,7 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                       "paperfly",
                       "all",
                       "customer",
-                    ].includes(k)
+                    ].includes(k),
                   )
                   .map(([k, v]: any) => {
                     // Handle special display names
@@ -942,8 +942,8 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                       v.percentage > 80
                         ? "green"
                         : v.percentage > 50
-                        ? "yellow"
-                        : "red";
+                          ? "yellow"
+                          : "red";
 
                     if (k === "all") {
                       courierName = "All Couriers";
@@ -999,10 +999,6 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
               onAddFeedback={async (comment: string) => {
                 await handleNoteOperation(comment, "customerNotes");
               }}
-            />
-            {/* Employee Activity */}
-            <EmployeeActivitySectionContainer
-              employeeActivity={employeeActivity.data || []}
             />
 
             {/* Order Status Tracking */}
@@ -1102,6 +1098,10 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
             </StrictUserPermissionsWrapper>
           </div>
         </div>
+        {/* Employee Activity */}
+        <EmployeeActivitySectionContainer
+          employeeActivity={employeeActivity.data || []}
+        />
       </div>
     </div>
   );

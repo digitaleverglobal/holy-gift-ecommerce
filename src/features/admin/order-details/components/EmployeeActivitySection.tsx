@@ -3,12 +3,10 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Activity, User, Clock, ChevronDown, ChevronUp } from "lucide-react";
+import { Activity, Clock, ChevronDown, ChevronUp } from "lucide-react";
 import { IActivity } from "../types/employeeActivityType";
 import {
   formatDistanceToNow,
-  getActivityIcon,
-  getActivityColor,
   getRoleBadgeColor,
   renderActivityMetadata,
 } from "../utils/employeeActivityUtil";
@@ -21,6 +19,17 @@ export function EmployeeActivitySection({
   activities,
 }: EmployeeActivitySectionProps) {
   const [isCollapsed, setIsCollapsed] = useState(true);
+
+  // Format date for display
+  const formatDateTime = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
 
   return (
     <Card>
@@ -53,7 +62,7 @@ export function EmployeeActivitySection({
           isCollapsed ? "max-h-0 opacity-0" : "max-h-[2000px] opacity-100"
         }`}
       >
-        <CardContent className="transition-all duration-300 ease-in-out">
+        <CardContent className="transition-all duration-300 ease-in-out pt-6">
           {activities.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
               <Clock className="h-12 w-12 mx-auto mb-4 text-gray-300" />
@@ -61,79 +70,84 @@ export function EmployeeActivitySection({
               <p className="text-sm">Employee actions will appear here</p>
             </div>
           ) : (
-            <div className="space-y-4">
-              {activities.map((activity, index) => (
-                <div
-                  key={activity._id}
-                  className={`relative transition-all duration-300 ease-in-out ${
-                    isCollapsed
-                      ? "transform translate-y-2 opacity-0"
-                      : "transform translate-y-0 opacity-100"
-                  }`}
-                  style={{
-                    transitionDelay: isCollapsed ? "0ms" : `${index * 50}ms`,
-                  }}
-                >
-                  {index !== activities.length - 1 && (
-                    <div className="absolute left-6 top-12 bottom-0 w-0.5 bg-gray-200" />
-                  )}
-
-                  <div className="flex gap-4">
-                    <div
-                      className={`flex-shrink-0 w-12 h-12 rounded-full border-2 flex items-center justify-center ${getActivityColor(
-                        activity
-                      )}`}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-200 bg-gray-50">
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700 w-[140px]">
+                      Time
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Employee
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Role
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Action
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700 w-[100px]">
+                      Status
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activities.map((activity, index) => (
+                    <tr
+                      key={activity._id}
+                      className={`border-b border-gray-100 hover:bg-gray-50 transition-colors ${
+                        index % 2 === 0 ? "bg-white" : "bg-gray-50/30"
+                      }`}
                     >
-                      {getActivityIcon(activity)}
-                    </div>
-
-                    <div className="flex-1 bg-white border border-gray-200 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow">
-                      <div className="flex items-start justify-between gap-4 mb-2">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            <User className="w-4 h-4 text-gray-400" />
-                            <span className="font-medium text-gray-900">
-                              {activity.user_id?.name}
-                            </span>
-                            <span
-                              className={`text-xs px-2 py-0.5 rounded-full font-medium ${getRoleBadgeColor(
-                                activity.role
-                              )}`}
-                            >
-                              {activity.role}
-                            </span>
-                          </div>
-
-                          <p className="text-sm text-gray-700 mb-2">
-                            {activity.description}
-                          </p>
-
-                          {activity.metadata &&
-                            renderActivityMetadata(activity.metadata)}
-                        </div>
-
-                        <div className="flex-shrink-0 text-right">
-                          <time
-                            className="text-xs text-gray-500 block"
-                            dateTime={activity.created_at}
-                          >
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="flex flex-col">
+                          <span className="font-medium text-gray-900">
+                            {formatDateTime(activity.created_at)}
+                          </span>
+                          <span className="text-xs text-gray-500">
                             {formatDistanceToNow(activity.created_at)}
-                          </time>
-                          <span
-                            className={`text-xs px-2 py-0.5 rounded-full inline-block mt-1 ${
-                              activity.status === "success"
-                                ? "bg-green-100 text-green-700"
-                                : "bg-red-100 text-red-700"
-                            }`}
-                          >
-                            {activity.status}
                           </span>
                         </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-gray-900">
+                          {activity.user_id?.name || "Unknown"}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`text-xs px-2 py-1 rounded-full font-medium ${getRoleBadgeColor(
+                            activity.role
+                          )}`}
+                        >
+                          {activity.role}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="text-gray-700">
+                          {activity.description}
+                        </div>
+                        {activity.metadata && (
+                          <div className="mt-1">
+                            {renderActivityMetadata(activity.metadata)}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <span
+                          className={`text-xs px-2 py-1 rounded-full font-medium ${
+                            activity.status === "success"
+                              ? "bg-green-100 text-green-700"
+                              : "bg-red-100 text-red-700"
+                          }`}
+                        >
+                          {activity.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </CardContent>

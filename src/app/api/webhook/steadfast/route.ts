@@ -17,7 +17,13 @@ interface SteadfastDeliveryStatusPayload {
     | "partial_delivered"
     | "cancelled"
     | "unknown"
-    | "in_review";
+    | "in_review"
+    | "returned"
+    | "partial_returned"
+    | "damaged"
+    | "hold"
+    | "in_transit"
+    | "rejected"; // Customer refused to accept
   delivery_charge: number;
   tracking_message: string;
   updated_at: string; // YYYY-MM-DD HH:MM:SS
@@ -49,6 +55,18 @@ const mapSteadfastStatusToOrderStatus = (
       return "delivered"; // Consider partial delivery as delivered
     case "cancelled":
       return "cancelled";
+    case "returned":
+      return "returned";
+    case "partial_returned":
+      return "partially_returned";
+    case "damaged":
+      return "damaged"; // or could map to "returned" based on business logic
+    case "hold":
+      return "in_courier"; // Hold means still in courier, not delivered yet
+    case "in_transit":
+      return "in_courier";
+    case "rejected":
+      return "returned"; // Customer rejected the package
     case "in_review":
       return currentSteadfastStatus === "pending"
         ? "pending_return"
@@ -56,6 +74,7 @@ const mapSteadfastStatusToOrderStatus = (
     case "unknown":
       return "in_courier";
     default:
+      console.warn(`⚠️ [Webhook] Unknown Steadfast status: "${steadfastStatus}", mapping to "in_courier"`);
       return "in_courier";
   }
 };
@@ -247,28 +266,56 @@ export async function POST(request: NextRequest) {
             "✅ [Steadfast Webhook] Customer completed orders incremented"
           );
         }
+      } else if (
+        // Handle returned/partially_returned/damaged statuses
+        // These should NOT increment completed_orders
+        deliveryPayload.status === "returned" ||
+        deliveryPayload.status === "partial_returned" ||
+        deliveryPayload.status === "damaged" ||
+        deliveryPayload.status === "rejected"
+      ) {
+        console.log(
+          `🔄 [Steadfast Webhook] Order ${deliveryPayload.status} - not completing order`
+        );
 
-        // Update stock for all order items
-        // const stockResult = await reduceStockForOrder(order._id);
+        // For returned/partially_returned/damaged orders:
+        // - Do NOT mark as completed
+        // - Do NOT clear due amount (COD needs to be recovered)
+        // - Do NOT increment customer's completed_orders
+        // - Set appropriate timestamps
 
-        // if (stockResult.success) {
-        //   console.log(
-        //     `Stock updated for ${stockResult.itemsUpdated} items in order ${order._id}`
-        //   );
-        // } else {
-        //   console.error(
-        //     `Error updating stock for order ${order._id}:`,
-        //     stockResult.errors
-        //   );
-        //   // Don't fail the entire webhook if stock update fails
-        //   // The order status will still be updated
-        // }
+        updateData = {
+          ...updateData,
+          order_status: newOrderStatus,
+          courier_charge_to_me: deliveryPayload.delivery_charge,
+          ...(deliveryPayload.status === "returned" && {
+            returned_at: new Date(),
+          }),
+          ...(deliveryPayload.status === "partial_returned" && {
+            partially_returned_at: new Date(),
+          }),
+          ...(deliveryPayload.status === "damaged" && {
+            damaged_at: new Date(),
+          }),
+        };
 
         console.log(
-          `✅ [Steadfast Webhook] Order ${order._id} auto-completed. Paid now: ${order.paid_amount}`
+          "📦 [Steadfast Webhook] Return/Damaged update data:",
+          JSON.stringify(updateData, null, 2)
         );
+      } else if (deliveryPayload.status === "in_review") {
+        // Special handling for in_review (return initiated)
+        console.log(
+          "🔄 [Steadfast Webhook] Order in_review - return initiated"
+        );
+        updateData = {
+          ...updateData,
+          order_status: newOrderStatus,
+          courier_charge_to_me: deliveryPayload.delivery_charge,
+          pending_return_initiated_at: new Date(),
+        };
       } else {
-        // Normal update
+        // Normal update for other statuses (pending, cancelled, hold, unknown, etc.)
         console.log(
           "📝 [Steadfast Webhook] Normal status update (not auto-complete)"
         );
