@@ -31,11 +31,24 @@ export async function POST(request: NextRequest) {
       returnPercentage: number;
     } = await request.json();
 
-    // Calculate per-product return amounts (each product has its own return rate applied)
-    const productsWithReturn = products.map((p) => ({
-      ...p,
-      returnAmount: (p.totalRevenue * returnPercentage) / 100,
-    }));
+    // Calculate per-product return amounts and adjusted costs
+    // Return amount is deducted from revenue (20% of revenue)
+    // Cost is adjusted because returned products go back to inventory (only pay cost for 80% of units)
+    const productsWithReturn = products.map((p) => {
+      const returnAmount = (p.totalRevenue * returnPercentage) / 100;
+      // Adjusted cost: only count cost for units that don't get returned
+      const adjustedUnits = p.unitsSold * (1 - returnPercentage / 100);
+      const adjustedCost = p.costPrice * adjustedUnits;
+      // Adjusted profit: revenue - return amount - adjusted cost
+      const adjustedProfit = p.totalRevenue - returnAmount - adjustedCost;
+
+      return {
+        ...p,
+        returnAmount,
+        adjustedCost,
+        adjustedProfit,
+      };
+    });
 
     const totalRevenue = productsWithReturn.reduce(
       (sum, product) => sum + product.totalRevenue,
@@ -49,8 +62,9 @@ export async function POST(request: NextRequest) {
     );
     const adjustedRevenue = totalRevenue - returnAmount;
 
+    // Product costs: sum of adjusted costs (cost only for units that don't get returned)
     const productCosts = productsWithReturn.reduce(
-      (sum, product) => sum + product.totalCost,
+      (sum, product) => sum + product.adjustedCost,
       0
     );
     const totalCost = productCosts + marketingSpends + otherExpenses;
@@ -113,8 +127,10 @@ export async function POST(request: NextRequest) {
         costPrice: p.costPrice,
         unitsSold: p.unitsSold,
         totalRevenue: p.totalRevenue,
-        totalCost: p.totalCost,
-        profit: p.profit,
+        totalCost: p.totalCost, // Original cost (before adjustment) - for reference
+        adjustedCost: p.adjustedCost, // Cost after considering returns
+        profit: p.profit, // Original profit
+        adjustedProfit: p.adjustedProfit, // Profit after considering returns
         returnAmount: p.returnAmount,
       })),
       created_by: session.user._id,

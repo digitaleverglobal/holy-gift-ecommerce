@@ -20,8 +20,10 @@ export interface IDailyProfitLoss extends Document {
     costPrice: number;
     unitsSold: number;
     totalRevenue: number;
-    totalCost: number;
-    profit: number;
+    totalCost: number; // Original cost (before adjustment)
+    adjustedCost?: number; // Cost after considering returns (20% returned = only 80% cost)
+    profit: number; // Original profit
+    adjustedProfit?: number; // Profit after considering returns and adjusted cost
     returnAmount: number;
   }>;
   created_by: mongoose.Types.ObjectId;
@@ -52,7 +54,9 @@ const DailyProfitLossSchema = new Schema<IDailyProfitLoss>(
         unitsSold: { type: Number, required: true },
         totalRevenue: { type: Number, required: true },
         totalCost: { type: Number, required: true },
+        adjustedCost: { type: Number }, // Cost after considering returns
         profit: { type: Number, required: true },
+        adjustedProfit: { type: Number }, // Profit after considering returns and adjusted cost
         returnAmount: { type: Number, default: 0 },
       },
     ],
