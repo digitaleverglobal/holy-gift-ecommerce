@@ -166,7 +166,7 @@ export default function AgentIncentiveSettings() {
 
   const fetchAgents = async () => {
     try {
-      const res = await fetch("/api/admin/admins?limit=100");
+      const res = await fetch("/api/admin/admins?all=true");
       const response = await res.json();
       if (
         response.success &&
@@ -527,8 +527,12 @@ export default function AgentIncentiveSettings() {
             <CardContent>
               <form onSubmit={handleCreateCSConfig} className="space-y-4">
                 <div className="p-3 bg-blue-50 border border-blue-200 rounded-md text-sm text-blue-800">
-                  <strong>CS Incentive Formula:</strong> (Total Sales Amount × Incentive %) - (Excess Return Orders × 100).<br/>
-                  Target Orders এবং Target Sales Amount উভয়ই optional - নতুন formula-তে এগুলো আর ব্যবহার হয় না। Incentive সরাসরি সম্পূর্ণ Sales Amount-এর উপর calculate হবে।
+                  <strong>CS Incentive Formula:</strong> (Total Sales Amount ×
+                  Incentive %) - (Excess Return Orders × 100).
+                  <br />
+                  Target Orders এবং Target Sales Amount উভয়ই optional - নতুন
+                  formula-তে এগুলো আর ব্যবহার হয় না। Incentive সরাসরি সম্পূর্ণ
+                  Sales Amount-এর উপর calculate হবে।
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ">
                   <div className="space-y-2 md:col-span-2 lg:col-span-3">
@@ -821,7 +825,10 @@ export default function AgentIncentiveSettings() {
             <CardContent>
               <form onSubmit={handleCreateTSConfig} className="space-y-4">
                 <div className="p-3 bg-blue-50 border border-blue-200 rounded-md text-sm text-blue-800">
-                  <strong>Note:</strong> Target Orders এবং Target Sales Amount উভয়ই optional। যদি কোনোটি সেট না করা হয়, তাহলে TS set করার পর থেকে সমস্ত confirmed orders-এর উপর incentive calculate হবে। যদি Target Orders দেওয়া হয়, সেটি priority পাবে।
+                  <strong>Note:</strong> Target Orders এবং Target Sales Amount
+                  উভয়ই optional। যদি কোনোটি সেট না করা হয়, তাহলে TS set করার
+                  পর থেকে সমস্ত confirmed orders-এর উপর incentive calculate হবে।
+                  যদি Target Orders দেওয়া হয়, সেটি priority পাবে।
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ">
                   <div className="space-y-2 md:col-span-2 lg:col-span-3">
@@ -1131,7 +1138,9 @@ export default function AgentIncentiveSettings() {
               </div>
               {filteredAgents.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
-                  {agents.length === 0 ? "No agents found." : "No agents match your search."}
+                  {agents.length === 0
+                    ? "No agents found."
+                    : "No agents match your search."}
                 </div>
               ) : (
                 <>

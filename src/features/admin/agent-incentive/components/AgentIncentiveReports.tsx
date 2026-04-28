@@ -98,7 +98,7 @@ export default function AgentIncentiveReports() {
 
   const fetchAgents = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/admins?limit=100");
+      const res = await fetch("/api/admin/admins?all=true");
       const response = await res.json();
       if (
         response.success &&
