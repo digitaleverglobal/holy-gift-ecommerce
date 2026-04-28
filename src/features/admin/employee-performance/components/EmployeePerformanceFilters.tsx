@@ -83,15 +83,17 @@ export function EmployeePerformanceFilters({
     searchParams.get("performanceRange") || "all"
   );
 
-  // Update URL with new search params
+  // Update URL with new search params (supports multiple keys at once)
   const updateQuery = useCallback(
-    (key: string, value: string | null | undefined) => {
+    (updates: Record<string, string | null | undefined>) => {
       const params = new URLSearchParams(searchParams.toString());
 
-      if (!value || value === null || value === undefined || value === "all") {
-        params.delete(key);
-      } else {
-        params.set(key, value);
+      for (const [key, value] of Object.entries(updates)) {
+        if (!value || value === null || value === undefined || value === "all") {
+          params.delete(key);
+        } else {
+          params.set(key, value);
+        }
       }
 
       // Reset to page 1 when changing filters
@@ -111,11 +113,12 @@ export function EmployeePerformanceFilters({
     (range: DateRange | undefined) => {
       setDateRange(range);
       if (range?.from && range?.to) {
-        updateQuery("startDate", format(range.from, "yyyy-MM-dd"));
-        updateQuery("endDate", format(range.to, "yyyy-MM-dd"));
+        updateQuery({
+          startDate: format(range.from, "yyyy-MM-dd"),
+          endDate: format(range.to, "yyyy-MM-dd")
+        });
       } else {
-        updateQuery("startDate", null);
-        updateQuery("endDate", null);
+        updateQuery({ startDate: null, endDate: null });
       }
     },
     [updateQuery]
@@ -125,7 +128,7 @@ export function EmployeePerformanceFilters({
   const handleEmployeeChange = useCallback(
     (value: string) => {
       setSelectedEmployee(value);
-      updateQuery("employeeId", value === ALL_EMPLOYEES_VALUE ? null : value);
+      updateQuery({ employeeId: value === ALL_EMPLOYEES_VALUE ? null : value });
     },
     [updateQuery]
   );
@@ -134,7 +137,7 @@ export function EmployeePerformanceFilters({
   const handlePerformanceRangeChange = useCallback(
     (value: string) => {
       setPerformanceRange(value);
-      updateQuery("performanceRange", value === "all" ? null : value);
+      updateQuery({ performanceRange: value === "all" ? null : value });
     },
     [updateQuery]
   );
