@@ -31,20 +31,43 @@ export async function POST(request: NextRequest) {
       returnPercentage: number;
     } = await request.json();
 
-    // Calculate totals
-    const totalRevenue = products.reduce(
+    // Calculate per-product return amounts and adjusted costs
+    // Return amount is deducted from revenue (20% of revenue)
+    // Cost is adjusted because returned products go back to inventory (only pay cost for 80% of units)
+    const productsWithReturn = products.map((p) => {
+      const returnAmount = (p.totalRevenue * returnPercentage) / 100;
+      // Adjusted cost: only count cost for units that don't get returned
+      const adjustedUnits = p.unitsSold * (1 - returnPercentage / 100);
+      const adjustedCost = p.costPrice * adjustedUnits;
+      // Adjusted profit: revenue - return amount - adjusted cost
+      const adjustedProfit = p.totalRevenue - returnAmount - adjustedCost;
+
+      return {
+        ...p,
+        returnAmount,
+        adjustedCost,
+        adjustedProfit,
+      };
+    });
+
+    const totalRevenue = productsWithReturn.reduce(
       (sum, product) => sum + product.totalRevenue,
       0
     );
 
-    // Calculate return amount based on return percentage
-    const returnAmount = (totalRevenue * returnPercentage) / 100;
+    // Total return = sum of each product's return amount
+    const returnAmount = productsWithReturn.reduce(
+      (sum, p) => sum + p.returnAmount,
+      0
+    );
     const adjustedRevenue = totalRevenue - returnAmount;
 
-    const totalCost =
-      products.reduce((sum, product) => sum + product.totalCost, 0) +
-      marketingSpends +
-      otherExpenses;
+    // Product costs: sum of adjusted costs (cost only for units that don't get returned)
+    const productCosts = productsWithReturn.reduce(
+      (sum, product) => sum + product.adjustedCost,
+      0
+    );
+    const totalCost = productCosts + marketingSpends + otherExpenses;
 
     // Calculate profit based on adjusted revenue (after returns)
     const totalProfit = adjustedRevenue - totalCost;
@@ -53,14 +76,14 @@ export async function POST(request: NextRequest) {
 
     const summary: ProfitLossSummary = {
       date,
-      totalProducts: products.length,
+      totalProducts: productsWithReturn.length,
       totalRevenue,
       adjustedRevenue,
       returnAmount,
       totalCost,
       totalProfit,
       profitMargin,
-      products,
+      products: productsWithReturn,
       marketingSpends,
       otherExpenses,
       returnPercentage,
@@ -96,7 +119,7 @@ export async function POST(request: NextRequest) {
       marketingSpends,
       otherExpenses,
       returnPercentage,
-      products: products.map((p) => ({
+      products: productsWithReturn.map((p) => ({
         _id: p._id,
         title: p.title || p.product_id?.title || "Unknown",
         SKU: p.SKU,
@@ -104,8 +127,11 @@ export async function POST(request: NextRequest) {
         costPrice: p.costPrice,
         unitsSold: p.unitsSold,
         totalRevenue: p.totalRevenue,
-        totalCost: p.totalCost,
-        profit: p.profit,
+        totalCost: p.totalCost, // Original cost (before adjustment) - for reference
+        adjustedCost: p.adjustedCost, // Cost after considering returns
+        profit: p.profit, // Original profit
+        adjustedProfit: p.adjustedProfit, // Profit after considering returns
+        returnAmount: p.returnAmount,
       })),
       created_by: session.user._id,
     });

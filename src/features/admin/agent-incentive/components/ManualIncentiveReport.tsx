@@ -171,7 +171,7 @@ export default function ManualIncentiveReport() {
   // Fetch agents on mount
   const fetchAgents = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/admins?limit=100");
+      const res = await fetch("/api/admin/admins?all=true");
       const data = await res.json();
       if (data.success && data.data?.users) {
         setAgents(data.data.users);

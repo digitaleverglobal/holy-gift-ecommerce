@@ -98,7 +98,7 @@ export default function AgentIncentiveReports() {
 
   const fetchAgents = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/admins?limit=100");
+      const res = await fetch("/api/admin/admins?all=true");
       const response = await res.json();
       if (
         response.success &&
@@ -106,6 +106,7 @@ export default function AgentIncentiveReports() {
         Array.isArray(response.data.users)
       ) {
         setAgents(response.data.users);
+        console.log("Fetched agents:", response.data.users);
       } else {
         setAgents([]);
       }

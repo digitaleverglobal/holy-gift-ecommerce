@@ -15,6 +15,8 @@ import mongoose from "mongoose";
 interface ProductReport {
   _id: mongoose.Types.ObjectId;
   title: string;
+  sku: string;
+  attributes: string;
   images: string[];
   available_quantity: number;
   order_quantity: number;
@@ -44,8 +46,21 @@ export async function GET(request: NextRequest) {
     const from = params.get("from");
     const page = parseInt(params.get("page") || "1");
     const limit = parseInt(params.get("limit") || "10");
-    const search = params.get("search") || ""; // Fixed: search should be string, not number
+    const search = params.get("search") || "";
     const ref = params.get("ref") || "";
+
+    // Additional filter params from the current URL filters
+    const employee = params.get("employee") || "";
+    const orderSource = params.get("orderSource") || "";
+    const orderTag = params.get("orderTag") || "";
+    const paymentStatus = params.get("paymentStatus") || "";
+    const district = params.get("district") || "";
+    const thana = params.get("thana") || "";
+    const orderStatusAddedAtFrom = params.get("orderStatusAddedAtFrom") || "";
+    const orderStatusAddedAtTo = params.get("orderStatusAddedAtTo") || "";
+    const courierStatus = params.get("courierStatus") || "";
+    const orderCourier = params.get("orderCourier") || "";
+    const productIds = params.get("productIds") || "";
 
     console.log("Generating product report with params:", {
       to,
@@ -107,8 +122,132 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Order status added at filter
+    if (orderStatusAddedAtFrom || orderStatusAddedAtTo) {
+      const dateFilter: any = {};
+      if (orderStatusAddedAtFrom)
+        dateFilter.$gte = new Date(orderStatusAddedAtFrom);
+      if (orderStatusAddedAtTo)
+        dateFilter.$lte = new Date(orderStatusAddedAtTo);
+      orderLookupPipeline.push({
+        $match: { order_status_added_at: dateFilter },
+      });
+    }
+
+    // Employee filter
+    if (employee && employee !== "unassigned") {
+      try {
+        orderLookupPipeline.push({
+          $match: { assigned_to: new mongoose.Types.ObjectId(employee) },
+        });
+      } catch {
+        // invalid ObjectId, skip
+      }
+    } else if (employee === "unassigned") {
+      orderLookupPipeline.push({
+        $match: {
+          $or: [{ assigned_to: { $exists: false } }, { assigned_to: null }],
+        },
+      });
+    }
+
+    // Order source filter
+    if (orderSource) {
+      const sourceIds = orderSource
+        .split(",")
+        .map((id: string) => {
+          try {
+            return new mongoose.Types.ObjectId(id.trim());
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean);
+      if (sourceIds.length > 0) {
+        orderLookupPipeline.push({
+          $match: { order_source: { $in: sourceIds } },
+        });
+      }
+    }
+
+    // Order tag filter
+    if (orderTag) {
+      const tagIds = orderTag
+        .split(",")
+        .map((id: string) => {
+          try {
+            return new mongoose.Types.ObjectId(id.trim());
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean);
+      if (tagIds.length > 0) {
+        orderLookupPipeline.push({ $match: { order_tag: { $in: tagIds } } });
+      }
+    }
+
+    // Payment status filter
+    if (paymentStatus && paymentStatus !== "all") {
+      orderLookupPipeline.push({ $match: { payment_status: paymentStatus } });
+    }
+
+    // District filter
+    if (district && district !== "All District") {
+      orderLookupPipeline.push({
+        $match: { district: { $regex: district, $options: "i" } },
+      });
+    }
+
+    // Thana filter
+    if (thana) {
+      orderLookupPipeline.push({
+        $match: { thana: { $regex: thana, $options: "i" } },
+      });
+    }
+
+    // Courier status filter
+    if (courierStatus) {
+      const statuses = courierStatus
+        .split(",")
+        .map((s: string) => s.trim())
+        .filter(Boolean);
+      if (statuses.length > 0) {
+        orderLookupPipeline.push({
+          $match: { courier_status: { $in: statuses } },
+        });
+      }
+    }
+
+    // Courier filter
+    if (orderCourier && orderCourier !== "all") {
+      orderLookupPipeline.push({ $match: { courier: orderCourier } });
+    }
+
+    // Product IDs filter — filter OrderItems by specific variant IDs directly
+    const productIdFilter: mongoose.Types.ObjectId[] = [];
+    if (productIds) {
+      productIds.split(",").forEach((id: string) => {
+        try {
+          productIdFilter.push(new mongoose.Types.ObjectId(id.trim()));
+        } catch {
+          /* skip */
+        }
+      });
+    }
+
+    // Build initial match for OrderItem (productIds filter if specified)
+    const orderItemInitialMatch: any = {};
+    if (productIdFilter.length > 0) {
+      orderItemInitialMatch.product_variant_id = { $in: productIdFilter };
+    }
+
     // First, get total count for pagination
     const totalCountPipeline: any[] = [
+      // Filter OrderItems by productIds early if specified
+      ...(Object.keys(orderItemInitialMatch).length > 0
+        ? [{ $match: orderItemInitialMatch }]
+        : []),
       // Lookup orders by order_id but pre-filtered by date and status
       {
         $lookup: {
@@ -154,15 +293,15 @@ export async function GET(request: NextRequest) {
 
     // Continue with grouping and counting
     totalCountPipeline.push(
-      // Group by product to count unique products
+      // Group by variant to count unique product variants
       {
         $group: {
-          _id: "$variant.product_id",
+          _id: "$product_variant_id",
         },
       },
       {
         $count: "totalProducts",
-      }
+      },
     );
 
     const countResult = await OrderItemModel.aggregate(totalCountPipeline);
@@ -171,6 +310,10 @@ export async function GET(request: NextRequest) {
 
     // Main aggregation pipeline
     const mainPipeline: any[] = [
+      // Filter OrderItems by productIds early if specified
+      ...(Object.keys(orderItemInitialMatch).length > 0
+        ? [{ $match: orderItemInitialMatch }]
+        : []),
       // Lookup orders by order_id but pre-filtered by date and status
       {
         $lookup: {
@@ -216,14 +359,18 @@ export async function GET(request: NextRequest) {
 
     // Continue with the rest of the pipeline
     mainPipeline.push(
-      // Project needed fields including prices from product
+      // Project needed fields including prices from variant and product
       {
         $project: {
-          product_id: "$variant.product_id",
+          variant_id: "$variant._id",
           product_title: "$product.title",
-          product_regular_price: "$product.regular_price",
-          product_special_price: "$product.special_price",
-          product_images: { $arrayElemAt: ["$product.images", 0] },
+          variant_sku: "$variant.SKU",
+          variant_regular_price: "$variant.regular_price",
+          variant_special_price: "$variant.special_price",
+          variant_image: {
+            $arrayElemAt: [{ $ifNull: ["$variant.image_url", []] }, 0],
+          },
+          product_image: { $arrayElemAt: ["$product.images", 0] },
           order_quantity: "$quantity",
           unit_price: "$unit_price",
           subtotal: "$subtotal",
@@ -231,17 +378,18 @@ export async function GET(request: NextRequest) {
           discount_amount: "$discount_amount",
           grand_total: "$grand_total",
           available_stock: "$variant.stock",
-          variant_sku: "$variant.SKU",
         },
       },
-      // Group by product
+      // Group by variant
       {
         $group: {
-          _id: "$product_id",
+          _id: "$variant_id",
           title: { $first: "$product_title" },
-          regular_price: { $first: "$product_regular_price" },
-          special_price: { $first: "$product_special_price" },
-          images: { $first: "$product_images" },
+          sku: { $first: "$variant_sku" },
+          regular_price: { $first: "$variant_regular_price" },
+          special_price: { $first: "$variant_special_price" },
+          variant_image: { $first: "$variant_image" },
+          product_image: { $first: "$product_image" },
           total_order_quantity: { $sum: "$order_quantity" },
           total_amount: { $sum: "$subtotal" },
           total_discount: { $sum: "$discount_amount" },
@@ -251,57 +399,101 @@ export async function GET(request: NextRequest) {
           },
         },
       },
-      // Lookup current product variant stock for accurate available quantity
+      // Lookup variant attributes with attribute name and item name
       {
         $lookup: {
-          from: "productvariants",
-          let: { productId: "$_id" },
+          from: "variantattributes",
+          let: { variantId: "$_id" },
           pipeline: [
+            { $match: { $expr: { $eq: ["$variant_id", "$$variantId"] } } },
             {
-              $match: {
-                $expr: { $eq: ["$product_id", "$$productId"] },
-                variant_type: "base",
+              $lookup: {
+                from: "attributes",
+                localField: "attribute_id",
+                foreignField: "_id",
+                as: "attribute",
               },
             },
-            { $project: { stock: 1 } },
+            {
+              $unwind: { path: "$attribute", preserveNullAndEmptyArrays: true },
+            },
+            {
+              $lookup: {
+                from: "attributeitems",
+                localField: "attribute_item_id",
+                foreignField: "_id",
+                as: "attributeItem",
+              },
+            },
+            {
+              $unwind: {
+                path: "$attributeItem",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+            {
+              $project: {
+                _id: 0,
+                attribute_name: "$attribute.attribute_name",
+                item_name: "$attributeItem.item_name",
+              },
+            },
           ],
-          as: "base_variant",
-        },
-      },
-      {
-        $unwind: { path: "$base_variant", preserveNullAndEmptyArrays: true },
-      },
-      {
-        $addFields: {
-          available_quantity: {
-            $ifNull: ["$base_variant.stock", 0],
-          },
+          as: "variant_attributes",
         },
       },
       {
         $project: {
           _id: 1,
           title: 1,
+          sku: 1,
           regular_price: 1,
           special_price: 1,
-          images: 1,
-          available_quantity: 1,
+          images: { $ifNull: ["$variant_image", "$product_image"] },
+          available_quantity: { $ifNull: ["$available_quantity", 0] },
           order_quantity: "$total_order_quantity",
           amount: "$total_amount",
           discount: "$total_discount",
           after_discount: "$total_after_discount",
+          attributes: {
+            $reduce: {
+              input: "$variant_attributes",
+              initialValue: "",
+              in: {
+                $cond: {
+                  if: { $eq: ["$$value", ""] },
+                  then: {
+                    $concat: [
+                      "$$this.attribute_name",
+                      ": ",
+                      "$$this.item_name",
+                    ],
+                  },
+                  else: {
+                    $concat: [
+                      "$$value",
+                      " | ",
+                      "$$this.attribute_name",
+                      ": ",
+                      "$$this.item_name",
+                    ],
+                  },
+                },
+              },
+            },
+          },
         },
       },
       // Sort by order quantity descending (default)
       { $sort: { order_quantity: -1 } },
       // Apply pagination (should be after sorting)
       { $skip: skip },
-      { $limit: itemsPerPage }
+      { $limit: itemsPerPage },
     );
 
     console.log(
       "Main aggregation pipeline:",
-      JSON.stringify(mainPipeline, null, 2)
+      JSON.stringify(mainPipeline, null, 2),
     );
 
     const orderItemsWithProducts = await OrderItemModel.aggregate(mainPipeline);
@@ -309,13 +501,15 @@ export async function GET(request: NextRequest) {
     console.log(
       "Fetched",
       Array.isArray(orderItemsWithProducts) ? orderItemsWithProducts.length : 0,
-      "products for report."
+      "products for report.",
     );
 
     // Format response
     const reportData = orderItemsWithProducts.map((item) => ({
       _id: item._id,
       title: item.title,
+      sku: item.sku || "",
+      attributes: item.attributes || "",
       regular_price: item.regular_price,
       special_price: item.special_price,
       images: item.images ? [item.images] : [],

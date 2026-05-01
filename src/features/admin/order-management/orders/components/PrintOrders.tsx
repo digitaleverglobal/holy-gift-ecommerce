@@ -31,6 +31,17 @@ import {
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
 import { Printer, Search, FileDown, Calendar, Package } from "lucide-react";
+
+const formatDateFriendly = (dateStr: string): string => {
+  if (!dateStr) return "";
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return dateStr.split("T")[0];
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
 import { Skeleton } from "@/components/ui/skeleton";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
@@ -39,6 +50,8 @@ import { getFullUrl } from "@/lib/uploadToCloud";
 interface OrderData {
   _id: string;
   title: string;
+  sku: string;
+  attributes: string;
   regular_price: number;
   special_price?: number;
   images: string[];
@@ -165,13 +178,28 @@ const PrintOrders = () => {
     {
       accessorKey: "title",
       header: "Product Name",
-      size: 300,
+      size: 250,
       cell: ({ row }) => (
-        <div
-          className="max-w-[250px] truncate font-medium"
-          title={row.original.title}
-        >
-          {row.original.title}
+        <div className="max-w-[220px]">
+          <div className="truncate font-medium" title={row.original.title}>
+            {row.original.title}
+          </div>
+          {row.original.attributes && (
+            <div
+              className="text-xs text-blue-600 truncate"
+              title={row.original.attributes}
+            >
+              {row.original.attributes}
+            </div>
+          )}
+          {row.original.sku && (
+            <div
+              className="text-xs text-gray-500 truncate"
+              title={row.original.sku}
+            >
+              SKU: {row.original.sku}
+            </div>
+          )}
         </div>
       ),
     },
@@ -265,8 +293,8 @@ const PrintOrders = () => {
 
   // Set date range from query params or default to today
   useEffect(() => {
-    const from = searchParams.get("from");
-    const to = searchParams.get("to");
+    const from = searchParams?.get("from");
+    const to = searchParams?.get("to");
     const now = new Date();
     const todayStart = new Date(
       now.getFullYear(),
@@ -305,6 +333,24 @@ const PrintOrders = () => {
       if (debouncedSearch.trim()) {
         params.append("search", debouncedSearch.trim());
       }
+      // Pass all active URL filter params so products reflect the current filtered orders
+      const filterParamKeys = [
+        "employee",
+        "orderSource",
+        "orderTag",
+        "paymentStatus",
+        "district",
+        "thana",
+        "orderStatusAddedAtFrom",
+        "orderStatusAddedAtTo",
+        "productIds",
+        "courierStatus",
+        "orderCourier",
+      ];
+      filterParamKeys.forEach((key) => {
+        const val = searchParams?.get ? searchParams.get(key) : null;
+        if (val) params.append(key, val);
+      });
       const res = await fetch(`/api/admin/order/print?${params.toString()}`, {
         method: "GET",
         headers: { "Content-Type": "application/json" },
@@ -341,7 +387,7 @@ const PrintOrders = () => {
     } finally {
       setIsFetching(false);
     }
-  }, [fromDate, toDate, debouncedSearch, refQuery]);
+  }, [fromDate, toDate, debouncedSearch, refQuery, searchParams]);
 
   useEffect(() => {
     if (isOpen) {
@@ -397,9 +443,7 @@ const PrintOrders = () => {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Orders Report - ${fromDate.split("T")[0]} to ${
-            toDate.split("T")[0]
-          }</title>
+          <title>Orders Report - ${formatDateFriendly(fromDate)} to ${formatDateFriendly(toDate)}</title>
           <meta charset="utf-8">
           <style>
             @media print {
@@ -640,9 +684,7 @@ const PrintOrders = () => {
             <div class="print-header">
               <h1>Orders Report</h1>
               <p class="subtitle">HolyGift E-commerce Platform</p>
-              <p class="date-range">📅 ${fromDate.split("T")[0]} to ${
-                toDate.split("T")[0]
-              }</p>
+              <p class="date-range">📅 ${formatDateFriendly(fromDate)} to ${formatDateFriendly(toDate)}</p>
             </div>
 
             ${
@@ -659,7 +701,7 @@ const PrintOrders = () => {
               <thead>
                 <tr>
                   <th class="col-sno">S.No.</th>
-                  <th class="col-name">Product Name</th>
+                  <th class="col-name">Variant Name</th>
                   <th class="col-image">Image</th>
                   <th class="col-available">Available</th>
                   <th class="col-ordered">Ordered Quantity</th>
@@ -677,9 +719,11 @@ const PrintOrders = () => {
                           return `
                       <tr>
                         <td class="text-center font-semibold">${serialNo}</td>
-                        <td class="font-semibold" style="max-width: 180px; word-wrap: break-word;">${
-                          order.title
-                        }</td>
+                        <td class="font-semibold" style="max-width: 180px; word-wrap: break-word;">
+                          ${order.title}
+                          ${order.attributes ? `<br><span style="font-size: 9px; color: #2563eb; font-weight: 500;">${order.attributes}</span>` : ""}
+                          ${order.sku ? `<br><span style="font-size: 9px; color: #64748b; font-weight: 400;">SKU: ${order.sku}</span>` : ""}
+                        </td>
                         <td class="text-center">
                           ${
                             order.images[0]
@@ -794,6 +838,8 @@ const PrintOrders = () => {
         return {
           "S.No.": serialNo,
           "Product Name": order.title,
+          Attributes: order.attributes || "",
+          SKU: order.sku || "",
           "Available Quantity": order.available_quantity,
           "Order Quantity": order.order_quantity,
           "Amount (৳)": order.amount,
@@ -810,6 +856,8 @@ const PrintOrders = () => {
       const colWidths = [
         { wch: 8 }, // S.No.
         { wch: 40 }, // Product Name
+        { wch: 25 }, // Attributes
+        { wch: 20 }, // SKU
         { wch: 18 }, // Available Quantity
         { wch: 15 }, // Order Quantity
         { wch: 15 }, // Amount (৳)
@@ -822,9 +870,7 @@ const PrintOrders = () => {
       XLSX.utils.book_append_sheet(wb, ws, "Orders");
 
       // Generate Excel file
-      const fileName = `orders_${fromDate.split("T")[0]}_to_${
-        toDate.split("T")[0]
-      }_export.xlsx`;
+      const fileName = `orders_${fromDate.split("T")[0]}_to_${toDate.split("T")[0]}_export.xlsx`;
       XLSX.writeFile(wb, fileName);
     } catch (error) {
       console.error("Error generating Excel file:", error);
@@ -858,13 +904,14 @@ const PrintOrders = () => {
                 <div className="flex items-center gap-1">
                   <Calendar className="h-4 w-4" />
                   <span className="font-medium">
-                    {fromDate.split("T")[0]} to {toDate.split("T")[0]}
+                    {formatDateFriendly(fromDate)} to{" "}
+                    {formatDateFriendly(toDate)}
                   </span>
                 </div>
                 <div className="flex items-center gap-1">
                   <Package className="h-4 w-4" />
                   <span className="font-medium">
-                    {totalItems} total products
+                    {totalItems} total variants
                   </span>
                 </div>
               </div>
@@ -883,7 +930,7 @@ const PrintOrders = () => {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
                 type="text"
-                placeholder="Search orders by product name..."
+                placeholder="Search by product name or SKU..."
                 value={searchQuery}
                 onChange={handleSearchChange}
                 className=" bg-white sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none pl-8"
@@ -923,7 +970,7 @@ const PrintOrders = () => {
                       <span className="font-medium text-gray-900">
                         {totalItems}
                       </span>{" "}
-                      products{" "}
+                      variants{" "}
                       {totalItems >= MAX_RECORDS_TO_LOAD
                         ? "(max limit reached)"
                         : ""}

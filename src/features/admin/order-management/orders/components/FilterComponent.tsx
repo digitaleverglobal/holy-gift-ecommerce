@@ -426,7 +426,7 @@ const FilterComponent = ({
               </div>
 
               {/* Status */}
-              {searchParams.get("ref") !== "all" && (
+              {searchParams && searchParams.get("ref") !== "all" && (
                 <div>
                   <h5 className="mb-1">Status</h5>
                   <ReusableSelect

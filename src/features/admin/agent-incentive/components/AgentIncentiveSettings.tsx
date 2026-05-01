@@ -64,16 +64,30 @@ export default function AgentIncentiveSettings() {
   // Agent Roles table pagination
   const [agentsPage, setAgentsPage] = useState(1);
   const [agentsPageSize, setAgentsPageSize] = useState(10);
+  const [agentSearch, setAgentSearch] = useState("");
   const AGENTS_PAGE_SIZE_OPTIONS = [10, 20, 50];
+
+  const filteredAgents = agents.filter((agent) => {
+    if (!agentSearch.trim()) return true;
+    const q = agentSearch.toLowerCase();
+    return (
+      agent.name?.toLowerCase().includes(q) ||
+      agent.email?.toLowerCase().includes(q)
+    );
+  });
+
   const agentsTotalPages = Math.max(
     1,
-    Math.ceil(agents.length / agentsPageSize),
+    Math.ceil(filteredAgents.length / agentsPageSize),
   );
   useEffect(() => {
-    if (agents.length > 0 && agentsPage > agentsTotalPages) {
+    setAgentsPage(1);
+  }, [agentSearch]);
+  useEffect(() => {
+    if (filteredAgents.length > 0 && agentsPage > agentsTotalPages) {
       setAgentsPage(1);
     }
-  }, [agents.length, agentsPage, agentsTotalPages]);
+  }, [filteredAgents.length, agentsPage, agentsTotalPages]);
 
   // Dialog state for config selection
   const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false);
@@ -152,7 +166,7 @@ export default function AgentIncentiveSettings() {
 
   const fetchAgents = async () => {
     try {
-      const res = await fetch("/api/admin/admins?limit=100");
+      const res = await fetch("/api/admin/admins?all=true");
       const response = await res.json();
       if (
         response.success &&
@@ -512,10 +526,13 @@ export default function AgentIncentiveSettings() {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleCreateCSConfig} className="space-y-4">
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800">
-                  <strong>Note:</strong> Target Orders অথবা Target Sales Amount
-                  — যেকোনো একটি সেট করুন। যদি Target Orders দেওয়া হয়, সেটি
-                  priority পাবে।
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-md text-sm text-blue-800">
+                  <strong>CS Incentive Formula:</strong> (Total Sales Amount ×
+                  Incentive %) - (Excess Return Orders × 100).
+                  <br />
+                  Target Orders এবং Target Sales Amount উভয়ই optional - নতুন
+                  formula-তে এগুলো আর ব্যবহার হয় না। Incentive সরাসরি সম্পূর্ণ
+                  Sales Amount-এর উপর calculate হবে।
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ">
                   <div className="space-y-2 md:col-span-2 lg:col-span-3">
@@ -807,10 +824,11 @@ export default function AgentIncentiveSettings() {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleCreateTSConfig} className="space-y-4">
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800">
-                  <strong>Note:</strong> Target Orders অথবা Target Sales Amount
-                  — যেকোনো একটি সেট করুন। যদি Target Orders দেওয়া হয়, সেটি
-                  priority পাবে।
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-md text-sm text-blue-800">
+                  <strong>Note:</strong> Target Orders এবং Target Sales Amount
+                  উভয়ই optional। যদি কোনোটি সেট না করা হয়, তাহলে TS set করার
+                  পর থেকে সমস্ত confirmed orders-এর উপর incentive calculate হবে।
+                  যদি Target Orders দেওয়া হয়, সেটি priority পাবে।
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ">
                   <div className="space-y-2 md:col-span-2 lg:col-span-3">
@@ -1096,9 +1114,33 @@ export default function AgentIncentiveSettings() {
               </div>
             </CardHeader>
             <CardContent>
-              {agents.length === 0 ? (
+              {/* Search box */}
+              <div className="mb-4 relative max-w-xs">
+                <Input
+                  placeholder="Search by name or email..."
+                  value={agentSearch}
+                  onChange={(e) => setAgentSearch(e.target.value)}
+                  className="pl-8"
+                />
+                <svg
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"
+                  />
+                </svg>
+              </div>
+              {filteredAgents.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
-                  No agents found.
+                  {agents.length === 0
+                    ? "No agents found."
+                    : "No agents match your search."}
                 </div>
               ) : (
                 <>
@@ -1114,7 +1156,7 @@ export default function AgentIncentiveSettings() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {agents
+                      {filteredAgents
                         .slice(
                           (agentsPage - 1) * agentsPageSize,
                           agentsPage * agentsPageSize,
@@ -1251,7 +1293,7 @@ export default function AgentIncentiveSettings() {
                       pagination={{
                         page: agentsPage,
                         limit: agentsPageSize,
-                        total: agents.length,
+                        total: filteredAgents.length,
                         totalPages: agentsTotalPages,
                       }}
                       currentPage={agentsPage}

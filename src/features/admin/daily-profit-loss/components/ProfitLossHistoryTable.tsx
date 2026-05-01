@@ -19,6 +19,7 @@ import {
   TrendingUp,
   TrendingDown,
   Eye,
+  Printer,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -114,7 +115,7 @@ export function ProfitLossHistoryTable({
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [selectedRecord, setSelectedRecord] = useState<ProfitLossRecord | null>(
-    null
+    null,
   );
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
@@ -142,7 +143,7 @@ export function ProfitLossHistoryTable({
           method: "GET",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-        }
+        },
       );
 
       if (!response.ok) {
@@ -173,10 +174,7 @@ export function ProfitLossHistoryTable({
     setPage(1);
   };
 
-  const handleQuickFilterChange = (
-    filterType: string,
-    range?: DateRange
-  ) => {
+  const handleQuickFilterChange = (filterType: string, range?: DateRange) => {
     setActiveFilter(filterType);
     setDateRange(range);
     setPage(1);
@@ -185,6 +183,138 @@ export function ProfitLossHistoryTable({
   const handleViewDetails = (record: ProfitLossRecord) => {
     setSelectedRecord(record);
     setDetailsOpen(true);
+  };
+
+  const handlePrint = async () => {
+    try {
+      const params = new URLSearchParams({ page: "1", limit: "1000" });
+      if (dateRange?.from)
+        params.set("startDate", format(dateRange.from, "yyyy-MM-dd"));
+      if (dateRange?.to)
+        params.set("endDate", format(dateRange.to, "yyyy-MM-dd"));
+
+      const response = await fetch(
+        `/api/admin/daily-profit-loss?${params.toString()}`,
+        { credentials: "include" },
+      );
+      const result = await response.json();
+
+      if (!result.success) {
+        toast.error("Failed to fetch records for printing");
+        return;
+      }
+
+      const printRecords: ProfitLossRecord[] = result.data.records;
+
+      if (printRecords.length === 0) {
+        toast.error("No records to print for the selected range");
+        return;
+      }
+
+      const dateRangeText =
+        dateRange?.from
+          ? `${format(dateRange.from, "dd MMM yyyy")} – ${dateRange.to ? format(dateRange.to, "dd MMM yyyy") : "Present"}`
+          : "All Time";
+
+      const tableRows = printRecords
+        .map((record) => {
+          const isProfit = record.totalProfit >= 0;
+          return `
+          <tr>
+            <td>${new Date(record.date).toLocaleDateString("en-GB")}</td>
+            <td style="text-align:center">${record.totalProducts}</td>
+            <td>৳${record.adjustedRevenue.toFixed(2)}</td>
+            <td>৳${record.totalCost.toFixed(2)}</td>
+            <td class="${isProfit ? "profit" : "loss"}">
+              ৳${Math.abs(record.totalProfit).toFixed(2)}
+              <span style="font-size:9px;font-weight:normal">&nbsp;(${isProfit ? "Profit" : "Loss"})</span>
+            </td>
+            <td style="text-align:center">${record.profitMargin.toFixed(2)}%</td>
+            <td>${record.created_by?.name ?? "Unknown"}</td>
+          </tr>`;
+        })
+        .join("");
+
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Profit/Loss History Report</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; font-size: 11px; color: #111; background: #fff; }
+    .header { text-align: center; margin-bottom: 18px; padding-bottom: 10px; border-bottom: 2px solid #374151; }
+    .header h1 { font-size: 17px; font-weight: bold; margin-bottom: 4px; }
+    .header p { font-size: 10px; color: #555; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    colgroup col:nth-child(1) { width: 12%; }
+    colgroup col:nth-child(2) { width: 8%; }
+    colgroup col:nth-child(3) { width: 17%; }
+    colgroup col:nth-child(4) { width: 16%; }
+    colgroup col:nth-child(5) { width: 18%; }
+    colgroup col:nth-child(6) { width: 10%; }
+    colgroup col:nth-child(7) { width: 19%; }
+    th { background: #e5e7eb; padding: 7px 6px; text-align: left; border: 1px solid #9ca3af; font-size: 10px; font-weight: bold; word-break: break-word; }
+    td { padding: 6px 6px; border: 1px solid #d1d5db; vertical-align: middle; word-break: break-word; }
+    tr:nth-child(even) td { background: #f9fafb; }
+    .profit { color: #166534; font-weight: bold; }
+    .loss { color: #991b1b; font-weight: bold; }
+    .footer { margin-top: 14px; font-size: 9px; color: #6b7280; display: flex; justify-content: space-between; }
+    @page { size: A4 landscape; margin: 12mm 14mm; }
+    @media print {
+      body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      thead { display: table-header-group; }
+      tr { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Profit / Loss History Report</h1>
+    <p>Date Range: ${dateRangeText} &nbsp;&nbsp;|&nbsp;&nbsp; Total Records: ${printRecords.length}</p>
+    <p>Printed: ${new Date().toLocaleString()}</p>
+  </div>
+  <table>
+    <colgroup>
+      <col/><col/><col/><col/><col/><col/><col/>
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Products</th>
+        <th>Revenue (After Returns)</th>
+        <th>Total Cost</th>
+        <th>Profit / Loss</th>
+        <th>Margin</th>
+        <th>Created By</th>
+      </tr>
+    </thead>
+    <tbody>${tableRows}</tbody>
+  </table>
+  <div class="footer">
+    <span>Generated by Daily Profit/Loss Calculator</span>
+    <span>Total: ${printRecords.length} record(s)</span>
+  </div>
+</body>
+</html>`;
+
+      const printWindow = window.open("", "_blank", "width=900,height=600");
+      if (printWindow) {
+        printWindow.document.write(html);
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(() => {
+          printWindow.print();
+          printWindow.close();
+        }, 400);
+      } else {
+        toast.error(
+          "Popup blocked. Please allow popups for this site to print.",
+        );
+      }
+    } catch {
+      toast.error("Failed to generate print view. Please try again.");
+    }
   };
 
   const isInitialLoad = isLoading && records.length === 0 && !dateRange;
@@ -207,12 +337,24 @@ export function ProfitLossHistoryTable({
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>Profit/Loss History</CardTitle>
-            <DateRangePicker
-              onDateChange={handleDateChange}
-              onQuickFilterChange={handleQuickFilterChange}
-              activeFilter={activeFilter}
-              placeholder="Filter by date range"
-            />
+            <div className="flex items-center gap-2">
+              <DateRangePicker
+                onDateChange={handleDateChange}
+                onQuickFilterChange={handleQuickFilterChange}
+                activeFilter={activeFilter}
+                placeholder="Filter by date range"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handlePrint}
+                disabled={isLoading || records.length === 0}
+                className="flex items-center gap-1.5"
+              >
+                <Printer className="h-4 w-4" />
+                Print
+              </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -335,7 +477,7 @@ export function ProfitLossHistoryTable({
 
       {/* Details Dialog */}
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
-        <DialogContent className="max-w-[95vw] w-full max-h-[90vh] overflow-y-auto">
+        <DialogContent className="min-w-[65vw] w-full max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               Profit/Loss Details -{" "}

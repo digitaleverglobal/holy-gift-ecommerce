@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Calculator, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useSession } from "next-auth/react";
@@ -23,7 +24,7 @@ export default function DailyProfitLossPage() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>(
-    []
+    [],
   );
   const [marketingSpends, setMarketingSpends] = useState(0);
   const [otherExpenses, setOtherExpenses] = useState(0);
@@ -64,7 +65,7 @@ export default function DailyProfitLossPage() {
               "Content-Type": "application/json",
             },
             credentials: "include", // Include session cookies
-          }
+          },
         );
 
         console.log(`Response status for page ${page}:`, response.status); // Debug log
@@ -76,7 +77,7 @@ export default function DailyProfitLossPage() {
           } else {
             // If subsequent pages fail, just break and use what we have
             console.warn(
-              `Failed to fetch page ${page}, using ${allVariants.length} variants`
+              `Failed to fetch page ${page}, using ${allVariants.length} variants`,
             );
             break;
           }
@@ -96,7 +97,7 @@ export default function DailyProfitLossPage() {
           console.log(
             `Fetched ${result.data.variants.length} variants from page ${
               page - 1
-            }, total so far: ${allVariants.length}`
+            }, total so far: ${allVariants.length}`,
           );
         } else {
           console.error(`Page ${page} returned unexpected structure:`, result);
@@ -131,7 +132,7 @@ export default function DailyProfitLossPage() {
       } else {
         // Fallback: try to fetch regular products if no variants are found
         console.log(
-          "No variants found, trying to fetch regular products as fallback..."
+          "No variants found, trying to fetch regular products as fallback...",
         );
         const productsResponse = await fetch("/api/admin/products?limit=100", {
           method: "GET",
@@ -156,11 +157,11 @@ export default function DailyProfitLossPage() {
                 stock: product.stock,
                 product_id: product._id,
                 variant_type: "default",
-              })
+              }),
             );
             setProducts(transformedFallbackProducts);
             console.log(
-              `Fallback: Set ${transformedFallbackProducts.length} regular products`
+              `Fallback: Set ${transformedFallbackProducts.length} regular products`,
             );
           }
         } else {
@@ -172,7 +173,7 @@ export default function DailyProfitLossPage() {
       console.error("Error fetching products:", error);
       if (session) {
         toast.error(
-          "Failed to fetch product variants. Please check your authentication."
+          "Failed to fetch product variants. Please check your authentication.",
         );
       } else {
         toast.error("Please sign in to view products.");
@@ -198,18 +199,18 @@ export default function DailyProfitLossPage() {
 
   const handleUpdateProduct = (
     productId: string,
-    updates: Partial<SelectedProduct>
+    updates: Partial<SelectedProduct>,
   ) => {
     setSelectedProducts((prev) =>
       prev.map((product) =>
-        product._id === productId ? { ...product, ...updates } : product
-      )
+        product._id === productId ? { ...product, ...updates } : product,
+      ),
     );
   };
 
   const handleRemoveProduct = (productId: string) => {
     setSelectedProducts((prev) =>
-      prev.filter((product) => product._id !== productId)
+      prev.filter((product) => product._id !== productId),
     );
   };
 
@@ -220,12 +221,12 @@ export default function DailyProfitLossPage() {
     }
 
     const hasIncompleteProducts = selectedProducts.some(
-      (product) => product.special_price <= 0 || product.unitsSold <= 0
+      (product) => product.special_price <= 0 || product.unitsSold <= 0,
     );
 
     if (hasIncompleteProducts) {
       toast.error(
-        "Please fill in selling price and units sold for all products"
+        "Please fill in selling price and units sold for all products",
       );
       return;
     }
@@ -252,7 +253,7 @@ export default function DailyProfitLossPage() {
         setSummary(result.data);
         toast.success(
           result.message ||
-            "Profit/Loss calculation completed and saved successfully!"
+            "Profit/Loss calculation completed and saved successfully!",
         );
         setRefreshHistory((prev) => prev + 1); // Trigger history refresh
       } else {
@@ -291,15 +292,83 @@ export default function DailyProfitLossPage() {
 
   if (status === "loading" || isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-muted-foreground">
-            {status === "loading"
-              ? "Checking authentication..."
-              : "Loading product variants..."}
-          </p>
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-64" />
+          <Skeleton className="h-4 w-96" />
         </div>
+
+        {/* Top controls: Date + Product Selector */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {[0, 1].map((i) => (
+            <Card key={i}>
+              <CardHeader>
+                <Skeleton className="h-5 w-32" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-10 w-full" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Product table placeholder */}
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-5 w-48" />
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Skeleton className="h-9 w-full" />
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-12 w-full" />
+            ))}
+          </CardContent>
+        </Card>
+
+        {/* Expense inputs + actions */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {[0, 1, 2, 3].map((i) => (
+            <Card key={i}>
+              <CardHeader>
+                <Skeleton className="h-5 w-28" />
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-10 w-full mt-1" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Summary card placeholder */}
+        <Card className="overflow-hidden">
+          <div className="h-20 bg-gradient-to-r from-gray-200 to-gray-300 animate-pulse" />
+          <CardContent className="p-5 space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-20 w-full rounded-xl" />
+              ))}
+            </div>
+            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-36 w-full rounded-xl" />
+          </CardContent>
+        </Card>
+
+        {/* History table placeholder */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <Skeleton className="h-5 w-36" />
+            <Skeleton className="h-9 w-52" />
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Skeleton className="h-9 w-full" />
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className="h-12 w-full" />
+            ))}
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -324,7 +393,7 @@ export default function DailyProfitLossPage() {
     <div className="min-h-screen ">
       <div className=" mx-auto">
         {/* Header */}
-        <div className="mb-8">
+        <div className="mb-4">
           <h1 className="text-2xl font-semibold text-gray-900 ">
             Daily Profit/Loss Calculator
           </h1>
@@ -335,8 +404,8 @@ export default function DailyProfitLossPage() {
         </div>
 
         {/* Controls Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-          <Card className="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-100   ">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <Card className="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-100 gap-1  ">
             <CardHeader>
               <CardTitle>Date Selection</CardTitle>
             </CardHeader>
@@ -348,7 +417,7 @@ export default function DailyProfitLossPage() {
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-100 ">
+          <Card className="bg-gradient-to-br gap-1 from-indigo-50 via-purple-50 to-pink-100 ">
             <CardHeader>
               <CardTitle>Add Product Variants</CardTitle>
             </CardHeader>
@@ -363,7 +432,7 @@ export default function DailyProfitLossPage() {
         </div>
 
         {/* Product Table */}
-        <div className="mb-8">
+        <div className="mb-6">
           <ProductTable
             selectedProducts={selectedProducts}
             onUpdateProduct={handleUpdateProduct}
@@ -371,93 +440,116 @@ export default function DailyProfitLossPage() {
           />
         </div>
 
-        <div className="mb-8 grid grid-cols-1 lg:grid-cols-4 gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Marketing Spends</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                (Optional) Enter any marketing spends for the day to include in
-                the profit/loss calculation.
+        <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Marketing Spends */}
+          <div className="rounded-xl border border-blue-100 bg-white p-4 flex flex-col gap-3 shadow-sm">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-base">📢</span>
+                <span className="text-sm font-semibold text-gray-800">
+                  Marketing Spends
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Daily ad &amp; promotion costs
               </p>
-              <input
-                type="number"
-                className="mt-2 w-full border border-gray-300 rounded-md p-2"
-                placeholder="Enter marketing spends (৳)"
-                value={marketingSpends}
-                onChange={(e) =>
-                  setMarketingSpends(parseFloat(e.target.value) || 0)
-                }
-              />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Other Expenses</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                (Optional) Enter any other expenses for the day to include in
-                the profit/loss calculation.
+            </div>
+            <input
+              type="number"
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200 bg-blue-50/50"
+              placeholder="৳ 0.00"
+              value={marketingSpends || ""}
+              onChange={(e) =>
+                setMarketingSpends(parseFloat(e.target.value) || 0)
+              }
+            />
+          </div>
+
+          {/* Other Expenses */}
+          <div className="rounded-xl border border-purple-100 bg-white p-4 flex flex-col gap-3 shadow-sm">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-base">📋</span>
+                <span className="text-sm font-semibold text-gray-800">
+                  Other Expenses
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Miscellaneous costs for the day
               </p>
-              <input
-                type="number"
-                className="mt-2 w-full border border-gray-300 rounded-md p-2"
-                placeholder="Enter other expenses (৳)"
-                value={otherExpenses}
-                onChange={(e) =>
-                  setOtherExpenses(parseFloat(e.target.value) || 0)
-                }
-              />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Return Percentage</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                (Optional) Enter return percentage to deduct from total revenue
-                (e.g., 20 for 20%).
+            </div>
+            <input
+              type="number"
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-200 bg-purple-50/50"
+              placeholder="৳ 0.00"
+              value={otherExpenses || ""}
+              onChange={(e) =>
+                setOtherExpenses(parseFloat(e.target.value) || 0)
+              }
+            />
+          </div>
+
+          {/* Return Rate */}
+          <div className="rounded-xl border border-orange-100 bg-white p-4 flex flex-col gap-3 shadow-sm">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-base">🔄</span>
+                <span className="text-sm font-semibold text-gray-800">
+                  Return Rate (%)
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                % of each product&apos;s revenue treated as returned.{" "}
+                <span className="font-medium text-orange-600">
+                  E.g. 20 → 20% of every product&apos;s revenue is deducted.
+                </span>
               </p>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="100"
-                className="mt-2 w-full border border-gray-300 rounded-md p-2"
-                placeholder="Enter return percentage (%)"
-                value={returnPercentage}
-                onChange={(e) =>
-                  setReturnPercentage(parseFloat(e.target.value) || 0)
-                }
-              />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Actions</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
+            </div>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              max="100"
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-200 bg-orange-50/50"
+              placeholder="% (e.g. 20)"
+              value={returnPercentage || ""}
+              onChange={(e) =>
+                setReturnPercentage(parseFloat(e.target.value) || 0)
+              }
+            />
+          </div>
+
+          {/* Actions */}
+          <div className="rounded-xl border border-gray-100 bg-white p-4 flex flex-col gap-3 shadow-sm">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-base">⚡</span>
+                <span className="text-sm font-semibold text-gray-800">
+                  Actions
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Calculate and save today&apos;s report
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 mt-auto">
               <Button
                 onClick={calculateProfitLoss}
                 disabled={isCalculating || selectedProducts.length === 0}
                 className="w-full"
               >
                 <Calculator className="mr-2 h-4 w-4" />
-                {isCalculating ? "Calculating..." : "Calculate Profit/Loss"}
+                {isCalculating ? "Calculating..." : "Calculate"}
               </Button>
-
               <Button
                 variant="outline"
                 onClick={resetCalculation}
-                className="w-full"
+                className="w-full text-gray-600"
               >
-                Reset
+                ↺ Reset
               </Button>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
 
         {/* Summary */}
