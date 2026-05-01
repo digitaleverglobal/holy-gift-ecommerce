@@ -1,16 +1,17 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import {
-  fetchCourierHistory,
+  fetchFraudCheck,
   FraudCheckResult,
-} from "@/lib/api/courier-history";
+} from "@/lib/api/fraud-check";
 
 interface CourierHistoryDisplayProps {
   phone: string | null | undefined;
 }
 
 /**
- * Component that lazy-loads and displays courier history for a phone number
+ * Component that lazy-loads and displays fraud check data for a phone number
+ * Uses the new internal fraud check API
  * Only fetches when the component is mounted (visible in viewport)
  */
 export function CourierHistoryDisplay({ phone }: CourierHistoryDisplayProps) {
@@ -34,11 +35,11 @@ export function CourierHistoryDisplay({ phone }: CourierHistoryDisplayProps) {
 
     const loadHistory = async () => {
       try {
-        const result = await fetchCourierHistory(phone);
+        const result = await fetchFraudCheck(phone);
         setHistory(result);
         setError(false);
       } catch (err) {
-        console.error("Failed to load courier history:", err);
+        console.error("Failed to load fraud check data:", err);
         setError(true);
       } finally {
         setLoading(false);

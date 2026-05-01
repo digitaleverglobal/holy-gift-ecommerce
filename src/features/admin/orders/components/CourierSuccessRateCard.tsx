@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { fetchCourierHistory } from "@/lib/api/courier-history";
+import { fetchFraudCheck } from "@/lib/api/fraud-check";
 
 interface CircularProgressProps {
   percentage: number;
@@ -204,9 +204,9 @@ export function CourierSuccessRateCard({
         const formattedPhone = formatPhoneNumber(mobileNumber);
         console.log("📞 Fetching courier data for:", formattedPhone);
 
-        // Fetch courier history and customer stats in parallel using the utility
+        // Fetch courier history and customer stats in parallel using the new fraud check API
         const [courierHistory, customerRes] = await Promise.all([
-          fetchCourierHistory(formattedPhone),
+          fetchFraudCheck(formattedPhone),
           fetch(`/api/admin/customer/stats?phone=${formattedPhone}`),
         ]);
 

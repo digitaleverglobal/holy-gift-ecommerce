@@ -1,0 +1,436 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2, Save, Trash2, CheckCircle, XCircle, AlertTriangle, Plug } from "lucide-react";
+import { toast } from "sonner";
+import { CourierType } from "../types/courier-credential.types";
+
+interface CourierConfigFormProps {
+  courier: CourierType;
+}
+
+interface StoredCredentials {
+  username?: string;
+  email?: string;
+  phone?: string;
+}
+
+const formSchemas: Record<
+  CourierType,
+  z.ZodObject<any>
+> = {
+  pathao: z.object({
+    username: z.string().min(1, "Username is required"),
+    password: z.string().optional(),
+  }),
+  steadfast: z.object({
+    email: z.string().email("Valid email is required"),
+    password: z.string().optional(),
+  }),
+  redx: z.object({
+    phone: z.string().min(11, "Phone must start with 8801 and be at least 11 digits"),
+    password: z.string().optional(),
+  }),
+  paperfly: z.object({
+    username: z.string().min(1, "Username is required"),
+    password: z.string().optional(),
+  }),
+};
+
+const fieldLabels: Record<CourierType, Record<string, string>> = {
+  pathao: {
+    username: "Merchant Username",
+    password: "Password",
+  },
+  steadfast: {
+    email: "Email Address",
+    password: "Password",
+  },
+  redx: {
+    phone: "Phone Number (with 880)",
+    password: "Password",
+  },
+  paperfly: {
+    username: "Merchant Username",
+    password: "Password",
+  },
+};
+
+const fieldDescriptions: Record<CourierType, Record<string, string>> = {
+  pathao: {
+    username: "Enter your Pathao merchant account username",
+    password: "Enter your Pathao merchant account password",
+  },
+  steadfast: {
+    email: "Enter your Steadfast account email address",
+    password: "Enter your Steadfast account password",
+  },
+  redx: {
+    phone: "Enter your phone number in format: 8801XXXXXXXXX",
+    password: "Enter your RedX account password",
+  },
+  paperfly: {
+    username: "Enter your Paperfly merchant username (letters and numbers allowed)",
+    password: "Enter your Paperfly merchant account password",
+  },
+};
+
+const courierNames: Record<CourierType, string> = {
+  pathao: "Pathao",
+  steadfast: "Steadfast",
+  redx: "RedX",
+  paperfly: "Paperfly",
+};
+
+export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
+  const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
+  const [isLoadingStatus, setIsLoadingStatus] = useState(true);
+  const [connectionStatus, setConnectionStatus] = useState<{
+    connected: boolean;
+    hasCredentials: boolean;
+  } | null>(null);
+  const [storedCredentials, setStoredCredentials] = useState<StoredCredentials | null>(null);
+  const [lastAuthenticatedAt, setLastAuthenticatedAt] = useState<Date | null>(null);
+
+  const schema = formSchemas[courier];
+  const labels = fieldLabels[courier];
+  const descriptions = fieldDescriptions[courier];
+  const courierName = courierNames[courier];
+
+  const defaultValues: Record<string, string> = {};
+  Object.keys(labels).forEach((key) => {
+    defaultValues[key] = "";
+  });
+
+  const form = useForm({
+    resolver: zodResolver(schema),
+    defaultValues,
+  });
+
+  useEffect(() => {
+    checkConnectionStatus();
+  }, [courier]);
+
+  const checkConnectionStatus = async () => {
+    setIsLoadingStatus(true);
+    try {
+      const response = await fetch(`/api/settings/couriers/${courier}`);
+      if (response.ok) {
+        const result = await response.json();
+        setConnectionStatus(result.data);
+        setStoredCredentials(result.data.credentials || null);
+        setLastAuthenticatedAt(result.data.lastAuthenticatedAt ? new Date(result.data.lastAuthenticatedAt) : null);
+
+        if (result.data.credentials) {
+          const creds = result.data.credentials;
+          const formValues: Record<string, string> = {};
+
+          if (creds.username) formValues.username = creds.username;
+          if (creds.email) formValues.email = creds.email;
+          if (creds.phone) formValues.phone = creds.phone;
+          formValues.password = "";
+
+          form.reset(formValues);
+        }
+      }
+    } catch (error) {
+      console.error("Error checking connection status:", error);
+    } finally {
+      setIsLoadingStatus(false);
+    }
+  };
+
+  const onSubmit = async (data: z.infer<typeof schema>) => {
+    if (!connectionStatus?.hasCredentials && !data.password) {
+      form.setError("password", {
+        type: "manual",
+        message: "Password is required for new credentials",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const response = await fetch(`/api/settings/couriers/${courier}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+
+      if (response.ok) {
+        toast.success(`${courierName} credentials saved successfully!`);
+        await checkConnectionStatus();
+      } else {
+        const errorData = await response.json();
+        toast.error(errorData.error?.message || `Failed to save ${courierName} credentials`);
+      }
+    } catch (error) {
+      console.error("Error saving credentials:", error);
+      toast.error(`An error occurred while saving ${courierName} credentials`);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!confirm(`Are you sure you want to delete ${courierName} credentials?`)) {
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      const response = await fetch(`/api/settings/couriers/${courier}`, {
+        method: "DELETE",
+      });
+
+      if (response.ok) {
+        toast.success(`${courierName} credentials deleted successfully!`);
+        await checkConnectionStatus();
+        form.reset();
+      } else {
+        const errorData = await response.json();
+        toast.error(errorData.error?.message || `Failed to delete ${courierName} credentials`);
+      }
+    } catch (error) {
+      console.error("Error deleting credentials:", error);
+      toast.error(`An error occurred while deleting ${courierName} credentials`);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const testConnection = async () => {
+    setIsTesting(true);
+    try {
+      const response = await fetch(`/api/settings/couriers/${courier}/test`, {
+        method: "POST",
+      });
+
+      const result = await response.json();
+
+      if (response.ok && result.data?.success) {
+        toast.success(result.data.message || "Connection test successful!");
+        await checkConnectionStatus();
+      } else {
+        const errorMsg = result.data?.message || result.error?.message || "Connection test failed";
+        toast.error(errorMsg);
+      }
+    } catch (error) {
+      console.error("Error testing connection:", error);
+      toast.error(`Failed to test ${courierName} connection`);
+    } finally {
+      setIsTesting(false);
+    }
+  };
+
+  const fields = Object.keys(labels) as Array<keyof typeof labels>;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-semibold">{courierName} Configuration</h2>
+          <p className="text-muted-foreground">
+            Configure your {courierName} credentials for fraud checking.
+          </p>
+          {lastAuthenticatedAt && (
+            <p className="text-sm text-muted-foreground mt-1">
+              Last authenticated: {lastAuthenticatedAt.toLocaleString()}
+            </p>
+          )}
+        </div>
+
+        <div className="flex gap-2">
+          {connectionStatus?.hasCredentials && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={testConnection}
+              disabled={isTesting || isLoadingStatus}
+              className="gap-2"
+            >
+              {isTesting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Plug className="h-4 w-4" />
+              )}
+              Test Connection
+            </Button>
+          )}
+          {isLoadingStatus ? (
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span className="text-sm">Checking status...</span>
+            </div>
+          ) : connectionStatus?.hasCredentials ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDelete}
+              disabled={isDeleting || isTesting}
+              className="gap-2"
+            >
+              {isDeleting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4" />
+              )}
+              Delete Credentials
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {connectionStatus && (
+        <Alert
+          className={
+            connectionStatus.connected
+              ? "border-green-200 bg-green-50"
+              : connectionStatus.hasCredentials
+              ? "border-yellow-200 bg-yellow-50"
+              : "border-gray-200 bg-gray-50"
+          }
+        >
+          <div className="flex items-center gap-2">
+            {connectionStatus.connected ? (
+              <CheckCircle className="h-4 w-4 text-green-600" />
+            ) : connectionStatus.hasCredentials ? (
+              <AlertTriangle className="h-4 w-4 text-yellow-600" />
+            ) : (
+              <XCircle className="h-4 w-4 text-gray-400" />
+            )}
+            <AlertDescription
+              className={
+                connectionStatus.connected
+                  ? "text-green-800"
+                  : connectionStatus.hasCredentials
+                  ? "text-yellow-800"
+                  : "text-gray-600"
+              }
+            >
+              {connectionStatus.connected
+                ? `${courierName} is connected and ready for fraud checking.`
+                : connectionStatus.hasCredentials
+                ? `${courierName} credentials are saved but authentication may be required.`
+                : `No ${courierName} credentials configured.`}
+            </AlertDescription>
+          </div>
+        </Alert>
+      )}
+
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Credentials</CardTitle>
+              <CardDescription>
+                Enter your {courierName} account credentials.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {fields.map((field) => (
+                  <FormField
+                    key={field as string}
+                    control={form.control}
+                    name={field as string}
+                    render={({ field: fieldProps }) => (
+                      <FormItem>
+                        <FormLabel>{labels[field as string]}</FormLabel>
+                        <FormControl>
+                          <Input
+                            type={field === "password" ? "password" : "text"}
+                            placeholder={
+                              field === "password" && storedCredentials
+                                ? "Enter new password to update"
+                                : `Enter ${labels[field as string].toLowerCase()}`
+                            }
+                            disabled={isLoading || isLoadingStatus}
+                            value={fieldProps.value as string}
+                            onChange={fieldProps.onChange}
+                            onBlur={fieldProps.onBlur}
+                            name={fieldProps.name}
+                            ref={fieldProps.ref}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {field === "password" && storedCredentials
+                            ? "Leave blank to keep existing password"
+                            : descriptions[field as string]}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="flex gap-4">
+            <Button
+              type="submit"
+              disabled={isLoading || isLoadingStatus || isTesting}
+              className="gap-2"
+            >
+              {isLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
+              {connectionStatus?.hasCredentials ? "Update Credentials" : "Save Credentials"}
+            </Button>
+          </div>
+        </form>
+      </Form>
+
+      {courier === "steadfast" && (
+        <Alert className="border-blue-200 bg-blue-50">
+          <AlertTriangle className="h-4 w-4 text-blue-600" />
+          <AlertDescription className="text-blue-800">
+            <strong>Note:</strong> Steadfast uses session-based authentication. The system will
+            automatically handle login sessions when checking for fraud. Sessions expire
+            periodically and will be refreshed as needed.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {courier === "redx" && (
+        <Alert className="border-blue-200 bg-blue-50">
+          <AlertTriangle className="h-4 w-4 text-blue-600" />
+          <AlertDescription className="text-blue-800">
+            <strong>Note:</strong> RedX may impose rate limits. If you encounter rate limit
+            errors, please wait before retrying fraud checks.
+          </AlertDescription>
+        </Alert>
+      )}
+    </div>
+  );
+}

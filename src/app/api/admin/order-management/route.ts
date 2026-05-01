@@ -14,7 +14,7 @@ import { useUserPermissionsStore } from "@/store/user-permission-store";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { Console } from "console";
 import { AdminModel } from "@/database/models";
-import { fetchCourierHistoryFromAPI } from "@/lib/courier-history/fetchCourierHistory";
+import { fetchFraudCheckServer } from "@/lib/fraud-check/serverFetchFraudCheck";
 
 // ⚡ CRITICAL PERFORMANCE INDEXES - Ensure these exist in MongoDB:
 // Priority 1 (Most Important - Apply These First):
@@ -1181,18 +1181,18 @@ export async function GET(request: NextRequest) {
         `📞 Fetching courier history for ${uniquePhones.length} unique phone numbers...`,
       );
 
-      // Step 2: Fetch courier history in parallel for all phones
+      // Step 2: Fetch courier history in parallel for all phones using new fraud check API
       const historyMap = new Map<string, any>();
       await Promise.all(
         uniquePhones.map(async (phone) => {
           try {
-            const history = await fetchCourierHistoryFromAPI(phone);
+            const history = await fetchFraudCheckServer(phone, currentUser._id);
             if (history?.mobile_number) {
               historyMap.set(phone, history);
             }
           } catch (error) {
             console.warn(
-              `Failed to fetch courier history for ${phone}:`,
+              `Failed to fetch fraud check data for ${phone}:`,
               error,
             );
             // Continue without this history data

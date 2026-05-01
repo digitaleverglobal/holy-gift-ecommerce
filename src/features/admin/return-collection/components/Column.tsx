@@ -3,6 +3,7 @@ import { ReturnCollectionItem } from "../types/returnCollection.types";
 import { Badge } from "@/components/ui/badge";
 import ColumnAction from "./ColumnAction";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { CourierHistoryDisplay } from "@/features/admin/order-management/orders/components/CourierHistoryDisplay";
 
 const getStatusColor = (status: string) => {
   switch (status.toLowerCase()) {
@@ -254,6 +255,18 @@ export const getColumns = ({
                 No courier info
               </span>
             )}
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: "courierHistory",
+    header: "Courier History",
+    cell: ({ row }) => {
+      const phone = row.original.orderInfo.phone;
+      return (
+        <div className="flex flex-col gap-2 min-w-[200px]">
+          <CourierHistoryDisplay phone={phone} />
         </div>
       );
     },

@@ -25,6 +25,7 @@ import { OrderLimiterSettingsModel } from "@/features/admin/order-limit/schema/o
 import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
 import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
+import { fetchFraudCheckSystem } from "@/lib/fraud-check/systemFraudCheck";
 
 // Helper function to generate invoice ID
 async function generateInvoiceId(): Promise<string> {
@@ -117,6 +118,8 @@ async function generateInvoiceId(): Promise<string> {
 //   }
 // };
 
+// Fetch courier history using the new internal fraud check system
+// Uses system-level credentials to check all configured courier services
 const fetchCourierHistory = async (
   mobileNumber: string,
 ): Promise<{
@@ -127,61 +130,17 @@ const fetchCourierHistory = async (
   success_rate: number;
 }> => {
   try {
-    // API Key for fraud detection service
-    const apiKey = process.env.FRAUD_CHECKER_API_KEY;
-
-    // Format phone number: remove +88, 88, or 0 prefix and ensure it starts with 01
-    let cleanPhone = mobileNumber.replace(/\D/g, ""); // Remove non-digits
-    if (cleanPhone.startsWith("88")) {
-      cleanPhone = cleanPhone.substring(2); // Remove 88 prefix
-    }
-    if (!cleanPhone.startsWith("0")) {
-      cleanPhone = "0" + cleanPhone; // Add 0 prefix if missing
-    }
-
-    // Prepare FormData with phone number
-    const formData = new FormData();
-    formData.append("phone", cleanPhone);
-
-    const response = await fetch("https://fraudchecker.link/api/v1/qc/", {
-      method: "POST",
-      // signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      console.warn(
-        `Fraud Checker API returned status ${response.status} for ${mobileNumber}`,
-      );
-      throw new Error(`API request failed with status ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    // Helper function to safely parse numeric values (handles strings and numbers)
-    const parseNum = (val: any): number => {
-      if (typeof val === "number") return val;
-      if (typeof val === "string") return parseInt(val, 10) || 0;
-      return 0;
-    };
-
-    const totalParcels = parseNum(data.total_parcels);
-    const totalDelivered = parseNum(data.total_delivered);
-    const totalCancel = parseNum(data.total_cancel);
-
-    // Calculate success rate
-    const successRate =
-      totalParcels > 0 ? (totalDelivered / totalParcels) * 100 : 0;
+    const result = await fetchFraudCheckSystem(mobileNumber);
 
     return {
-      mobile_number: data.mobile_number || mobileNumber,
-      total_parcels: totalParcels,
-      total_delivered: totalDelivered,
-      total_cancel: totalCancel,
-      success_rate: successRate,
+      mobile_number: result.mobile_number,
+      total_parcels: result.total_parcels,
+      total_delivered: result.total_delivered,
+      total_cancel: result.total_cancel,
+      success_rate:
+        result.total_parcels > 0
+          ? (result.total_delivered / result.total_parcels) * 100
+          : 0,
     };
   } catch (error) {
     console.error("Error fetching courier history:", error);

@@ -21,9 +21,9 @@ import { env } from "@/config";
 import { checkUserPermission } from "@/lib/permissions/checkPermission";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import {
-  fetchCourierHistoryFromAPI,
+  fetchFraudCheckServer,
   type FraudCheckResult,
-} from "@/lib/courier-history/fetchCourierHistory";
+} from "@/lib/fraud-check/serverFetchFraudCheck";
 
 // GET - Get single COD change order details
 export async function GET(
@@ -173,13 +173,13 @@ export async function GET(
       return acc;
     }, {});
 
-    // Fetch courier success rates from external API
+    // Fetch courier success rates using new fraud check API
     let courierHistory: FraudCheckResult | null = null;
     const customerPhone = (order.customer as any)?.phone;
 
     if (customerPhone) {
       try {
-        courierHistory = await fetchCourierHistoryFromAPI(customerPhone);
+        courierHistory = await fetchFraudCheckServer(customerPhone, currentUser._id);
       } catch (error) {
         console.error("Failed to fetch courier history:", error);
       }

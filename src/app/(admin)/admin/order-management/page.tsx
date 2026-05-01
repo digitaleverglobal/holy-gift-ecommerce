@@ -19,7 +19,7 @@ import { Suspense } from "react";
 import { OrderManagementSkeleton } from "@/features/admin/order-management/orders/components/OrderManagementSkeleton";
 import { getServerAuthSession } from "@/lib/authOptions";
 import mongoose from "mongoose";
-import { fetchCourierHistoryFromAPI } from "@/lib/courier-history/fetchCourierHistory";
+import { fetchFraudCheckSystem } from "@/lib/fraud-check/systemFraudCheck";
 
 export const metadata: Metadata = {
   title: "Order Management - Orders",

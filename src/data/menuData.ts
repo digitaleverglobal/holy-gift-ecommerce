@@ -315,13 +315,6 @@ export const menuData: MenuItem[] = [
     permission: PERMISSIONS.SUPPORT.MANAGE,
   },
   {
-    id: "fraud-checker",
-    label: "Fraud Checker",
-    icon: "CircleCheckBig",
-    href: "/admin/fraud-checker",
-    permission: PERMISSIONS.OTHERS.FRAUD_CHECKER,
-  },
-  {
     id: "profit-loss",
     label: "Daily Profit & Loss",
     icon: "TrendingUp",
@@ -375,6 +368,12 @@ export const menuData: MenuItem[] = [
         label: "Email ",
         href: "/admin/settings/email",
         permission: PERMISSIONS.SETTINGS.EMAIL,
+      },
+      {
+        id: "courier-settings",
+        label: "Courier Credentials",
+        href: "/admin/settings/couriers",
+        permission: PERMISSIONS.SETTINGS.COURIER_FRAUD,
       },
       {
         id: "invoice-settings",
