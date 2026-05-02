@@ -24,7 +24,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Save, Trash2, CheckCircle, XCircle, AlertTriangle, Plug } from "lucide-react";
+import {
+  Loader2,
+  Save,
+  Trash2,
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  Plug,
+} from "lucide-react";
 import { toast } from "sonner";
 import { CourierType } from "../types/courier-credential.types";
 
@@ -38,10 +46,7 @@ interface StoredCredentials {
   phone?: string;
 }
 
-const formSchemas: Record<
-  CourierType,
-  z.ZodObject<any>
-> = {
+const formSchemas: Record<CourierType, z.ZodObject<any>> = {
   pathao: z.object({
     username: z.string().min(1, "Username is required"),
     password: z.string().optional(),
@@ -51,7 +56,9 @@ const formSchemas: Record<
     password: z.string().optional(),
   }),
   redx: z.object({
-    phone: z.string().min(11, "Phone must start with 8801 and be at least 11 digits"),
+    phone: z
+      .string()
+      .min(11, "Phone must start with 8801 and be at least 11 digits"),
     password: z.string().optional(),
   }),
   paperfly: z.object({
@@ -93,7 +100,8 @@ const fieldDescriptions: Record<CourierType, Record<string, string>> = {
     password: "Enter your RedX account password",
   },
   paperfly: {
-    username: "Enter your Paperfly merchant username (letters and numbers allowed)",
+    username:
+      "Enter your Paperfly merchant username (letters and numbers allowed)",
     password: "Enter your Paperfly merchant account password",
   },
 };
@@ -114,8 +122,11 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
     connected: boolean;
     hasCredentials: boolean;
   } | null>(null);
-  const [storedCredentials, setStoredCredentials] = useState<StoredCredentials | null>(null);
-  const [lastAuthenticatedAt, setLastAuthenticatedAt] = useState<Date | null>(null);
+  const [storedCredentials, setStoredCredentials] =
+    useState<StoredCredentials | null>(null);
+  const [lastAuthenticatedAt, setLastAuthenticatedAt] = useState<Date | null>(
+    null,
+  );
 
   const schema = formSchemas[courier];
   const labels = fieldLabels[courier];
@@ -144,7 +155,11 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
         const result = await response.json();
         setConnectionStatus(result.data);
         setStoredCredentials(result.data.credentials || null);
-        setLastAuthenticatedAt(result.data.lastAuthenticatedAt ? new Date(result.data.lastAuthenticatedAt) : null);
+        setLastAuthenticatedAt(
+          result.data.lastAuthenticatedAt
+            ? new Date(result.data.lastAuthenticatedAt)
+            : null,
+        );
 
         if (result.data.credentials) {
           const creds = result.data.credentials;
@@ -189,7 +204,10 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
         await checkConnectionStatus();
       } else {
         const errorData = await response.json();
-        toast.error(errorData.error?.message || `Failed to save ${courierName} credentials`);
+        toast.error(
+          errorData.error?.message ||
+            `Failed to save ${courierName} credentials`,
+        );
       }
     } catch (error) {
       console.error("Error saving credentials:", error);
@@ -200,7 +218,9 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Are you sure you want to delete ${courierName} credentials?`)) {
+    if (
+      !confirm(`Are you sure you want to delete ${courierName} credentials?`)
+    ) {
       return;
     }
 
@@ -216,11 +236,16 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
         form.reset();
       } else {
         const errorData = await response.json();
-        toast.error(errorData.error?.message || `Failed to delete ${courierName} credentials`);
+        toast.error(
+          errorData.error?.message ||
+            `Failed to delete ${courierName} credentials`,
+        );
       }
     } catch (error) {
       console.error("Error deleting credentials:", error);
-      toast.error(`An error occurred while deleting ${courierName} credentials`);
+      toast.error(
+        `An error occurred while deleting ${courierName} credentials`,
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -239,7 +264,10 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
         toast.success(result.data.message || "Connection test successful!");
         await checkConnectionStatus();
       } else {
-        const errorMsg = result.data?.message || result.error?.message || "Connection test failed";
+        const errorMsg =
+          result.data?.message ||
+          result.error?.message ||
+          "Connection test failed";
         toast.error(errorMsg);
       }
     } catch (error) {
@@ -256,7 +284,9 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-semibold">{courierName} Configuration</h2>
+          <h2 className="text-2xl font-semibold">
+            {courierName} Configuration
+          </h2>
           <p className="text-muted-foreground">
             Configure your {courierName} credentials for fraud checking.
           </p>
@@ -314,34 +344,32 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
             connectionStatus.connected
               ? "border-green-200 bg-green-50"
               : connectionStatus.hasCredentials
-              ? "border-yellow-200 bg-yellow-50"
-              : "border-gray-200 bg-gray-50"
+                ? "border-yellow-200 bg-yellow-50"
+                : "border-gray-200 bg-gray-50"
           }
         >
-          <div className="flex items-center gap-2">
-            {connectionStatus.connected ? (
-              <CheckCircle className="h-4 w-4 text-green-600" />
-            ) : connectionStatus.hasCredentials ? (
-              <AlertTriangle className="h-4 w-4 text-yellow-600" />
-            ) : (
-              <XCircle className="h-4 w-4 text-gray-400" />
-            )}
-            <AlertDescription
-              className={
-                connectionStatus.connected
-                  ? "text-green-800"
-                  : connectionStatus.hasCredentials
+          {connectionStatus.connected ? (
+            <CheckCircle className="h-4 w-4 text-green-600" />
+          ) : connectionStatus.hasCredentials ? (
+            <AlertTriangle className="h-4 w-4 text-yellow-600" />
+          ) : (
+            <XCircle className="h-4 w-4 text-gray-400" />
+          )}
+          <AlertDescription
+            className={
+              connectionStatus.connected
+                ? "text-green-800"
+                : connectionStatus.hasCredentials
                   ? "text-yellow-800"
                   : "text-gray-600"
-              }
-            >
-              {connectionStatus.connected
-                ? `${courierName} is connected and ready for fraud checking.`
-                : connectionStatus.hasCredentials
+            }
+          >
+            {connectionStatus.connected
+              ? `${courierName} is connected and ready for fraud checking.`
+              : connectionStatus.hasCredentials
                 ? `${courierName} credentials are saved but authentication may be required.`
                 : `No ${courierName} credentials configured.`}
-            </AlertDescription>
-          </div>
+          </AlertDescription>
         </Alert>
       )}
 
@@ -405,7 +433,9 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
               ) : (
                 <Save className="h-4 w-4" />
               )}
-              {connectionStatus?.hasCredentials ? "Update Credentials" : "Save Credentials"}
+              {connectionStatus?.hasCredentials
+                ? "Update Credentials"
+                : "Save Credentials"}
             </Button>
           </div>
         </form>
@@ -415,9 +445,10 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
         <Alert className="border-blue-200 bg-blue-50">
           <AlertTriangle className="h-4 w-4 text-blue-600" />
           <AlertDescription className="text-blue-800">
-            <strong>Note:</strong> Steadfast uses session-based authentication. The system will
-            automatically handle login sessions when checking for fraud. Sessions expire
-            periodically and will be refreshed as needed.
+            <strong>Note:</strong> Steadfast uses session-based authentication.
+            The system will automatically handle login sessions when checking
+            for fraud. Sessions expire periodically and will be refreshed as
+            needed.
           </AlertDescription>
         </Alert>
       )}
@@ -426,8 +457,8 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
         <Alert className="border-blue-200 bg-blue-50">
           <AlertTriangle className="h-4 w-4 text-blue-600" />
           <AlertDescription className="text-blue-800">
-            <strong>Note:</strong> RedX may impose rate limits. If you encounter rate limit
-            errors, please wait before retrying fraud checks.
+            <strong>Note:</strong> RedX may impose rate limits. If you encounter
+            rate limit errors, please wait before retrying fraud checks.
           </AlertDescription>
         </Alert>
       )}
