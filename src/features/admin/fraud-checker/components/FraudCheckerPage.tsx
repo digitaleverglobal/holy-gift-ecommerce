@@ -57,9 +57,9 @@ const fetchCourierHistory = async (
   mobileNumber: string,
 ): Promise<FraudCheckResult> => {
   try {
-    // Use the centralized courier history proxy API
+    // Use the new fraud check API
     const response = await fetch(
-      `/api/courier-history?phone=${encodeURIComponent(mobileNumber)}`,
+      `/api/fraud-check?phone=${encodeURIComponent(mobileNumber)}`,
     );
 
     if (!response.ok) {
@@ -72,7 +72,56 @@ const fetchCourierHistory = async (
       throw new Error(result.error || "Failed to fetch courier history");
     }
 
-    return result.data;
+    // Transform the new API response to match the expected format
+    const data = result.data;
+    const apis: { [key: string]: CourierData } = {};
+    let totalParcels = 0;
+    let totalDelivered = 0;
+    let totalCancel = 0;
+
+    for (const item of data.results || []) {
+      if (item.error || item.total === null) continue;
+
+      // Map source to correct courier name
+      let courierName =
+        item.source.charAt(0).toUpperCase() + item.source.slice(1);
+      // Fix Redx -> RedX
+      if (courierName === "Redx") {
+        courierName = "RedX";
+      }
+
+      apis[courierName] = {
+        total_parcels: item.total || 0,
+        total_delivered_parcels: item.success || 0,
+        total_cancelled_parcels: item.failed || 0,
+      };
+
+      totalParcels += item.total || 0;
+      totalDelivered += item.success || 0;
+      totalCancel += item.failed || 0;
+    }
+
+    // Ensure all couriers exist in response
+    const allCouriers = ["Pathao", "Steadfast", "RedX", "Paperfly"];
+    for (const courier of allCouriers) {
+      if (!apis[courier]) {
+        apis[courier] = {
+          total_parcels: 0,
+          total_delivered_parcels: 0,
+          total_cancelled_parcels: 0,
+        };
+      }
+    }
+
+    return {
+      mobile_number: data.phone || mobileNumber,
+      total_parcels: totalParcels,
+      total_delivered: totalDelivered,
+      total_cancel: totalCancel,
+      success_rate: totalParcels > 0 ? Math.round((totalDelivered / totalParcels) * 100) : 0,
+      cancel_rate: totalParcels > 0 ? Math.round((totalCancel / totalParcels) * 100) : 0,
+      apis,
+    };
   } catch (error) {
     console.error("Error fetching courier history:", error);
 

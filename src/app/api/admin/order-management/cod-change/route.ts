@@ -11,9 +11,9 @@ import { getToken } from "next-auth/jwt";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { env } from "@/config";
 import {
-  fetchCourierHistoryFromAPI,
+  fetchFraudCheckServer,
   type FraudCheckResult,
-} from "@/lib/courier-history/fetchCourierHistory";
+} from "@/lib/fraud-check/serverFetchFraudCheck";
 
 function parseDate(dateStr: string | null | undefined, fallback: Date) {
   if (!dateStr) return fallback;
@@ -872,7 +872,7 @@ export async function GET(request: NextRequest) {
       const historyMap = new Map<string, any>();
       await Promise.all(
         uniquePhones.map(async (phone) => {
-          const history = await fetchCourierHistoryFromAPI(phone);
+          const history = await fetchFraudCheckServer(phone, currentUser._id);
           historyMap.set(phone, history);
         })
       );

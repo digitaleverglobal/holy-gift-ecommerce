@@ -377,6 +377,12 @@ export const menuData: MenuItem[] = [
         permission: PERMISSIONS.SETTINGS.EMAIL,
       },
       {
+        id: "courier-settings",
+        label: "Courier Credentials",
+        href: "/admin/settings/couriers",
+        permission: PERMISSIONS.SETTINGS.COURIER_FRAUD,
+      },
+      {
         id: "invoice-settings",
         label: "Invoice ",
         href: "/admin/settings/invoice",

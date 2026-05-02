@@ -28,17 +28,16 @@ import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
-import { NextRequest, NextResponse } from "next/server";
-import mongoose from "mongoose";
+import { NextRequest } from "next/server";
 import {
-  fetchCourierHistoryFromAPI,
+  fetchFraudCheckServer,
   type FraudCheckResult,
-} from "@/lib/courier-history/fetchCourierHistory";
+} from "@/lib/fraud-check/serverFetchFraudCheck";
 
 // GET - Get single order details
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     await connectToDatabase();
@@ -58,7 +57,7 @@ export async function GET(
     // Check user permission - First layer of permission check
     const permissionCheck = await checkUserPermission(
       currentUser._id,
-      PERMISSIONS.ORDER.ALL
+      PERMISSIONS.ORDER.ALL,
     );
     const { id } = await params;
 
@@ -141,13 +140,13 @@ export async function GET(
 
       if (!assignedToId) {
         throw new AuthorizationError(
-          "This order is not assigned to anyone. You need ORDER_ALL permission to view unassigned orders."
+          "This order is not assigned to anyone. You need ORDER_ALL permission to view unassigned orders.",
         );
       }
 
       if (assignedToId !== currentUserId) {
         throw new AuthorizationError(
-          "You do not have permission to view this order. You can only view orders assigned to you."
+          "You do not have permission to view this order. You can only view orders assigned to you.",
         );
       }
       console.log("🔒 Permission Check: User can only view assigned order");
@@ -192,7 +191,7 @@ export async function GET(
 
     console.log(
       "Fetched variant attributes:",
-      JSON.stringify(variantAttributes, null, 2)
+      JSON.stringify(variantAttributes, null, 2),
     );
 
     // Group attributes by variant_id for easy lookup (flat structure)
@@ -211,12 +210,12 @@ export async function GET(
         }
         return acc;
       },
-      {}
+      {},
     );
 
     console.log(
       "Grouped attributes by variant:",
-      JSON.stringify(attributesByVariant, null, 2)
+      JSON.stringify(attributesByVariant, null, 2),
     );
 
     // Fetch all active notes for this order
@@ -245,16 +244,19 @@ export async function GET(
       return acc;
     }, {});
 
-    // Fetch courier success rates from external API (via proxy)
+    // Fetch courier success rates using new internal fraud check API
     let courierHistory: FraudCheckResult | null = null;
     const customerPhone = (order.customer as any)?.phone;
 
     if (customerPhone) {
       try {
-        // Use shared function to fetch courier history directly
-        courierHistory = await fetchCourierHistoryFromAPI(customerPhone);
+        // Use new internal fraud check function
+        courierHistory = await fetchFraudCheckServer(
+          customerPhone,
+          currentUser._id.toString(),
+        );
       } catch (error) {
-        console.error("Error fetching courier history:", error);
+        console.error("Error fetching fraud check data:", error);
       }
     }
 
@@ -304,7 +306,7 @@ export async function GET(
             failed: courierHistory.apis.Pathao.total_cancelled_parcels,
             percentage: calculateSuccessRate(
               courierHistory.apis.Pathao.total_delivered_parcels,
-              courierHistory.apis.Pathao.total_parcels
+              courierHistory.apis.Pathao.total_parcels,
             ),
           },
           steadfast: {
@@ -313,7 +315,7 @@ export async function GET(
             failed: courierHistory.apis.Steadfast.total_cancelled_parcels,
             percentage: calculateSuccessRate(
               courierHistory.apis.Steadfast.total_delivered_parcels,
-              courierHistory.apis.Steadfast.total_parcels
+              courierHistory.apis.Steadfast.total_parcels,
             ),
           },
           redx: {
@@ -322,7 +324,7 @@ export async function GET(
             failed: courierHistory.apis.RedX.total_cancelled_parcels,
             percentage: calculateSuccessRate(
               courierHistory.apis.RedX.total_delivered_parcels,
-              courierHistory.apis.RedX.total_parcels
+              courierHistory.apis.RedX.total_parcels,
             ),
           },
           paperfly: {
@@ -331,7 +333,7 @@ export async function GET(
             failed: courierHistory.apis.Paperfly.total_cancelled_parcels,
             percentage: calculateSuccessRate(
               courierHistory.apis.Paperfly.total_delivered_parcels,
-              courierHistory.apis.Paperfly.total_parcels
+              courierHistory.apis.Paperfly.total_parcels,
             ),
           },
           bizmation: {
@@ -346,7 +348,7 @@ export async function GET(
             failed: courierHistory.total_cancel,
             percentage: calculateSuccessRate(
               courierHistory.total_delivered,
-              courierHistory.total_parcels
+              courierHistory.total_parcels,
             ),
           },
           // All couriers combined - overall percentage
@@ -356,7 +358,7 @@ export async function GET(
             failed: courierHistory.total_cancel,
             percentage: calculateSuccessRate(
               courierHistory.total_delivered,
-              courierHistory.total_parcels
+              courierHistory.total_parcels,
             ),
           },
           // Customer order history statistics
@@ -366,7 +368,7 @@ export async function GET(
             failed: customerCancelledOrders,
             percentage: calculateSuccessRate(
               customerCompletedOrders,
-              customerTotalOrders
+              customerTotalOrders,
             ),
           },
         }
@@ -386,7 +388,7 @@ export async function GET(
             failed: customerCancelledOrders,
             percentage: calculateSuccessRate(
               customerCompletedOrders,
-              customerTotalOrders
+              customerTotalOrders,
             ),
           },
         };
@@ -452,7 +454,7 @@ export async function GET(
 
         console.log(
           `Product ${item._id} - Variant ID: ${variantId}, Attributes:`,
-          attributes
+          attributes,
         );
 
         return {
@@ -521,7 +523,7 @@ export async function GET(
 
     console.log(
       "Final products in transformedOrder:",
-      JSON.stringify(transformedOrder.products, null, 2)
+      JSON.stringify(transformedOrder.products, null, 2),
     );
 
     // return NextResponse.json({
@@ -532,7 +534,7 @@ export async function GET(
     return createSuccessResponse(
       transformedOrder,
       200,
-      "Order details retrieved successfully"
+      "Order details retrieved successfully",
     );
   } catch (error) {
     console.error("Error fetching order details:", error);

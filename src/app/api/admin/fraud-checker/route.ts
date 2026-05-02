@@ -1,7 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getServerAuthSession } from "@/lib/authOptions";
+import {
+  fetchFraudCheckServer,
+  type FraudCheckResult,
+} from "@/lib/fraud-check/serverFetchFraudCheck";
 
-// Types for fraud check result
-interface FraudCheckResult {
+interface CourierData {
+  total_parcels: number;
+  total_delivered_parcels: number;
+  total_cancelled_parcels: number;
+  success_rate?: number;
+  cancel_rate?: number;
+}
+
+interface LegacyFraudCheckResult {
   mobile_number: string;
   total_parcels: number;
   total_delivered: number;
@@ -9,69 +21,55 @@ interface FraudCheckResult {
   success_rate?: number;
   cancel_rate?: number;
   apis: {
-    Pathao: {
-      total_parcels: number;
-      total_delivered_parcels: number;
-      total_cancelled_parcels: number;
-      success_rate?: number;
-      cancel_rate?: number;
-    };
-    Steadfast: {
-      total_parcels: number;
-      total_delivered_parcels: number;
-      total_cancelled_parcels: number;
-      success_rate?: number;
-      cancel_rate?: number;
-    };
-    RedX: {
-      total_parcels: number;
-      total_delivered_parcels: number;
-      total_cancelled_parcels: number;
-      success_rate?: number;
-      cancel_rate?: number;
-    };
-    Paperfly: {
-      total_parcels: number;
-      total_delivered_parcels: number;
-      total_cancelled_parcels: number;
-      success_rate?: number;
-      cancel_rate?: number;
-    };
+    Pathao: CourierData;
+    Steadfast: CourierData;
+    RedX: CourierData;
+    Paperfly: CourierData;
   };
 }
 
-// Fetch courier history from proxy API (avoid direct third-party calls)
-const fetchCourierHistory = async (
-  mobileNumber: string
-): Promise<FraudCheckResult> => {
-  try {
-    // Use the centralized proxy API instead of direct third-party call
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
-    const response = await fetch(
-      `${baseUrl}/api/courier-history?phone=${encodeURIComponent(mobileNumber)}`
-    );
-
-    if (!response.ok) {
-      throw new Error(`API request failed with status ${response.status}`);
-    }
-
-    const result = await response.json();
-
-    if (!result.success) {
-      throw new Error(result.error || "Failed to fetch courier history");
-    }
-
-    return result.data;
-  } catch (error) {
-    console.error("Error fetching courier history:", error);
-
-    // Return fallback data
-    return getEmptyCourierHistory(mobileNumber);
-  }
-};
+// Convert new API format to legacy format expected by the frontend
+function toLegacyFormat(data: FraudCheckResult): LegacyFraudCheckResult {
+  return {
+    mobile_number: data.mobile_number,
+    total_parcels: data.total_parcels,
+    total_delivered: data.total_delivered,
+    total_cancel: data.total_cancel,
+    success_rate:
+      data.total_parcels > 0
+        ? (data.total_delivered / data.total_parcels) * 100
+        : 0,
+    cancel_rate:
+      data.total_parcels > 0
+        ? (data.total_cancel / data.total_parcels) * 100
+        : 0,
+    apis: {
+      Pathao: {
+        total_parcels: data.apis.Pathao.total_parcels,
+        total_delivered_parcels: data.apis.Pathao.total_delivered_parcels,
+        total_cancelled_parcels: data.apis.Pathao.total_cancelled_parcels,
+      },
+      Steadfast: {
+        total_parcels: data.apis.Steadfast.total_parcels,
+        total_delivered_parcels: data.apis.Steadfast.total_delivered_parcels,
+        total_cancelled_parcels: data.apis.Steadfast.total_cancelled_parcels,
+      },
+      RedX: {
+        total_parcels: data.apis.RedX.total_parcels,
+        total_delivered_parcels: data.apis.RedX.total_delivered_parcels,
+        total_cancelled_parcels: data.apis.RedX.total_cancelled_parcels,
+      },
+      Paperfly: {
+        total_parcels: data.apis.Paperfly.total_parcels,
+        total_delivered_parcels: data.apis.Paperfly.total_delivered_parcels,
+        total_cancelled_parcels: data.apis.Paperfly.total_cancelled_parcels,
+      },
+    },
+  };
+}
 
 // Helper function to return empty courier history
-function getEmptyCourierHistory(mobileNumber: string): FraudCheckResult {
+function getEmptyCourierHistory(mobileNumber: string): LegacyFraudCheckResult {
   return {
     mobile_number: mobileNumber,
     total_parcels: 0,
@@ -114,20 +112,33 @@ function getEmptyCourierHistory(mobileNumber: string): FraudCheckResult {
 
 export async function POST(req: NextRequest) {
   try {
+    const session = await getServerAuthSession();
+
+    if (!session || !session.user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
     const { phone_number } = await req.json();
 
     if (!phone_number) {
       return NextResponse.json(
-        { error: "Phone number is required" },
+        { success: false, error: "Phone number is required" },
         { status: 400 }
       );
     }
 
-    const courierHistory = await fetchCourierHistory(phone_number);
+    // Use new internal fraud check system with user's credentials
+    const courierHistory = await fetchFraudCheckServer(
+      phone_number,
+      session.user._id.toString()
+    );
 
     return NextResponse.json({
       success: true,
-      data: courierHistory,
+      data: toLegacyFormat(courierHistory),
       message: "Courier history retrieved successfully",
     });
   } catch (error: any) {

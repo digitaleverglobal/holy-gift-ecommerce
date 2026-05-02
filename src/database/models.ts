@@ -46,6 +46,7 @@ import { ManualIncentiveHistoryModel } from "@/features/admin/agent-incentive/sc
 import { EchoReachSettingsModel } from "@/features/admin/ivr/schema/echoReachSettings.schema";
 import { EchoReachIVRCallModel } from "@/features/admin/ivr/schema/echoReachIVRCall.schema";
 import { EchoReachProductVoiceModel } from "@/features/admin/ivr/schema/echoReachProductVoice.schema";
+import { CourierCredentialModel } from "@/features/admin/courier-credentials/schema/courierCredential.schema";
 
 // Export all models for use in other files
 export {
@@ -89,6 +90,7 @@ export {
   EchoReachSettingsModel,
   EchoReachIVRCallModel,
   EchoReachProductVoiceModel,
+  CourierCredentialModel,
 };
 
 // This function ensures all models are registered
@@ -136,5 +138,6 @@ export function ensureModelsRegistered() {
     EchoReachSettingsModel,
     EchoReachIVRCallModel,
     EchoReachProductVoiceModel,
+    CourierCredentialModel,
   };
 }
