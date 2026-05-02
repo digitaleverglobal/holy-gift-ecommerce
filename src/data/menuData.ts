@@ -315,6 +315,13 @@ export const menuData: MenuItem[] = [
     permission: PERMISSIONS.SUPPORT.MANAGE,
   },
   {
+    id: "fraud-checker",
+    label: "Fraud Checker",
+    icon: "CircleCheckBig",
+    href: "/admin/fraud-checker",
+    permission: PERMISSIONS.OTHERS.FRAUD_CHECKER,
+  },
+  {
     id: "profit-loss",
     label: "Daily Profit & Loss",
     icon: "TrendingUp",
