@@ -271,11 +271,26 @@ function AudioPreview({ url, compact = false }: { url: string; compact?: boolean
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const handleError = () => {
+    setLoading(false);
+    setError("Unavailable to play");
+  };
+
   if (error) {
     return (
-      <span className="inline-flex items-center gap-1 text-xs text-red-500 bg-red-50 border border-red-200 rounded px-2 py-1">
-        <span>⚠️</span> {error}
-      </span>
+      <div className="flex flex-col gap-1">
+        <span className="inline-flex items-center gap-1 text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          {error}
+        </span>
+        {!compact && (
+          <span className="text-[10px] text-muted-foreground max-w-[200px]">
+            The voice file may still be processing on EchoReach. Try refreshing in a few moments.
+          </span>
+        )}
+      </div>
     );
   }
 
@@ -293,10 +308,7 @@ function AudioPreview({ url, compact = false }: { url: string; compact?: boolean
         className={compact ? "h-7 min-w-[180px]" : "h-8 min-w-[220px]"}
         onCanPlay={() => setLoading(false)}
         onLoadedMetadata={() => setLoading(false)}
-        onError={() => {
-          setLoading(false);
-          setError("Audio unavailable");
-        }}
+        onError={handleError}
       />
     </div>
   );
@@ -351,18 +363,21 @@ export function EchoReachConfigForm() {
     }
   }, []);
 
-  const fetchVoiceList = useCallback(async () => {
+  const fetchVoiceList = useCallback(async (): Promise<VoiceItem[]> => {
     setIsLoadingVoices(true);
     try {
       const res = await fetch("/api/admin/ivr/echoreach/voice/list");
       const data = await res.json();
       if (data.success) {
         setVoiceList(data.data);
+        return data.data;
       } else {
         toast.error(data.error?.message || "Failed to load voice list");
+        return [];
       }
     } catch {
       toast.error("Failed to load voice list");
+      return [];
     } finally {
       setIsLoadingVoices(false);
     }
@@ -458,7 +473,7 @@ export function EchoReachConfigForm() {
     let finalVoiceTitle = "";
     let finalVoiceFileUrl = "";
 
-    if (mappingVoiceId) {
+    if (mappingVoiceId && mappingVoiceId !== "upload-new") {
       const voice = voiceList.find((v) => v.id.toString() === mappingVoiceId);
       if (voice) {
         finalVoiceId = voice.id;
@@ -481,8 +496,17 @@ export function EchoReachConfigForm() {
         }
         finalVoiceId = data.data.id;
         finalVoiceTitle = data.data.title;
-        finalVoiceFileUrl = data.data.voice_file;
-        fetchVoiceList();
+
+        // Refresh voice list to get the canonical URL from EchoReach
+        const refreshedVoices = await fetchVoiceList();
+
+        // Use the voice_file from the refreshed list for correct playback URL
+        const refreshedVoice = refreshedVoices.find((v) => v.id === finalVoiceId);
+        if (refreshedVoice) {
+          finalVoiceFileUrl = refreshedVoice.voice_file;
+        } else {
+          finalVoiceFileUrl = data.data.voice_file;
+        }
       } catch {
         toast.error("Voice upload failed");
         setIsSavingMapping(false);
@@ -823,7 +847,7 @@ export function EchoReachConfigForm() {
                           <SelectValue placeholder="Select from Voice Studio..." />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">— Upload new voice instead —</SelectItem>
+                          <SelectItem value="upload-new">— Upload new voice instead —</SelectItem>
                           {voiceList.map((v) => (
                             <SelectItem key={v.id} value={v.id.toString()}>
                               {v.title} (ID: {v.id})
@@ -841,7 +865,7 @@ export function EchoReachConfigForm() {
                 </div>
 
                 {/* Upload new */}
-                {!mappingVoiceId && (
+                {(!mappingVoiceId || mappingVoiceId === "upload-new") && (
                   <div className="grid gap-2 md:grid-cols-2">
                     <div className="space-y-1">
                       <Label className="text-xs">Title</Label>
