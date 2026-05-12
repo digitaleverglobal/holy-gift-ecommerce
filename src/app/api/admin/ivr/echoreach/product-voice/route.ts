@@ -18,8 +18,7 @@ export async function GET(_request: NextRequest) {
     await connectToDatabase();
 
     const mappings = await EchoReachProductVoiceModel.find()
-      .sort({ createdAt: -1 })
-      .lean();
+      .sort({ createdAt: -1 });
 
     return Response.json({ success: true, data: mappings });
   } catch (error) {
