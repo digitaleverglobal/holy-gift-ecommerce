@@ -74,7 +74,7 @@ async function fetchCODChangeOrdersData(
 
             // Add timeout to prevent hanging requests (must be longer than server timeout)
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 45000); // 45 second timeout (server: 30s + buffer)
+            const timeoutId = setTimeout(() => controller.abort(), 70000); // 70 second timeout (server: 60s + buffer)
 
             const response = await fetch(apiUrl, {
               headers: {
