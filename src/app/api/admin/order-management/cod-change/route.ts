@@ -294,6 +294,19 @@ export async function GET(request: NextRequest) {
 
     // Build aggregation pipeline (same as order-management but with cod_change filter)
     const pipeline: any[] = [
+      // 🔹 EARLY FILTER: Apply cod_change filter BEFORE any lookups for performance
+      // This dramatically reduces the dataset before expensive $lookup operations
+      {
+        $match: {
+          cod_change: true,
+          $or: [
+            { cod_change_approved: false },
+            { cod_change_approved: { $exists: false } },
+          ],
+          // Also filter by assigned_to for regular admins (early filtering)
+          ...(isSuperAdmin ? {} : { assigned_to: new mongoose.Types.ObjectId(String(currentUser._id)) }),
+        },
+      },
       // First populate customer for search functionality
       {
         $lookup: {
@@ -789,21 +802,18 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Apply main filters
+    // Apply main filters (excluding cod_change filters which are already applied at pipeline start)
     const earlyMatchStage: any = { ...matchStage };
-    delete earlyMatchStage.$or;
+    delete earlyMatchStage.$or; // $or is already applied at pipeline start
+    delete earlyMatchStage.cod_change; // cod_change is already applied at pipeline start
 
     if (Object.keys(earlyMatchStage).length > 0) {
       pipeline.push({ $match: earlyMatchStage });
     }
 
-    // Apply remaining filters that depend on lookups
+    // Apply remaining filters that depend on lookups (excluding cod_change_approved $or)
     const lateMatchStage: any = {};
-    if (matchStage.$or) lateMatchStage.$or = matchStage.$or;
-
-    if (Object.keys(lateMatchStage).length > 0) {
-      pipeline.push({ $match: lateMatchStage });
-    }
+    // Note: The $or for cod_change_approved is already applied at pipeline start, so we skip it here
 
     // assigned_to lookup
     pipeline.push(
@@ -844,12 +854,34 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    // Execute aggregation
+    // Execute aggregation with timeout and error handling
     let result;
     try {
-      result = await OrderModel.aggregate(pipeline);
-    } catch (aggregationError) {
-      console.error("🚀 COD Change Aggregation Error:", aggregationError);
+      // Set timeout to 30 seconds and allow disk use for large datasets
+      result = await OrderModel.aggregate(pipeline, {
+        maxTimeMS: 30000,
+        allowDiskUse: true,
+      });
+    } catch (aggregationError: any) {
+      console.error("🚀 COD Change Aggregation Error:", {
+        message: aggregationError.message,
+        code: aggregationError.code,
+        timeout: aggregationError.code === 50, // 50 = ExceededTimeLimit
+      });
+
+      // If timeout error, return empty data instead of throwing
+      if (aggregationError.code === 50 || aggregationError.message?.includes('timeout')) {
+        console.warn("⚠️ COD Change query timed out - returning empty result");
+        return createSuccessResponse({
+          data: [],
+          total: 0,
+          page,
+          limit,
+          error: "Query timeout - please try with narrower filters",
+        });
+      }
+
+      // For other errors, still throw to be caught by outer handler
       throw aggregationError;
     }
 

@@ -72,9 +72,9 @@ async function fetchCODChangeOrdersData(
 
             const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management/cod-change?${queryString}`;
 
-            // Add timeout to prevent hanging requests
+            // Add timeout to prevent hanging requests (must be longer than server timeout)
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+            const timeoutId = setTimeout(() => controller.abort(), 45000); // 45 second timeout (server: 30s + buffer)
 
             const response = await fetch(apiUrl, {
               headers: {
