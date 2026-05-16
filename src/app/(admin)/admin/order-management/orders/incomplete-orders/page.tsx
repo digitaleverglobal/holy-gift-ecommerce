@@ -102,6 +102,7 @@ export default async function OrdersPage({
         page={data?.pagination?.page || 1}
         total={data?.pagination?.total || 0}
         employee={employees}
+        stats={data?.stats}
       />
     </StrictUserPermissionsWrapper>
   );

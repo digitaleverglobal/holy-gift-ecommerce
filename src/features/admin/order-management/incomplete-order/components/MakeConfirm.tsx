@@ -42,6 +42,7 @@ const orderFormSchema = z.object({
   alternativeNumber: z.string().optional(),
   name: z.string().min(1, "Name is required"),
   email: z.string().optional(),
+  address: z.string().optional(),
   district: z.string().min(1, "District is required"),
   thana: z.string().min(1, "Thana is required"),
   orderSource: z.string().optional(),
@@ -103,6 +104,7 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
   const [deliveryError, setDeliveryError] = useState<string | null>(null);
   const [isAddProductModalOpen, setIsAddProductModalOpen] = useState(false);
 
+  console.log("data from make confirm modal", data);
   const {
     register,
     handleSubmit,
@@ -117,6 +119,7 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
       mobile: data?.phone || "",
       name: data?.customer?.name || "",
       email: data?.customer?.email || "",
+      address: data?.address || "",
       district: "",
       thana: "",
       products: [
@@ -263,11 +266,14 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
     try {
       setLoading(true);
 
-      const generatedAddress = generateAddress(values.district, values.thana);
+      // Use manual address if provided, otherwise generate from district/thana
+      const finalAddress = values.address
+        ? values.address
+        : generateAddress(values.district, values.thana);
 
       const response = await api.post("/order-management/make-confirm/", {
         ...values,
-        address: generatedAddress,
+        address: finalAddress,
         incomplete_id: data?._id,
       });
 
@@ -324,6 +330,22 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
               {errors.mobile && (
                 <p className="text-red-500 text-xs mt-1">
                   {errors.mobile.message}
+                </p>
+              )}
+            </div>
+
+            {/* Address Field */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium mb-1">Address</label>
+              <textarea
+                {...register("address")}
+                className="mt-1 block w-full border rounded p-2 min-h-[80px]"
+                disabled={loading}
+                placeholder="Enter full address (House/Road/Area details)..."
+              />
+              {errors.address && (
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.address.message}
                 </p>
               )}
             </div>
@@ -390,13 +412,13 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
           </div>
 
           {/* Address Preview */}
-          {watch("district") && watch("thana") && (
+          {(watch("district") && watch("thana") || watch("address")) && (
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
               <p className="text-xs font-medium text-blue-900 mb-1">
                 Delivery Address Preview:
               </p>
               <p className="text-sm text-blue-700">
-                {generateAddress(watch("district"), watch("thana"))}
+                {watch("address") || generateAddress(watch("district"), watch("thana"))}
               </p>
             </div>
           )}
