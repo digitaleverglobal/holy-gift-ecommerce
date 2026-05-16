@@ -569,6 +569,26 @@ export async function GET(req: NextRequest) {
       IncompleteOrderModel.countDocuments(filter),
     ]);
 
+    // Calculate stats from the full result set (all matching documents, not just current page)
+    const allFilteredOrders = await IncompleteOrderModel.find(filter)
+      .lean()
+      .select("unit_price quantity assign_to createdAt duplicate_ip duplicate_phone status notes");
+
+    const totalRevenue = allFilteredOrders.reduce((sum, order) => sum + (order.unit_price || 0) * (order.quantity || 0), 0);
+    const unassigned = allFilteredOrders.filter(order => !order.assign_to).length;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const newToday = allFilteredOrders.filter(order => new Date(order.createdAt) >= today).length;
+    const duplicateIP = allFilteredOrders.filter(order => order.duplicate_ip).length;
+    const duplicatePhone = allFilteredOrders.filter(order => order.duplicate_phone).length;
+
+    // Count by status
+    const statusBreakdown = allFilteredOrders.reduce((acc, order) => {
+      const status = order.status || "unknown";
+      acc[status] = (acc[status] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+
     // ⚡ COURIER HISTORY MOVED TO FRONTEND
     // Courier history is now fetched on the frontend for better performance
     // See: CourierHistoryDisplay component in the UI
@@ -587,6 +607,16 @@ export async function GET(req: NextRequest) {
         page,
         limit,
         totalPages: Math.ceil(totalCount / limit),
+      },
+      stats: {
+        total: totalCount,
+        totalRevenue,
+        unassigned,
+        newToday,
+        duplicateIP,
+        duplicatePhone,
+        withNotes: 0,
+        statusBreakdown,
       },
     });
   } catch (error) {
