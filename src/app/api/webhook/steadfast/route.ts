@@ -52,7 +52,7 @@ const mapSteadfastStatusToOrderStatus = (
     case "delivered":
       return "delivered";
     case "partial_delivered":
-      return "delivered"; // Consider partial delivery as delivered
+      return "partially_returned";
     case "cancelled":
       return "cancelled";
     case "returned":
