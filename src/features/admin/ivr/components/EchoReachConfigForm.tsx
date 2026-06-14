@@ -271,7 +271,18 @@ function AudioPreview({ url, compact = false }: { url: string; compact?: boolean
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const handleError = () => {
+  console.log("[AudioPreview] Rendering with URL:", url);
+  console.log("[AudioPreview] Compact mode:", compact);
+
+  const handleError = (e: React.SyntheticEvent<HTMLAudioElement, Event>) => {
+    const audio = e.currentTarget;
+    console.error("[AudioPreview] Audio error:", {
+      url,
+      error: audio.error,
+      networkState: audio.networkState,
+      readyState: audio.readyState,
+      currentSrc: audio.currentSrc,
+    });
     setLoading(false);
     setError("Unavailable to play");
   };
@@ -306,9 +317,21 @@ function AudioPreview({ url, compact = false }: { url: string; compact?: boolean
         preload="metadata"
         src={url}
         className={compact ? "h-7 min-w-[180px]" : "h-8 min-w-[220px]"}
-        onCanPlay={() => setLoading(false)}
-        onLoadedMetadata={() => setLoading(false)}
+        onCanPlay={() => {
+          console.log("[AudioPreview] Audio can play - URL:", url);
+          setLoading(false);
+        }}
+        onLoadedMetadata={() => {
+          console.log("[AudioPreview] Metadata loaded - URL:", url);
+          setLoading(false);
+        }}
         onError={handleError}
+        onLoadStart={() => {
+          console.log("[AudioPreview] Load started - URL:", url);
+        }}
+        onCanPlayThrough={() => {
+          console.log("[AudioPreview] Can play through - URL:", url);
+        }}
       />
     </div>
   );
@@ -341,11 +364,22 @@ export function EchoReachConfigForm() {
   const [isSavingMapping, setIsSavingMapping] = useState(false);
 
   const fetchConfig = useCallback(async () => {
+    console.log("[EchoReach Config] Fetching config...");
     try {
       const res = await fetch("/api/admin/ivr/echoreach/config");
       const data = await res.json();
-      if (data.success) setConfig(data.data);
-    } catch {
+      console.log("[EchoReach Config] Config response:", data);
+      if (data.success) {
+        setConfig(data.data);
+        console.log("[EchoReach Config] Config set:", {
+          enabled: data.data.enabled,
+          global_voice_id: data.data.global_voice_id,
+          global_voice_title: data.data.global_voice_title,
+          global_voice_file_url: data.data.global_voice_file_url,
+        });
+      }
+    } catch (error) {
+      console.error("[EchoReach Config] Error fetching config:", error);
       toast.error("Failed to load EchoReach configuration");
     }
   }, []);
@@ -364,18 +398,23 @@ export function EchoReachConfigForm() {
   }, []);
 
   const fetchVoiceList = useCallback(async (): Promise<VoiceItem[]> => {
+    console.log("[Voice List] Fetching voice list from EchoReach...");
     setIsLoadingVoices(true);
     try {
       const res = await fetch("/api/admin/ivr/echoreach/voice/list");
       const data = await res.json();
+      console.log("[Voice List] Response:", data);
       if (data.success) {
         setVoiceList(data.data);
+        console.log("[Voice List] Loaded", data.data.length, "voices");
         return data.data;
       } else {
+        console.error("[Voice List] Error:", data.error);
         toast.error(data.error?.message || "Failed to load voice list");
         return [];
       }
-    } catch {
+    } catch (error) {
+      console.error("[Voice List] Fetch error:", error);
       toast.error("Failed to load voice list");
       return [];
     } finally {
@@ -384,9 +423,14 @@ export function EchoReachConfigForm() {
   }, []);
 
   useEffect(() => {
+    console.log("[EchoReach Config Form] Component mounted, fetching initial data");
     fetchConfig();
     fetchMappings();
   }, [fetchConfig, fetchMappings]);
+
+  useEffect(() => {
+    console.log("[EchoReach Config Form] Config changed:", config);
+  }, [config]);
 
   const handleSaveConfig = async () => {
     setIsSaving(true);
@@ -412,18 +456,38 @@ export function EchoReachConfigForm() {
 
   const handleUploadGlobalVoice = async () => {
     if (!globalVoiceTitle.trim() || !globalVoiceFile) {
+      console.error("[Global Voice Upload] Missing title or file");
       toast.error("Please provide a title and select a voice file");
       return;
     }
+
+    console.log("[Global Voice Upload] Starting upload:", {
+      title: globalVoiceTitle,
+      fileName: globalVoiceFile.name,
+      fileSize: globalVoiceFile.size,
+      fileType: globalVoiceFile.type,
+    });
+
     setIsUploadingGlobal(true);
     try {
       const fd = new FormData();
       fd.append("title", globalVoiceTitle.trim());
       fd.append("voice_file", globalVoiceFile);
       fd.append("set_as_global", "true");
+
+      console.log("[Global Voice Upload] Sending to API...");
       const res = await fetch("/api/admin/ivr/echoreach/voice/upload", { method: "POST", body: fd });
       const data = await res.json();
+
+      console.log("[Global Voice Upload] Response:", data);
+
       if (data.success) {
+        console.log("[Global Voice Upload] Upload successful:", {
+          id: data.data.id,
+          title: data.data.title,
+          voice_file: data.data.voice_file,
+        });
+
         toast.success("Global voice uploaded and set successfully");
         setConfig((prev) => ({
           ...prev,
@@ -435,9 +499,11 @@ export function EchoReachConfigForm() {
         setGlobalVoiceFile(null);
         fetchVoiceList();
       } else {
+        console.error("[Global Voice Upload] Upload failed:", data.error);
         toast.error(data.error?.message || "Upload failed");
       }
-    } catch {
+    } catch (error) {
+      console.error("[Global Voice Upload] Exception:", error);
       toast.error("Upload failed");
     } finally {
       setIsUploadingGlobal(false);
@@ -445,14 +511,19 @@ export function EchoReachConfigForm() {
   };
 
   const handleSelectGlobalVoice = (voiceIdStr: string) => {
+    console.log("[Global Voice Select] Selecting voice ID:", voiceIdStr);
     const voice = voiceList.find((v) => v.id.toString() === voiceIdStr);
     if (voice) {
+      console.log("[Global Voice Select] Found voice:", voice);
       setConfig((prev) => ({
         ...prev,
         global_voice_id: voice.id,
         global_voice_title: voice.title,
         global_voice_file_url: voice.voice_file,
       }));
+      console.log("[Global Voice Select] Config updated");
+    } else {
+      console.error("[Global Voice Select] Voice not found in list:", voiceIdStr);
     }
   };
 
@@ -675,6 +746,17 @@ export function EchoReachConfigForm() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Debug Info */}
+          <div className="rounded-md bg-slate-950 text-slate-50 p-3 text-xs font-mono">
+            <p className="font-semibold mb-2">Debug Info (config state):</p>
+            <div className="space-y-1">
+              <p>enabled: {String(config.enabled)}</p>
+              <p>global_voice_id: {String(config.global_voice_id)}</p>
+              <p>global_voice_title: {String(config.global_voice_title)}</p>
+              <p className="break-all">global_voice_file_url: {String(config.global_voice_file_url)}</p>
+            </div>
+          </div>
+
           {config.global_voice_id && (
             <div className="rounded-lg border p-3 bg-muted/40 flex items-center justify-between">
               <div>
@@ -683,10 +765,12 @@ export function EchoReachConfigForm() {
                   ID: {config.global_voice_id} — {config.global_voice_title}
                 </p>
               </div>
-              {config.global_voice_file_url && (
+              {config.global_voice_file_url ? (
                 <AudioPreview
                   url={`/api/admin/ivr/echoreach/voice/proxy?url=${encodeURIComponent(config.global_voice_file_url)}`}
                 />
+              ) : (
+                <span className="text-xs text-amber-600">No voice file URL available</span>
               )}
             </div>
           )}
