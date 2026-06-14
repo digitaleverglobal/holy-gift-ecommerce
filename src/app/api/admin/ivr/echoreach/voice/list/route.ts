@@ -18,7 +18,15 @@ export async function GET(_request: NextRequest) {
 
     const voices = await getEchoReachVoiceList();
 
-    return Response.json({ success: true, data: voices });
+    // Ensure all voice_file URLs are full URLs
+    const voicesWithFullUrls = voices.map((voice) => ({
+      ...voice,
+      voice_file: voice.voice_file.startsWith("http")
+        ? voice.voice_file
+        : `https://echoreach.sslwireless.com/storage/${voice.voice_file.replace(/^\//, "")}`,
+    }));
+
+    return Response.json({ success: true, data: voicesWithFullUrls });
   } catch (error) {
     return handleApiError(error);
   }
