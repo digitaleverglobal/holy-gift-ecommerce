@@ -41,6 +41,14 @@ export async function POST(request: NextRequest) {
     const buffer = Buffer.from(await file.arrayBuffer());
     const result = await uploadVoiceToEchoReach(buffer, file.name, title, file.type);
 
+    // Ensure voice_file is a full URL - EchoReach may return relative path
+    const fullVoiceUrl = result.voice_file.startsWith("http")
+      ? result.voice_file
+      : `https://echoreach.sslwireless.com/storage/${result.voice_file.replace(/^\//, "")}`;
+
+    // Override the voice_file with full URL
+    result.voice_file = fullVoiceUrl;
+
     // Optionally set as global voice
     if (setAsGlobal) {
       const settings = await EchoReachSettingsModel.getCurrentSettings();

@@ -27,9 +27,12 @@ export async function GET(request: NextRequest) {
     }
 
     // Build absolute URL — EchoReach may return a relative path
+    // Relative paths should include /storage/ prefix
     const absoluteUrl = voiceUrl.startsWith("http")
       ? voiceUrl
-      : `${ECHO_REACH_BASE_URL}/${voiceUrl.replace(/^\//, "")}`;
+      : voiceUrl.startsWith("/storage/")
+        ? `${ECHO_REACH_BASE_URL}${voiceUrl}`
+        : `${ECHO_REACH_BASE_URL}/storage/${voiceUrl.replace(/^\//, "")}`;
 
     await connectToDatabase();
 
@@ -59,9 +62,6 @@ export async function GET(request: NextRequest) {
     }
 
     if (!upstream.ok && upstream.status !== 206) {
-      console.error(
-        `[EchoReach proxy] upstream ${upstream.status} for URL: ${absoluteUrl}`
-      );
       return new Response(`Failed to fetch audio: ${upstream.status}`, {
         status: upstream.status,
       });
@@ -88,7 +88,6 @@ export async function GET(request: NextRequest) {
 
     return new Response(body, { status, headers: responseHeaders });
   } catch (error) {
-    console.error("[EchoReach voice proxy] error:", error);
     return new Response(
       error instanceof Error ? error.message : "Internal server error",
       { status: 500 }
