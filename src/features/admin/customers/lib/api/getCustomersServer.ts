@@ -24,24 +24,39 @@ export const getCustomers = async (
   const cookieStore = await cookies();
   const cookieHeader = cookieStore.toString();
 
-  const response = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/customers${queryString}`,
+  // Create abort controller with timeout
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
 
-    {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: cookieHeader,
-      },
+  try {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/customers${queryString}`,
 
-      //   cache: "no-store",
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: cookieHeader,
+        },
+        cache: "no-store",
+        signal: controller.signal,
+      }
+    );
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch customers: ${response.statusText}`);
     }
-  );
-  if (!response.ok) {
-    throw new Error(`Failed to fetch customers: ${response.statusText}`);
-  }
 
-  return response.json();
+    return response.json();
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('Request timeout: Failed to fetch customers within 30 seconds');
+    }
+    throw error;
+  }
 };
 
 export const getCustomersSummary =
@@ -49,25 +64,40 @@ export const getCustomersSummary =
     const cookieStore = await cookies();
     const cookieHeader = cookieStore.toString();
 
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/admin/customers?summary=true`,
-      {
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: cookieHeader,
-        },
-        method: "GET",
-        cache: "no-store",
-      }
-    );
+    // Create abort controller with timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
 
-    if (!response.ok) {
-      throw new Error(
-        `Failed to fetch customer summary: ${response.statusText}`
+    try {
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/admin/customers?summary=true`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: cookieHeader,
+          },
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal,
+        }
       );
-    }
 
-    return response.json();
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        throw new Error(
+          `Failed to fetch customer summary: ${response.statusText}`
+        );
+      }
+
+      return response.json();
+    } catch (error) {
+      clearTimeout(timeoutId);
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new Error('Request timeout: Failed to fetch customer summary within 30 seconds');
+      }
+      throw error;
+    }
   };
 
 // Get customer tags server-side
@@ -75,23 +105,38 @@ export const getCustomerTagsServer = async () => {
   const cookieStore = await cookies();
   const cookieHeader = cookieStore.toString();
 
-  const response = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/customer-tag`,
-    {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: cookieHeader,
-      },
-      // cache: "no-store",
+  // Create abort controller with timeout
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+
+  try {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/customer-tag`,
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: cookieHeader,
+        },
+        cache: "no-store",
+        signal: controller.signal,
+      }
+    );
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch customer tags: ${response.statusText}`);
     }
-  );
 
-  if (!response.ok) {
-    throw new Error(`Failed to fetch customer tags: ${response.statusText}`);
+    return response.json();
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('Request timeout: Failed to fetch customer tags within 30 seconds');
+    }
+    throw error;
   }
-
-  return response.json();
 };
 
 // Get individual customer by ID server-side
@@ -99,21 +144,37 @@ export const getCustomerByIdServer = async (customerId: string) => {
   const cookieStore = await cookies();
   const cookieHeader = cookieStore.toString();
 
-  const response = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/customers/${customerId}`,
-    {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: cookieHeader,
-      },
-      // cache: "no-store",
-    }
-  );
-  console.log(response);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch customer: ${response.statusText}`);
-  }
+  // Create abort controller with timeout
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
 
-  return response.json();
+  try {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/customers/${customerId}`,
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: cookieHeader,
+        },
+        cache: "no-store",
+        signal: controller.signal,
+      }
+    );
+
+    clearTimeout(timeoutId);
+
+    console.log(response);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch customer: ${response.statusText}`);
+    }
+
+    return response.json();
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('Request timeout: Failed to fetch customer within 30 seconds');
+    }
+    throw error;
+  }
 };
