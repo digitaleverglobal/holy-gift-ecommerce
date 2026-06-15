@@ -96,26 +96,563 @@ export async function GET(request: NextRequest) {
       return await handleSummaryRequest();
     }
 
-    // Build aggregation pipeline
-    const pipeline = await buildCustomerAggregationPipeline(queryParams);
+    console.log('[Customers API] Starting OPTIMIZED aggregation with params:', {
+      page: queryParams.page,
+      limit: queryParams.limit,
+      search: queryParams.search,
+      hasFilters: Object.keys(queryParams).length > 4
+    });
+
+    const page = queryParams.page;
+    const limit = queryParams.limit;
+    const skip = (page - 1) * limit;
+
+    // Build OPTIMIZED pipeline following order-management pattern
+    const pipeline: any[] = [];
+
+    // ============================================================
+    // STEP 1: EARLY FILTERS (No lookups required)
+    // ============================================================
+    const earlyMatch: any = {};
+
+    // Search by name or phone (no lookup needed)
+    if (queryParams.search) {
+      try {
+        const cleanSearch = queryParams.search.replace(/\D/g, "");
+        const escapeRegex = (str: string) =>
+          str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const escapedSearch = escapeRegex(queryParams.search);
+
+        const searchConditions: any[] = [
+          { name: { $regex: escapedSearch, $options: "i" } },
+        ];
+
+        if (cleanSearch.length > 0) {
+          searchConditions.push(
+            { phone: { $regex: cleanSearch, $options: "i" } },
+            { alternative_phone: { $regex: cleanSearch, $options: "i" } },
+            { phone: queryParams.search },
+            { alternative_phone: queryParams.search }
+          );
+        } else {
+          searchConditions.push(
+            { phone: { $regex: escapedSearch, $options: "i" } },
+            { alternative_phone: { $regex: escapedSearch, $options: "i" } }
+          );
+        }
+        earlyMatch.$or = searchConditions;
+      } catch (error) {
+        console.error("Error building search query:", error);
+        earlyMatch.name = { $regex: queryParams.search, $options: "i" };
+      }
+    }
+
+    // Phone search (no lookup needed)
+    if (queryParams.phone) {
+      const cleanPhone = queryParams.phone.replace(/\D/g, "");
+      const phoneForRegex = queryParams.phone.replace(/\+/g, "");
+      const escapedPhone = phoneForRegex.replace(/[.*?^${}()|[\]\\]/g, "\\$&");
+
+      if (earlyMatch.$or) {
+        earlyMatch.$and = [
+          { $or: earlyMatch.$or },
+          {
+            $or: [
+              { phone: queryParams.phone },
+              { alternative_phone: queryParams.phone },
+              { phone: cleanPhone },
+              { alternative_phone: cleanPhone },
+              { phone: { $regex: escapedPhone, $options: "i" } },
+              { alternative_phone: { $regex: escapedPhone, $options: "i" } },
+              { phone: { $regex: cleanPhone, $options: "i" } },
+              { alternative_phone: { $regex: cleanPhone, $options: "i" } },
+            ],
+          },
+        ];
+        delete earlyMatch.$or;
+      } else {
+        earlyMatch.$or = [
+          { phone: queryParams.phone },
+          { alternative_phone: queryParams.phone },
+          { phone: cleanPhone },
+          { alternative_phone: cleanPhone },
+          { phone: { $regex: escapedPhone, $options: "i" } },
+          { alternative_phone: { $regex: escapedPhone, $options: "i" } },
+          { phone: { $regex: cleanPhone, $options: "i" } },
+          { alternative_phone: { $regex: cleanPhone, $options: "i" } },
+        ];
+      }
+    }
+
+    // Created date filter (no lookup needed)
+    if (queryParams.created_start_date || queryParams.created_end_date) {
+      earlyMatch.createdAt = {};
+      if (queryParams.created_start_date) {
+        const startDate = new Date(queryParams.created_start_date);
+        startDate.setHours(0, 0, 0, 0);
+        earlyMatch.createdAt.$gte = startDate;
+      }
+      if (queryParams.created_end_date) {
+        const endDate = new Date(queryParams.created_end_date);
+        endDate.setHours(23, 59, 59, 999);
+        earlyMatch.createdAt.$lte = endDate;
+      }
+    }
+
+    // District filter (no lookup needed)
+    if (queryParams.district) {
+      earlyMatch.district = queryParams.district;
+    }
+
+    // Tag filter (no lookup needed)
+    if (queryParams.tag && queryParams.tag !== "all") {
+      if (queryParams.tag === "no_tag") {
+        earlyMatch.$or = earlyMatch.$or || [];
+        earlyMatch.$or.push(
+          { customer_tag: { $exists: false } },
+          { customer_tag: null }
+        );
+      } else {
+        earlyMatch.customer_tag = new mongoose.Types.ObjectId(queryParams.tag);
+      }
+    }
+
+    // Repeat customer filter (uses total_order field in customer doc)
+    if (queryParams.customer_type === "repeat") {
+      earlyMatch.total_order = { $gt: 1 };
+    }
+
+    // Apply early filters
+    if (Object.keys(earlyMatch).length > 0) {
+      pipeline.push({ $match: earlyMatch });
+    }
+
+    // ============================================================
+    // STEP 2: LIGHTWEIGHT ORDERS LOOKUP (for calculated filters only)
+    // Only do this if we have filters that require order data
+    // ============================================================
+    const needsOrdersData = !!(
+      queryParams.min_orders !== undefined ||
+      queryParams.max_orders !== undefined ||
+      queryParams.last_order_start_date ||
+      queryParams.last_order_end_date ||
+      queryParams.order_statuses ||
+      queryParams.product ||
+      queryParams.courier_success_rate !== "all" ||
+      queryParams.min_order_amount !== undefined ||
+      queryParams.max_order_amount !== undefined ||
+      queryParams.level !== "all"
+    );
+
+    if (needsOrdersData) {
+      pipeline.push({
+        $lookup: {
+          from: "orders",
+          localField: "_id",
+          foreignField: "customer",
+          as: "orders",
+          pipeline: [
+            {
+              $project: {
+                order_status: 1,
+                createdAt: 1,
+                grand_total: 1,
+                // Only include items if needed for product filter
+                ...(queryParams.product && {
+                  items: {
+                    $map: {
+                      input: "$items",
+                      as: "item",
+                      in: {
+                        product_variant_id: "$$item.product_variant_id",
+                        quantity: "$$item.quantity",
+                        unit_price: "$$item.unit_price",
+                      },
+                    },
+                  },
+                }),
+              },
+            },
+          ],
+        },
+      });
+
+      // Calculate order metrics for filtering
+      pipeline.push({
+        $addFields: {
+          total_orders: { $size: "$orders" },
+          completed_orders: {
+            $size: {
+              $filter: {
+                input: "$orders",
+                cond: {
+                  $in: [
+                    "$$this.order_status",
+                    ["delivered", "completed", "hand_delivery_completed"],
+                  ],
+                },
+              },
+            },
+          },
+          cancelled_orders: {
+            $size: {
+              $filter: {
+                input: "$orders",
+                cond: { $eq: ["$$this.order_status", "cancelled"] },
+              },
+            },
+          },
+          last_order_date: { $max: "$orders.createdAt" },
+          total_order_amount: { $sum: "$orders.grand_total" },
+        },
+      });
+
+      // Apply calculated field filters
+      const calculatedMatch: any = {};
+
+      if (queryParams.min_orders !== undefined) {
+        calculatedMatch.total_orders = { $gte: queryParams.min_orders };
+      }
+      if (queryParams.max_orders !== undefined) {
+        calculatedMatch.total_orders = {
+          ...calculatedMatch.total_orders,
+          $lte: queryParams.max_orders,
+        };
+      }
+
+      if (queryParams.last_order_start_date || queryParams.last_order_end_date) {
+        calculatedMatch.last_order_date = {};
+        if (queryParams.last_order_start_date) {
+          const startDate = new Date(queryParams.last_order_start_date);
+          startDate.setHours(0, 0, 0, 0);
+          calculatedMatch.last_order_date.$gte = startDate;
+        }
+        if (queryParams.last_order_end_date) {
+          const endDate = new Date(queryParams.last_order_end_date);
+          endDate.setHours(23, 59, 59, 999);
+          calculatedMatch.last_order_date.$lte = endDate;
+        }
+      }
+
+      if (queryParams.courier_success_rate !== "all") {
+        const rate = parseInt(queryParams.courier_success_rate.replace("gt_", ""));
+        pipeline.push({
+          $addFields: {
+            success_rate: {
+              $cond: [
+                { $gt: ["$total_orders", 0] },
+                {
+                  $multiply: [
+                    { $divide: ["$completed_orders", "$total_orders"] },
+                    100,
+                  ],
+                },
+                0,
+              ],
+            },
+          },
+        });
+
+        if (queryParams.courier_success_rate === "100") {
+          calculatedMatch.success_rate = 100;
+        } else {
+          calculatedMatch.success_rate = { $gt: rate };
+        }
+      }
+
+      if (queryParams.min_order_amount !== undefined) {
+        calculatedMatch.total_order_amount = { $gte: queryParams.min_order_amount };
+      }
+      if (queryParams.max_order_amount !== undefined) {
+        calculatedMatch.total_order_amount = {
+          ...calculatedMatch.total_order_amount,
+          $lte: queryParams.max_order_amount,
+        };
+      }
+
+      if (queryParams.level && queryParams.level !== "all") {
+        const level = parseInt(queryParams.level);
+        switch (level) {
+          case -1:
+            calculatedMatch.completed_orders = { $eq: 0 };
+            calculatedMatch.cancelled_orders = { $gte: 3 };
+            break;
+          case 0:
+            calculatedMatch.completed_orders = { $eq: 0 };
+            calculatedMatch.$or = [
+              { cancelled_orders: { $exists: false } },
+              { cancelled_orders: { $lt: 3 } },
+            ];
+            break;
+          case 1:
+            calculatedMatch.completed_orders = { $eq: 1 };
+            break;
+          case 2:
+            calculatedMatch.completed_orders = { $gte: 2, $lte: 5 };
+            break;
+          case 3:
+            calculatedMatch.completed_orders = { $gte: 6, $lte: 10 };
+            break;
+          case 4:
+            calculatedMatch.completed_orders = { $gte: 11 };
+            break;
+        }
+      }
+
+      // Order status filter
+      if (queryParams.order_statuses) {
+        calculatedMatch.completed_orders = {
+          $gt: 0,
+        };
+      }
+
+      // Product filter
+      if (queryParams.product) {
+        calculatedMatch.orders = {
+          $elemMatch: {
+            "items.product_variant_id": new mongoose.Types.ObjectId(
+              queryParams.product
+            ),
+          },
+        };
+      }
+
+      if (Object.keys(calculatedMatch).length > 0) {
+        pipeline.push({ $match: calculatedMatch });
+      }
+
+      // Remove orders array after filtering (we'll refetch with full details later)
+      pipeline.push({
+        $project: {
+          orders: 0,
+          total_orders: 0,
+          completed_orders: 0,
+          cancelled_orders: 0,
+          last_order_date: 0,
+          total_order_amount: 0,
+          success_rate: 0,
+        },
+      });
+    }
+
+    // ============================================================
+    // STEP 3: $facet for Pagination + Full Data Fetch
+    // ============================================================
+    pipeline.push({
+      $facet: {
+        metadata: [{ $count: "total" }],
+        data: [
+          { $sort: { [queryParams.sort]: queryParams.order === "asc" ? 1 : -1 } },
+          { $skip: skip },
+          { $limit: limit },
+          // NOW do expensive lookups ONLY on paginated subset
+          // Full orders lookup with nested product details
+          {
+            $lookup: {
+              from: "orders",
+              localField: "_id",
+              foreignField: "customer",
+              as: "orders",
+              pipeline: [
+                {
+                  $lookup: {
+                    from: "orderitems",
+                    localField: "_id",
+                    foreignField: "order_id",
+                    as: "items",
+                    pipeline: [
+                      {
+                        $lookup: {
+                          from: "productvariants",
+                          localField: "product_variant_id",
+                          foreignField: "_id",
+                          as: "product_variant",
+                          pipeline: [
+                            {
+                              $lookup: {
+                                from: "products",
+                                localField: "product_id",
+                                foreignField: "_id",
+                                as: "product",
+                                pipeline: [
+                                  {
+                                    $project: {
+                                      name: 1,
+                                      title: 1,
+                                      slug: 1,
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                            {
+                              $project: {
+                                SKU: 1,
+                                product: { $arrayElemAt: ["$product", 0] },
+                              },
+                            },
+                          ],
+                        },
+                      },
+                      {
+                        $project: {
+                          product_variant_id: 1,
+                          quantity: 1,
+                          unit_price: 1,
+                          product_variant: {
+                            $arrayElemAt: ["$product_variant", 0],
+                          },
+                        },
+                      },
+                    ],
+                  },
+                },
+                {
+                  $project: {
+                    order_status: 1,
+                    createdAt: 1,
+                    grand_total: 1,
+                    district: 1,
+                    items: 1,
+                  },
+                },
+              ],
+            },
+          },
+          // Calculate final metrics with full orders data
+          {
+            $addFields: {
+              total_orders: { $size: "$orders" },
+              completed_orders: {
+                $size: {
+                  $filter: {
+                    input: "$orders",
+                    cond: {
+                      $in: [
+                        "$$this.order_status",
+                        ["delivered", "completed", "hand_delivery_completed"],
+                      ],
+                    },
+                  },
+                },
+              },
+              cancelled_orders: {
+                $size: {
+                  $filter: {
+                    input: "$orders",
+                    cond: { $eq: ["$$this.order_status", "cancelled"] },
+                  },
+                },
+              },
+              success_rate: {
+                $cond: [
+                  { $gt: [{ $size: "$orders" }, 0] },
+                  {
+                    $multiply: [
+                      {
+                        $divide: [
+                          {
+                            $size: {
+                              $filter: {
+                                input: "$orders",
+                                cond: {
+                                  $in: [
+                                    "$$this.order_status",
+                                    [
+                                      "delivered",
+                                      "completed",
+                                      "hand_delivery_completed",
+                                    ],
+                                  ],
+                                },
+                              },
+                            },
+                          },
+                          { $size: "$orders" },
+                        ],
+                      },
+                      100,
+                    ],
+                  },
+                  0,
+                ],
+              },
+              last_order_date: { $max: "$orders.createdAt" },
+              total_order_amount: { $sum: "$orders.grand_total" },
+              ordered_products: {
+                $reduce: {
+                  input: "$orders",
+                  initialValue: [],
+                  in: {
+                    $concatArrays: [
+                      "$$value",
+                      {
+                        $map: {
+                          input: "$$this.items",
+                          as: "item",
+                          in: {
+                            product_variant_id: "$$item.product_variant_id",
+                            product_name: {
+                              $ifNull: [
+                                "$$item.product_variant.product.name",
+                                {
+                                  $ifNull: [
+                                    "$$item.product_variant.product.title",
+                                    "Unknown Product",
+                                  ],
+                                },
+                              ],
+                            },
+                            sku: {
+                              $ifNull: ["$$item.product_variant.SKU", "N/A"],
+                            },
+                            quantity: "$$item.quantity",
+                            unit_price: "$$item.unit_price",
+                            order_date: "$$this.createdAt",
+                            order_status: "$$this.order_status",
+                          },
+                        },
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+          // Lookup customer tags
+          {
+            $lookup: {
+              from: "customertags",
+              localField: "customer_tag",
+              foreignField: "_id",
+              as: "tag_info",
+            },
+          },
+        ],
+      },
+    });
 
     // Execute aggregation
-    const [results, totalResults] = await Promise.all([
-      CustomerModel.aggregate([
-        ...pipeline,
-        { $skip: (queryParams.page - 1) * queryParams.limit },
-        { $limit: queryParams.limit },
-      ]),
-      CustomerModel.aggregate([...pipeline, { $count: "total" }]),
-    ]);
+    const startTime = Date.now();
+    console.log("[Customers API] Executing OPTIMIZED aggregation...");
 
-    const total = totalResults[0]?.total || 0;
+    const result = await CustomerModel.aggregate(pipeline, {
+      allowDiskUse: true,
+    });
+
+    const duration = Date.now() - startTime;
+    console.log(`[Customers API] Aggregation completed in ${duration}ms`);
+
+    const customers = result[0]?.data || [];
+    const total = result[0]?.metadata?.[0]?.total || 0;
+
+    console.log(`[Customers API] Results: ${customers.length} customers, Total: ${total}`);
 
     // Format response data
-    const customers = results.map(formatCustomerData);
+    const formattedCustomers = customers.map(formatCustomerData);
 
     const response = {
-      customers,
+      customers: formattedCustomers,
       pagination: {
         page: queryParams.page,
         limit: queryParams.limit,
