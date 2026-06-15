@@ -55,6 +55,7 @@ import {
 import Pagination from "@/components/Shared/Pagination";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "../../permission/lib/constants";
+import { useSession } from "next-auth/react";
 
 const statusColors = {
   pending: "bg-yellow-100 text-yellow-800",
@@ -78,9 +79,14 @@ export function SupportTicketsTab({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { data: session } = useSession();
   const statusFilter = searchParams?.get("status") || "all";
   const priorityFilter = searchParams?.get("priority") || "all";
   const search = searchParams?.get("search") || "";
+
+  // Determine if current user can re-assign/delete tickets (only superadmin)
+  const canReAssignTicket = session?.user?.role === "superadmin";
+  const canDeleteTicket = session?.user?.role === "superadmin";
 
   // Dialog states
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -303,10 +309,12 @@ export function SupportTicketsTab({
                 <Eye className="mr-2 h-4 w-4" />
                 View Details
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setAssignTicket(ticket)}>
-                <UserPlus className="mr-2 h-4 w-4" />
-                Assign Ticket
-              </DropdownMenuItem>
+              {canReAssignTicket && (
+                <DropdownMenuItem onClick={() => setAssignTicket(ticket)}>
+                  <UserPlus className="mr-2 h-4 w-4" />
+                  Assign Ticket
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => setEditTicket(ticket)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit
@@ -328,14 +336,18 @@ export function SupportTicketsTab({
                   Close Ticket
                 </DropdownMenuItem>
               )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => setDeleteTicket(ticket)}
-                className="text-destructive"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
+              {canDeleteTicket && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => setDeleteTicket(ticket)}
+                    className="text-destructive"
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         );
@@ -350,7 +362,9 @@ export function SupportTicketsTab({
         <div>
           <h2 className="text-xl font-semibold">Support Tickets</h2>
           <p className="text-sm text-muted-foreground">
-            Manage customer support tickets and track their resolution progress.
+            {canReAssignTicket
+              ? "Manage all customer support tickets and track their resolution progress."
+              : "View and manage your assigned support tickets."}
           </p>
         </div>
 
@@ -454,24 +468,28 @@ export function SupportTicketsTab({
         />
       </StrictUserPermissionsWrapper>
 
-      <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
-        <AssignTicketDialog
-          ticket={assignTicket}
-          open={!!assignTicket}
-          onOpenChange={(open) => !open && setAssignTicket(null)}
-          onSuccess={handleAssignTicket}
-        />
-      </StrictUserPermissionsWrapper>
+      {canReAssignTicket && (
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
+          <AssignTicketDialog
+            ticket={assignTicket}
+            open={!!assignTicket}
+            onOpenChange={(open) => !open && setAssignTicket(null)}
+            onSuccess={handleAssignTicket}
+          />
+        </StrictUserPermissionsWrapper>
+      )}
 
-      <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
-        <DeleteConfirmDialog
-          item={deleteTicket}
-          itemType="support ticket"
-          open={!!deleteTicket}
-          onOpenChange={(open) => !open && setDeleteTicket(null)}
-          onConfirm={() => deleteTicket && handleDeleteTicket(deleteTicket.id)}
-        />
-      </StrictUserPermissionsWrapper>
+      {canDeleteTicket && (
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
+          <DeleteConfirmDialog
+            item={deleteTicket}
+            itemType="support ticket"
+            open={!!deleteTicket}
+            onOpenChange={(open) => !open && setDeleteTicket(null)}
+            onConfirm={() => deleteTicket && handleDeleteTicket(deleteTicket.id)}
+          />
+        </StrictUserPermissionsWrapper>
+      )}
     </div>
   );
 }
