@@ -40,6 +40,11 @@ export async function GET(request: NextRequest) {
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
+      // Role-based filter for summary stats
+      const baseFilter = session.user.role === "admin"
+        ? { assign_to: session.user._id }
+        : {};
+
       const [
         totalTickets,
         pendingTickets,
@@ -50,14 +55,20 @@ export async function GET(request: NextRequest) {
         recentTickets,
         ticketsByCategory,
       ] = await Promise.all([
-        SupportModel.countDocuments(),
-        SupportModel.countDocuments({ status: "pending" }),
-        SupportModel.countDocuments({ status: "inprogress" }),
-        SupportModel.countDocuments({ status: "resolved" }),
-        SupportModel.countDocuments({ status: "closed" }),
-        SupportModel.countDocuments({ priority: "high" }),
-        SupportModel.countDocuments({ created_at: { $gte: thirtyDaysAgo } }),
+        SupportModel.countDocuments(baseFilter),
+        SupportModel.countDocuments({ ...baseFilter, status: "pending" }),
+        SupportModel.countDocuments({ ...baseFilter, status: "inprogress" }),
+        SupportModel.countDocuments({ ...baseFilter, status: "resolved" }),
+        SupportModel.countDocuments({ ...baseFilter, status: "closed" }),
+        SupportModel.countDocuments({ ...baseFilter, priority: "high" }),
+        SupportModel.countDocuments({
+          ...baseFilter,
+          created_at: { $gte: thirtyDaysAgo }
+        }),
         SupportModel.aggregate([
+          ...(session.user.role === "admin" ? [{
+            $match: { assign_to: session.user._id }
+          }] : []),
           {
             $lookup: {
               from: "supportticketcategories",
@@ -108,10 +119,20 @@ export async function GET(request: NextRequest) {
 
     // Build filter object
     const filter: any = {};
+
+    // Role-based filtering: admin can only see their assigned tickets
+    // Superadmin can see all tickets
+    if (session.user.role === "admin") {
+      filter.assign_to = session.user._id;
+    }
+
     if (status) filter.status = status;
     if (priority) filter.priority = priority;
     if (category) filter.support_category = category;
-    if (assigned_to) filter.assign_to = assigned_to;
+    // Note: assigned_to filter is ignored for admin role (already filtered above)
+    if (assigned_to && session.user.role === "superadmin") {
+      filter.assign_to = assigned_to;
+    }
     if (search) {
       filter.$or = [
         { title: { $regex: search, $options: "i" } },
