@@ -26,9 +26,9 @@ if (!cached) {
 
 const options = {
   bufferCommands: false,
-  maxPoolSize: 10,
-  serverSelectionTimeoutMS: 5000,
-  socketTimeoutMS: 45000,
+  maxPoolSize: 20, // Increased from 10 to handle more concurrent requests
+  serverSelectionTimeoutMS: 10000, // Increased from 5000 to give more time for server selection
+  socketTimeoutMS: 120000, // Increased from 45000 (45s) to 120000 (2 minutes) for complex aggregations
   family: 4, // Use IPv4, skip trying IPv6
 };
 
