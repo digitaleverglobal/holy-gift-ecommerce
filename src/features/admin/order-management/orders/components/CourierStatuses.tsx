@@ -14,7 +14,11 @@ import { useSearchParams } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FaWallet } from "react-icons/fa6";
 
-const CourierStatuses = () => {
+interface CourierStatusesProps {
+  queryString?: string | Record<string, any>;
+}
+
+const CourierStatuses = ({ queryString }: CourierStatusesProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [courierStatuses, setCourierStatuses] = useState<ICourierStatusCount[]>(
     []
@@ -27,11 +31,7 @@ const CourierStatuses = () => {
     setLoading(true);
     setError(null);
     try {
-      // Get date range from URL params
-      const fromDate = searchParams.get("from") || undefined;
-      const toDate = searchParams.get("to") || undefined;
-
-      const data = await getOrderStatusCount(fromDate, toDate);
+      const data = await getOrderStatusCount(queryString);
       setCourierStatuses(data);
     } catch (err) {
       console.error("Error fetching courier statuses:", err);
@@ -45,7 +45,7 @@ const CourierStatuses = () => {
     if (isOpen) {
       fetchData();
     }
-  }, [isOpen, searchParams]);
+  }, [isOpen, queryString]);
 
   const totalOrders = courierStatuses.reduce(
     (sum, status) => sum + status.orderCount,
