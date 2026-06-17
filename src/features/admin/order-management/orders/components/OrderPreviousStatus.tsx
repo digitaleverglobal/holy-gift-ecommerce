@@ -27,6 +27,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+interface OrderPreviousStatusProps {
+  queryString?: string | Record<string, any>;
+}
+
 // Order statuses in lifecycle order
 const orderStatusesInOrder = [
   { label: "Pending", value: "pending" },
@@ -47,7 +51,7 @@ const orderStatusesInOrder = [
   { label: "Other", value: "other" },
 ];
 
-const OrderPreviousStatus = () => {
+const OrderPreviousStatus = ({ queryString }: OrderPreviousStatusProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [previousStatuses, setPreviousStatuses] = useState<
     ICourierStatusCount[]
@@ -61,14 +65,9 @@ const OrderPreviousStatus = () => {
     setLoading(true);
     setError(null);
     try {
-      // Get date range from URL params
-      const fromDate = searchParams.get("from") || undefined;
-      const toDate = searchParams.get("to") || undefined;
-
       const data = await getOrderPreviousStatusCount(
         selectedStatus,
-        fromDate,
-        toDate
+        queryString
       );
       setPreviousStatuses(data);
     } catch (err) {
@@ -83,7 +82,7 @@ const OrderPreviousStatus = () => {
     if (isOpen) {
       fetchData();
     }
-  }, [isOpen, selectedStatus, searchParams]);
+  }, [isOpen, selectedStatus, queryString]);
 
   const totalOrders = previousStatuses.reduce(
     (sum, status) => sum + status.orderCount,

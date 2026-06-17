@@ -25,6 +25,7 @@ import {
   CheckCircle,
   XCircle,
   User,
+  UserMinus,
 } from "lucide-react";
 import {
   Select,
@@ -36,6 +37,7 @@ import {
 import {
   completeSupportTicket,
   deleteSupportTicket,
+  unassignSupportTicket,
 } from "../lib/api/support-tickets";
 import { toast } from "sonner";
 import { AddSupportTicketDialog } from "./AddSupportTicketDialog";
@@ -146,6 +148,18 @@ export function SupportTicketsTab({
     router.refresh();
     setAssignTicket(null);
     toast.success("Ticket assigned successfully");
+  };
+
+  const handleUnassignTicket = async (ticket: SupportTicket) => {
+    try {
+      await unassignSupportTicket(ticket.id);
+      router.refresh();
+      toast.success("Ticket unassigned successfully");
+    } catch (error: any) {
+      toast.error(
+        error.response?.data?.error?.message || "Failed to unassign ticket"
+      );
+    }
   };
 
   const handleCompleteTicket = async (
@@ -309,12 +323,17 @@ export function SupportTicketsTab({
                 <Eye className="mr-2 h-4 w-4" />
                 View Details
               </DropdownMenuItem>
-              {canReAssignTicket && (
+              {canReAssignTicket && ticket.assign_to ? (
+                <DropdownMenuItem onClick={() => handleUnassignTicket(ticket)}>
+                  <UserMinus className="mr-2 h-4 w-4" />
+                  Unassign Ticket
+                </DropdownMenuItem>
+              ) : canReAssignTicket && !ticket.assign_to ? (
                 <DropdownMenuItem onClick={() => setAssignTicket(ticket)}>
                   <UserPlus className="mr-2 h-4 w-4" />
                   Assign Ticket
                 </DropdownMenuItem>
-              )}
+              ) : null}
               <DropdownMenuItem onClick={() => setEditTicket(ticket)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit

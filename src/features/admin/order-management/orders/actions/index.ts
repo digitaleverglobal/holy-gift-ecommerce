@@ -577,6 +577,35 @@ export const getEmployeeOrderCount = async (
     assigned_to: { $exists: true, $ne: null }, // Only count orders with assigned employee
   };
 
+  // Employee filter: support single id, comma-separated ids, or 'unassigned'
+  // If employee is provided, override the base assigned_to condition
+  if (params.employee) {
+    const empParam = String(params.employee);
+    if (empParam === "unassigned") {
+      // For "unassigned", we don't want to show any employees in the distribution
+      // So return empty array since this modal shows employee distribution
+      return [];
+    } else if (empParam.includes(",")) {
+      const ids = empParam
+        .split(",")
+        .map((id) => id.trim())
+        .map((id) => {
+          try {
+            return new mongoose.Types.ObjectId(id);
+          } catch {
+            return id;
+          }
+        });
+      match.assigned_to = { $in: ids };
+    } else {
+      try {
+        match.assigned_to = new mongoose.Types.ObjectId(empParam);
+      } catch {
+        match.assigned_to = empParam;
+      }
+    }
+  }
+
   // Date range
   if (params.from || params.to) {
     const from = params.from
@@ -1159,27 +1188,280 @@ export const getOrdersByLocation = async (
 };
 
 export const getOrderStatusCount = async (
-  fromDate?: string,
-  toDate?: string
+  queryString?: string | Record<string, any>
 ): Promise<ICourierStatusCount[]> => {
   await connectToDatabase();
 
-  try {
-    // Build date filter
-    const dateFilter: any = {};
-    if (fromDate && toDate) {
-      dateFilter.createdAt = {
-        $gte: new Date(fromDate),
-        $lte: new Date(toDate),
+  // Normalize query params
+  let params: Record<string, string | undefined> = {};
+  if (typeof queryString === "string") {
+    const sp = new URLSearchParams(queryString);
+    sp.forEach((v, k) => (params[k] = v));
+  } else if (queryString && typeof queryString === "object") {
+    params = { ...(queryString as Record<string, any>) };
+  }
+
+  // Build match conditions from query params
+  const match: Record<string, any> = {
+    courier_status: { $exists: true, $ne: null },
+  };
+
+  // Date range
+  if (params.from || params.to) {
+    const from = params.from
+      ? new Date(decodeURIComponent(params.from))
+      : new Date(0);
+    const to = params.to ? new Date(decodeURIComponent(params.to)) : new Date();
+    match.createdAt = { $gte: from, $lte: to };
+  }
+
+  // Duplicate orders
+  if (params.duplicateOrder === "true") {
+    match.is_duplicate = true;
+  }
+
+  // Employee filter: support single id, comma-separated ids, or 'unassigned'
+  if (params.employee) {
+    const empParam = String(params.employee);
+    if (empParam === "unassigned") {
+      match.$or = match.$or || [];
+      match.$or.push(
+        { assigned_to: { $exists: false } },
+        { assigned_to: null }
+      );
+    } else if (empParam.includes(",")) {
+      const ids = empParam
+        .split(",")
+        .map((id) => id.trim())
+        .map((id) => {
+          try {
+            return new mongoose.Types.ObjectId(id);
+          } catch {
+            return id;
+          }
+        });
+      match.assigned_to = { $in: ids };
+    } else {
+      try {
+        match.assigned_to = new mongoose.Types.ObjectId(empParam);
+      } catch {
+        match.assigned_to = empParam;
+      }
+    }
+  }
+
+  // District filter
+  if (params.district && params.district !== "All District") {
+    match.district = { $regex: params.district, $options: "i" };
+  }
+
+  // Thana filter
+  if (params.thana) {
+    match.thana = { $regex: params.thana, $options: "i" };
+  }
+
+  // Order status added at filter
+  if (params.orderStatusAddedAtFrom || params.orderStatusAddedAtTo) {
+    match.order_status_added_at = {};
+    if (params.orderStatusAddedAtFrom) {
+      match.order_status_added_at.$gte = new Date(
+        decodeURIComponent(String(params.orderStatusAddedAtFrom))
+      );
+    }
+    if (params.orderStatusAddedAtTo) {
+      match.order_status_added_at.$lte = new Date(
+        decodeURIComponent(String(params.orderStatusAddedAtTo))
+      );
+    }
+  }
+
+  // Courier status (comma separated) - when filtered, show only those
+  if (params.courierStatus) {
+    const arr = String(params.courierStatus)
+      .split(",")
+      .map((s) => s.trim());
+    match.courier_status = { $in: arr };
+  }
+
+  // Order amount filters
+  if (params.orderAmountMin || params.orderAmountMax) {
+    match.grand_total = {};
+    if (params.orderAmountMin) {
+      const minAmount = parseFloat(String(params.orderAmountMin));
+      if (!isNaN(minAmount)) match.grand_total.$gte = minAmount;
+    }
+    if (params.orderAmountMax) {
+      const maxAmount = parseFloat(String(params.orderAmountMax));
+      if (!isNaN(maxAmount)) match.grand_total.$lte = maxAmount;
+    }
+  }
+
+  // Progress status filter
+  if (params.progressStatus && params.progressStatus !== "all") {
+    const now = new Date();
+    const currentTime = now.getTime();
+    const tenHoursAgo = new Date(currentTime - 10 * 60 * 60 * 1000);
+
+    if (params.progressStatus === "need-action") {
+      match.$expr = {
+        $eq: [
+          {
+            $dateToString: {
+              format: "%Y-%m-%d %H:%M:%S",
+              date: "$createdAt",
+            },
+          },
+          {
+            $dateToString: {
+              format: "%Y-%m-%d %H:%M:%S",
+              date: "$updatedAt",
+            },
+          },
+        ],
+      };
+    } else if (params.progressStatus === "normal") {
+      match.$expr = {
+        $and: [
+          {
+            $ne: [
+              {
+                $dateToString: {
+                  format: "%Y-%m-%d %H:%M:%S",
+                  date: "$createdAt",
+                },
+              },
+              {
+                $dateToString: {
+                  format: "%Y-%m-%d %H:%M:%S",
+                  date: "$updatedAt",
+                },
+              },
+            ],
+          },
+          { $gte: ["$updatedAt", tenHoursAgo] },
+        ],
+      };
+    } else if (params.progressStatus === "poor") {
+      match.$expr = {
+        $and: [
+          {
+            $ne: [
+              {
+                $dateToString: {
+                  format: "%Y-%m-%d %H:%M:%S",
+                  date: "$createdAt",
+                },
+              },
+              {
+                $dateToString: {
+                  format: "%Y-%m-%d %H:%M:%S",
+                  date: "$updatedAt",
+                },
+              },
+            ],
+          },
+          { $lt: ["$updatedAt", tenHoursAgo] },
+        ],
       };
     }
+  }
 
+  // Print status filter
+  if (params.printStatus) {
+    if (params.printStatus === "printed") {
+      match.is_printed = true;
+    } else if (params.printStatus === "not_printed") {
+      match.is_printed = { $ne: true };
+    }
+  }
+
+  // Courier filter (orderCourier)
+  if (
+    params.orderCourier &&
+    params.orderCourier !== "All Courier" &&
+    params.orderCourier !== "all"
+  ) {
+    const arr = String(params.orderCourier)
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (arr.length === 1) {
+      const escapeRegExp = (s: string) =>
+        s.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&");
+      match.courier = { $regex: new RegExp(`^${escapeRegExp(arr[0])}$`, "i") };
+    } else if (arr.length > 1) {
+      const escapeRegExp = (s: string) =>
+        s.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&");
+      match.courier = {
+        $in: arr.map((t) => new RegExp(`^${escapeRegExp(t)}$`, "i")),
+      };
+    }
+  }
+
+  // Payment status
+  if (params.paymentStatus && params.paymentStatus !== "all") {
+    match.payment_status = params.paymentStatus;
+  }
+
+  // Order tag - convert to ObjectId
+  if (params.orderTag && params.orderTag !== "all") {
+    const tags =
+      typeof params.orderTag === "string"
+        ? params.orderTag.split(",")
+        : (params.orderTag as any[]);
+    const cleaned = (tags || [])
+      .map((t: any) => String(t).trim())
+      .filter((t: string) => t.length > 0);
+    if (cleaned.length > 0) {
+      match.order_tag = {
+        $in: cleaned.map((t: string) => {
+          try {
+            return new mongoose.Types.ObjectId(t);
+          } catch {
+            return t;
+          }
+        }),
+      };
+    }
+  }
+
+  // 'ref' param maps to order_status filter
+  if (params.ref && params.ref !== "all") {
+    const refs = String(params.ref)
+      .split(",")
+      .map((s) => s.trim());
+    if (refs.length === 1) {
+      match.order_status = refs[0];
+    } else {
+      match.order_status = { $in: refs };
+    }
+  }
+
+  // Order source filter
+  if (params.orderSource) {
+    const src = String(params.orderSource);
+    const srcArr = src
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const mapped = srcArr.map((id) => {
+      try {
+        return new mongoose.Types.ObjectId(id);
+      } catch {
+        return id;
+      }
+    });
+    if (mapped.length === 1) {
+      match.order_source = mapped[0];
+    } else if (mapped.length > 1) {
+      match.order_source = { $in: mapped };
+    }
+  }
+
+  try {
     const orderStatusCounts = await OrderModel.aggregate([
       {
-        $match: {
-          courier_status: { $exists: true, $ne: null },
-          ...dateFilter,
-        },
+        $match: match,
       },
       {
         $group: {
@@ -1232,12 +1514,20 @@ export const getOrderStatusCount = async (
 
 export const getOrderPreviousStatusCount = async (
   targetStatus: string,
-  fromDate?: string,
-  toDate?: string
+  queryString?: string | Record<string, any>
 ): Promise<ICourierStatusCount[]> => {
   await connectToDatabase();
 
   try {
+    // Normalize query params
+    let params: Record<string, string | undefined> = {};
+    if (typeof queryString === "string") {
+      const sp = new URLSearchParams(queryString);
+      sp.forEach((v, k) => (params[k] = v));
+    } else if (queryString && typeof queryString === "object") {
+      params = { ...(queryString as Record<string, any>) };
+    }
+
     // Define the order statuses in lifecycle order
     const statusOrder = [
       "pending",
@@ -1274,21 +1564,272 @@ export const getOrderPreviousStatusCount = async (
       return [];
     }
 
-    // Build date filter
-    const dateFilter: any = {};
-    if (fromDate && toDate) {
-      dateFilter.createdAt = {
-        $gte: new Date(fromDate),
-        $lte: new Date(toDate),
-      };
+    // Build match conditions from query params
+    const match: Record<string, any> = {
+      order_status: { $in: previousStatuses },
+    };
+
+    // Date range
+    if (params.from || params.to) {
+      const from = params.from
+        ? new Date(decodeURIComponent(params.from))
+        : new Date(0);
+      const to = params.to ? new Date(decodeURIComponent(params.to)) : new Date();
+      match.createdAt = { $gte: from, $lte: to };
+    }
+
+    // Duplicate orders
+    if (params.duplicateOrder === "true") {
+      match.is_duplicate = true;
+    }
+
+    // Employee filter: support single id, comma-separated ids, or 'unassigned'
+    if (params.employee) {
+      const empParam = String(params.employee);
+      if (empParam === "unassigned") {
+        match.$or = match.$or || [];
+        match.$or.push(
+          { assigned_to: { $exists: false } },
+          { assigned_to: null }
+        );
+      } else if (empParam.includes(",")) {
+        const ids = empParam
+          .split(",")
+          .map((id) => id.trim())
+          .map((id) => {
+            try {
+              return new mongoose.Types.ObjectId(id);
+            } catch {
+              return id;
+            }
+          });
+        match.assigned_to = { $in: ids };
+      } else {
+        try {
+          match.assigned_to = new mongoose.Types.ObjectId(empParam);
+        } catch {
+          match.assigned_to = empParam;
+        }
+      }
+    }
+
+    // District filter
+    if (params.district && params.district !== "All District") {
+      match.district = { $regex: params.district, $options: "i" };
+    }
+
+    // Thana filter
+    if (params.thana) {
+      match.thana = { $regex: params.thana, $options: "i" };
+    }
+
+    // Order status added at filter
+    if (params.orderStatusAddedAtFrom || params.orderStatusAddedAtTo) {
+      match.order_status_added_at = {};
+      if (params.orderStatusAddedAtFrom) {
+        match.order_status_added_at.$gte = new Date(
+          decodeURIComponent(String(params.orderStatusAddedAtFrom))
+        );
+      }
+      if (params.orderStatusAddedAtTo) {
+        match.order_status_added_at.$lte = new Date(
+          decodeURIComponent(String(params.orderStatusAddedAtTo))
+        );
+      }
+    }
+
+    // Courier status (comma separated)
+    if (params.courierStatus) {
+      const arr = String(params.courierStatus)
+        .split(",")
+        .map((s) => s.trim());
+      match.courier_status = { $in: arr };
+    }
+
+    // Order amount filters
+    if (params.orderAmountMin || params.orderAmountMax) {
+      match.grand_total = {};
+      if (params.orderAmountMin) {
+        const minAmount = parseFloat(String(params.orderAmountMin));
+        if (!isNaN(minAmount)) match.grand_total.$gte = minAmount;
+      }
+      if (params.orderAmountMax) {
+        const maxAmount = parseFloat(String(params.orderAmountMax));
+        if (!isNaN(maxAmount)) match.grand_total.$lte = maxAmount;
+      }
+    }
+
+    // Progress status filter
+    if (params.progressStatus && params.progressStatus !== "all") {
+      const now = new Date();
+      const currentTime = now.getTime();
+      const tenHoursAgo = new Date(currentTime - 10 * 60 * 60 * 1000);
+
+      if (params.progressStatus === "need-action") {
+        match.$expr = {
+          $eq: [
+            {
+              $dateToString: {
+                format: "%Y-%m-%d %H:%M:%S",
+                date: "$createdAt",
+              },
+            },
+            {
+              $dateToString: {
+                format: "%Y-%m-%d %H:%M:%S",
+                date: "$updatedAt",
+              },
+            },
+          ],
+        };
+      } else if (params.progressStatus === "normal") {
+        match.$expr = {
+          $and: [
+            {
+              $ne: [
+                {
+                  $dateToString: {
+                    format: "%Y-%m-%d %H:%M:%S",
+                    date: "$createdAt",
+                  },
+                },
+                {
+                  $dateToString: {
+                    format: "%Y-%m-%d %H:%M:%S",
+                    date: "$updatedAt",
+                  },
+                },
+              ],
+            },
+            { $gte: ["$updatedAt", tenHoursAgo] },
+          ],
+        };
+      } else if (params.progressStatus === "poor") {
+        match.$expr = {
+          $and: [
+            {
+              $ne: [
+                {
+                  $dateToString: {
+                    format: "%Y-%m-%d %H:%M:%S",
+                    date: "$createdAt",
+                  },
+                },
+                {
+                  $dateToString: {
+                    format: "%Y-%m-%d %H:%M:%S",
+                    date: "$updatedAt",
+                  },
+                },
+              ],
+            },
+            { $lt: ["$updatedAt", tenHoursAgo] },
+          ],
+        };
+      }
+    }
+
+    // Print status filter
+    if (params.printStatus) {
+      if (params.printStatus === "printed") {
+        match.is_printed = true;
+      } else if (params.printStatus === "not_printed") {
+        match.is_printed = { $ne: true };
+      }
+    }
+
+    // Courier filter (orderCourier)
+    if (
+      params.orderCourier &&
+      params.orderCourier !== "All Courier" &&
+      params.orderCourier !== "all"
+    ) {
+      const arr = String(params.orderCourier)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (arr.length === 1) {
+        const escapeRegExp = (s: string) =>
+          s.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&");
+        match.courier = { $regex: new RegExp(`^${escapeRegExp(arr[0])}$`, "i") };
+      } else if (arr.length > 1) {
+        const escapeRegExp = (s: string) =>
+          s.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&");
+        match.courier = {
+          $in: arr.map((t) => new RegExp(`^${escapeRegExp(t)}$`, "i")),
+        };
+      }
+    }
+
+    // Payment status
+    if (params.paymentStatus && params.paymentStatus !== "all") {
+      match.payment_status = params.paymentStatus;
+    }
+
+    // Order tag - convert to ObjectId
+    if (params.orderTag && params.orderTag !== "all") {
+      const tags =
+        typeof params.orderTag === "string"
+          ? params.orderTag.split(",")
+          : (params.orderTag as any[]);
+      const cleaned = (tags || [])
+        .map((t: any) => String(t).trim())
+        .filter((t: string) => t.length > 0);
+      if (cleaned.length > 0) {
+        match.order_tag = {
+          $in: cleaned.map((t: string) => {
+            try {
+              return new mongoose.Types.ObjectId(t);
+            } catch {
+              return t;
+            }
+          }),
+        };
+      }
+    }
+
+    // 'ref' param maps to order_status filter - but we already have order_status in match
+    // The previousStatuses filter takes precedence over 'ref' param
+    // Only apply ref filter if it's within the previousStatuses range
+    if (params.ref && params.ref !== "all") {
+      const refs = String(params.ref)
+        .split(",")
+        .map((s) => s.trim());
+      // Filter refs to only include those in previousStatuses
+      const validRefs = refs.filter((r) => previousStatuses.includes(r));
+      if (validRefs.length > 0) {
+        if (validRefs.length === 1) {
+          match.order_status = validRefs[0];
+        } else {
+          match.order_status = { $in: validRefs };
+        }
+      }
+    }
+
+    // Order source filter
+    if (params.orderSource) {
+      const src = String(params.orderSource);
+      const srcArr = src
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const mapped = srcArr.map((id) => {
+        try {
+          return new mongoose.Types.ObjectId(id);
+        } catch {
+          return id;
+        }
+      });
+      if (mapped.length === 1) {
+        match.order_source = mapped[0];
+      } else if (mapped.length > 1) {
+        match.order_source = { $in: mapped };
+      }
     }
 
     const orderStatusCounts = await OrderModel.aggregate([
       {
-        $match: {
-          order_status: { $in: previousStatuses },
-          ...dateFilter,
-        },
+        $match: match,
       },
       {
         $group: {

@@ -103,6 +103,14 @@ export const assignSupportTicket = async (
   return response.data;
 };
 
+// Unassign support ticket
+export const unassignSupportTicket = async (
+  id: string
+): Promise<{ success: boolean; data: SupportTicket }> => {
+  const response = await api.put(`/supports/${id}/unassign`);
+  return response.data;
+};
+
 // Complete support ticket
 export const completeSupportTicket = async (
   id: string,
@@ -133,6 +141,6 @@ export const searchUsers = async (query: string) => {
 };
 
 export const getAdminsForAssignTicket = async (): Promise<AdminsResponse> => {
-  const response = await api.get("/admins");
+  const response = await api.get("/admins?all=true&exclude_superadmin=true");
   return response.data;
 };

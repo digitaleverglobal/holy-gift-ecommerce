@@ -84,6 +84,12 @@ export async function GET(request: NextRequest) {
       filterQuery.agent_status = agentStatus;
     }
 
+    // Exclude superadmin from results (for assignment dropdowns, etc.)
+    const excludeSuperadmin = searchParams.get("exclude_superadmin") === "true";
+    if (excludeSuperadmin) {
+      filterQuery.role = { $ne: "superadmin" };
+    }
+
     // Fetch users with pagination and filtering
     const [users, total] = await Promise.all([
       AdminModel.find(filterQuery)

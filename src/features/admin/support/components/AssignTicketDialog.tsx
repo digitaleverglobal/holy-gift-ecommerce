@@ -197,14 +197,20 @@ export function AssignTicketDialog({
                           <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-full p-0">
+                      <PopoverContent
+                        className="w-full p-0 min-w-[var(--radix-popover-trigger-width)]"
+                        align="start"
+                        side="bottom"
+                        sideOffset={4}
+                        onWheel={(e) => e.stopPropagation()}
+                      >
                         <Command shouldFilter={false}>
                           <CommandInput
                             placeholder="Search users..."
                             value={searchQuery}
                             onValueChange={handleSearch}
                           />
-                          <CommandList>
+                          <CommandList className="max-h-[300px] overflow-y-auto">
                             <CommandEmpty>No users found.</CommandEmpty>
                             <CommandGroup>
                               {filteredAdmins.map((user) => (

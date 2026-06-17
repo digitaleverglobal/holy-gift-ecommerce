@@ -23,8 +23,8 @@ const UtilButtons = ({
       <OrderSource data={data} queryString={queryString} />
       <EmployeeOrders queryString={queryString} />
       <OrderByLocation queryString={queryString} />
-      <CourierStatuses />
-      <OrderPreviousStatus />
+      <CourierStatuses queryString={queryString} />
+      <OrderPreviousStatus queryString={queryString} />
     </div>
   );
 };
