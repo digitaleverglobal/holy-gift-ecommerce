@@ -41,6 +41,10 @@ export async function GET(request: NextRequest) {
       .lean();
 
     return createSuccessResponse({
+      data: notes || [], // Ensure we always return an array
+    });
+
+    return createSuccessResponse({
       data: notes,
     });
   } catch (error) {

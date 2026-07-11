@@ -238,7 +238,7 @@ export async function POST(request: NextRequest) {
                 variables: {
                   customer_name: customer.name,
                   invoice_id: order.invoice_id || order._id.toString(),
-                  total_amount: order.grand_total.toFixed(2).toString(),
+                  invoice_due: order.grand_total.toFixed(2).toString(),
                 },
               });
               console.log(smsResult);

@@ -75,11 +75,17 @@ const TableNoteComponent = ({ data }: TableNoteComponentProps) => {
       const response = await api.get(
         `${data.url}?orderId=${data.id}&noteType=${data.note_type || "staff_note"}`
       );
-      if (response.data?.data) {
-        setNotes(response.data.data);
+      // API response structure: { success: true, data: { data: notes } }
+      // So we need to access response.data.data.data
+      const notesData = response.data?.data?.data;
+      if (Array.isArray(notesData)) {
+        setNotes(notesData);
+      } else {
+        setNotes([]);
       }
     } catch (error: any) {
       console.error("Error fetching notes:", error);
+      setNotes([]); // Ensure notes is always an array
     } finally {
       setNotesLoading(false);
     }

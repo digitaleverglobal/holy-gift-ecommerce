@@ -115,6 +115,7 @@ export async function POST(request: NextRequest) {
         status: "active",
         created_by: systemActorId,
       });
+      // Save the updated IVR call record with null response_code
       await ivrCall.save();
       return Response.json({ success: true, message: "Note added, waiting for keypress." });
     }
@@ -141,7 +142,7 @@ export async function POST(request: NextRequest) {
               variables: {
                 customer_name: customer.name || "",
                 invoice_id: order.invoice_id || order._id.toString(),
-                total_amount:
+                invoice_due:
                   order.grand_total?.toFixed(2).toString() || "0.00",
               },
             });
@@ -166,39 +167,45 @@ export async function POST(request: NextRequest) {
       const allowedStatuses = STATUS_TRANSITIONS[currentStatus] || [];
       console.log(`[EchoReach Webhook] response_code=${responseCodeStr} (not 1 → cancel). Allowed transitions from "${currentStatus}": [${allowedStatuses.join(", ")}]`);
       if (allowedStatuses.includes("cancelled")) {
-        console.log(`[EchoReach Webhook] Cancelling order ${order._id}`);
-        order.order_status = "cancelled";
-        order.order_status_added_at = new Date();
-        await order.save();
+        try {
+          console.log(`[EchoReach Webhook] ✅ Cancelling order ${order._id} from status "${currentStatus}" to "cancelled"`);
+          order.order_status = "cancelled";
+          order.order_status_added_at = new Date();
+          await order.save();
+          console.log(`[EchoReach Webhook] ✅ Order ${order._id} saved successfully with status "cancelled"`);
 
-        const customer = order.customer as any;
-        if (customer?.phone) {
-          try {
-            await sendSMS({
-              templateKey: "order_cancelled",
-              phoneNumber: formatPhoneNumber(customer.phone),
-              variables: {
-                customer_name: customer.name || "",
-                invoice_id: order.invoice_id || order._id.toString(),
-                total_amount:
-                  order.grand_total?.toFixed(2).toString() || "0.00",
-              },
-            });
-          } catch (smsErr) {
-            console.error("EchoReach webhook: SMS error on cancel:", smsErr);
+          const customer = order.customer as any;
+          if (customer?.phone) {
+            try {
+              await sendSMS({
+                templateKey: "order_cancelled",
+                phoneNumber: formatPhoneNumber(customer.phone),
+                variables: {
+                  customer_name: customer.name || "",
+                  invoice_id: order.invoice_id || order._id.toString(),
+                  invoice_due:
+                    order.grand_total?.toFixed(2).toString() || "0.00",
+                },
+              });
+              console.log(`[EchoReach Webhook] ✅ Cancellation SMS sent to ${customer.phone}`);
+            } catch (smsErr) {
+              console.error("EchoReach webhook: SMS error on cancel:", smsErr);
+            }
           }
-        }
 
-        await OrderNoteModel.create({
-          order_id: order._id,
-          note_type: "staff_note",
-          content: `IVR Agent (EchoReach) → Order cancelled via IVR response (keypress: ${responseCodeStr}).`,
-          status: "active",
-          created_by: systemActorId,
-        });
-        console.log(`[EchoReach Webhook] Order ${order._id} cancelled successfully.`);
+          await OrderNoteModel.create({
+            order_id: order._id,
+            note_type: "staff_note",
+            content: `IVR Agent (EchoReach) → Order cancelled via IVR response (keypress: ${responseCodeStr}). Previous status: ${currentStatus}.`,
+            status: "active",
+            created_by: systemActorId,
+          });
+          console.log(`[EchoReach Webhook] ✅ Order ${order._id} cancellation complete - note created`);
+        } catch (saveError) {
+          console.error(`[EchoReach Webhook] ❌ ERROR cancelling order ${order._id}:`, saveError);
+        }
       } else {
-        console.log(`[EchoReach Webhook] Cannot cancel order ${order._id} — "cancelled" not in allowed transitions from "${currentStatus}".`);
+        console.error(`[EchoReach Webhook] ❌ CANNOT cancel order ${order._id} — "cancelled" not in allowed transitions from "${currentStatus}".`);
       }
     }
 

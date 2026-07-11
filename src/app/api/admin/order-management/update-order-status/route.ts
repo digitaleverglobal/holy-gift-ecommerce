@@ -1006,7 +1006,7 @@ export async function PUT(req: Request) {
               variables: {
                 customer_name: customer.name,
                 invoice_id: populatedOrder.invoice_id || orderId,
-                total_amount: populatedOrder.grand_total?.toString() || "0",
+                invoice_due: populatedOrder.grand_total?.toString() || "0",
               },
             });
 
