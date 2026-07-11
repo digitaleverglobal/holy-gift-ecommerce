@@ -87,7 +87,9 @@ export function OrderDetailsTable({
 }: DataTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const limitOptions = [10, 25, 30, 40, 50, 100, 250, 500, 1000, 2000];
+  const limitOptions = [
+    10, 25, 30, 40, 50, 100, 250, 500, 1000, 2000, 3000, 4000, 5000,
+  ];
   const { query, setQuery } = useOrderQueryStore();
 
   // Local search state for immediate UI updates
@@ -991,6 +993,14 @@ export function OrderDetailsTable({
   const statusOptions = getAvailableStatusOptions();
 
   const columns: ColumnDef<OrderDetailsProps>[] = [
+    {
+      accessorKey: "sl",
+      header: "SL",
+      cell: ({ row }) => row.index + 1,
+      enableSorting: false,
+      enableHiding: false,
+      size: 50,
+    },
     {
       accessorKey: "status",
       header: "Status",
