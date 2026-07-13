@@ -288,10 +288,7 @@ export async function GET(req: NextRequest) {
 
     // ------------------ Pagination ------------------
     const page = Math.max(1, parseInt(params.get("page") || "1", 10));
-    const limit = Math.min(
-      100,
-      Math.max(1, parseInt(params.get("limit") || "10", 10)),
-    );
+    const limit = Math.max(1, parseInt(params.get("limit") || "10", 10));
     const skip = (page - 1) * limit;
 
     // ------------------ Query Search ------------------
