@@ -95,7 +95,7 @@ export default function CreateCampaignPage() {
       titles: [""],
       slug: "",
       cover_content_type: "images" as const,
-      gallery_sections: [],
+      // Don't initialize gallery_sections - let it be undefined
       regular_price: 0,
       offer_price: undefined,
       is_show_home_page: false,
@@ -105,7 +105,7 @@ export default function CreateCampaignPage() {
       countdown_minutes: 0,
       status: "active" as const,
     },
-    mode: "onChange",
+    mode: "onSubmit",
   });
 
   // Load form data from localStorage on mount
@@ -267,6 +267,38 @@ export default function CreateCampaignPage() {
 
   // Handle form submission
   const onSubmit = async (data: CreateCampaignFormInput) => {
+    // Clear empty gallery sections from form state before validation
+    const currentFormSections = form.getValues("gallery_sections") || [];
+    const validFormSections = currentFormSections.filter((section) => {
+      const titles = section.titles || [];
+      // Only keep sections that have at least one valid title (>= 2 chars)
+      return titles.some((t) => t && t.trim().length >= 2);
+    });
+
+    // If no valid sections, clear the field entirely (set to undefined)
+    if (validFormSections.length === 0) {
+      form.unregister("gallery_sections");
+    } else {
+      form.setValue("gallery_sections", validFormSections);
+    }
+
+    // Trigger form validation for all fields (except gallery_sections which we just cleaned)
+    const isValid = await form.trigger();
+    if (!isValid) {
+      // Find the first error and scroll to it
+      const firstError = Object.keys(form.formState.errors)[0];
+      if (firstError) {
+        const errorElement = document.querySelector(
+          `[name="${firstError}"], [data-field="${firstError}"]`
+        );
+        if (errorElement) {
+          errorElement.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+      toast.error("Please fix all validation errors before submitting");
+      return;
+    }
+
     // Validate cover content based on type
     if (data.cover_content_type === "images" && coverImages.length === 0) {
       toast.error("Please upload at least one cover image");
@@ -286,9 +318,33 @@ export default function CreateCampaignPage() {
       return;
     }
 
-    if (data.titles.some((title) => title.trim().length < 3)) {
-      toast.error("All titles must be at least 3 characters long");
-      return;
+    // Validate gallery sections - if section exists, it must have titles and images
+    if (gallerySections.length > 0) {
+      const galleryErrors: string[] = [];
+      gallerySections.forEach((section, index) => {
+        const sectionTitles =
+          form.getValues(`gallery_sections.${index}.titles`) || [];
+        const hasValidTitles = sectionTitles.some(
+          (title) => title && title.trim().length >= 2
+        );
+        const hasImages = section.images.length > 0;
+
+        if (!hasValidTitles && hasImages) {
+          galleryErrors.push(
+            `Gallery Section ${index + 1}: Images added but no valid title provided (titles must be at least 2 characters)`
+          );
+        }
+        if (hasValidTitles && !hasImages) {
+          galleryErrors.push(
+            `Gallery Section ${index + 1}: Titles added but no images uploaded`
+          );
+        }
+      });
+
+      if (galleryErrors.length > 0) {
+        toast.error(galleryErrors.join("\n"));
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -459,6 +515,39 @@ export default function CreateCampaignPage() {
           Preview Campaign
         </Button>
       </div>
+
+      {/* Validation Error Summary */}
+      {Object.keys(formErrors).length > 0 && (
+        <Card className="border-red-200 bg-red-50 dark:bg-red-950 dark:border-red-900">
+          <CardContent className="pt-6">
+            <h3 className="font-semibold text-red-800 dark:text-red-200 mb-2">
+              Please fix the following errors:
+            </h3>
+            <ul className="list-disc list-inside text-sm text-red-700 dark:text-red-300 space-y-1">
+              {Object.entries(formErrors).map(([field, error]) => {
+                // Handle different error structures from zod/react-hook-form
+                let errorMessage = `Invalid ${field}`;
+
+                if (typeof error === "object") {
+                  if ("message" in error) {
+                    errorMessage = error.message as string;
+                  } else if (Array.isArray(error)) {
+                    // Handle zod array errors
+                    errorMessage = error
+                      .map((e: any) => e?.message || "")
+                      .filter(Boolean)
+                      .join(", ") || `Invalid ${field}`;
+                  }
+                } else if (typeof error === "string") {
+                  errorMessage = error;
+                }
+
+                return <li key={field}>{errorMessage}</li>;
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <Form {...form}>
         <form
@@ -763,8 +852,13 @@ export default function CreateCampaignPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <ImageIcon className="h-5 w-5 text-emerald-600" />
-                    Gallery Sections
+                    Gallery Sections (Optional)
                   </CardTitle>
+                  <p className="text-xs text-muted-foreground">
+                    If you add a gallery section, you must provide at least one
+                    title (min 2 characters) and at least one image. Partial
+                    sections will not be saved.
+                  </p>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {gallerySections.map((section, sectionIndex) => (
@@ -785,6 +879,17 @@ export default function CreateCampaignPage() {
                               (_, i) => i !== sectionIndex
                             );
                             setGallerySections(newSections);
+                            // Also update form state if it exists
+                            const currentFormSections =
+                              form.getValues("gallery_sections");
+                            if (currentFormSections && currentFormSections.length > 0) {
+                              form.setValue(
+                                "gallery_sections",
+                                currentFormSections.filter(
+                                  (_, i) => i !== sectionIndex
+                                )
+                              );
+                            }
                           }}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -793,9 +898,14 @@ export default function CreateCampaignPage() {
 
                       {/* Section Titles */}
                       <div className="space-y-2">
-                        <Label className="text-sm font-medium">
-                          Section Titles *
-                        </Label>
+                        <div className="flex items-center justify-between">
+                          <Label className="text-sm font-medium">
+                            Section Titles *
+                          </Label>
+                          <span className="text-xs text-muted-foreground">
+                            At least one title required (min 2 characters)
+                          </span>
+                        </div>
                         {form
                           .watch(`gallery_sections.${sectionIndex}.titles`)
                           ?.map((_, titleIndex) => (
@@ -850,6 +960,7 @@ export default function CreateCampaignPage() {
                                         className="focus:ring-blue-500 focus:border-blue-500"
                                       />
                                     </FormControl>
+                                    <FormMessage />
                                   </FormItem>
                                 )}
                               />
@@ -884,9 +995,13 @@ export default function CreateCampaignPage() {
 
                       {/* Section Images */}
                       <div>
-                        <label className="text-sm font-medium">
+                        <Label className="text-sm font-medium">
                           Section Images *
-                        </label>
+                          <span className="text-xs text-muted-foreground font-normal ml-2">
+                            (At least one image required if section titles are
+                            provided)
+                          </span>
+                        </Label>
                         <div className="mt-2 border-2 border-dashed border-gray-300 rounded-lg p-4">
                           <input
                             type="file"
@@ -1048,9 +1163,17 @@ export default function CreateCampaignPage() {
                       type="button"
                       variant="outline"
                       onClick={() => {
-                        setGallerySections([
+                        const newSections = [
                           ...gallerySections,
                           { titles: [""], images: [] },
+                        ];
+                        setGallerySections(newSections);
+                        // Initialize form structure for the new section
+                        const currentFormSections =
+                          form.getValues("gallery_sections") || [];
+                        form.setValue("gallery_sections", [
+                          ...currentFormSections,
+                          { titles: [] }, // Start with empty array, no invalid values
                         ]);
                       }}
                       className="w-full"

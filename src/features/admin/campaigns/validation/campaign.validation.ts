@@ -169,27 +169,44 @@ export const createCampaignFormSchema = z
       .optional(),
     gallery_sections: z
       .array(
-        z.object({
-          title: z
-            .string()
-            .min(2, {
-              message: "Gallery section title must be at least 2 characters",
-            })
-            .optional(),
-          titles: z
-            .array(
-              z.string().min(2, {
-                message: "Each section title must be at least 2 characters",
+        z
+          .object({
+            title: z
+              .string()
+              .min(2, {
+                message: "Gallery section title must be at least 2 characters",
               })
-            )
-            .min(1, { message: "At least one section title is required" })
-            .max(5, { message: "Maximum 5 titles per gallery section" }),
-          images: z.array(z.string()).optional(),
-          image_titles: z.array(z.string()).optional(),
-          button_enabled: z.boolean().optional(),
-          button_text: z.string().max(50).optional(),
-          button_position: z.enum(["top", "bottom"]).optional(),
-        })
+              .optional(),
+            titles: z
+              .array(
+                z
+                  .string()
+                  .min(2, {
+                    message: "Each section title must be at least 2 characters",
+                  })
+                  .transform((val) => val?.trim())
+              )
+              .transform((val) => val?.filter((t) => t.length > 0))
+              .optional(),
+            images: z.array(z.string()).optional(),
+            image_titles: z.array(z.string()).optional(),
+            button_enabled: z.boolean().optional(),
+            button_text: z.string().max(50).optional(),
+            button_position: z.enum(["top", "bottom"]).optional(),
+          })
+          .refine(
+            (section) => {
+              // If section has titles, they must be valid (non-empty after filter)
+              if (section.titles && section.titles.length > 0) {
+                return section.titles.every((t) => t.length >= 2);
+              }
+              // If no titles, that's okay (section is empty/incomplete)
+              return true;
+            },
+            {
+              message: "Section titles must be at least 2 characters",
+            }
+          )
       )
       .optional(),
     // Backward compatibility - deprecated
@@ -269,12 +286,15 @@ export const editCampaignFormSchema = z
             .optional(),
           titles: z
             .array(
-              z.string().min(2, {
-                message: "Each section title must be at least 2 characters",
-              })
+              z
+                .string()
+                .min(2, {
+                  message: "Each section title must be at least 2 characters",
+                })
+                .transform((val) => val?.trim())
             )
-            .min(1, { message: "At least one section title is required" })
-            .max(5, { message: "Maximum 5 titles per gallery section" }),
+            .transform((val) => val?.filter((t) => t.length > 0))
+            .optional(),
           images: z.array(z.string()).optional(),
           image_titles: z.array(z.string()).optional(),
           button_enabled: z.boolean().optional(),
