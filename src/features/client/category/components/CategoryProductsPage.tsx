@@ -3,7 +3,21 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Grid, List, ArrowLeft, X } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Search,
+  Grid,
+  List,
+  ArrowLeft,
+  X,
+  ArrowUpDown,
+} from "lucide-react";
 import { ProductCard } from "../../product/components/ProductCard";
 import { useRouter } from "next/navigation";
 import { getFullUrl } from "@/lib/uploadToCloud";
@@ -62,18 +76,51 @@ interface CategoryProductsPageProps {
 
 export function CategoryProductsPage({
   category,
-  products: [],
+  products: initialProducts,
   pagination: initialPagination,
   searchParams,
 }: CategoryProductsPageProps) {
   const router = useRouter();
-  const [products, setProducts] = useState([] as Product[]);
+  const [products, setProducts] = useState<Product[]>(initialProducts);
   const [pagination, setPagination] = useState(initialPagination);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [searchTerm, setSearchTerm] = useState("");
   const [minPrice, setMinPrice] = useState(searchParams.min_price || "");
   const [maxPrice, setMaxPrice] = useState(searchParams.max_price || "");
+  const [sortBy, setSortBy] = useState("price");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [unsortedProducts, setUnsortedProducts] = useState<Product[]>(initialProducts);
+
+  // Helper function to get the display price of a product (what's shown on ProductCard)
+  const getDisplayPrice = (product: Product): number => {
+    // ProductCard uses: regular_price: product.originalPrice || product.price
+    // If there's a salePrice, that's what's displayed, otherwise originalPrice or price
+    return product.salePrice || product.originalPrice || product.price;
+  };
+
+  // Client-side sorting effect - runs whenever products or sort settings change
+  useEffect(() => {
+    const sorted = [...unsortedProducts].sort((a, b) => {
+      if (sortBy === "price") {
+        const priceA = getDisplayPrice(a);
+        const priceB = getDisplayPrice(b);
+        return sortOrder === "asc" ? priceA - priceB : priceB - priceA;
+      } else if (sortBy === "created_at") {
+        const dateA = new Date(a.createdAt).getTime();
+        const dateB = new Date(b.createdAt).getTime();
+        return sortOrder === "asc" ? dateA - dateB : dateB - dateA;
+      }
+      return 0;
+    });
+    setProducts(sorted);
+  }, [unsortedProducts, sortBy, sortOrder]);
+
+  // Initial fetch with default sorting
+  useEffect(() => {
+    fetchProducts(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Debounce effect for search
   useEffect(() => {
@@ -98,6 +145,8 @@ export function CategoryProductsPage({
         status: "active",
         page: page.toString(),
         limit: "12",
+        sort: sortBy,
+        order: sortOrder,
       });
 
       // Only add filters if not clearing
@@ -151,7 +200,7 @@ export function CategoryProductsPage({
               is_add_to_cart: product.is_add_to_cart ?? false,
             }));
 
-          setProducts(transformedProducts);
+          setUnsortedProducts(transformedProducts);
           setPagination(result.data.pagination);
         }
       }
@@ -259,6 +308,42 @@ export function CategoryProductsPage({
 
             {/* Filters */}
             <div className="flex flex-wrap gap-4 items-center">
+              {/* Sort */}
+              <div className="flex gap-2 items-center">
+                <ArrowUpDown className="w-4 h-4 text-muted-foreground" />
+                <Select
+                  value={
+                    sortBy === "price"
+                      ? sortOrder === "asc"
+                        ? "price-asc"
+                        : "price-desc"
+                      : "newest"
+                  }
+                  onValueChange={(value) => {
+                    if (value === "price-asc") {
+                      setSortBy("price");
+                      setSortOrder("asc");
+                    } else if (value === "price-desc") {
+                      setSortBy("price");
+                      setSortOrder("desc");
+                    } else if (value === "newest") {
+                      setSortBy("created_at");
+                      setSortOrder("desc");
+                    }
+                    fetchProducts(1);
+                  }}
+                >
+                  <SelectTrigger className="w-[140px]" size="sm">
+                    <SelectValue placeholder="Sort by" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="price-asc">Price: Low to High</SelectItem>
+                    <SelectItem value="price-desc">Price: High to Low</SelectItem>
+                    <SelectItem value="newest">Newest First</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               {/* Price Filter */}
               <div className="flex gap-2 items-center">
                 <Input
