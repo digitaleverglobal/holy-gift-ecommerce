@@ -292,8 +292,8 @@ export const StatsCards: React.FC = () => {
             tooltip={{
               title: "Total Orders",
               description:
-                "The total number of orders placed in the selected period, excluding cancelled orders.",
-              calculation: "Count of all orders with status ≠ 'cancelled'",
+                "The total number of orders placed in the selected period, including cancelled orders.",
+              calculation: "Count of all orders (all statuses)",
             }}
             className="bg-gradient-to-tl from-emerald-300/40 to-white"
           />

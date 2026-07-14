@@ -1,12 +1,15 @@
 import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
+import { AdminModel } from "@/database/models";
 import { getServerAuthSession } from "@/lib/authOptions";
 import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import mongoose from "mongoose";
 
 export async function GET(request: Request) {
   try {
@@ -18,6 +21,30 @@ export async function GET(request: Request) {
 
     // Connect to database
     await connectToDatabase();
+
+    // 🔹 ROLE-BASED ACCESS CONTROL
+    // Check if user is super_admin to determine access level
+    const isSuperAdmin = session.user.role === "superadmin";
+    let assignedToFilter: any = null;
+
+    if (!isSuperAdmin) {
+      // Check if the user has permission to see all orders
+      const user = await AdminModel.findOne({ email: session.user.email })
+        .populate({
+          path: "admin_role",
+          populate: { path: "permissions", model: "Permission" },
+        })
+        .exec();
+
+      const hasPermission = (user as any)?.admin_role?.permissions?.find(
+        (p: any) => p.permission_code === PERMISSIONS.ORDER.EVERYONE_ALL
+      );
+
+      if (!hasPermission) {
+        // Only show orders assigned to this user
+        assignedToFilter = new mongoose.Types.ObjectId(session.user._id);
+      }
+    }
 
     // Parse URL parameters for date filtering
     const { searchParams } = new URL(request.url);
@@ -54,6 +81,15 @@ export async function GET(request: Request) {
       );
     }
 
+    // Helper function to build match conditions with role-based filter
+    const buildMatchCondition = (extraConditions: any = {}) => {
+      const conditions: any = { ...extraConditions };
+      if (assignedToFilter) {
+        conditions.assigned_to = assignedToFilter;
+      }
+      return conditions;
+    };
+
     // Parallel aggregation queries for better performance
     const [
       currentMonthStats,
@@ -70,10 +106,10 @@ export async function GET(request: Request) {
       // Current period revenue statistics (only completed orders)
       OrderModel.aggregate([
         {
-          $match: {
+          $match: buildMatchCondition({
             createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
             order_status: "completed",
-          },
+          }),
         },
         {
           $group: {
@@ -89,10 +125,10 @@ export async function GET(request: Request) {
       // Previous period revenue statistics (only completed orders)
       OrderModel.aggregate([
         {
-          $match: {
+          $match: buildMatchCondition({
             createdAt: { $gte: previousPeriodStart, $lte: previousPeriodEnd },
             order_status: "completed",
-          },
+          }),
         },
         {
           $group: {
@@ -105,13 +141,12 @@ export async function GET(request: Request) {
         },
       ]),
 
-      // Current period total orders (all non-cancelled orders)
+      // Current period total orders (all orders including cancelled)
       OrderModel.aggregate([
         {
-          $match: {
+          $match: buildMatchCondition({
             createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
-            order_status: { $nin: ["cancelled"] },
-          },
+          }),
         },
         {
           $group: {
@@ -121,13 +156,12 @@ export async function GET(request: Request) {
         },
       ]),
 
-      // Previous period total orders (all non-cancelled orders)
+      // Previous period total orders (all orders including cancelled)
       OrderModel.aggregate([
         {
-          $match: {
+          $match: buildMatchCondition({
             createdAt: { $gte: previousPeriodStart, $lte: previousPeriodEnd },
-            order_status: { $nin: ["cancelled"] },
-          },
+          }),
         },
         {
           $group: {
@@ -140,10 +174,10 @@ export async function GET(request: Request) {
       // Current period total sales (all non-cancelled orders)
       OrderModel.aggregate([
         {
-          $match: {
+          $match: buildMatchCondition({
             createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
             order_status: { $nin: ["cancelled"] },
-          },
+          }),
         },
         {
           $group: {
@@ -157,10 +191,10 @@ export async function GET(request: Request) {
       // Previous period total sales (all non-cancelled orders)
       OrderModel.aggregate([
         {
-          $match: {
+          $match: buildMatchCondition({
             createdAt: { $gte: previousPeriodStart, $lte: previousPeriodEnd },
             order_status: { $nin: ["cancelled"] },
-          },
+          }),
         },
         {
           $group: {
@@ -177,10 +211,10 @@ export async function GET(request: Request) {
       // Courier orders statistics
       OrderModel.aggregate([
         {
-          $match: {
+          $match: buildMatchCondition({
             createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
             order_status: "in_courier",
-          },
+          }),
         },
         {
           $group: {
@@ -193,12 +227,12 @@ export async function GET(request: Request) {
       // Return statistics
       OrderModel.aggregate([
         {
-          $match: {
+          $match: buildMatchCondition({
             createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
             order_status: {
               $in: ["returned", "partially_returned", "pending_return"],
             },
-          },
+          }),
         },
         {
           $group: {
@@ -209,9 +243,11 @@ export async function GET(request: Request) {
       ]),
 
       // Recent orders for conversion calculation
-      OrderModel.find({
-        createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
-      })
+      OrderModel.find(
+        buildMatchCondition({
+          createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
+        })
+      )
         .select("customer order_status createdAt")
         .lean(),
     ]);
@@ -275,10 +311,10 @@ export async function GET(request: Request) {
     // Payment status aggregation for current period
     const paymentStats = await OrderModel.aggregate([
       {
-        $match: {
+        $match: buildMatchCondition({
           createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
           order_status: { $nin: ["cancelled"] },
-        },
+        }),
       },
       {
         $group: {
@@ -292,9 +328,9 @@ export async function GET(request: Request) {
     // Order status distribution
     const statusStats = await OrderModel.aggregate([
       {
-        $match: {
+        $match: buildMatchCondition({
           createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
-        },
+        }),
       },
       {
         $group: {
@@ -307,10 +343,10 @@ export async function GET(request: Request) {
     // Top 10 districts by order count
     const districtStats = await OrderModel.aggregate([
       {
-        $match: {
+        $match: buildMatchCondition({
           createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
           district: { $exists: true, $nin: [null, ""] }, // Exclude null/empty districts
-        },
+        }),
       },
       {
         $group: {

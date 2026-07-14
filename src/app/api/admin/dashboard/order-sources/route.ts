@@ -1,12 +1,15 @@
 import type { NextRequest } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
+import { AdminModel } from "@/database/models";
 import { getServerAuthSession } from "@/lib/authOptions";
 import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import mongoose from "mongoose";
 
 export async function GET(request: NextRequest) {
   try {
@@ -18,6 +21,30 @@ export async function GET(request: NextRequest) {
 
     // Connect to database
     await connectToDatabase();
+
+    // 🔹 ROLE-BASED ACCESS CONTROL
+    // Check if user is super_admin to determine access level
+    const isSuperAdmin = session.user.role === "superadmin";
+    let assignedToFilter: any = null;
+
+    if (!isSuperAdmin) {
+      // Check if the user has permission to see all orders
+      const user = await AdminModel.findOne({ email: session.user.email })
+        .populate({
+          path: "admin_role",
+          populate: { path: "permissions", model: "Permission" },
+        })
+        .exec();
+
+      const hasPermission = (user as any)?.admin_role?.permissions?.find(
+        (p: any) => p.permission_code === PERMISSIONS.ORDER.EVERYONE_ALL
+      );
+
+      if (!hasPermission) {
+        // Only show orders assigned to this user
+        assignedToFilter = new mongoose.Types.ObjectId(session.user._id);
+      }
+    }
 
     // Get date parameters from query string
     const { searchParams } = new URL(request.url);
@@ -31,13 +58,18 @@ export async function GET(request: NextRequest) {
       : new Date(now.getFullYear(), now.getMonth(), 1);
     const endDate = dateToParam ? new Date(dateToParam) : now;
 
+    // Build match conditions with role-based filter
+    const matchConditions: any = {
+      createdAt: { $gte: startDate, $lte: endDate },
+    };
+    if (assignedToFilter) {
+      matchConditions.assigned_to = assignedToFilter;
+    }
+
     // Order source distribution
     const orderSourceStats = await OrderModel.aggregate([
       {
-        $match: {
-          createdAt: { $gte: startDate, $lte: endDate },
-          order_status: { $nin: ["cancelled"] },
-        },
+        $match: matchConditions,
       },
       {
         $lookup: {
