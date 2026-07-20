@@ -30,7 +30,7 @@ export interface IIncompleteOrderDoc extends Document {
   user_agent?: string;
   notes?: IIncompleteOrderNote[];
   order_source?: string;
-  status: "pending" | "deleted" | "confirm" | "reject" | "contacted" | "new";
+  status: "new" | "hold" | "not_respond" | "confirm" | "delete";
   createdAt: Date;
   updatedAt: Date;
 }

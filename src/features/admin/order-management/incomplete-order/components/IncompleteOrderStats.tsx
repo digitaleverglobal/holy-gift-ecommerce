@@ -72,10 +72,9 @@ interface ServerStats {
   withNotes: number;
   statusBreakdown: {
     new?: number;
-    pending?: number;
-    contacted?: number;
+    hold?: number;
+    not_respond?: number;
     confirm?: number;
-    reject?: number;
     delete?: number;
   };
 }

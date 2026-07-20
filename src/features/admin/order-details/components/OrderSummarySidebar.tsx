@@ -66,6 +66,7 @@ const getAvailableStatusOptions = (currentStatus: string) => {
 interface OrderSummarySidebarProps {
   orderData: IOrderDetailsData;
   cancelReasons: ICancelReason[];
+  courierNote?: string;
   onStatusUpdate: (
     status: string,
     holdData?: {
@@ -81,6 +82,7 @@ interface OrderSummarySidebarProps {
 export function OrderSummarySidebar({
   orderData,
   cancelReasons,
+  courierNote = "",
   onStatusUpdate,
 }: OrderSummarySidebarProps) {
   const router = useRouter();
@@ -305,13 +307,14 @@ export function OrderSummarySidebar({
         recipient_address: orderData.shippingAddress.address,
         cod_amount:
           orderData.pricing.dueAmount > 0 ? orderData.pricing.dueAmount : 0,
-        // note: orderData.note,
+        note: courierNote || undefined,
         item_description: orderData.products
           .map((item) => `${item.name} (${item.quantity}x)`)
           .join(", "),
         total_lot: orderData.products.length,
         delivery_type: 0,
         account_id: selectedAccountId || undefined,
+        courier_note_text: courierNote || undefined,
       });
       if (response && response.data) {
         toast.success(
