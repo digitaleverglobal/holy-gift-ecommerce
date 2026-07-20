@@ -30,6 +30,7 @@ import { EditSupportTicketDialog } from "./EditSupportTicketDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { SupportTicket } from "../types/supportType";
 import { SupportCategory } from "../types/supportCategoryTypes";
+import SupportNoteComponent from "./SupportNoteComponent";
 
 interface SupportTicketsDataTableProps {
   data: SupportTicket[];
@@ -323,6 +324,14 @@ export function SupportTicketsDataTable({
             {date.toLocaleDateString()}
           </div>
         );
+      },
+    },
+    {
+      id: "note",
+      header: "Note",
+      cell: ({ row }) => {
+        const ticket = row.original;
+        return <SupportNoteComponent supportId={ticket.id} />;
       },
     },
     {

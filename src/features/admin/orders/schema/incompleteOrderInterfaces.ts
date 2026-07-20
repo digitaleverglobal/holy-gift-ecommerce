@@ -27,14 +27,10 @@ export interface IIncompleteOrderDoc extends Document {
   order_source?: string;
   status:
     | "new"
-    | "contacted"
-    | "interested"
-    | "not_interested"
-    | "pending"
-    | "lost"
+    | "hold"
+    | "not_respond"
     | "confirm"
-    | "deleted"
-    | "reject";
+    | "delete";
   createdAt: Date;
   updatedAt: Date;
   notes?: IIncompleteOrderNote[];

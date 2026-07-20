@@ -45,21 +45,21 @@ import CallCustomer from "./actions/CallCustomer";
 import SendSMS from "./actions/SendSMS";
 import MakeConfirm from "./MakeConfirm";
 import MakeDelete from "./MakeDelete";
+import MakeHold from "./MakeHold";
+import MakeNotRespond from "./MakeNotRespond";
 import CopyComponent from "./CopyComponent";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import BulkConfirmOrders from "./BulkConfirmOrders";
 import BulkCancelOrders from "./BulkCancelOrders";
+import BulkHoldOrders from "./BulkHoldOrders";
+import BulkNotRespondOrders from "./BulkNotRespondOrders";
 
 const statusColors: Record<string, string> = {
   new: "bg-blue-100 text-blue-800", // informational
-  contacted: "bg-indigo-100 text-indigo-800", // action taken
-  interested: "bg-green-100 text-green-800", // positive
-  pending: "bg-amber-100 text-amber-800", // waiting
+  hold: "bg-amber-100 text-amber-800", // waiting
+  not_respond: "bg-purple-100 text-purple-800", // customer not responding
   confirm: "bg-emerald-100 text-emerald-800", // success
-  not_interested: "bg-gray-200 text-gray-700", // neutral/low attention
-  lost: "bg-red-100 text-red-800", // negative
-  reject: "bg-rose-100 text-rose-800", // negative
   delete: "bg-red-200 text-slate-700", // neutral-negative
 };
 export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
@@ -311,6 +311,20 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
                 <MakeConfirm data={order} />
               </DropdownMenuItem>
             )}
+
+            <DropdownMenuItem
+              className="text-amber-600 focus:text-amber-600"
+              asChild
+            >
+              <MakeHold data={order} />
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+              className="text-purple-600 focus:text-purple-600"
+              asChild
+            >
+              <MakeNotRespond data={order} />
+            </DropdownMenuItem>
 
             <DropdownMenuItem
               className="text-red-600 focus:text-red-600"
@@ -647,6 +661,10 @@ const IncompleOrderTable = ({
         <BulkCancelOrders table={table} />
         {/* </StrictUserPermissionsWrapper> */}
 
+        <BulkHoldOrders table={table} />
+
+        <BulkNotRespondOrders table={table} />
+
         {/* <StrictUserPermissionsWrapper
             permission={PERMISSIONS.INCOMPLETE_ORDER.DELETE_SELECTED}
           > */}
@@ -685,27 +703,31 @@ const IncompleOrderTable = ({
         </StrictUserPermissionsWrapper>
       </div>
 
-      <StrictUserPermissionsWrapper
-        permission={PERMISSIONS.INCOMPLETE_ORDER.ASSIGN_TO_EMPLOYEE}
-      >
-        <div>
-          <h5 className="text-xl mt-5 font-bold mb-2">Transfer To*</h5>
-          <SelectComboWithSearch
-            options={employee}
-            placeholder="Select an Employee"
-            className="w-auto"
-            value={
-              employee.find((emp) => emp?.value === selectedEmployeeId)
-                ?.value || ""
-            }
-            onChange={(data) => setSelectedEmployeeId(data)}
-          />
-          <AssignEmployee
-            selectedEmployeeId={selectedEmployeeId}
-            table={table}
-          />
-        </div>
-      </StrictUserPermissionsWrapper>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.INCOMPLETE_ORDER.ASSIGN_TO_EMPLOYEE}
+        >
+          <div>
+            <h5 className="text-md text-[#333333] mt-5 font-semibold mb-2">
+              Transfer To*
+            </h5>
+            <SelectComboWithSearch
+              options={employee}
+              placeholder="Select an Employee"
+              className="w-auto"
+              value={
+                employee.find((emp) => emp?.value === selectedEmployeeId)
+                  ?.value || ""
+              }
+              onChange={(data) => setSelectedEmployeeId(data)}
+            />
+            <AssignEmployee
+              selectedEmployeeId={selectedEmployeeId}
+              table={table}
+            />
+          </div>
+        </StrictUserPermissionsWrapper>
+      </div>
     </div>
   );
 };

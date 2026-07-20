@@ -1,10 +1,7 @@
 export const incompleteOrderStatusEnums = [
   "new",
-  "contacted",
-  "interested",
-  "not_interested",
-  "pending",
-  "lost",
+  "hold",
+  "not_respond",
   "confirm",
   "delete",
 ];

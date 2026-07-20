@@ -11,6 +11,7 @@ import { ShippingInformationCard } from "./ShippingInformationCard";
 import { CourierSuccessRateSection } from "./CourierSuccessRateSection";
 import { OrderProductsTable } from "./OrderProductsTable";
 import { OrderSummarySidebar } from "./OrderSummarySidebar";
+import { CourierNoteSection } from "./CourierNoteSection";
 import { OrderNotesSection } from "./OrderNotesSection";
 import { OrderPaymentsSection } from "./OrderPaymentsSection";
 import { EmployeeActivitySectionContainer } from "./EmployeeActivitySectionContainer";
@@ -54,6 +55,7 @@ export function OrderDetailsPage({
   const [isPending, startTransition] = useTransition();
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
+  const [courierNote, setCourierNote] = useState<string>("");
   const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
 
   // State for tracking product updates
@@ -1078,6 +1080,12 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
               }}
               onStatusUpdate={handleStatusUpdate}
               cancelReasons={cancelReasons}
+              courierNote={courierNote}
+            />
+            {/* Courier Note */}
+            <CourierNoteSection
+              orderId={orderId}
+              onNoteChange={setCourierNote}
             />
             {/* Order Notes */}
             <OrderNotesSection

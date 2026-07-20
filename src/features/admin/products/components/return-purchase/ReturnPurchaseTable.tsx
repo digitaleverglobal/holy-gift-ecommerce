@@ -400,10 +400,10 @@ const ViewDetailsModal: React.FC<ViewDetailsModalProps> = ({
                     <div className="flex-shrink-0 w-16 h-16 relative bg-gray-100 rounded-lg overflow-hidden">
                       <Image
                         src={
-                          getFullUrl(item.product_id.images?.[0]) ||
+                          getFullUrl(item.product_id?.images?.[0]) ||
                           "/placeholder-product.jpg"
                         }
-                        alt={item.product_id.title}
+                        alt={item.product_id?.title || "Product"}
                         fill
                         className="object-cover"
                         onError={(e) => {
@@ -418,7 +418,7 @@ const ViewDetailsModal: React.FC<ViewDetailsModalProps> = ({
                       <div className="flex items-start justify-between">
                         <div>
                           <h4 className="font-semibold text-sm">
-                            {item.product_id.title}
+                            {item.product_id?.title || "Unknown Product"}
                           </h4>
                           <p className="text-xs text-gray-500">
                             SKU: {item.variant_id.SKU}
@@ -444,11 +444,11 @@ const ViewDetailsModal: React.FC<ViewDetailsModalProps> = ({
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2 text-xs">
                         <div>
                           <span className="text-gray-500">Category:</span>
-                          <p>{item.product_id.category_id?.name || "N/A"}</p>
+                          <p>{item.product_id?.category_id?.name || "N/A"}</p>
                         </div>
                         <div>
                           <span className="text-gray-500">Brand:</span>
-                          <p>{item.product_id.brand?.name || "N/A"}</p>
+                          <p>{item.product_id?.brand?.name || "N/A"}</p>
                         </div>
                         <div>
                           <span className="text-gray-500">Unit Price:</span>
@@ -862,7 +862,7 @@ const ReturnPurchaseTable: React.FC<ReturnPurchaseTableProps> = ({
           </div>
           {row.original.items.slice(0, 2).map((item, index) => (
             <div key={index} className="text-xs truncate">
-              • {item.product_id.title} - {item.return_unit} units
+              • {item.product_id?.title || "Unknown Product"} - {item.return_unit} units
             </div>
           ))}
           {row.original.items.length > 2 && (

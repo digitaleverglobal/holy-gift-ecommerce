@@ -46,6 +46,7 @@ import { EditSupportTicketDialog } from "./EditSupportTicketDialog";
 import { AssignTicketDialog } from "./AssignTicketDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import SupportSummary from "./SupportSummary";
+import SupportNoteComponent from "./SupportNoteComponent";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDebounce } from "@/hook/useDebounce";
 import SupportSummarySkeleton from "./skeletons/SupportSummarySkeleton";
@@ -301,6 +302,14 @@ export function SupportTicketsTab({
             {date.toLocaleDateString()}
           </div>
         );
+      },
+    },
+    {
+      id: "note",
+      header: "Note",
+      cell: ({ row }) => {
+        const ticket = row.original;
+        return <SupportNoteComponent supportId={ticket.id} />;
       },
     },
     {

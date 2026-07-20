@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Dialog,
   DialogContent,
@@ -7,6 +7,12 @@ import {
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { MessageSquare } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -51,6 +57,7 @@ const TableNoteComponent = ({ data }: TableNoteComponentProps) => {
   const [notes, setNotes] = useState<Note[]>([]);
   const [notesLoading, setNotesLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [hasFetched, setHasFetched] = useState(false);
 
   const {
     register,
@@ -62,14 +69,19 @@ const TableNoteComponent = ({ data }: TableNoteComponentProps) => {
     resolver: zodResolver(noteSchema),
   });
 
-  // Fetch notes when dialog opens
+  // Fetch notes when component mounts
   useEffect(() => {
-    if (isDialogOpen && data?.id) {
+    if (data?.id && !hasFetched) {
       fetchNotes();
+      setHasFetched(true);
     }
-  }, [isDialogOpen, data?.id]);
+    // Reset hasFetched when ID changes
+    if (data?.id && hasFetched) {
+      setHasFetched(false);
+    }
+  }, [data?.id]);
 
-  const fetchNotes = async () => {
+  const fetchNotes = useCallback(async () => {
     try {
       setNotesLoading(true);
       const response = await api.get(
@@ -89,7 +101,7 @@ const TableNoteComponent = ({ data }: TableNoteComponentProps) => {
     } finally {
       setNotesLoading(false);
     }
-  };
+  }, [data?.url, data?.id, data?.note_type]);
 
   const onSubmit = async (values: NoteFormValues) => {
     try {
@@ -116,7 +128,7 @@ const TableNoteComponent = ({ data }: TableNoteComponentProps) => {
 
   const formatDateTime = (dateString: string) => {
     try {
-      return format(new Date(dateString), "MMM dd, yyyy HH:mm");
+      return format(new Date(dateString), "dd/MM/yyyy hh:mma");
     } catch {
       return dateString;
     }
@@ -135,19 +147,38 @@ const TableNoteComponent = ({ data }: TableNoteComponentProps) => {
   return (
     <div className="flex items-center gap-2">
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogTrigger asChild>
-          <div className="relative cursor-pointer inline-flex items-center gap-1">
-            <MessageSquare size={16} />
-            {notes.length > 0 && (
-              <Badge
-                variant="secondary"
-                className="absolute -top-2 -right-2 h-4 w-4 p-0 flex items-center justify-center text-[10px] bg-primary text-white"
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div
+                className="relative cursor-pointer inline-flex items-center gap-1"
+                onClick={() => setIsDialogOpen(true)}
               >
-                {notes.length > 9 ? "9+" : notes.length}
-              </Badge>
-            )}
-          </div>
-        </DialogTrigger>
+                <MessageSquare size={16} />
+                {notes.length > 0 && (
+                  <Badge
+                    variant="secondary"
+                    className="absolute -top-2 -right-2 h-4 w-4 p-0 flex items-center justify-center text-[10px] bg-primary text-white"
+                  >
+                    {notes.length > 9 ? "9+" : notes.length}
+                  </Badge>
+                )}
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="max-w-xs">
+              {notes.length > 0 && (
+                <div className="space-y-1">
+                  <p className="font-medium text-xs">Latest Note:</p>
+                  <p className="text-xs whitespace-pre-wrap">{notes[0].content}</p>
+                  <p className="text-xs text-black">
+                    {formatDateTime(notes[0].createdAt)}
+                  </p>
+                </div>
+              )}
+              {notes.length === 0 && <p className="text-xs">No notes yet</p>}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle>Staff Notes</DialogTitle>
