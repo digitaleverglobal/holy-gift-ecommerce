@@ -126,12 +126,12 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
   {
     accessorKey: "createdAt",
     header: "Create Date",
-    cell: ({ row }) => new Date(row.original.createdAt).toLocaleDateString(),
+    cell: ({ row }) => new Date(row.original.createdAt).toLocaleString(),
   },
   {
     accessorKey: "updatedAt",
     header: "Last Update At",
-    cell: ({ row }) => new Date(row.original.updatedAt).toLocaleDateString(),
+    cell: ({ row }) => new Date(row.original.updatedAt).toLocaleString(),
   },
   {
     accessorKey: "last_update",
@@ -350,7 +350,9 @@ const IncompleOrderTable = ({
   page: number;
   employee: IOrderSelectorProps[];
 }) => {
-  const limitOptions = [10, 25, 50, 100, 200, 300, 400, 500,1000,2000,3000,4000,5000];
+  const limitOptions = [
+    10, 25, 50, 100, 200, 300, 400, 500, 1000, 2000, 3000, 4000, 5000,
+  ];
   const searchParams = useSearchParams();
   const {
     setQuery,
