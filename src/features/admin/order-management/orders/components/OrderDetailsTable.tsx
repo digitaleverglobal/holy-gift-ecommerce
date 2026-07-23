@@ -64,9 +64,15 @@ import {
   sendToSteadFast,
   getSteadfastAccounts,
 } from "@/features/admin/order-details/actions/sendToSteadFast";
+import { sendBulkToSteadFast } from "@/features/admin/order-details/actions/sendToSteadFastBulk";
+import { Download } from "lucide-react";
 import { copyWithFeedback } from "@/utils/copyUtils";
 import { getLastPackagingNoteForInvoice } from "@/features/admin/invoice/server/getLastPackagingNoteForInvoice";
 import { CourierHistoryDisplay } from "./CourierHistoryDisplay";
+import {
+  VirtualizedTable,
+  shouldUseVirtualized,
+} from "./VirtualizedOrderTable";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -108,6 +114,19 @@ export function OrderDetailsTable({
     useState<string>("");
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
   const [isSendingIVR, setIsSendingIVR] = useState(false);
+  const [isChangingLimit, setIsChangingLimit] = useState(false);
+
+  // New states for bulk Steadfast features
+  const [autoRetryFailed, setAutoRetryFailed] = useState(true); // Default enabled
+  const [maxRetries, setMaxRetries] = useState(1);
+  const [bulkProgress, setBulkProgress] = useState<{
+    current: number;
+    total: number;
+    stage: "preparing" | "sending" | "processing" | "complete";
+  } | null>(null);
+  const [failedSteadfastOrders, setFailedSteadfastOrders] = useState<
+    Array<{ orderId: string; invoiceId: string; error: string }>
+  >([]);
 
   const {
     expandedRowId,
@@ -204,10 +223,18 @@ export function OrderDetailsTable({
 
   // Handle limit changes - update URL and reset to page 1
   useEffect(() => {
+    setIsChangingLimit(true);
     const params = new URLSearchParams(window.location.search);
     params.set("limit", String(query.limit));
     params.set("page", "1"); // Reset to page 1 when changing limit
     router.replace(`?${params.toString()}`);
+
+    // Reset loading state after a short delay to allow data to load
+    const timeoutId = setTimeout(() => {
+      setIsChangingLimit(false);
+    }, 800);
+
+    return () => clearTimeout(timeoutId);
   }, [query.limit, router]);
 
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -799,15 +826,29 @@ export function OrderDetailsTable({
 
       const result = await response.json();
 
-      if (!response.ok) {
+      if (!response.ok || !result.success) {
         throw new Error(result.message || "Failed to update order statuses");
       }
 
-      toast.success(
-        `Successfully updated ${result.data.updatedCount} order(s) to ${
-          orderStatus[selectedStatusForChange as keyof typeof orderStatus]
-        }`,
-      );
+      // Get updated count with fallback
+      const updatedCount = result.data?.updatedCount || selectedRows.length;
+      const newStatusLabel =
+        orderStatus[selectedStatusForChange as keyof typeof orderStatus];
+
+      // Build detailed success message
+      let successMsg = `Successfully updated ${updatedCount} order(s) to ${newStatusLabel}`;
+
+      if (result.data?.smsNotifications) {
+        const sms = result.data.smsNotifications;
+        successMsg += `. 📱 SMS: ${sms.successful}/${sms.total} sent`;
+      }
+
+      if (result.data?.stockReduction) {
+        const stock = result.data.stockReduction;
+        successMsg += `. 📦 Stock reduced for ${stock.successful} variants`;
+      }
+
+      toast.success(successMsg);
 
       // Reset selection and status
       setSelectedRows([]);
@@ -827,7 +868,7 @@ export function OrderDetailsTable({
     }
   };
 
-  // Bulk Send to Steadfast Functionality
+  // Bulk Send to Steadfast Functionality (Using Bulk API)
   const handleBulkSendToSteadfast = async () => {
     if (selectedRows.length === 0) {
       toast.error("Please select at least one order");
@@ -846,9 +887,20 @@ export function OrderDetailsTable({
       return;
     }
 
+    // Check for orders already sent to Steadfast
+    const alreadySentOrders = confirmedOrders.filter(
+      (order) => (order as any).steadfast_consignment_id,
+    );
+
+    if (alreadySentOrders.length > 0) {
+      toast.warning(
+        `${alreadySentOrders.length} order(s) already sent to Steadfast and will be skipped.`,
+      );
+    }
+
     if (confirmedOrders.length !== selectedRows.length) {
       toast.warning(
-        `Only ${confirmedOrders.length} out of ${selectedRows.length} selected orders are confirmed and will be sent to Steadfast.`,
+        `Only ${confirmedOrders.length} out of ${selectedRows.length} selected orders are confirmed.`,
       );
     }
 
@@ -858,117 +910,143 @@ export function OrderDetailsTable({
       return;
     }
 
+    // Validate order count (max 500 for Steadfast bulk API)
+    if (confirmedOrders.length > 500) {
+      toast.error("Maximum 500 orders allowed per bulk send to Steadfast");
+      return;
+    }
+
     setIsSendingToSteadfast(true);
+    setBulkProgress({ current: 1, total: confirmedOrders.length + 1, stage: "preparing" });
 
     try {
-      // Process orders SEQUENTIALLY to avoid overwhelming Steadfast API
-      // and to provide better error tracking
-      const results: Array<{
-        orderId: string;
-        invoiceId: string;
-        success: boolean;
-        error?: string;
-      }> = [];
+      // Extract order IDs from confirmed orders
+      const orderIds = confirmedOrders.map((order) => order._id);
 
-      let processedCount = 0;
+      console.log(
+        "🚀 Sending bulk orders to Steadfast:",
+        orderIds.length,
+        "orders, account:",
+        selectedBulkAccountId || "default",
+        "auto-retry:",
+        autoRetryFailed
+      );
 
-      for (const order of confirmedOrders) {
-        processedCount++;
+      // Small delay to show the preparing state
+      await new Promise(resolve => setTimeout(resolve, 500));
 
-        toast.info(
-          `Processing ${processedCount} of ${confirmedOrders.length}: ${order.invoice_id}`,
-        );
+      setBulkProgress({ current: confirmedOrders.length, total: confirmedOrders.length + 1, stage: "sending" });
 
-        try {
-          const steadfastData = {
-            invoice: order.invoice_id,
-            recipient_name: order.customer?.name || "Customer",
-            recipient_phone: order.customer?.phone || "",
-            alternative_phone: "", // Not available in this type
-            recipient_email: "", // Not available in this type
-            recipient_address: order.shipping_address,
-            cod_amount: order.due_amount > 0 ? order.due_amount : 0,
-            item_description:
-              order.items
-                ?.map(
-                  (item: any) =>
-                    `${
-                      item.product_variant_id?.product_id?.title || "Product"
-                    } (${item.quantity}x)`,
-                )
-                .join(", ") || "Order items",
-            total_lot: order.items?.length || 1,
-            delivery_type: 0,
-            account_id: selectedBulkAccountId || undefined,
-          };
+      // Send all orders in a SINGLE bulk API call with retry options
+      const response = await sendBulkToSteadFast(
+        orderIds,
+        selectedBulkAccountId || undefined,
+        autoRetryFailed,
+        maxRetries
+      );
 
-          console.log(
-            "🔍 Sending to Steadfast with account_id:",
-            steadfastData.account_id,
-            "selectedBulkAccountId:",
-            selectedBulkAccountId,
-          );
+      console.log("✅ Bulk Steadfast response:", response);
 
-          const response = await sendToSteadFast(order._id, steadfastData);
-
-          if (response && response.data && response.data.status) {
-            results.push({
-              orderId: order._id,
-              invoiceId: order.invoice_id,
-              success: true,
-            });
-          } else {
-            throw new Error(
-              response?.data?.message || "Failed to send to Steadfast",
-            );
-          }
-        } catch (error) {
-          console.error(
-            `Error sending order ${order._id} to Steadfast:`,
-            error,
-          );
-          results.push({
-            orderId: order._id,
-            invoiceId: order.invoice_id,
-            success: false,
-            error: error instanceof Error ? error.message : "Unknown error",
-          });
-        }
-
-        // Add small delay between requests to avoid rate limiting
-        if (processedCount < confirmedOrders.length) {
-          await new Promise((resolve) => setTimeout(resolve, 500));
-        }
+      if (!response.success) {
+        toast.error(response.message || "Failed to send bulk orders to Steadfast");
+        setBulkProgress(null);
+        return;
       }
 
-      const successCount = results.filter((r) => r.success).length;
-      const failedCount = results.length - successCount;
+      const { summary, success, failed, skipped } = response.data;
 
-      if (successCount > 0) {
-        toast.success(
-          `Successfully sent ${successCount} order(s) to Steadfast`,
-        );
+      setBulkProgress({ current: confirmedOrders.length, total: confirmedOrders.length, stage: "complete" });
+
+      // Store failed orders for export
+      if (failed.length > 0) {
+        setFailedSteadfastOrders(failed);
       }
 
-      if (failedCount > 0) {
-        const failedOrders = results
-          .filter((r) => !r.success)
-          .map((r) => r.invoiceId || r.orderId)
-          .join(", ");
-        toast.error(
-          `Failed to send ${failedCount} order(s) to Steadfast: ${failedOrders}`,
-        );
+      // Show ONE comprehensive summary toast
+      const toastParts: string[] = [];
+
+      if (summary.success > 0) {
+        toastParts.push(`✅ ${summary.success} sent to Steadfast`);
+      }
+      if (summary.failed > 0) {
+        toastParts.push(`❌ ${summary.failed} failed`);
+      }
+      if (summary.skipped > 0) {
+        toastParts.push(`⏭️ ${summary.skipped} skipped`);
       }
 
-      // Clear selections and refresh
-      setSelectedRows([]);
-      router.refresh();
+      // Determine overall status for toast type
+      if (summary.success > 0 && summary.failed === 0 && summary.skipped === 0) {
+        // All successful
+        toast.success(`Bulk order completed: ${toastParts.join(", ")}`);
+      } else if (summary.success > 0 && (summary.failed > 0 || summary.skipped > 0)) {
+        // Partial success
+        toast.warning(`Bulk order completed: ${toastParts.join(", ")}`);
+      } else if (summary.failed > 0) {
+        // All failed
+        toast.error(`Bulk order failed: ${toastParts.join(", ")}`);
+      } else {
+        toast.info(`Bulk order completed: ${toastParts.join(", ")}`);
+      }
+
+      // Log details to console for reference
+      console.log("📊 Bulk Steadfast Summary:", {
+        summary,
+        success: success.map((s) => s.invoiceId),
+        failed: failed.map((f) => ({ invoice: f.invoiceId, error: f.error })),
+        skipped: skipped.map((s) => ({ invoice: s.invoiceId, reason: s.reason })),
+      });
+
+      // Clear selections and refresh if any orders were processed
+      if (summary.success + summary.failed + summary.skipped > 0) {
+        setTimeout(() => {
+          setSelectedRows([]);
+          router.refresh();
+        }, 2000);
+      }
     } catch (error) {
-      console.error("Bulk Steadfast send error:", error);
-      toast.error("Failed to send orders to Steadfast");
+      console.error("❌ Bulk Steadfast send error:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Failed to send orders to Steadfast"
+      );
     } finally {
-      setIsSendingToSteadfast(false);
+      setTimeout(() => {
+        setIsSendingToSteadfast(false);
+        setBulkProgress(null);
+      }, 1000);
     }
+  };
+
+  // Export failed Steadfast orders
+  const handleExportFailedSteadfast = () => {
+    if (failedSteadfastOrders.length === 0) {
+      toast.error("No failed orders to export");
+      return;
+    }
+
+    // Create CSV content
+    const headers = ["Invoice ID", "Order ID", "Error"];
+    const rows = failedSteadfastOrders.map((f) => [
+      f.invoiceId,
+      f.orderId,
+      f.error,
+    ]);
+
+    let csvContent = headers.join(",") + "\n";
+    csvContent += rows.map((row) => row.join(",")).join("\n");
+
+    // Create download link
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `steadfast-failed-${new Date().toISOString().slice(0, 10)}.csv`);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast.success(`Exported ${failedSteadfastOrders.length} failed orders`);
   };
 
   // Get available status options based on current tab and selected orders
@@ -1612,116 +1690,181 @@ Due: ${row.original.due_amount}
             <label htmlFor="limit" className="text-sm font-medium">
               Show
             </label>
-            <select
-              id="limit"
-              value={query.limit}
-              onChange={(e) => {
-                const newLimit = Number(e.target.value);
-                setQuery({ limit: newLimit });
-              }}
-              className="border rounded px-2 py-1"
-            >
-              {limitOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="limit"
+                value={query.limit}
+                disabled={isChangingLimit}
+                onChange={(e) => {
+                  const newLimit = Number(e.target.value);
+                  setQuery({ limit: newLimit });
+                }}
+                className="border rounded px-2 py-1 pr-8 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {limitOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+              {isChangingLimit && (
+                <div className="absolute right-8 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-primary border-t-transparent"></div>
+                </div>
+              )}
+            </div>
             <label htmlFor="limit" className="text-sm font-medium">
               entries
             </label>
           </div>
         </div>
       </div>
-      <div className="overflow-hidden rounded-md border bg-white/70">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows.length ? (
-              table.getRowModel().rows.map((row) => (
-                <React.Fragment key={row.id}>
-                  <TableRow data-state={row.getIsSelected() && "selected"}>
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell
-                        className={cn(
-                          row.original.is_duplicate ? "bg-yellow-600/20" : "",
-                        )}
-                        key={cell.id}
-                      >
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                  {expandedRowId === row.original._id && (
-                    <TableRow>
-                      <TableCell colSpan={columns.length}>
-                        <div
-                          className={`transition-all duration-300 ease-in-out p-4 bg-gray-50 rounded shadow overflow-hidden ${
-                            expandedRowId === row.original._id
-                              ? "max-h-72 opacity-100"
-                              : "max-h-0 opacity-0"
-                          }`}
-                        >
-                          <div>
-                            <strong>Name:</strong>{" "}
-                            {row.original?.customer?.name}
-                          </div>
-                          <div>
-                            <strong>Phone:</strong>{" "}
-                            {row.original.customer?.phone}
-                          </div>
-                          <div>
-                            <strong>Status:</strong>{" "}
-                            {orderStatus[
-                              row.original
-                                .order_status as keyof typeof orderStatus
-                            ] ?? ""}
-                          </div>
-                          <div>
-                            <strong>Invoice ID:</strong>{" "}
-                            {row.original.invoice_id}
-                          </div>
-                          <div>
-                            <strong>Address:</strong>{" "}
-                            {row.original.shipping_address}
-                          </div>
-                          {/* Add more fields as needed */}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </React.Fragment>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  No results.
-                </TableCell>
-              </TableRow>
+      <div className="overflow-hidden rounded-md border bg-white/70 relative">
+        {/* Loading overlay when changing limit */}
+        {isChangingLimit && (
+          <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center z-10 rounded-md">
+            <div className="flex flex-col items-center gap-3">
+              <div className="animate-spin rounded-full h-8 w-8 border-3 border-primary border-t-transparent"></div>
+              <p className="text-sm font-medium text-gray-600">Loading orders...</p>
+            </div>
+          </div>
+        )}
+
+        {/* Use Virtualized Table for large datasets */}
+        {shouldUseVirtualized(data.length) ? (
+          <VirtualizedTable
+            columns={columns}
+            data={data}
+            table={table}
+            renderExpandedRow={(row) => (
+              <div
+                className={`transition-all duration-300 ease-in-out p-4 bg-gray-50 rounded shadow overflow-hidden ${
+                  expandedRowId === (row as any)._id
+                    ? "max-h-72 opacity-100"
+                    : "max-h-0 opacity-0"
+                }`}
+              >
+                <div>
+                  <strong>Name:</strong> {(row as any).customer?.name}
+                </div>
+                <div>
+                  <strong>Phone:</strong> {(row as any).customer?.phone}
+                </div>
+                <div>
+                  <strong>Status:</strong>{" "}
+                  {orderStatus[
+                    (row as any).order_status as keyof typeof orderStatus
+                  ] ?? ""}
+                </div>
+                <div>
+                  <strong>Invoice ID:</strong> {(row as any).invoice_id}
+                </div>
+                <div>
+                  <strong>Address:</strong> {(row as any).shipping_address}
+                </div>
+              </div>
             )}
-          </TableBody>
-        </Table>
+            expandedRowId={expandedRowId}
+            onRowClick={(row) => {
+              // Toggle row expansion
+              if (expandedRowId === (row as any)._id) {
+                setExpandedRowId(null);
+              } else {
+                setExpandedRowId((row as any)._id);
+              }
+            }}
+          />
+        ) : (
+          // Regular table for smaller datasets
+          <Table>
+            <TableHeader>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => (
+                    <TableHead key={header.id}>
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {table.getRowModel().rows.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <React.Fragment key={row.id}>
+                    <TableRow data-state={row.getIsSelected() && "selected"}>
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell
+                          className={cn(
+                            row.original.is_duplicate ? "bg-yellow-600/20" : "",
+                          )}
+                          key={cell.id}
+                        >
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext(),
+                          )}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                    {expandedRowId === row.original._id && (
+                      <TableRow>
+                        <TableCell colSpan={columns.length}>
+                          <div
+                            className={`transition-all duration-300 ease-in-out p-4 bg-gray-50 rounded shadow overflow-hidden ${
+                              expandedRowId === row.original._id
+                                ? "max-h-72 opacity-100"
+                                : "max-h-0 opacity-0"
+                            }`}
+                          >
+                            <div>
+                              <strong>Name:</strong>{" "}
+                              {row.original?.customer?.name}
+                            </div>
+                            <div>
+                              <strong>Phone:</strong>{" "}
+                              {row.original.customer?.phone}
+                            </div>
+                            <div>
+                              <strong>Status:</strong>{" "}
+                              {orderStatus[
+                                row.original
+                                  .order_status as keyof typeof orderStatus
+                              ] ?? ""}
+                            </div>
+                            <div>
+                              <strong>Invoice ID:</strong>{" "}
+                              {row.original.invoice_id}
+                            </div>
+                            <div>
+                              <strong>Address:</strong>{" "}
+                              {row.original.shipping_address}
+                            </div>
+                            {/* Add more fields as needed */}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </React.Fragment>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-24 text-center"
+                  >
+                    No results.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        )}
       </div>
       <Pagination
         pagination={{
@@ -1932,6 +2075,75 @@ Due: ${row.original.due_amount}
                 <h5 className="text-md mt-5 text-[#333333] font-semibold mb-2">
                   Send to Steadfast
                 </h5>
+
+                {/* Progress Indicator */}
+                {bulkProgress && (
+                  <div className="mb-3 bg-blue-50 border border-blue-200 rounded p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-blue-800">
+                        {bulkProgress.stage === "preparing" && "⏳ Preparing orders..."}
+                        {bulkProgress.stage === "sending" && "🚀 Sending to Steadfast..."}
+                        {bulkProgress.stage === "processing" && "⚙️ Processing results..."}
+                        {bulkProgress.stage === "complete" && "✅ Complete!"}
+                      </span>
+                      <span className="text-sm text-blue-600">
+                        {bulkProgress.current} / {bulkProgress.total}
+                      </span>
+                    </div>
+                    <div className="w-full bg-blue-200 rounded-full h-2">
+                      <div
+                        className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                        style={{
+                          width: `${(bulkProgress.current / bulkProgress.total) * 100}%`,
+                        }}
+                      ></div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Export Failed Orders Button */}
+                {failedSteadfastOrders.length > 0 && (
+                  <Button
+                    onClick={handleExportFailedSteadfast}
+                    className="mb-3 bg-red-500 hover:bg-red-600 text-white flex items-center gap-2"
+                  >
+                    <Download className="h-4 w-4" />
+                    Export Failed ({failedSteadfastOrders.length})
+                  </Button>
+                )}
+
+                {/* Auto-Retry Options */}
+                <div className="mb-3 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="autoRetry"
+                      checked={autoRetryFailed}
+                      onChange={(e) => setAutoRetryFailed(e.target.checked)}
+                      className="w-4 h-4 text-orange-600 rounded focus:ring-orange-500"
+                    />
+                    <label htmlFor="autoRetry" className="text-sm text-gray-700">
+                      Auto-retry failed orders
+                    </label>
+                  </div>
+                  {autoRetryFailed && (
+                    <div className="flex items-center gap-2 ml-6">
+                      <label htmlFor="maxRetries" className="text-sm text-gray-600">
+                        Max retries:
+                      </label>
+                      <select
+                        id="maxRetries"
+                        value={maxRetries}
+                        onChange={(e) => setMaxRetries(Number(e.target.value))}
+                        className="border rounded px-2 py-1 text-sm"
+                      >
+                        <option value={1}>1</option>
+                        <option value={2}>2</option>
+                        <option value={3}>3</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
 
                 {/* Account Selection for Bulk Send */}
                 {steadfastAccounts.length > 1 && (

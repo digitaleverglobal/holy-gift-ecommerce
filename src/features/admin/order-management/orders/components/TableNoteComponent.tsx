@@ -57,7 +57,6 @@ const TableNoteComponent = ({ data }: TableNoteComponentProps) => {
   const [notes, setNotes] = useState<Note[]>([]);
   const [notesLoading, setNotesLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [hasFetched, setHasFetched] = useState(false);
 
   const {
     register,
@@ -69,15 +68,10 @@ const TableNoteComponent = ({ data }: TableNoteComponentProps) => {
     resolver: zodResolver(noteSchema),
   });
 
-  // Fetch notes when component mounts
+  // Fetch notes when component mounts or ID changes
   useEffect(() => {
-    if (data?.id && !hasFetched) {
+    if (data?.id) {
       fetchNotes();
-      setHasFetched(true);
-    }
-    // Reset hasFetched when ID changes
-    if (data?.id && hasFetched) {
-      setHasFetched(false);
     }
   }, [data?.id]);
 
