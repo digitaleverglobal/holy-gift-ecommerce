@@ -1104,6 +1104,49 @@ export async function GET(request: NextRequest) {
               preserveNullAndEmptyArrays: true,
             },
           },
+          // Lookup staff notes for each order
+          {
+            $lookup: {
+              from: "ordernotes",
+              let: { orderId: "$_id" },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [
+                        { $eq: ["$order_id", "$$orderId"] },
+                        { $eq: ["$note_type", "staff_note"] },
+                        { $eq: ["$status", "active"] },
+                      ],
+                    },
+                  },
+                },
+                {
+                  $lookup: {
+                    from: "admins",
+                    localField: "created_by",
+                    foreignField: "_id",
+                    as: "created_by",
+                    pipeline: [
+                      { $project: { name: 1, email: 1 } },
+                    ],
+                  },
+                },
+                {
+                  $sort: { createdAt: -1 },
+                },
+              ],
+              as: "staff_notes",
+            },
+          },
+          // Get the latest (most recent) staff note for quick access
+          {
+            $addFields: {
+              staff_note: {
+                $arrayElemAt: ["$staff_notes", 0],
+              },
+            },
+          },
           // Final projection - merge customer_full back to customer
           {
             $addFields: {

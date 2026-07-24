@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+
+// Global cache for notes to prevent duplicate API calls across components
+const notesCache = new Map<string, { notes: Note[], timestamp: number }>();
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
 import {
@@ -49,14 +52,16 @@ interface TableNoteComponentProps {
     url: string;
     note_type?: string;
   };
+  notes?: Note[] | null; // Pre-fetched notes from parent
 }
 
-const TableNoteComponent = ({ data }: TableNoteComponentProps) => {
+const TableNoteComponent = ({ data, notes: prefetchedNotes }: TableNoteComponentProps) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
   const [notesLoading, setNotesLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const hasFetchedRef = useRef(false); // Track if we've already fetched for this ID
 
   const {
     register,
@@ -68,14 +73,39 @@ const TableNoteComponent = ({ data }: TableNoteComponentProps) => {
     resolver: zodResolver(noteSchema),
   });
 
-  // Fetch notes when component mounts or ID changes
+  // Fetch notes when component mounts or ID changes - BUT ONLY ONCE per ID
+  // Skip if notes were prefetched from parent
   useEffect(() => {
-    if (data?.id) {
+    if (data?.id && !hasFetchedRef.current && !prefetchedNotes) {
       fetchNotes();
+      hasFetchedRef.current = true;
     }
-  }, [data?.id]);
+    // Reset fetch flag when ID changes
+    return () => {
+      hasFetchedRef.current = false;
+    };
+  }, [data?.id, prefetchedNotes]);
+
+  // Initialize state with prefetched notes if available
+  useEffect(() => {
+    if (prefetchedNotes) {
+      setNotes(prefetchedNotes);
+    }
+  }, [prefetchedNotes]);
 
   const fetchNotes = useCallback(async () => {
+    if (!data?.id) return;
+
+    const cacheKey = `${data.id}-${data.note_type || "staff_note"}`;
+    const now = Date.now();
+
+    // Check cache first
+    const cached = notesCache.get(cacheKey);
+    if (cached && (now - cached.timestamp) < CACHE_DURATION) {
+      setNotes(cached.notes);
+      return;
+    }
+
     try {
       setNotesLoading(true);
       const response = await api.get(
@@ -84,18 +114,22 @@ const TableNoteComponent = ({ data }: TableNoteComponentProps) => {
       // API response structure: { success: true, data: { data: notes } }
       // So we need to access response.data.data.data
       const notesData = response.data?.data?.data;
-      if (Array.isArray(notesData)) {
-        setNotes(notesData);
-      } else {
-        setNotes([]);
-      }
+      const finalNotes = Array.isArray(notesData) ? notesData : [];
+
+      // Update cache
+      notesCache.set(cacheKey, {
+        notes: finalNotes,
+        timestamp: now,
+      });
+
+      setNotes(finalNotes);
     } catch (error: any) {
       console.error("Error fetching notes:", error);
       setNotes([]); // Ensure notes is always an array
     } finally {
       setNotesLoading(false);
     }
-  }, [data?.url, data?.id, data?.note_type]);
+  }, [data?.id, data?.url, data?.note_type]);
 
   const onSubmit = async (values: NoteFormValues) => {
     try {
@@ -138,9 +172,18 @@ const TableNoteComponent = ({ data }: TableNoteComponentProps) => {
       .slice(0, 2);
   };
 
+  // Handle dialog open/close - re-fetch when opening
+  const handleDialogOpenChange = (open: boolean) => {
+    setIsDialogOpen(open);
+    if (open && data?.id) {
+      // Re-fetch fresh notes when dialog opens
+      fetchNotes();
+    }
+  };
+
   return (
     <div className="flex items-center gap-2">
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <Dialog open={isDialogOpen} onOpenChange={handleDialogOpenChange}>
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -260,4 +303,9 @@ const TableNoteComponent = ({ data }: TableNoteComponentProps) => {
   );
 };
 
-export default TableNoteComponent;
+export default React.memo(TableNoteComponent, (prevProps, nextProps) => {
+  // Only re-render if ID or note_type changes
+  return prevProps.data.id === nextProps.data.id &&
+         prevProps.data.note === nextProps.data.note &&
+         prevProps.data.note_type === nextProps.data.note_type;
+});

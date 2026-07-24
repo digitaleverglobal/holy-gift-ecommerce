@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/table";
 import { IOrderSelectorProps, OrderDetailsProps } from "../types";
 import { Button } from "@/components/ui/button";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 import { useTableStore } from "../utils/tableStore";
 import { useOrderQueryStore } from "../utils/order-query-store";
 import {
@@ -73,6 +73,8 @@ import {
   VirtualizedTable,
   shouldUseVirtualized,
 } from "./VirtualizedOrderTable";
+import { FraudCheckResult } from "@/lib/api/fraud-check";
+import { SteadfastProgressDialog } from "./SteadfastProgressDialog";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -81,6 +83,8 @@ interface DataTableProps {
   page: number;
   invoiceSettings?: IInvoiceSettings;
   siteConfig?: any;
+  notesData?: Record<string, any[]>; // Batch-fetched notes
+  courierHistoryData?: Record<string, FraudCheckResult>; // Batch-fetched courier history
 }
 
 export function OrderDetailsTable({
@@ -90,6 +94,8 @@ export function OrderDetailsTable({
   page,
   invoiceSettings,
   siteConfig,
+  notesData,
+  courierHistoryData,
 }: DataTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -106,7 +112,10 @@ export function OrderDetailsTable({
     useState<string>("");
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
-  const [isSendingToSteadfast, setIsSendingToSteadfast] = useState(false);
+  // New SSE-based dialog state
+  const [isSteadfastDialogOpen, setIsSteadfastDialogOpen] = useState(false);
+  const [steadfastDialogOrderIds, setSteadfastDialogOrderIds] = useState<string[]>([]);
+  const [steadfastAccountId, setSteadfastAccountId] = useState<string | undefined>();
   const [steadfastAccounts, setSteadfastAccounts] = useState<
     Array<{ id: string; account_name: string; account_label?: string }>
   >([]);
@@ -116,14 +125,6 @@ export function OrderDetailsTable({
   const [isSendingIVR, setIsSendingIVR] = useState(false);
   const [isChangingLimit, setIsChangingLimit] = useState(false);
 
-  // New states for bulk Steadfast features
-  const [autoRetryFailed, setAutoRetryFailed] = useState(true); // Default enabled
-  const [maxRetries, setMaxRetries] = useState(1);
-  const [bulkProgress, setBulkProgress] = useState<{
-    current: number;
-    total: number;
-    stage: "preparing" | "sending" | "processing" | "complete";
-  } | null>(null);
   const [failedSteadfastOrders, setFailedSteadfastOrders] = useState<
     Array<{ orderId: string; invoiceId: string; error: string }>
   >([]);
@@ -174,14 +175,17 @@ export function OrderDetailsTable({
     try {
       const response = await getSteadfastAccounts();
       if (response?.data?.accounts) {
-        setSteadfastAccounts(response.data.accounts);
+        setSteadfastAccounts(response.data.accounts || []);
         // Auto-select first account if available
         if (response.data.accounts.length > 0 && !selectedBulkAccountId) {
           setSelectedBulkAccountId(response.data.accounts[0].id);
         }
+      } else {
+        setSteadfastAccounts([]);
       }
     } catch (error) {
       console.error("Error fetching Steadfast accounts:", error);
+      setSteadfastAccounts([]);
     } finally {
       setIsLoadingAccounts(false);
     }
@@ -868,7 +872,7 @@ export function OrderDetailsTable({
     }
   };
 
-  // Bulk Send to Steadfast Functionality (Using Bulk API)
+  // Bulk Send to Steadfast Functionality (Using SSE streaming)
   const handleBulkSendToSteadfast = async () => {
     if (selectedRows.length === 0) {
       toast.error("Please select at least one order");
@@ -905,7 +909,7 @@ export function OrderDetailsTable({
     }
 
     // Validate account selection if accounts exist
-    if (steadfastAccounts.length > 0 && !selectedBulkAccountId) {
+    if (steadfastAccounts?.length > 0 && !selectedBulkAccountId) {
       toast.error("Please select a Steadfast account");
       return;
     }
@@ -916,106 +920,48 @@ export function OrderDetailsTable({
       return;
     }
 
-    setIsSendingToSteadfast(true);
-    setBulkProgress({ current: 1, total: confirmedOrders.length + 1, stage: "preparing" });
+    // Extract order IDs from confirmed orders
+    const orderIds = confirmedOrders.map((order) => order._id);
 
-    try {
-      // Extract order IDs from confirmed orders
-      const orderIds = confirmedOrders.map((order) => order._id);
-
-      console.log(
-        "🚀 Sending bulk orders to Steadfast:",
-        orderIds.length,
-        "orders, account:",
-        selectedBulkAccountId || "default",
-        "auto-retry:",
-        autoRetryFailed
-      );
-
-      // Small delay to show the preparing state
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      setBulkProgress({ current: confirmedOrders.length, total: confirmedOrders.length + 1, stage: "sending" });
-
-      // Send all orders in a SINGLE bulk API call with retry options
-      const response = await sendBulkToSteadFast(
-        orderIds,
-        selectedBulkAccountId || undefined,
-        autoRetryFailed,
-        maxRetries
-      );
-
-      console.log("✅ Bulk Steadfast response:", response);
-
-      if (!response.success) {
-        toast.error(response.message || "Failed to send bulk orders to Steadfast");
-        setBulkProgress(null);
-        return;
-      }
-
-      const { summary, success, failed, skipped } = response.data;
-
-      setBulkProgress({ current: confirmedOrders.length, total: confirmedOrders.length, stage: "complete" });
-
-      // Store failed orders for export
-      if (failed.length > 0) {
-        setFailedSteadfastOrders(failed);
-      }
-
-      // Show ONE comprehensive summary toast
-      const toastParts: string[] = [];
-
-      if (summary.success > 0) {
-        toastParts.push(`✅ ${summary.success} sent to Steadfast`);
-      }
-      if (summary.failed > 0) {
-        toastParts.push(`❌ ${summary.failed} failed`);
-      }
-      if (summary.skipped > 0) {
-        toastParts.push(`⏭️ ${summary.skipped} skipped`);
-      }
-
-      // Determine overall status for toast type
-      if (summary.success > 0 && summary.failed === 0 && summary.skipped === 0) {
-        // All successful
-        toast.success(`Bulk order completed: ${toastParts.join(", ")}`);
-      } else if (summary.success > 0 && (summary.failed > 0 || summary.skipped > 0)) {
-        // Partial success
-        toast.warning(`Bulk order completed: ${toastParts.join(", ")}`);
-      } else if (summary.failed > 0) {
-        // All failed
-        toast.error(`Bulk order failed: ${toastParts.join(", ")}`);
-      } else {
-        toast.info(`Bulk order completed: ${toastParts.join(", ")}`);
-      }
-
-      // Log details to console for reference
-      console.log("📊 Bulk Steadfast Summary:", {
-        summary,
-        success: success.map((s) => s.invoiceId),
-        failed: failed.map((f) => ({ invoice: f.invoiceId, error: f.error })),
-        skipped: skipped.map((s) => ({ invoice: s.invoiceId, reason: s.reason })),
-      });
-
-      // Clear selections and refresh if any orders were processed
-      if (summary.success + summary.failed + summary.skipped > 0) {
-        setTimeout(() => {
-          setSelectedRows([]);
-          router.refresh();
-        }, 2000);
-      }
-    } catch (error) {
-      console.error("❌ Bulk Steadfast send error:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Failed to send orders to Steadfast"
-      );
-    } finally {
-      setTimeout(() => {
-        setIsSendingToSteadfast(false);
-        setBulkProgress(null);
-      }, 1000);
-    }
+    // Open the progress dialog with streaming
+    setSteadfastDialogOrderIds(orderIds);
+    setSteadfastAccountId(selectedBulkAccountId || undefined);
+    setIsSteadfastDialogOpen(true);
   };
+
+  // Handle completion of Steadfast bulk operation
+  const handleSteadfastComplete = useCallback((results: any) => {
+    // Store failed orders for export
+    if (results.details?.failed?.length > 0) {
+      setFailedSteadfastOrders(results.details.failed);
+    }
+
+    // Show summary toast with full details
+    const toastParts: string[] = [];
+
+    if (results.success > 0) {
+      toastParts.push(`✅ ${results.success} sent`);
+    }
+    if (results.failed > 0) {
+      toastParts.push(`❌ ${results.failed} failed`);
+    }
+    if (results.skipped > 0) {
+      toastParts.push(`⏭️ ${results.skipped} skipped`);
+    }
+
+    // Determine overall status for toast type
+    if (results.success > 0 && results.failed === 0 && results.skipped === 0) {
+      toast.success(`All orders sent successfully! (${toastParts.join(", ")})`);
+    } else if (results.success > 0 && (results.failed > 0 || results.skipped > 0)) {
+      toast.warning(`Completed: ${toastParts.join(", ")}`);
+    } else if (results.failed > 0) {
+      toast.error(`Failed: ${toastParts.join(", ")}`);
+    } else {
+      toast.info(`Completed: ${toastParts.join(", ")}`);
+    }
+
+    // Note: Don't refresh here - let user close modal manually first
+  }, [router]);
 
   // Export failed Steadfast orders
   const handleExportFailedSteadfast = () => {
@@ -1188,6 +1134,7 @@ Due: ${row.original.due_amount}
               note: row?.original?.staff_note?.content || "",
               url: "/order-management/stuff-note",
             }}
+            notes={notesData?.[row.original?._id] || null}
           />
           <div className="flex-shrink-0 relative">
             {row.original?.is_printed ? (
@@ -1449,10 +1396,14 @@ Due: ${row.original.due_amount}
       accessorKey: "courier",
       header: "Courier",
       cell: ({ row }) => {
+        const phone = row.original.customer?.phone;
         return (
           <div className="flex flex-col gap-2 min-w-[200px]">
-            {/* Courier History - Lazy loaded from frontend */}
-            <CourierHistoryDisplay phone={row.original.customer?.phone} />
+            {/* Courier History - Pre-fetched batch data passed from parent */}
+            <CourierHistoryDisplay
+              phone={phone}
+              historyData={courierHistoryData?.[phone || ""] || null}
+            />
 
             {/* Steadfast Information */}
             {row.original.courier === "steadfast" && (
@@ -1736,34 +1687,7 @@ Due: ${row.original.due_amount}
             columns={columns}
             data={data}
             table={table}
-            renderExpandedRow={(row) => (
-              <div
-                className={`transition-all duration-300 ease-in-out p-4 bg-gray-50 rounded shadow overflow-hidden ${
-                  expandedRowId === (row as any)._id
-                    ? "max-h-72 opacity-100"
-                    : "max-h-0 opacity-0"
-                }`}
-              >
-                <div>
-                  <strong>Name:</strong> {(row as any).customer?.name}
-                </div>
-                <div>
-                  <strong>Phone:</strong> {(row as any).customer?.phone}
-                </div>
-                <div>
-                  <strong>Status:</strong>{" "}
-                  {orderStatus[
-                    (row as any).order_status as keyof typeof orderStatus
-                  ] ?? ""}
-                </div>
-                <div>
-                  <strong>Invoice ID:</strong> {(row as any).invoice_id}
-                </div>
-                <div>
-                  <strong>Address:</strong> {(row as any).shipping_address}
-                </div>
-              </div>
-            )}
+           
             expandedRowId={expandedRowId}
             onRowClick={(row) => {
               // Toggle row expansion
@@ -2076,31 +2000,6 @@ Due: ${row.original.due_amount}
                   Send to Steadfast
                 </h5>
 
-                {/* Progress Indicator */}
-                {bulkProgress && (
-                  <div className="mb-3 bg-blue-50 border border-blue-200 rounded p-3">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-blue-800">
-                        {bulkProgress.stage === "preparing" && "⏳ Preparing orders..."}
-                        {bulkProgress.stage === "sending" && "🚀 Sending to Steadfast..."}
-                        {bulkProgress.stage === "processing" && "⚙️ Processing results..."}
-                        {bulkProgress.stage === "complete" && "✅ Complete!"}
-                      </span>
-                      <span className="text-sm text-blue-600">
-                        {bulkProgress.current} / {bulkProgress.total}
-                      </span>
-                    </div>
-                    <div className="w-full bg-blue-200 rounded-full h-2">
-                      <div
-                        className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-                        style={{
-                          width: `${(bulkProgress.current / bulkProgress.total) * 100}%`,
-                        }}
-                      ></div>
-                    </div>
-                  </div>
-                )}
-
                 {/* Export Failed Orders Button */}
                 {failedSteadfastOrders.length > 0 && (
                   <Button
@@ -2112,44 +2011,11 @@ Due: ${row.original.due_amount}
                   </Button>
                 )}
 
-                {/* Auto-Retry Options */}
-                <div className="mb-3 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="autoRetry"
-                      checked={autoRetryFailed}
-                      onChange={(e) => setAutoRetryFailed(e.target.checked)}
-                      className="w-4 h-4 text-orange-600 rounded focus:ring-orange-500"
-                    />
-                    <label htmlFor="autoRetry" className="text-sm text-gray-700">
-                      Auto-retry failed orders
-                    </label>
-                  </div>
-                  {autoRetryFailed && (
-                    <div className="flex items-center gap-2 ml-6">
-                      <label htmlFor="maxRetries" className="text-sm text-gray-600">
-                        Max retries:
-                      </label>
-                      <select
-                        id="maxRetries"
-                        value={maxRetries}
-                        onChange={(e) => setMaxRetries(Number(e.target.value))}
-                        className="border rounded px-2 py-1 text-sm"
-                      >
-                        <option value={1}>1</option>
-                        <option value={2}>2</option>
-                        <option value={3}>3</option>
-                      </select>
-                    </div>
-                  )}
-                </div>
-
                 {/* Account Selection for Bulk Send */}
-                {steadfastAccounts.length > 1 && (
+                {steadfastAccounts && steadfastAccounts.length > 1 && (
                   <div className="mb-3">
                     <SelectComboWithSearch
-                      options={steadfastAccounts.map((account) => ({
+                      options={(steadfastAccounts || []).map((account) => ({
                         value: account.id,
                         label:
                           account.account_name +
@@ -2174,13 +2040,13 @@ Due: ${row.original.due_amount}
                 )}
 
                 {/* Single account indicator */}
-                {steadfastAccounts.length === 1 && (
+                {steadfastAccounts && steadfastAccounts.length === 1 && (
                   <div className="mb-3 flex items-center gap-2 text-sm text-gray-600 bg-gray-100 p-2 rounded">
                     <Truck className="h-4 w-4" />
                     <span>
                       Using account:{" "}
-                      <strong>{steadfastAccounts[0].account_name}</strong>
-                      {steadfastAccounts[0].account_label && (
+                      <strong>{steadfastAccounts[0]?.account_name}</strong>
+                      {steadfastAccounts[0]?.account_label && (
                         <span className="text-gray-500">
                           ({steadfastAccounts[0].account_label})
                         </span>
@@ -2190,7 +2056,7 @@ Due: ${row.original.due_amount}
                 )}
 
                 {/* No accounts warning */}
-                {steadfastAccounts.length === 0 && !isLoadingAccounts && (
+                {steadfastAccounts && steadfastAccounts.length === 0 && !isLoadingAccounts && (
                   <div className="mb-3 text-sm text-amber-600 bg-amber-50 p-2 rounded border border-amber-200">
                     ⚠️ No active Steadfast accounts found. Please add accounts
                     in Delivery Partners settings.
@@ -2202,20 +2068,20 @@ Due: ${row.original.due_amount}
                     onClick={handleBulkSendToSteadfast}
                     disabled={
                       selectedRows.length === 0 ||
-                      isSendingToSteadfast ||
+                      isSteadfastDialogOpen ||
                       isLoadingAccounts ||
                       selectedRows.filter(
                         (order) => order.order_status === "confirmed",
                       ).length === 0 ||
-                      (steadfastAccounts.length > 0 &&
+                      (steadfastAccounts?.length > 0 &&
                         !selectedBulkAccountId) ||
-                      steadfastAccounts.length === 0
+                      steadfastAccounts?.length === 0
                     }
                     className="bg-gradient-to-b from-orange-400 to-orange-700 hover:bg-orange-700 mt-2 text-white flex items-center gap-2"
                   >
                     <Truck className="h-4 w-4" />
-                    {isSendingToSteadfast
-                      ? "Sending... to Steadfast"
+                    {isSteadfastDialogOpen
+                      ? "Opening..."
                       : "Send to Steadfast"}
                   </Button>
                 </div>
@@ -2261,6 +2127,20 @@ Due: ${row.original.due_amount}
         isOpen={isSMSDialogOpen}
         onClose={() => setIsSMSDialogOpen(false)}
         selectedOrders={Array.from(selectedRows)}
+      />
+
+      {/* Steadfast Progress Dialog with SSE streaming */}
+      <SteadfastProgressDialog
+        isOpen={isSteadfastDialogOpen}
+        onClose={() => {
+          setIsSteadfastDialogOpen(false);
+          // Clear selections and refresh after modal closes
+          setSelectedRows([]);
+          setTimeout(() => router.refresh(), 100);
+        }}
+        orderIds={steadfastDialogOrderIds}
+        accountId={steadfastAccountId}
+        onComplete={handleSteadfastComplete}
       />
     </div>
   );

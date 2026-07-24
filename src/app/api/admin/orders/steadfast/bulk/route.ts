@@ -193,7 +193,7 @@ async function processBulkResults(
   orders: any[],
   req: any,
   session: any,
-  accountId: string | undefined,
+  account_id: string | undefined,
   retryAttempt: number = 0,
 ): Promise<ProcessingResult> {
   const processedResults: ProcessingResult = {
@@ -218,10 +218,11 @@ async function processBulkResults(
       // Update successful order
       await OrderModel.findByIdAndUpdate(orderId, {
         steadfast_consignment_id: result.consignment_id,
+        steadfast_invoice_id: result.invoice,  // Store the invoice ID we sent to Steadfast
         steadfast_tracking_code: result.tracking_code,
         steadfast_status: result.status || "in_review",
         steadfast_sent_at: new Date(),
-        steadfast_account_id: accountId || null,
+        steadfast_account_id: account_id || null,
         courier: "steadfast",
         courier_inv_id: result.tracking_code,
         courier_status: result.status || "in_review",
@@ -245,13 +246,13 @@ async function processBulkResults(
         actionType: "update",
         entityType: "Order",
         entityId: orderId,
-        description: `Sent order to Steadfast via bulk upload${accountId ? ` using account ${accountId}` : ""}${retryAttempt > 0 ? ` (retry ${retryAttempt})` : ""}`,
+        description: `Sent order to Steadfast via bulk upload${account_id ? ` using account ${account_id}` : ""}${retryAttempt > 0 ? ` (retry ${retryAttempt})` : ""}`,
         metadata: {
           orderId,
           invoice: result.invoice,
           consignment_id: result.consignment_id,
           tracking_code: result.tracking_code,
-          account_id: accountId || null,
+          account_id: account_id || null,
           bulkOperation: true,
           retryAttempt,
         },
@@ -345,6 +346,7 @@ export async function POST(request: NextRequest) {
       const steadfastOrderData = SteadfastService.buildOrderRequest({
         id: order._id.toString(),
         invoiceId: order.invoice_id,
+        steadfastInvoiceId: (order as any).steadfast_invoice_id,  // Use stored invoice ID for retries
         shippingAddress: {
           name: (order.customer as any)?.name || "Customer Name",
           mobile: (order.customer as any)?.phone || "",
@@ -368,12 +370,12 @@ export async function POST(request: NextRequest) {
       bulkOrdersData.push(steadfastOrderData);
     }
 
-    console.log(`🚀 Sending ${bulkOrdersData.length} orders to Steadfast Bulk API`);
+    console.log(`🚀 Sending ${bulkOrdersData.length} orders to Steadfast (individual mode)`);
 
     const headerList = await headers();
     const req = { headers: headerList };
 
-    // Track all results across attempts
+    // Track all results
     const allResults: ProcessingResult = {
       success: [],
       failed: [],
@@ -400,101 +402,100 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Main attempt - Create Steadfast service instance and make real API call
+    // Create Steadfast service instance
     const steadfastService = await SteadfastService.getInstance(account_id);
-    const response = await steadfastService.createBulkOrders(bulkOrdersData);
 
-    console.log("📦 Steadfast bulk API response received:", {
-      status: response.status,
-      message: response.message,
-      totalResults: response.results?.length || 0,
-      successful: response.results?.filter((r: any) => r.status === "success" && r.consignment_id && r.tracking_code).length || 0,
-      failed: response.results?.filter((r: any) => r.status === "error" || !r.consignment_id || !r.tracking_code).length || 0,
-      sampleResults: response.results?.slice(0, 3).map((r: any) => ({
-        invoice: r.invoice || "N/A",
-        status: r.status || "unknown",
-        consignment_id: r.consignment_id || null,
-        tracking_code: r.tracking_code || null,
-      })) || [],
-    });
+    // Process orders individually with progress tracking
+    console.log(`🔄 Processing ${bulkOrdersData.length} orders individually...`);
 
-    if (response.status === 200 && response.results) {
-      const attemptResults = await processBulkResults(
-        response.results,
-        orders,
-        req,
-        session,
-        account_id,
-        0,
-      );
+    for (const [index, orderData] of bulkOrdersData.entries()) {
+      const order = orders[index];
+      if (!order) continue;
 
-      console.log("📊 Processed results:", {
-        success: attemptResults.success.length,
-        failed: attemptResults.failed.length,
-        skipped: attemptResults.skipped.length,
-      });
+      const progress = Math.round(((index + 1) / bulkOrdersData.length) * 100);
+      console.log(`📤 [${progress}%] Sending order ${index + 1}/${bulkOrdersData.length} (invoice: ${orderData.invoice})...`);
 
-      allResults.success.push(...attemptResults.success);
-      allResults.failed.push(...attemptResults.failed);
+      try {
+        // Add delay between orders to avoid rate limiting (500ms = 2 orders/second)
+        if (index > 0) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
 
-      // Auto-retry failed orders if enabled
-      if (autoRetry && attemptResults.failed.length > 0) {
-        console.log(`🔄 Auto-retrying ${attemptResults.failed.length} failed orders...`);
+        const singleResponse = await steadfastService.createOrder(orderData);
 
-        for (let retryAttempt = 1; retryAttempt <= maxRetries; retryAttempt++) {
-          // Prepare retry data - only failed orders
-          const retryOrdersData = bulkOrdersData.filter((data) =>
-            attemptResults.failed.some((f) => f.invoiceId === data.invoice)
+        if (singleResponse.status === 200 && singleResponse.consignment) {
+          // Update ONLY successful orders - failed orders keep their current status
+          await OrderModel.findByIdAndUpdate(order._id, {
+            steadfast_consignment_id: singleResponse.consignment.consignment_id,
+            steadfast_invoice_id: orderData.invoice,  // Store the invoice ID we sent
+            steadfast_tracking_code: singleResponse.consignment.tracking_code,
+            steadfast_status: singleResponse.consignment.status,
+            steadfast_sent_at: new Date(),
+            steadfast_account_id: account_id || null,
+            courier: "steadfast",
+            courier_inv_id: singleResponse.consignment.tracking_code,
+            courier_status: singleResponse.consignment.status,
+            order_status: "in_courier",  // Only change status on success
+            courier_submitted_at: new Date(),
+          });
+
+          // Reduce stock ONLY for successful orders
+          await updateOrderItemsStock(
+            req,
+            session,
+            order._id.toString(),
+            "reduce",
+            "Individual Steadfast order - reducing stock",
           );
 
-          if (retryOrdersData.length === 0) break;
+          // Log activity for successful order
+          await logUserActivity(req, {
+            userId: session.user._id,
+            role: session.user.role,
+            actionType: "update",
+            entityType: "Order",
+            entityId: order._id.toString(),
+            description: `Sent order to Steadfast individually${account_id ? ` using account ${account_id}` : ""}`,
+            metadata: {
+              orderId: order._id.toString(),
+              invoice: orderData.invoice,
+              consignment_id: singleResponse.consignment.consignment_id,
+              tracking_code: singleResponse.consignment.tracking_code,
+              account_id: account_id || null,
+              bulkOperation: true,
+              progress: `${index + 1}/${bulkOrdersData.length}`,
+            },
+          });
 
-          console.log(`🔄 Retry attempt ${retryAttempt} for ${retryOrdersData.length} orders`);
+          allResults.success.push({
+            orderId: order._id.toString(),
+            invoiceId: orderData.invoice,
+            consignmentId: singleResponse.consignment.consignment_id,
+            trackingCode: singleResponse.consignment.tracking_code,
+          });
 
-          // Add delay before retry
-          await new Promise((resolve) => setTimeout(resolve, 2000));
-
-          const retryResponse = await steadfastService.createBulkOrders(retryOrdersData);
-
-          if (retryResponse.status === 200 && retryResponse.results) {
-            // Get the orders that are being retried
-            const retryOrders = orders.filter((order) =>
-              attemptResults.failed.some((f) => f.orderId === order._id.toString())
-            );
-
-            const retryResults = await processBulkResults(
-              retryResponse.results,
-              retryOrders,
-              req,
-              session,
-              account_id,
-              retryAttempt,
-            );
-
-            // Update failed list - remove succeeded orders
-            const newlySucceeded = retryResults.success.map((s) => s.invoiceId);
-            attemptResults.failed = attemptResults.failed.filter(
-              (f) => !newlySucceeded.includes(f.invoiceId)
-            );
-
-            allResults.success.push(...retryResults.success);
-            allResults.failed.push(...retryResults.failed);
-
-            console.log(
-              `🔄 Retry ${retryAttempt} completed: ${retryResults.success.length} succeeded, ${retryResults.failed.length} still failed`
-            );
-
-            // Stop if all succeeded
-            if (retryResults.failed.length === 0) break;
-          }
+          console.log(`✅ [${progress}%] Order ${index + 1}/${bulkOrdersData.length} succeeded: ${singleResponse.consignment.tracking_code}`);
+        } else {
+          // FAILED order - do NOT change order status
+          allResults.failed.push({
+            orderId: order._id.toString(),
+            invoiceId: orderData.invoice,
+            error: singleResponse.message || singleResponse.errors ? JSON.stringify(singleResponse.errors) : "Individual order creation failed",
+          });
+          console.log(`❌ [${progress}%] Order ${index + 1}/${bulkOrdersData.length} failed: ${singleResponse.message}`);
         }
+      } catch (error: any) {
+        // ERROR order - do NOT change order status
+        allResults.failed.push({
+          orderId: order._id.toString(),
+          invoiceId: orderData.invoice,
+          error: error.message || "Individual order creation error",
+        });
+        console.log(`❌ [${progress}%] Order ${index + 1}/${bulkOrdersData.length} error: ${error.message}`);
       }
-    } else {
-      return NextResponse.json(
-        sendResponse(false, response.message || "Failed to create bulk orders"),
-        { status: response.status || 500 }
-      );
     }
+
+    console.log(`📊 Processing completed: ${allResults.success.length} succeeded, ${allResults.failed.length} failed, ${allResults.skipped.length} skipped`);
 
     // Prepare final summary
     const summary = {
@@ -502,18 +503,22 @@ export async function POST(request: NextRequest) {
       success: allResults.success.length,
       failed: allResults.failed.length,
       skipped: allResults.skipped.length,
-      retries: autoRetry ? maxRetries : 0,
     };
 
     console.log("✅ Final summary:", summary);
 
+    // Return success even if some failed - UI should show both lists
     return NextResponse.json(
-      sendResponse(true, "Bulk order processing completed", {
-        summary,
-        success: allResults.success,
-        failed: allResults.failed,
-        skipped: allResults.skipped,
-      }),
+      sendResponse(
+        true,
+        `Processing completed: ${allResults.success.length} succeeded, ${allResults.failed.length} failed, ${allResults.skipped.length} skipped`,
+        {
+          summary,
+          success: allResults.success,
+          failed: allResults.failed,
+          skipped: allResults.skipped,
+        }
+      ),
       { status: 200 }
     );
   } catch (error: any) {

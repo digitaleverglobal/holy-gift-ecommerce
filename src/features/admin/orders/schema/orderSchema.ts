@@ -190,6 +190,7 @@ const OrderSchema = new Schema<IOrderDoc>(
 
     // Steadfast delivery fields
     steadfast_consignment_id: { type: Number },
+    steadfast_invoice_id: { type: String },  // Invoice ID sent to Steadfast (for retry consistency)
     steadfast_tracking_code: { type: String },
     steadfast_status: { type: String },
     steadfast_sent_at: { type: Date },
