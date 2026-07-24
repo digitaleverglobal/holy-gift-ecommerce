@@ -629,51 +629,49 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Prepare response
-    const response = {
-      success: true,
-      message: `Successfully updated ${updateResult.modifiedCount} order(s)${
+    // Prepare response data
+    const responseData = {
+      updatedCount: updateResult.modifiedCount,
+      requestedCount: orderIds.length,
+      newStatus: newStatus,
+      stockReduction:
         stockReductionResults.length > 0
-          ? ` and reduced stock for ${
-              stockReductionResults.filter((r) => r.success).length
-            } product variant(s)`
-          : ""
-      }${
+          ? {
+              total: stockReductionResults.length,
+              successful: stockReductionResults.filter((r) => r.success)
+                .length,
+              failed: stockReductionResults.filter((r) => !r.success).length,
+              details: stockReductionResults,
+            }
+          : undefined,
+      smsNotifications:
         smsResults.length > 0
-          ? ` and sent ${smsResults.filter((r) => r.success).length}/${
-              smsResults.length
-            } SMS notifications`
-          : ""
-      }`,
-      data: {
-        updatedCount: updateResult.modifiedCount,
-        requestedCount: orderIds.length,
-        newStatus: newStatus,
-        stockReduction:
-          stockReductionResults.length > 0
-            ? {
-                total: stockReductionResults.length,
-                successful: stockReductionResults.filter((r) => r.success)
-                  .length,
-                failed: stockReductionResults.filter((r) => !r.success).length,
-                details: stockReductionResults,
-              }
-            : undefined,
-        smsNotifications:
-          smsResults.length > 0
-            ? {
-                total: smsResults.length,
-                successful: smsResults.filter((r) => r.success).length,
-                failed: smsResults.filter((r) => !r.success).length,
-                details: smsResults,
-              }
-            : undefined,
-        invalidTransitions:
-          invalidTransitions.length > 0 ? invalidTransitions : undefined,
-      },
+          ? {
+              total: smsResults.length,
+              successful: smsResults.filter((r) => r.success).length,
+              failed: smsResults.filter((r) => !r.success).length,
+              details: smsResults,
+            }
+          : undefined,
+      invalidTransitions:
+        invalidTransitions.length > 0 ? invalidTransitions : undefined,
     };
 
-    return createSuccessResponse(response, StatusCodes.OK);
+    const message = `Successfully updated ${updateResult.modifiedCount} order(s)${
+      stockReductionResults.length > 0
+        ? ` and reduced stock for ${
+            stockReductionResults.filter((r) => r.success).length
+          } product variant(s)`
+        : ""
+    }${
+      smsResults.length > 0
+        ? ` and sent ${smsResults.filter((r) => r.success).length}/${
+            smsResults.length
+          } SMS notifications`
+        : ""
+    }`;
+
+    return createSuccessResponse(responseData, StatusCodes.OK, message);
   } catch (error) {
     console.error("Bulk Status Update API Error:", error);
     return handleApiError(error);

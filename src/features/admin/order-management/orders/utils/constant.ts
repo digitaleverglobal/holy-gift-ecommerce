@@ -186,6 +186,13 @@ export const orderStatus = {
 
 // Status transition mapping for validation
 export const STATUS_TRANSITIONS: Record<string, string[]> = {
+  not_responding: [
+    "pending",
+    "processing",
+    "confirmed",
+    "hold",
+    "cancelled",
+  ],
   pending: [
     "pending",
     "processing",

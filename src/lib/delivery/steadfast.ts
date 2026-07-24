@@ -39,9 +39,12 @@ export interface SteadfastResponse {
 }
 
 export class SteadfastService {
-  // Note: packzy.com may be a white-label/reseller endpoint
-  // If this doesn't work, try portal.steadfast.com.bd
-  private static readonly BASE_URL = "https://portal.packzy.com/api/v1";
+  // Base URLs to try
+  private static readonly BASE_URLS = [
+    "https://portal.packzy.com/api/v1",  // Current/white-label
+    "https://portal.steadfast.com.bd/api/v1",  // Official Steadfast BD
+  ];
+  private static readonly BASE_URL = "https://portal.packzy.com/api/v1";  // Default for now
   private apiKey: string;
   private secretKey: string;
 
@@ -419,6 +422,263 @@ export class SteadfastService {
   }
 
   /**
+   * Create bulk orders in Steadfast (up to 500 orders at once)
+   *
+   * According to Steadfast documentation:
+   * - Endpoint: /create_order/bulk-order
+   * - Method: POST
+   * - Headers: Api-Key, Secret-Key, Content-Type: application/json
+   * - Payload: { "data": [ ...orders... ] }
+   * - Max 500 orders per request
+   *
+   * IMPORTANT: This method only uses the documented format to avoid API blocking.
+   * No retry on validation errors (4xx) to avoid abuse detection.
+   */
+  async createBulkOrders(
+    ordersData: SteadfastOrderRequest[]
+  ): Promise<{
+    status: number;
+    message: string;
+    results: Array<{
+      invoice: string;
+      consignment_id: number | null;
+      tracking_code: string | null;
+      status: "success" | "error";
+      recipient_name?: string;
+      recipient_address?: string;
+      recipient_phone?: string;
+      cod_amount?: string;
+      note?: string | null;
+    }>;
+    validationErrors?: string[];  // NEW: Return validation details for debugging
+  }> {
+    try {
+      // Validate bulk order constraints
+      if (!ordersData || ordersData.length === 0) {
+        return {
+          status: 400,
+          message: "No orders provided",
+          results: [],
+        };
+      }
+
+      if (ordersData.length > 500) {
+        return {
+          status: 400,
+          message: "Maximum 500 orders allowed per bulk request",
+          results: [],
+        };
+      }
+
+      // Validate all orders before sending and collect detailed errors
+      const validationErrors: string[] = [];
+      const validOrders: SteadfastOrderRequest[] = [];
+
+      ordersData.forEach((order, index) => {
+        try {
+          this.validateOrderData(order);
+          validOrders.push(order);
+        } catch (error) {
+          const errorMsg = error instanceof Error ? error.message : "Unknown error";
+          validationErrors.push(`Order ${index + 1} (${order.invoice}): ${errorMsg}`);
+        }
+      });
+
+      // If any validation errors, return early with details
+      if (validationErrors.length > 0) {
+        console.error("❌ Steadfast bulk validation failed:", validationErrors);
+        return {
+          status: 400,
+          message: `Validation failed for ${validationErrors.length} order(s). First error: ${validationErrors[0]}`,
+          results: [],
+          validationErrors,
+        };
+      }
+
+      // Prepare payload according to Steadfast documentation
+      // Use minimal required fields as shown in docs
+      const minimalOrdersData = validOrders.map(order => ({
+        invoice: order.invoice,
+        recipient_name: order.recipient_name,
+        recipient_address: order.recipient_address,
+        recipient_phone: order.recipient_phone,
+        cod_amount: order.cod_amount,
+        note: order.note || '',
+      }));
+
+      const requestPayload = { data: minimalOrdersData };
+
+      // Use only the documented authentication format
+      const headers = this.getAuthHeaders();  // Api-Key, Secret-Key, Content-Type
+
+      // Try both base URLs - bulk endpoint might not be available on all portals
+      let lastError: any = null;
+
+      for (const baseUrl of SteadfastService.BASE_URLS) {
+        console.log(`📤 Steadfast Bulk API Request (trying ${baseUrl}):`, {
+          url: `${baseUrl}/create_order/bulk-order`,
+          orderCount: validOrders.length,
+          payloadSize: JSON.stringify(requestPayload).length,
+          sampleInvoices: validOrders.slice(0, 3).map(o => o.invoice),
+          headers: {
+            hasApiKey: !!headers['Api-Key'],
+            apiKeyPrefix: headers['Api-Key'] ? headers['Api-Key'].substring(0, 8) + '...' : 'N/A',
+            hasSecretKey: !!headers['Secret-Key'],
+            secretKeyPrefix: headers['Secret-Key'] ? headers['Secret-Key'].substring(0, 8) + '...' : 'N/A',
+          },
+        });
+
+        try {
+          // Single attempt with retry ONLY for transient errors (timeout, 5xx)
+          const response = await this.retryWithBackoff(
+            async () => {
+              return await axios.post<{
+                status?: number;
+                message?: string;
+                data?: Array<{
+                  invoice: string;
+                  consignment_id: number | null;
+                  tracking_code: string | null;
+                  status: "success" | "error";
+                  recipient_name?: string;
+                  recipient_address?: string;
+                  recipient_phone?: string;
+                  cod_amount?: string;
+                  note?: string | null;
+                }>;
+              }>(
+                `${baseUrl}/create_order/bulk-order`,  // Use baseUrl from loop
+                requestPayload,
+                {
+                  headers,
+                  timeout: 120000, // 2 minute timeout for bulk operations
+                  maxRedirects: 5,
+                }
+              );
+            },
+            1, // Max 1 retry (total 2 attempts) - reduced to avoid API blocking
+            2000 // Start with 2 second delay
+          );
+
+          // Extract results from response
+          console.log("🔍 RAW Steadfast Response Structure:", {
+            responseType: typeof response.data,
+            responseKeys: response.data ? Object.keys(response.data) : "null/undefined",
+            responseIsArray: Array.isArray(response.data),
+            fullResponse: JSON.stringify(response.data, null, 2),
+          });
+
+          const results = response.data?.data || response.data || [];
+
+          console.log("📥 Steadfast Bulk API Response:", {
+            status: response.status,
+            resultsCount: Array.isArray(results) ? results.length : 0,
+            successCount: Array.isArray(results) ? results.filter(r => r.status === 'success').length : 0,
+            errorCount: Array.isArray(results) ? results.filter(r => r.status === 'error').length : 0,
+            sampleResults: Array.isArray(results) ? results.slice(0, 3) : [],
+          });
+
+          if (!Array.isArray(results)) {
+            console.error("❌ Unexpected response format from Steadfast:", response.data);
+            lastError = { message: "Unexpected response format", response };
+            console.log(`⚠️ Trying next base URL after unexpected format...`);
+            continue;  // Try next URL
+          }
+
+          // Check if results are empty - this might mean the endpoint doesn't support bulk orders
+          if (results.length === 0) {
+            console.warn(`⚠️ ${baseUrl} returned empty results (bulk endpoint might not be supported)`);
+            console.log(`⚠️ Trying next base URL...`);
+            continue;  // Try next URL
+          }
+
+          // Success! We have actual results
+          console.log(`✅ SUCCESS from ${baseUrl}: Got ${results.length} results`);
+          return {
+            status: 200,
+            message: `Bulk order processing completed: ${results.filter(r => r.status === 'success').length} succeeded, ${results.filter(r => r.status === 'error').length} failed`,
+            results,
+          };
+
+        } catch (error: any) {
+          lastError = error;
+
+          // Handle Axios errors with detailed logging
+          if (axios.isAxiosError(error)) {
+            const status = error.response?.status;
+            const responseData = error.response?.data;
+
+            console.error(`❌ Steadfast Bulk API Error for ${baseUrl}:`, {
+              status,
+              statusText: error.response?.statusText,
+              responseData,
+              headers: error.response?.headers,
+            });
+
+            // For auth errors, don't try other URLs
+            if (status === 401 || status === 403) {
+              return {
+                status: 401,
+                message: "Authentication failed. Please check your API credentials.",
+                results: [],
+              };
+            }
+
+            // For validation errors, don't try other URLs
+            if (status === 400 || status === 422) {
+              return {
+                status: status,
+                message: responseData?.message || "Validation error from Steadfast API",
+                results: [],
+              };
+            }
+
+            // For timeout or network errors, try next URL
+            console.log(`⚠️ Trying next base URL after error...`);
+            continue;
+          }
+
+          // For non-Axios errors, try next URL
+          console.log(`⚠️ Unexpected error, trying next base URL...`);
+          continue;
+        }
+      }
+
+      // All URLs failed
+      if (axios.isAxiosError(lastError)) {
+        const status = lastError.response?.status;
+
+        if (lastError.code === "ECONNABORTED" || lastError.message?.includes("timeout")) {
+          return {
+            status: 408,
+            message: "Request timeout - please try again with fewer orders",
+            results: [],
+          };
+        }
+
+        return {
+          status: status || 500,
+          message: lastError.response?.data?.message || lastError.message || "All base URLs failed",
+          results: [],
+        };
+      }
+
+      return {
+        status: 500,
+        message: lastError?.message || "All base URLs failed",
+        results: [],
+      };
+    } catch (error: any) {
+      console.error("❌ Steadfast Bulk API unexpected error:", error);
+      return {
+        status: 500,
+        message: error?.message || "Unknown error occurred",
+        results: [],
+      };
+    }
+  }
+
+  /**
    * Validate order data before sending to Steadfast
    */
   private validateOrderData(orderData: SteadfastOrderRequest): void {
@@ -509,6 +769,32 @@ export class SteadfastService {
   }
 
   /**
+   * Generate Steadfast-compatible invoice ID from order ID
+   * Steadfast requires: alpha-numeric including hyphens and underscores
+   * Examples from docs: 12366, abc123, 12abchd, Aa12-das4, a_sdfd-wq
+   *
+   * IMPORTANT: Always generate a unique Steadfast invoice to avoid conflicts
+   * with existing invoices in Steadfast's system from previous attempts.
+   */
+  static generateInvoiceId(orderId: string, _existingInvoiceId?: string): string {
+    // ALWAYS generate a Steadfast-specific invoice to ensure uniqueness
+    // and avoid conflicts with existing invoices in Steadfast's system
+
+    // Create a hash from the order ID for consistency (same order always gets same invoice)
+    const hash = orderId.split('').reduce((acc, char) => {
+      return ((acc << 5) - acc) + char.charCodeAt(0);
+    }, 0);
+
+    const hashStr = Math.abs(hash).toString(36).toUpperCase();
+    const timestamp = Date.now().toString(36).toUpperCase();
+
+    // Format: INV-{timestamp}-{hash}
+    // Example: INV-KW7X2N8M-A3F2
+    // This ensures uniqueness while being deterministic for the same order at the same time
+    return `INV-${timestamp}-${hashStr}`;
+  }
+
+  /**
    * Build Steadfast order request from order details
    */
   static buildOrderRequest(orderDetails: any): SteadfastOrderRequest {
@@ -528,8 +814,17 @@ export class SteadfastService {
             .join(", ")
         : "Product items";
 
+    // Generate Steadfast-compatible invoice ID
+    // Use stored steadfast_invoice_id if available (for retry consistency)
+    // Otherwise generate a new one from order ID
+    const invoiceId = orderDetails.steadfastInvoiceId ||
+                      SteadfastService.generateInvoiceId(
+                        orderDetails.id,
+                        orderDetails.invoiceId
+                      );
+
     return {
-      invoice: orderDetails.invoiceId || orderDetails.id,
+      invoice: invoiceId,
       recipient_name:
         orderDetails.shippingAddress?.name ||
         orderDetails.customer?.name ||

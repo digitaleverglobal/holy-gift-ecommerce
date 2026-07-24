@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/table";
 import { IOrderSelectorProps, OrderDetailsProps } from "../types";
 import { Button } from "@/components/ui/button";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 import { useTableStore } from "../utils/tableStore";
 import { useOrderQueryStore } from "../utils/order-query-store";
 import {
@@ -64,9 +64,17 @@ import {
   sendToSteadFast,
   getSteadfastAccounts,
 } from "@/features/admin/order-details/actions/sendToSteadFast";
+import { sendBulkToSteadFast } from "@/features/admin/order-details/actions/sendToSteadFastBulk";
+import { Download } from "lucide-react";
 import { copyWithFeedback } from "@/utils/copyUtils";
 import { getLastPackagingNoteForInvoice } from "@/features/admin/invoice/server/getLastPackagingNoteForInvoice";
 import { CourierHistoryDisplay } from "./CourierHistoryDisplay";
+import {
+  VirtualizedTable,
+  shouldUseVirtualized,
+} from "./VirtualizedOrderTable";
+import { FraudCheckResult } from "@/lib/api/fraud-check";
+import { SteadfastProgressDialog } from "./SteadfastProgressDialog";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -75,6 +83,8 @@ interface DataTableProps {
   page: number;
   invoiceSettings?: IInvoiceSettings;
   siteConfig?: any;
+  notesData?: Record<string, any[]>; // Batch-fetched notes
+  courierHistoryData?: Record<string, FraudCheckResult>; // Batch-fetched courier history
 }
 
 export function OrderDetailsTable({
@@ -84,6 +94,8 @@ export function OrderDetailsTable({
   page,
   invoiceSettings,
   siteConfig,
+  notesData,
+  courierHistoryData,
 }: DataTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -100,7 +112,10 @@ export function OrderDetailsTable({
     useState<string>("");
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
-  const [isSendingToSteadfast, setIsSendingToSteadfast] = useState(false);
+  // New SSE-based dialog state
+  const [isSteadfastDialogOpen, setIsSteadfastDialogOpen] = useState(false);
+  const [steadfastDialogOrderIds, setSteadfastDialogOrderIds] = useState<string[]>([]);
+  const [steadfastAccountId, setSteadfastAccountId] = useState<string | undefined>();
   const [steadfastAccounts, setSteadfastAccounts] = useState<
     Array<{ id: string; account_name: string; account_label?: string }>
   >([]);
@@ -108,6 +123,11 @@ export function OrderDetailsTable({
     useState<string>("");
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
   const [isSendingIVR, setIsSendingIVR] = useState(false);
+  const [isChangingLimit, setIsChangingLimit] = useState(false);
+
+  const [failedSteadfastOrders, setFailedSteadfastOrders] = useState<
+    Array<{ orderId: string; invoiceId: string; error: string }>
+  >([]);
 
   const {
     expandedRowId,
@@ -155,14 +175,17 @@ export function OrderDetailsTable({
     try {
       const response = await getSteadfastAccounts();
       if (response?.data?.accounts) {
-        setSteadfastAccounts(response.data.accounts);
+        setSteadfastAccounts(response.data.accounts || []);
         // Auto-select first account if available
         if (response.data.accounts.length > 0 && !selectedBulkAccountId) {
           setSelectedBulkAccountId(response.data.accounts[0].id);
         }
+      } else {
+        setSteadfastAccounts([]);
       }
     } catch (error) {
       console.error("Error fetching Steadfast accounts:", error);
+      setSteadfastAccounts([]);
     } finally {
       setIsLoadingAccounts(false);
     }
@@ -204,10 +227,18 @@ export function OrderDetailsTable({
 
   // Handle limit changes - update URL and reset to page 1
   useEffect(() => {
+    setIsChangingLimit(true);
     const params = new URLSearchParams(window.location.search);
     params.set("limit", String(query.limit));
     params.set("page", "1"); // Reset to page 1 when changing limit
     router.replace(`?${params.toString()}`);
+
+    // Reset loading state after a short delay to allow data to load
+    const timeoutId = setTimeout(() => {
+      setIsChangingLimit(false);
+    }, 800);
+
+    return () => clearTimeout(timeoutId);
   }, [query.limit, router]);
 
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -799,15 +830,29 @@ export function OrderDetailsTable({
 
       const result = await response.json();
 
-      if (!response.ok) {
+      if (!response.ok || !result.success) {
         throw new Error(result.message || "Failed to update order statuses");
       }
 
-      toast.success(
-        `Successfully updated ${result.data.updatedCount} order(s) to ${
-          orderStatus[selectedStatusForChange as keyof typeof orderStatus]
-        }`,
-      );
+      // Get updated count with fallback
+      const updatedCount = result.data?.updatedCount || selectedRows.length;
+      const newStatusLabel =
+        orderStatus[selectedStatusForChange as keyof typeof orderStatus];
+
+      // Build detailed success message
+      let successMsg = `Successfully updated ${updatedCount} order(s) to ${newStatusLabel}`;
+
+      if (result.data?.smsNotifications) {
+        const sms = result.data.smsNotifications;
+        successMsg += `. 📱 SMS: ${sms.successful}/${sms.total} sent`;
+      }
+
+      if (result.data?.stockReduction) {
+        const stock = result.data.stockReduction;
+        successMsg += `. 📦 Stock reduced for ${stock.successful} variants`;
+      }
+
+      toast.success(successMsg);
 
       // Reset selection and status
       setSelectedRows([]);
@@ -827,7 +872,7 @@ export function OrderDetailsTable({
     }
   };
 
-  // Bulk Send to Steadfast Functionality
+  // Bulk Send to Steadfast Functionality (Using SSE streaming)
   const handleBulkSendToSteadfast = async () => {
     if (selectedRows.length === 0) {
       toast.error("Please select at least one order");
@@ -846,129 +891,108 @@ export function OrderDetailsTable({
       return;
     }
 
+    // Check for orders already sent to Steadfast
+    const alreadySentOrders = confirmedOrders.filter(
+      (order) => (order as any).steadfast_consignment_id,
+    );
+
+    if (alreadySentOrders.length > 0) {
+      toast.warning(
+        `${alreadySentOrders.length} order(s) already sent to Steadfast and will be skipped.`,
+      );
+    }
+
     if (confirmedOrders.length !== selectedRows.length) {
       toast.warning(
-        `Only ${confirmedOrders.length} out of ${selectedRows.length} selected orders are confirmed and will be sent to Steadfast.`,
+        `Only ${confirmedOrders.length} out of ${selectedRows.length} selected orders are confirmed.`,
       );
     }
 
     // Validate account selection if accounts exist
-    if (steadfastAccounts.length > 0 && !selectedBulkAccountId) {
+    if (steadfastAccounts?.length > 0 && !selectedBulkAccountId) {
       toast.error("Please select a Steadfast account");
       return;
     }
 
-    setIsSendingToSteadfast(true);
-
-    try {
-      // Process orders SEQUENTIALLY to avoid overwhelming Steadfast API
-      // and to provide better error tracking
-      const results: Array<{
-        orderId: string;
-        invoiceId: string;
-        success: boolean;
-        error?: string;
-      }> = [];
-
-      let processedCount = 0;
-
-      for (const order of confirmedOrders) {
-        processedCount++;
-
-        toast.info(
-          `Processing ${processedCount} of ${confirmedOrders.length}: ${order.invoice_id}`,
-        );
-
-        try {
-          const steadfastData = {
-            invoice: order.invoice_id,
-            recipient_name: order.customer?.name || "Customer",
-            recipient_phone: order.customer?.phone || "",
-            alternative_phone: "", // Not available in this type
-            recipient_email: "", // Not available in this type
-            recipient_address: order.shipping_address,
-            cod_amount: order.due_amount > 0 ? order.due_amount : 0,
-            item_description:
-              order.items
-                ?.map(
-                  (item: any) =>
-                    `${
-                      item.product_variant_id?.product_id?.title || "Product"
-                    } (${item.quantity}x)`,
-                )
-                .join(", ") || "Order items",
-            total_lot: order.items?.length || 1,
-            delivery_type: 0,
-            account_id: selectedBulkAccountId || undefined,
-          };
-
-          console.log(
-            "🔍 Sending to Steadfast with account_id:",
-            steadfastData.account_id,
-            "selectedBulkAccountId:",
-            selectedBulkAccountId,
-          );
-
-          const response = await sendToSteadFast(order._id, steadfastData);
-
-          if (response && response.data && response.data.status) {
-            results.push({
-              orderId: order._id,
-              invoiceId: order.invoice_id,
-              success: true,
-            });
-          } else {
-            throw new Error(
-              response?.data?.message || "Failed to send to Steadfast",
-            );
-          }
-        } catch (error) {
-          console.error(
-            `Error sending order ${order._id} to Steadfast:`,
-            error,
-          );
-          results.push({
-            orderId: order._id,
-            invoiceId: order.invoice_id,
-            success: false,
-            error: error instanceof Error ? error.message : "Unknown error",
-          });
-        }
-
-        // Add small delay between requests to avoid rate limiting
-        if (processedCount < confirmedOrders.length) {
-          await new Promise((resolve) => setTimeout(resolve, 500));
-        }
-      }
-
-      const successCount = results.filter((r) => r.success).length;
-      const failedCount = results.length - successCount;
-
-      if (successCount > 0) {
-        toast.success(
-          `Successfully sent ${successCount} order(s) to Steadfast`,
-        );
-      }
-
-      if (failedCount > 0) {
-        const failedOrders = results
-          .filter((r) => !r.success)
-          .map((r) => r.invoiceId || r.orderId)
-          .join(", ");
-        toast.error(
-          `Failed to send ${failedCount} order(s) to Steadfast: ${failedOrders}`,
-        );
-      }
-
-      // Clear selections and refresh
-      setSelectedRows([]);
-      router.refresh();
-    } catch (error) {
-      console.error("Bulk Steadfast send error:", error);
-      toast.error("Failed to send orders to Steadfast");
-    } finally {
-      setIsSendingToSteadfast(false);
+    // Validate order count (max 500 for Steadfast bulk API)
+    if (confirmedOrders.length > 500) {
+      toast.error("Maximum 500 orders allowed per bulk send to Steadfast");
+      return;
     }
+
+    // Extract order IDs from confirmed orders
+    const orderIds = confirmedOrders.map((order) => order._id);
+
+    // Open the progress dialog with streaming
+    setSteadfastDialogOrderIds(orderIds);
+    setSteadfastAccountId(selectedBulkAccountId || undefined);
+    setIsSteadfastDialogOpen(true);
+  };
+
+  // Handle completion of Steadfast bulk operation
+  const handleSteadfastComplete = useCallback((results: any) => {
+    // Store failed orders for export
+    if (results.details?.failed?.length > 0) {
+      setFailedSteadfastOrders(results.details.failed);
+    }
+
+    // Show summary toast with full details
+    const toastParts: string[] = [];
+
+    if (results.success > 0) {
+      toastParts.push(`✅ ${results.success} sent`);
+    }
+    if (results.failed > 0) {
+      toastParts.push(`❌ ${results.failed} failed`);
+    }
+    if (results.skipped > 0) {
+      toastParts.push(`⏭️ ${results.skipped} skipped`);
+    }
+
+    // Determine overall status for toast type
+    if (results.success > 0 && results.failed === 0 && results.skipped === 0) {
+      toast.success(`All orders sent successfully! (${toastParts.join(", ")})`);
+    } else if (results.success > 0 && (results.failed > 0 || results.skipped > 0)) {
+      toast.warning(`Completed: ${toastParts.join(", ")}`);
+    } else if (results.failed > 0) {
+      toast.error(`Failed: ${toastParts.join(", ")}`);
+    } else {
+      toast.info(`Completed: ${toastParts.join(", ")}`);
+    }
+
+    // Note: Don't refresh here - let user close modal manually first
+  }, [router]);
+
+  // Export failed Steadfast orders
+  const handleExportFailedSteadfast = () => {
+    if (failedSteadfastOrders.length === 0) {
+      toast.error("No failed orders to export");
+      return;
+    }
+
+    // Create CSV content
+    const headers = ["Invoice ID", "Order ID", "Error"];
+    const rows = failedSteadfastOrders.map((f) => [
+      f.invoiceId,
+      f.orderId,
+      f.error,
+    ]);
+
+    let csvContent = headers.join(",") + "\n";
+    csvContent += rows.map((row) => row.join(",")).join("\n");
+
+    // Create download link
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `steadfast-failed-${new Date().toISOString().slice(0, 10)}.csv`);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast.success(`Exported ${failedSteadfastOrders.length} failed orders`);
   };
 
   // Get available status options based on current tab and selected orders
@@ -1110,6 +1134,7 @@ Due: ${row.original.due_amount}
               note: row?.original?.staff_note?.content || "",
               url: "/order-management/stuff-note",
             }}
+            notes={notesData?.[row.original?._id] || null}
           />
           <div className="flex-shrink-0 relative">
             {row.original?.is_printed ? (
@@ -1371,10 +1396,14 @@ Due: ${row.original.due_amount}
       accessorKey: "courier",
       header: "Courier",
       cell: ({ row }) => {
+        const phone = row.original.customer?.phone;
         return (
           <div className="flex flex-col gap-2 min-w-[200px]">
-            {/* Courier History - Lazy loaded from frontend */}
-            <CourierHistoryDisplay phone={row.original.customer?.phone} />
+            {/* Courier History - Pre-fetched batch data passed from parent */}
+            <CourierHistoryDisplay
+              phone={phone}
+              historyData={courierHistoryData?.[phone || ""] || null}
+            />
 
             {/* Steadfast Information */}
             {row.original.courier === "steadfast" && (
@@ -1612,116 +1641,154 @@ Due: ${row.original.due_amount}
             <label htmlFor="limit" className="text-sm font-medium">
               Show
             </label>
-            <select
-              id="limit"
-              value={query.limit}
-              onChange={(e) => {
-                const newLimit = Number(e.target.value);
-                setQuery({ limit: newLimit });
-              }}
-              className="border rounded px-2 py-1"
-            >
-              {limitOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="limit"
+                value={query.limit}
+                disabled={isChangingLimit}
+                onChange={(e) => {
+                  const newLimit = Number(e.target.value);
+                  setQuery({ limit: newLimit });
+                }}
+                className="border rounded px-2 py-1 pr-8 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {limitOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+              {isChangingLimit && (
+                <div className="absolute right-8 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-primary border-t-transparent"></div>
+                </div>
+              )}
+            </div>
             <label htmlFor="limit" className="text-sm font-medium">
               entries
             </label>
           </div>
         </div>
       </div>
-      <div className="overflow-hidden rounded-md border bg-white/70">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows.length ? (
-              table.getRowModel().rows.map((row) => (
-                <React.Fragment key={row.id}>
-                  <TableRow data-state={row.getIsSelected() && "selected"}>
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell
-                        className={cn(
-                          row.original.is_duplicate ? "bg-yellow-600/20" : "",
-                        )}
-                        key={cell.id}
-                      >
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                  {expandedRowId === row.original._id && (
-                    <TableRow>
-                      <TableCell colSpan={columns.length}>
-                        <div
-                          className={`transition-all duration-300 ease-in-out p-4 bg-gray-50 rounded shadow overflow-hidden ${
-                            expandedRowId === row.original._id
-                              ? "max-h-72 opacity-100"
-                              : "max-h-0 opacity-0"
-                          }`}
+      <div className="overflow-hidden rounded-md border bg-white/70 relative">
+        {/* Loading overlay when changing limit */}
+        {isChangingLimit && (
+          <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center z-10 rounded-md">
+            <div className="flex flex-col items-center gap-3">
+              <div className="animate-spin rounded-full h-8 w-8 border-3 border-primary border-t-transparent"></div>
+              <p className="text-sm font-medium text-gray-600">Loading orders...</p>
+            </div>
+          </div>
+        )}
+
+        {/* Use Virtualized Table for large datasets */}
+        {shouldUseVirtualized(data.length) ? (
+          <VirtualizedTable
+            columns={columns}
+            data={data}
+            table={table}
+           
+            expandedRowId={expandedRowId}
+            onRowClick={(row) => {
+              // Toggle row expansion
+              if (expandedRowId === (row as any)._id) {
+                setExpandedRowId(null);
+              } else {
+                setExpandedRowId((row as any)._id);
+              }
+            }}
+          />
+        ) : (
+          // Regular table for smaller datasets
+          <Table>
+            <TableHeader>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => (
+                    <TableHead key={header.id}>
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {table.getRowModel().rows.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <React.Fragment key={row.id}>
+                    <TableRow data-state={row.getIsSelected() && "selected"}>
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell
+                          className={cn(
+                            row.original.is_duplicate ? "bg-yellow-600/20" : "",
+                          )}
+                          key={cell.id}
                         >
-                          <div>
-                            <strong>Name:</strong>{" "}
-                            {row.original?.customer?.name}
-                          </div>
-                          <div>
-                            <strong>Phone:</strong>{" "}
-                            {row.original.customer?.phone}
-                          </div>
-                          <div>
-                            <strong>Status:</strong>{" "}
-                            {orderStatus[
-                              row.original
-                                .order_status as keyof typeof orderStatus
-                            ] ?? ""}
-                          </div>
-                          <div>
-                            <strong>Invoice ID:</strong>{" "}
-                            {row.original.invoice_id}
-                          </div>
-                          <div>
-                            <strong>Address:</strong>{" "}
-                            {row.original.shipping_address}
-                          </div>
-                          {/* Add more fields as needed */}
-                        </div>
-                      </TableCell>
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext(),
+                          )}
+                        </TableCell>
+                      ))}
                     </TableRow>
-                  )}
-                </React.Fragment>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  No results.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+                    {expandedRowId === row.original._id && (
+                      <TableRow>
+                        <TableCell colSpan={columns.length}>
+                          <div
+                            className={`transition-all duration-300 ease-in-out p-4 bg-gray-50 rounded shadow overflow-hidden ${
+                              expandedRowId === row.original._id
+                                ? "max-h-72 opacity-100"
+                                : "max-h-0 opacity-0"
+                            }`}
+                          >
+                            <div>
+                              <strong>Name:</strong>{" "}
+                              {row.original?.customer?.name}
+                            </div>
+                            <div>
+                              <strong>Phone:</strong>{" "}
+                              {row.original.customer?.phone}
+                            </div>
+                            <div>
+                              <strong>Status:</strong>{" "}
+                              {orderStatus[
+                                row.original
+                                  .order_status as keyof typeof orderStatus
+                              ] ?? ""}
+                            </div>
+                            <div>
+                              <strong>Invoice ID:</strong>{" "}
+                              {row.original.invoice_id}
+                            </div>
+                            <div>
+                              <strong>Address:</strong>{" "}
+                              {row.original.shipping_address}
+                            </div>
+                            {/* Add more fields as needed */}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </React.Fragment>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-24 text-center"
+                  >
+                    No results.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        )}
       </div>
       <Pagination
         pagination={{
@@ -1933,11 +2000,22 @@ Due: ${row.original.due_amount}
                   Send to Steadfast
                 </h5>
 
+                {/* Export Failed Orders Button */}
+                {failedSteadfastOrders.length > 0 && (
+                  <Button
+                    onClick={handleExportFailedSteadfast}
+                    className="mb-3 bg-red-500 hover:bg-red-600 text-white flex items-center gap-2"
+                  >
+                    <Download className="h-4 w-4" />
+                    Export Failed ({failedSteadfastOrders.length})
+                  </Button>
+                )}
+
                 {/* Account Selection for Bulk Send */}
-                {steadfastAccounts.length > 1 && (
+                {steadfastAccounts && steadfastAccounts.length > 1 && (
                   <div className="mb-3">
                     <SelectComboWithSearch
-                      options={steadfastAccounts.map((account) => ({
+                      options={(steadfastAccounts || []).map((account) => ({
                         value: account.id,
                         label:
                           account.account_name +
@@ -1962,13 +2040,13 @@ Due: ${row.original.due_amount}
                 )}
 
                 {/* Single account indicator */}
-                {steadfastAccounts.length === 1 && (
+                {steadfastAccounts && steadfastAccounts.length === 1 && (
                   <div className="mb-3 flex items-center gap-2 text-sm text-gray-600 bg-gray-100 p-2 rounded">
                     <Truck className="h-4 w-4" />
                     <span>
                       Using account:{" "}
-                      <strong>{steadfastAccounts[0].account_name}</strong>
-                      {steadfastAccounts[0].account_label && (
+                      <strong>{steadfastAccounts[0]?.account_name}</strong>
+                      {steadfastAccounts[0]?.account_label && (
                         <span className="text-gray-500">
                           ({steadfastAccounts[0].account_label})
                         </span>
@@ -1978,7 +2056,7 @@ Due: ${row.original.due_amount}
                 )}
 
                 {/* No accounts warning */}
-                {steadfastAccounts.length === 0 && !isLoadingAccounts && (
+                {steadfastAccounts && steadfastAccounts.length === 0 && !isLoadingAccounts && (
                   <div className="mb-3 text-sm text-amber-600 bg-amber-50 p-2 rounded border border-amber-200">
                     ⚠️ No active Steadfast accounts found. Please add accounts
                     in Delivery Partners settings.
@@ -1990,20 +2068,20 @@ Due: ${row.original.due_amount}
                     onClick={handleBulkSendToSteadfast}
                     disabled={
                       selectedRows.length === 0 ||
-                      isSendingToSteadfast ||
+                      isSteadfastDialogOpen ||
                       isLoadingAccounts ||
                       selectedRows.filter(
                         (order) => order.order_status === "confirmed",
                       ).length === 0 ||
-                      (steadfastAccounts.length > 0 &&
+                      (steadfastAccounts?.length > 0 &&
                         !selectedBulkAccountId) ||
-                      steadfastAccounts.length === 0
+                      steadfastAccounts?.length === 0
                     }
                     className="bg-gradient-to-b from-orange-400 to-orange-700 hover:bg-orange-700 mt-2 text-white flex items-center gap-2"
                   >
                     <Truck className="h-4 w-4" />
-                    {isSendingToSteadfast
-                      ? "Sending... to Steadfast"
+                    {isSteadfastDialogOpen
+                      ? "Opening..."
                       : "Send to Steadfast"}
                   </Button>
                 </div>
@@ -2049,6 +2127,20 @@ Due: ${row.original.due_amount}
         isOpen={isSMSDialogOpen}
         onClose={() => setIsSMSDialogOpen(false)}
         selectedOrders={Array.from(selectedRows)}
+      />
+
+      {/* Steadfast Progress Dialog with SSE streaming */}
+      <SteadfastProgressDialog
+        isOpen={isSteadfastDialogOpen}
+        onClose={() => {
+          setIsSteadfastDialogOpen(false);
+          // Clear selections and refresh after modal closes
+          setSelectedRows([]);
+          setTimeout(() => router.refresh(), 100);
+        }}
+        orderIds={steadfastDialogOrderIds}
+        accountId={steadfastAccountId}
+        onComplete={handleSteadfastComplete}
       />
     </div>
   );

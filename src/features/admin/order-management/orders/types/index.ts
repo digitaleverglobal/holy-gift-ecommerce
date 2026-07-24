@@ -11,6 +11,16 @@ export type OrderDetailsProps = {
     created_by: boolean;
     _id: string;
   };
+  staff_notes?: Array<{
+    _id: string;
+    content: string;
+    createdAt: Date;
+    created_by?: {
+      _id: string;
+      name: string;
+      email: string;
+    };
+  }>;
   order_source: {
     _id: string;
     name: string;
