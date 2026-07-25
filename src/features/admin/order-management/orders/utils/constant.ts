@@ -185,6 +185,8 @@ export const orderStatus = {
 };
 
 // Status transition mapping for validation
+// Note: in_courier status should ONLY be set automatically when orders are successfully sent to Steadfast
+// Manual status change to in_courier is NOT allowed to prevent data inconsistency
 export const STATUS_TRANSITIONS: Record<string, string[]> = {
   not_responding: [
     "pending",
@@ -199,7 +201,6 @@ export const STATUS_TRANSITIONS: Record<string, string[]> = {
     "confirmed",
     "hold",
     "cancelled",
-    "in_courier",
     "delivered",
     "completed",
     "returned",
@@ -214,7 +215,6 @@ export const STATUS_TRANSITIONS: Record<string, string[]> = {
     "processing",
     "hold",
     "cancelled",
-    "in_courier",
     "delivered",
     "completed",
     "returned",
@@ -230,7 +230,6 @@ export const STATUS_TRANSITIONS: Record<string, string[]> = {
     "processing",
     "confirmed",
     "cancelled",
-    "in_courier",
     "delivered",
     "completed",
     "returned",
@@ -245,7 +244,6 @@ export const STATUS_TRANSITIONS: Record<string, string[]> = {
     "confirmed",
     "hold",
     "cancelled",
-    "in_courier",
     "delivered",
     "completed",
     "returned",
@@ -288,7 +286,6 @@ export const STATUS_TRANSITIONS: Record<string, string[]> = {
     "confirmed",
     "hold",
     "cancelled",
-    "in_courier",
     "delivered",
     "completed",
     "returned",
