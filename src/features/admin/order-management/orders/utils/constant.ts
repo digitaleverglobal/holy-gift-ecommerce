@@ -262,7 +262,6 @@ export const STATUS_TRANSITIONS: Record<string, string[]> = {
     "damaged",
   ],
   cod_changed: [
-    "in_courier",
     "delivered",
     "completed",
     "pending_return",
