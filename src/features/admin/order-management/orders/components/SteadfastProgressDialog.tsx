@@ -66,6 +66,8 @@ export function SteadfastProgressDialog({
   const [isComplete, setIsComplete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [noOrdersMessage, setNoOrdersMessage] = useState<string | null>(null);
+  const [isTimeout, setIsTimeout] = useState(false);
+  const [processedCount, setProcessedCount] = useState(0);
   const [summary, setSummary] = useState<{
     total: number;
     success: number;
@@ -105,15 +107,22 @@ export function SteadfastProgressDialog({
     setNoOrdersMessage(null);
     setSummary(null);
     setRecentOrders([]);
+    setIsTimeout(false);
+    setProcessedCount(0);
 
-    // Safety timeout: always allow closing after 5 seconds
+    // Calculate timeout based on order count (2 seconds per order + 30 seconds buffer)
+    // Each order: 500ms delay + ~1-1.5s for API call + DB operations
+    const calculatedTimeout = Math.max(60000, (orderIds.length * 2000) + 30000);
+
+    // Safety timeout: allow closing if operation takes too long
     timeoutRef.current = setTimeout(() => {
       if (!isComplete && !error) {
         console.warn("Dialog timeout - forcing closable state");
         setIsComplete(true);
-        setError("Operation taking longer than expected. Please check the orders manually.");
+        setIsTimeout(true);
+        setError(`Operation taking longer than expected. ${processedCount > 0 ? `${processedCount} orders processed. ` : ""}Processing may continue in the background. Please check orders page for results.`);
       }
-    }, 30000); // 30 second timeout
+    }, calculatedTimeout);
 
     // Start the bulk operation and connect to SSE
     const startBulkOperation = async () => {
@@ -166,6 +175,7 @@ export function SteadfastProgressDialog({
               setCurrent(data.current || 0);
               setTotal(data.total || 0);
               setCurrentInvoice(data.currentInvoice || "");
+              setProcessedCount(data.current || 0);
 
               // Add to recent orders
               if (data.currentInvoice && data.status) {
@@ -192,6 +202,12 @@ export function SteadfastProgressDialog({
             } else if (data.type === "complete") {
               // Mark operation as completed to prevent error handling
               operationCompleted = true;
+
+              // Clear the timeout as operation completed successfully
+              if (timeoutRef.current) {
+                clearTimeout(timeoutRef.current);
+                timeoutRef.current = null;
+              }
 
               // Call onComplete callback with results for toast notification
               if (onCompleteRef.current && data.results) {
@@ -275,7 +291,9 @@ export function SteadfastProgressDialog({
                 {isComplete
                   ? "Processing Complete"
                   : error || noOrdersMessage
-                  ? "Processing Failed"
+                  ? isTimeout
+                    ? "Processing Timeout"
+                    : "Processing Failed"
                   : "Sending to Steadfast"}
               </h3>
               <p className="text-sm text-gray-600">
@@ -300,14 +318,50 @@ export function SteadfastProgressDialog({
         <div className="flex-1 overflow-y-auto p-6">
           {error ? (
             <div className="flex flex-col items-center justify-center py-12">
-              <XCircle className="h-16 w-16 text-red-500 mb-4" />
-              <p className="text-lg font-semibold text-red-600 mb-2">
-                Processing Failed
+              {isTimeout ? (
+                <Info className="h-16 w-16 text-amber-500 mb-4" />
+              ) : (
+                <XCircle className="h-16 w-16 text-red-500 mb-4" />
+              )}
+              <p className="text-lg font-semibold mb-2">
+                {isTimeout ? "Processing Timeout" : "Processing Failed"}
               </p>
-              <p className="text-gray-600 text-center">{error}</p>
+              <p className="text-gray-600 text-center mb-4">{error}</p>
+
+              {/* Show progress if timeout happened */}
+              {isTimeout && (current > 0 || recentOrders.length > 0) && (
+                <div className="w-full max-w-sm mb-4 p-4 bg-gray-50 rounded-lg">
+                  <p className="text-sm font-medium mb-2">Progress before timeout:</p>
+                  <div className="text-center">
+                    <span className="text-2xl font-bold text-orange-600">{current}</span>
+                    <span className="text-gray-500"> / {total}</span>
+                  </div>
+                  {recentOrders.length > 0 && (
+                    <div className="mt-3 space-y-2 max-h-32 overflow-y-auto">
+                      {recentOrders.slice(0, 3).map((order) => (
+                        <div key={`${order.invoice}-${order.index}`} className="flex items-center gap-2 text-sm">
+                          {order.status === "success" ? (
+                            <CheckCircle className="h-4 w-4 text-green-500" />
+                          ) : order.status === "failed" ? (
+                            <XCircle className="h-4 w-4 text-red-500" />
+                          ) : (
+                            <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />
+                          )}
+                          <span className="truncate">{order.invoice}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <button
                 onClick={onClose}
-                className="mt-4 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg"
+                className={`mt-4 px-4 py-2 rounded-lg text-white ${
+                  isTimeout
+                    ? "bg-orange-500 hover:bg-orange-600"
+                    : "bg-red-500 hover:bg-red-600"
+                }`}
               >
                 Close
               </button>
