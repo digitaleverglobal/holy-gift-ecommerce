@@ -36,11 +36,11 @@ const formatDate = (dateString: string): string => {
 
 export const generateStyle2InvoiceHTML = (
   data: IPrintInvoiceData,
-  settings: IInvoiceSettings
+  settings: IInvoiceSettings,
 ): string => {
   const barcodeId = `barcode-${data.invoiceNumber.replace(
     /[^a-zA-Z0-9]/g,
-    ""
+    "",
   )}`;
 
   return `<!DOCTYPE html>
@@ -148,6 +148,7 @@ body {
 }
 .barcode-number {
   margin-top: 0.4mm;
+  font-size:12px
 }
 .left-side {
   display: flex;
@@ -201,12 +202,8 @@ ${
     </div>`
 }
 <div class="top-row">
-  <div class="header-left">${data.customer.name}</div>
-  <div class="header-right">${data.invoiceNumber}</div>
+  <div class="header-right">Invoice Id: ${data.invoiceNumber}</div>
 </div>
-
-<div class="customer-phone">${data.customer.phone}</div>
-<div class="customer-address">${data.customer.address}</div>
 
 <!-- ===== PRODUCT TABLE ===== -->
 <table class="products-table">
@@ -236,7 +233,7 @@ ${
         <td style="text-align:center;">${item.quantity}</td>
         <td style="text-align:center;">৳${item.total.toFixed(2)}</td>
       </tr>
-    `
+    `,
       )
       .join("")}
   </tbody>

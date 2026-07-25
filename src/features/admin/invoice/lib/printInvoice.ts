@@ -32,7 +32,7 @@ export const printInvoice = (
         printWindow.onload = () => {
           setTimeout(() => {
             printWindow.print();
-            printWindow.close();
+            // printWindow.close(); // Removed - keep tab open for user to view invoices
           }, 1000); // Increased timeout for barcode generation
         };
       }
@@ -51,7 +51,7 @@ export const printInvoice = (
         printWindow.onload = () => {
           setTimeout(() => {
             printWindow.print();
-            printWindow.close();
+            // printWindow.close(); // Removed - keep tab open for user to view invoices
           }, 500);
         };
       }

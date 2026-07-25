@@ -214,9 +214,7 @@ export const printContent = (selectedRows: OrderDetailsProps[]) => {
             window.onload = function() {
               setTimeout(function() {
                 window.print();
-                setTimeout(function() {
-                  window.close();
-                }, 500);
+                // Removed window.close() - keep tab open for user to view invoices
               }, 250);
             };
           </script>

@@ -793,19 +793,17 @@ const PrintOrders = () => {
             window.onload = function() {
               setTimeout(function() {
                 window.print();
-                setTimeout(function() {
-                  window.close();
-                }, 1000);
+                // Removed window.close() - keep tab open for user to view invoices
               }, 500);
             };
-            
+
             // Handle print events
             window.onbeforeprint = function() {
               document.body.style.visibility = 'visible';
             };
-            
+
             window.onafterprint = function() {
-              window.close();
+              // Removed window.close() - keep tab open for user to view invoices
             };
           </script>
         </body>
@@ -818,7 +816,7 @@ const PrintOrders = () => {
 
     // Handle print completion
     printWindow.onafterprint = () => {
-      printWindow.close();
+      // printWindow.close(); // Removed - keep tab open for user to view invoices
       setIsLoading(false);
       // toast.success("✅ Print completed successfully!");
     };

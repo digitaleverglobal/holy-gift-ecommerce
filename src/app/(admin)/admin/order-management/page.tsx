@@ -20,6 +20,7 @@ import { OrderManagementSkeleton } from "@/features/admin/order-management/order
 import { getServerAuthSession } from "@/lib/authOptions";
 import mongoose from "mongoose";
 import { fetchFraudCheckSystem } from "@/lib/fraud-check/systemFraudCheck";
+import { fetchCourierHistory } from "@/lib/api/courier-history";
 
 export const metadata: Metadata = {
   title: "Order Management - Orders",
@@ -70,6 +71,7 @@ async function fetchOrdersData(
       .join("&");
 
     // Execute all queries in parallel for better performance
+    // Wrap each promise with error handling to prevent Promise.all rejection issues
     const [
       apiResponse,
       employees,
@@ -116,11 +118,11 @@ async function fetchOrdersData(
         }
       })(),
 
-      // Use cached versions for static/semi-static data
-      getCachedEmployees(),
-      getCachedProducts(),
-      getCachedOrderTags(),
-      getCachedOrderSources(),
+      // Use cached versions for static/semi-static data - with error handling
+      getCachedEmployees().catch(() => []),
+      getCachedProducts().catch(() => []),
+      getCachedOrderTags().catch(() => []),
+      getCachedOrderSources().catch(() => []),
 
       // Fetch order status count - optimized with index hint
       // Apply all current filters EXCEPT ref (order_status) to get accurate counts per status
@@ -605,7 +607,7 @@ async function fetchOrdersData(
             await Promise.all(
               uniquePhones.map(async (phone: string) => {
                 try {
-                  const history = await fetchCourierHistoryFromAPI(phone);
+                  const history = await fetchCourierHistory(phone);
                   if (history?.mobile_number) historyMap.set(phone, history);
                 } catch (err) {
                   console.warn(
@@ -903,14 +905,25 @@ async function fetchOrdersData(
         );
 
         // Execute aggregation
-        return OrderModel.aggregate(pipeline);
+        try {
+          return await OrderModel.aggregate(pipeline);
+        } catch (err) {
+          console.error("Order status count aggregation failed:", err);
+          return [];
+        }
       })(),
 
-      // Fetch invoice settings
-      getOrCreateInvoiceSettings(),
+      // Fetch invoice settings - with error handling
+      getOrCreateInvoiceSettings().catch((err) => {
+        console.error("Failed to fetch invoice settings:", err);
+        return { success: false, data: {} as any };
+      }),
 
-      // Fetch site config
-      getCachedSiteConfig(),
+      // Fetch site config - with error handling
+      getCachedSiteConfig().catch((err) => {
+        console.error("Failed to fetch site config:", err);
+        return null;
+      }),
     ]);
 
     // Transform data for component props
