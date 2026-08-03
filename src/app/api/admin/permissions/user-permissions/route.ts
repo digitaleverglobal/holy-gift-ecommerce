@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { PermissionCode } from "@/features/admin/permission/lib/constants";
 import { connectToDatabase } from "@/database/db";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
@@ -15,13 +16,22 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json({
+        success: true,
+        data: [],
+        message: "Safe mode is active",
+      });
+    }
+
     const user = session.user;
 
     // Connect to database
     await connectToDatabase();
 
-    // If user is superadmin, return all permissions
-    if (user.role === "superadmin") {
+    // If user is superadmin or masteradmin, return all permissions
+    if (user.role === "superadmin" || user.role === "masteradmin") {
       // Import all permissions dynamically to get the full list
       const { PERMISSIONS } = await import(
         "@/features/admin/permission/lib/constants"
@@ -39,7 +49,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({
         success: true,
         data: allPermissions,
-        message: "Superadmin has all permissions",
+        message: "Superadmin/Masteradmin has all permissions",
       });
     }
 

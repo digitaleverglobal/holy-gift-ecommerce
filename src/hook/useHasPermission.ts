@@ -93,7 +93,7 @@ export function useHasPermission<T extends PermissionCode | PermissionCode[]>(
     : actionCodes;
 
   useEffect(() => {
-    if (session?.role === "superadmin") {
+    if (session?.role === "superadmin" || session?.role === "masteradmin") {
       setHasPermission(
         Array.isArray(actionCodes)
           ? (actionCodes.reduce(

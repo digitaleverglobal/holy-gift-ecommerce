@@ -9,6 +9,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // In-memory job storage (in production, use Redis or similar)
 const jobs = new Map<string, {
@@ -60,6 +61,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
 
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json({
+        success: true,
+        jobId: `safe_mode_${Date.now()}`,
+      });
+    }
+
     const body = await request.json();
     const { orderIds, account_id } = body;
 
@@ -107,6 +116,11 @@ export async function POST(request: NextRequest) {
  * GET - SSE stream for job progress
  */
 export async function GET(request: NextRequest) {
+  // Safe mode check - return empty data if active
+  if (await isSafeModeActive()) {
+    return NextResponse.json({ success: false, message: "Safe mode is active" }, { status: 403 });
+  }
+
   const jobId = request.nextUrl.searchParams.get("jobId");
 
   if (!jobId) {

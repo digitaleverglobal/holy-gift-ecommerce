@@ -11,6 +11,7 @@ import { RoleModel } from "@/features/admin/role/schema/role.schema";
 import type { IAdmin } from "@/features/admin/admins/types/admin.types";
 import type { IRole } from "@/features/admin/role/types/role.types";
 import type { RoleMobileLoginSetting } from "@/features/admin/ip-mobile-blocked/types/systemSettingsTypes";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 const roleMobileLoginSettingSchema = z.object({
   _id: z.string().optional(),
@@ -29,6 +30,11 @@ const updateSettingsSchema = z.object({
 export async function GET(request: NextRequest) {
   try {
     await connectToDatabase();
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
 
     const settings = await SystemSettingsModel.getCurrentSettings();
 
@@ -92,6 +98,11 @@ export async function PUT(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session?.user?._id) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     const body = await validateRequestBody(request, updateSettingsSchema);

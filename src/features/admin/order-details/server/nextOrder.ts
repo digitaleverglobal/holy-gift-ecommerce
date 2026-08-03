@@ -23,8 +23,8 @@ export const fetchNextOrderId = async (currentOrderId: string) => {
 
     const currentUser = session.user as any;
 
-    // Check if user is super admin
-    const isSuperAdmin = currentUser.role === "superadmin";
+    // Check if user is super admin or master admin
+    const isSuperAdmin = currentUser.role === "superadmin" || currentUser.role === "masteradmin";
 
     // Get current order to find the createdAt timestamp for comparison
     const currentOrder = await OrderModel.findById(currentOrderId).lean();
@@ -125,8 +125,8 @@ export const fetchPreviousOrderId = async (currentOrderId: string) => {
 
     const currentUser = session.user as any;
 
-    // Check if user is super admin
-    const isSuperAdmin = currentUser.role === "superadmin";
+    // Check if user is super admin or master admin
+    const isSuperAdmin = currentUser.role === "superadmin" || currentUser.role === "masteradmin";
 
     // Get current order to find the createdAt timestamp for comparison
     const currentOrder = await OrderModel.findById(currentOrderId).lean();

@@ -47,13 +47,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isLoadingPermissions =
     status === "loading" ||
     (session?.user?.role !== "superadmin" &&
+      session?.user?.role !== "masteradmin" &&
       Object.keys(permissionsMap).length === 0);
 
   // Filter menu items based on permissions
   const filterMenuByPermissions = useCallback(
     (items: MenuItemType[]): MenuItemType[] => {
-      // Superadmin sees everything
-      if (session?.user?.role === "superadmin") {
+      // Superadmin and masteradmin see everything
+      if (session?.user?.role === "superadmin" || session?.user?.role === "masteradmin") {
         return items;
       }
 

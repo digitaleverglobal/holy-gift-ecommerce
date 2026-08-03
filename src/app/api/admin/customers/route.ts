@@ -7,6 +7,7 @@ import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { validateSearchParams } from "@/utils/validation";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 import { StatusCodes } from "http-status-codes";
 import mongoose from "mongoose";
@@ -91,7 +92,64 @@ export async function GET(request: NextRequest) {
     const searchParams = new URL(request.url).searchParams;
     const queryParams = validateSearchParams(searchParams, customerQuerySchema);
 
-    // Handle summary request
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      // Handle summary request with empty data
+      if (queryParams.summary === "true") {
+        const emptySummaryData = {
+          total_customers: 0,
+          active_customers: 0,
+          repeat_customers: 0,
+          current_month_customers: 0,
+          recent_customers: 0,
+          top_districts: [],
+          customers_by_status: [],
+        };
+        return createSuccessResponse(emptySummaryData);
+      }
+
+      // Handle paginated request with empty data
+      const emptyResponse = {
+        customers: [],
+        pagination: {
+          page: queryParams.page,
+          limit: queryParams.limit,
+          total: 0,
+          totalPages: 0,
+          hasNext: false,
+          hasPrev: false,
+        },
+        filters: {
+          search: queryParams.search || null,
+          phone: queryParams.phone || null,
+          created_date_range: {
+            start: queryParams.created_start_date || null,
+            end: queryParams.created_end_date || null,
+          },
+          last_order_date_range: {
+            start: queryParams.last_order_start_date || null,
+            end: queryParams.last_order_end_date || null,
+          },
+          order_count_range: {
+            min: queryParams.min_orders || null,
+            max: queryParams.max_orders || null,
+          },
+          order_statuses: queryParams.order_statuses?.split(",") || null,
+          product: queryParams.product || null,
+          courier_success_rate: queryParams.courier_success_rate,
+          customer_type: queryParams.customer_type,
+          tag: queryParams.tag || null,
+          district: queryParams.district || null,
+          order_amount_range: {
+            min: queryParams.min_order_amount || null,
+            max: queryParams.max_order_amount || null,
+          },
+        },
+      };
+      return createSuccessResponse(emptyResponse);
+    }
+
+    // Handle summary request (normal flow when safe mode is off)
     if (queryParams.summary === "true") {
       return await handleSummaryRequest();
     }

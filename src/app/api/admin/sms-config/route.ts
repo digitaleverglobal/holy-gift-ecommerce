@@ -10,6 +10,7 @@ import { validateRequestBody } from "@/utils/validation";
 import SMSConfigModel from "@/features/admin/sms/schema/smsConfigSchema";
 import { SMSProvider } from "@/features/admin/sms/types/smsConfig.types";
 import { updateSMSConfigSchema } from "@/features/admin/sms/validations/smsConfig.validation";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET() {
   try {
@@ -17,6 +18,11 @@ export async function GET() {
     // if (!session?.user) throw new AuthorizationError("Unauthorized");
 
     await connectToDatabase();
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
 
     // Fetch existing config
     let config = await SMSConfigModel.findOne();
@@ -101,6 +107,11 @@ export async function PUT(request: NextRequest) {
   try {
     const session = await getServerAuthSession();
     if (!session?.user) throw new AuthorizationError("Unauthorized");
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
 
     await connectToDatabase();
 

@@ -16,6 +16,7 @@ import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 const createPOSSessionSchema = z.object({
   opening_cash: z.number().min(0, "Opening cash must be at least 0"),
@@ -33,6 +34,14 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return no active session if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse({
+        activeSession: null,
+        hasActiveSession: false,
+      });
     }
 
     // Connect to database

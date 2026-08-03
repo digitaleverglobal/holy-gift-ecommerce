@@ -7,6 +7,7 @@ import { connectToDatabase } from "@/database/db";
 import "@/database/models";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { SocialLinkModel } from "@/features/admin/content-management/schema/social-links.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,6 +16,20 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(sendResponse(false, "Unauthorized", null), {
         status: 401,
       });
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(
+        sendResponse(true, "Social links retrieved successfully", {
+          social_links: [],
+          total: 0,
+          page: 1,
+          limit: 10,
+          totalPages: 0,
+        }),
+        { status: 200 }
+      );
     }
 
     await connectToDatabase();
@@ -88,6 +103,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(sendResponse(false, "Unauthorized", null), {
         status: 401,
       });
+    }
+
+    // Safe mode check - return error if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(
+        sendResponse(false, "Safe mode is active. Create operations are disabled.", null),
+        { status: 403 }
+      );
     }
 
     await connectToDatabase();

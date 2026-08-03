@@ -4,6 +4,7 @@ import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { getEchoReachToken } from "@/features/admin/ivr/lib/echoReachService";
 import { connectToDatabase } from "@/database/db";
 import { EchoReachSettingsModel } from "@/features/admin/ivr/schema/echoReachSettings.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 const ECHO_REACH_BASE_URL = "https://echoreach.sslwireless.com";
 
@@ -18,6 +19,13 @@ export async function GET(request: NextRequest) {
   try {
     const session = await getServerAuthSession();
     if (!session?.user) throw new AuthorizationError("Unauthorized");
+
+    // Safe mode check - return error if active
+    if (await isSafeModeActive()) {
+      return new Response("Safe mode is active - voice files are disabled", {
+        status: 403,
+      });
+    }
 
     const { searchParams } = new URL(request.url);
     const voiceUrl = searchParams.get("url");

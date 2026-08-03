@@ -10,6 +10,7 @@ import { validateSearchParams } from "@/utils/validation";
 import { paginationSchema } from "@/features/admin/incomes/income/validation/income.validation";
 import { ActivityLogModel } from "@/features/admin/activityLog/schema/activityLogSchema";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,6 +18,11 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // ✅ Connect DB

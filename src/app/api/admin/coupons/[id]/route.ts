@@ -14,6 +14,7 @@ import { validateRequestBody } from "@/utils/validation";
 import { updateCouponSchema } from "@/features/admin/coupons/validation/coupon.validation";
 import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
 import { ensureModelsRegistered } from "@/database/models";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 interface RouteParams {
   params: { id: string };
@@ -25,6 +26,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Connect to database and ensure models are registered
@@ -55,6 +61,11 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Validate request body
@@ -124,6 +135,11 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Connect to database and ensure models are registered

@@ -13,6 +13,7 @@ import { paginationSchema } from "@/features/auth/validation/user.validation";
 import { PaymentHistoryModel } from "@/features/admin/paymentHistory/schema/paymentHistorySchema";
 import { SupplierModel } from "@/features/admin/supplier/schema/supplier.schema";
 import { createPaymentHistorySchema } from "@/features/admin/paymentHistory/validation/paymentValidation";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,6 +21,11 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // ✅ Connect DB
@@ -105,6 +111,11 @@ export async function POST(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // ✅ Validate body

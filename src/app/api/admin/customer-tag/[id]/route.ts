@@ -8,6 +8,7 @@ import { CustomerTagModel } from "@/features/admin/generalSettings/customerTag/s
 import { StatusCodes } from "http-status-codes";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function PATCH(
   request: NextRequest,
@@ -18,6 +19,12 @@ export async function PATCH(
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     await connectToDatabase();
     const { id } = await params;
     const updated = await CustomerTagModel.findByIdAndUpdate(

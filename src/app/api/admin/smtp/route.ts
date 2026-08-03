@@ -12,6 +12,7 @@ import { StatusCodes } from "http-status-codes";
 import { SMTPValidation } from "@/features/admin/smtp/validation/smtp.validation";
 import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
 import { revalidatePath } from "next/cache";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,6 +20,11 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Connect to database
@@ -69,6 +75,11 @@ export async function POST(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Get request body

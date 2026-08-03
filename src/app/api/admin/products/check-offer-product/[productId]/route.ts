@@ -2,12 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { ensureModelsRegistered } from "@/database/models";
 import { StatusCodes } from "http-status-codes";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ productId: string }> }
 ) {
   try {
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json({
+        success: true,
+        data: { products: [] },
+      });
+    }
+
     await connectToDatabase();
     const { ProductModel } = ensureModelsRegistered();
 

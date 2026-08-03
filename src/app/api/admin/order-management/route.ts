@@ -15,6 +15,7 @@ import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { Console } from "console";
 import { AdminModel } from "@/database/models";
 import { fetchFraudCheckServer } from "@/lib/fraud-check/serverFetchFraudCheck";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // ⚡ CRITICAL PERFORMANCE INDEXES - Ensure these exist in MongoDB:
 // Priority 1 (Most Important - Apply These First):
@@ -90,6 +91,11 @@ export async function GET(request: NextRequest) {
       throw new AuthorizationError("Unauthorized");
     }
 
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     const currentUser = token.user as any;
     console.log("👤 Current User:", {
       _id: currentUser._id,
@@ -99,8 +105,8 @@ export async function GET(request: NextRequest) {
     });
 
     // 🔹 ROLE-BASED ACCESS CONTROL
-    // Check if user is super_admin to determine access level
-    const isSuperAdmin = currentUser.role === "superadmin";
+    // Check if user is super_admin or master_admin to determine access level
+    const isSuperAdmin = currentUser.role === "superadmin" || currentUser.role === "masteradmin";
 
     const url = new URL(request.url);
     const params = url.searchParams;

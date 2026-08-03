@@ -10,6 +10,7 @@ import { PaymentHistoryModel } from "@/features/admin/paymentHistory/schema/paym
 import { validateRequestBody } from "@/utils/validation";
 import { updatePaymentHistorySchema } from "@/features/admin/paymentHistory/validation/paymentValidation";
 import { SupplierModel } from "@/features/admin/supplier/schema/supplier.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -19,6 +20,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
     const session = await getServerAuthSession();
     if (!session || !session.user) throw new AuthorizationError("Unauthorized");
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
 
     await connectToDatabase();
     const resolvedParams = await params;
@@ -39,6 +45,11 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
     const session = await getServerAuthSession();
     if (!session || !session.user) throw new AuthorizationError("Unauthorized");
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
 
     const updateData = await validateRequestBody(
       request,
@@ -69,6 +80,11 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
     const session = await getServerAuthSession();
     if (!session || !session.user) throw new AuthorizationError("Unauthorized");
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
 
     await connectToDatabase();
     const resolvedParams = await params;

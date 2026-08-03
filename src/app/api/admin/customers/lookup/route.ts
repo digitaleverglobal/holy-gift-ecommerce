@@ -5,9 +5,15 @@ import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
+    // Safe mode check - return not found if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse(null, 404, "Customer not found");
+    }
+
     const { searchParams } = new URL(request.url);
     let phone = searchParams.get("phone");
 

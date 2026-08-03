@@ -2,10 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import SiteConfig from "@/features/admin/SiteSettings/schema/SiteSettings";
 import { connectToDatabase } from "@/database/db";
 import { siteSettingsSchema } from "@/features/admin/SiteSettings/lib/validations/siteSettings";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET() {
   try {
     await connectToDatabase();
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json({
+        success: true,
+        data: [],
+      });
+    }
 
     let config = await SiteConfig.findOne({});
 
@@ -31,6 +40,14 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     await connectToDatabase();
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json({
+        success: true,
+        data: [],
+      });
+    }
 
     const body = await request.json();
     const validatedData = siteSettingsSchema.parse(body);

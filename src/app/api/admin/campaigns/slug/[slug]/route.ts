@@ -5,6 +5,7 @@ import {
 } from "@/lib/errors/error-handler";
 import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
 import { connectToDatabase } from "@/database/db";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { CampaignModel } from "@/features/admin/campaigns/schema/campaign.schema";
 
 interface RouteParams {
@@ -22,6 +23,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     // Connect to database
     await connectToDatabase();
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
 
     // Find campaign by slug and populate product variants
     const campaign = await CampaignModel.findOne({ slug })

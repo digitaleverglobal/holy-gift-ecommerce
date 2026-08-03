@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { connectToDatabase } from "@/database/db";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { CashInHandModel } from "@/features/admin/cashbook/cash-in-hand/schema/cash-in-hand.schema";
 import { updateCashInHandSchema } from "@/features/admin/cashbook/cash-in-hand/validation/cash-in-hand.validation";
 import { AuthorizationError, NotFoundError } from "@/lib/errors/custom-errors";
@@ -20,6 +21,11 @@ export async function PUT(
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Validate request body
@@ -62,6 +68,11 @@ export async function DELETE(
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Connect to database

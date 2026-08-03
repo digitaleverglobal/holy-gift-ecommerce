@@ -10,6 +10,7 @@ import { paginationSchema } from "@/features/admin/products/validation/productVa
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import mongoose from "mongoose";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -17,6 +18,11 @@ interface RouteParams {
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     // Await params and extract ID
     const { id } = await params;
 

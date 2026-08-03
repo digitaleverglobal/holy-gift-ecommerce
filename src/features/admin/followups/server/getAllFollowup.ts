@@ -57,7 +57,7 @@ export async function getAllFollowup(
     }
 
     const currentUser = session.user as any;
-    const isSuperAdmin = currentUser.role === "superadmin";
+    const isSuperAdmin = currentUser.role === "superadmin" || currentUser.role === "masteradmin";
 
     // Build query object
     const query: any = {};

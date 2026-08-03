@@ -8,6 +8,7 @@ import {
 import bcrypt from "bcryptjs";
 import { connectToDatabase } from "@/database/db";
 import { uploadToSpaces, deleteFromSpaces } from "@/lib/uploadToCloud";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // GET /api/admin/profile - Get current admin profile
 export async function GET() {
@@ -19,6 +20,14 @@ export async function GET() {
         { success: false, message: "Unauthorized" },
         { status: 401 }
       );
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json({
+        success: true,
+        data: null,
+      });
     }
 
     await connectToDatabase();
@@ -57,6 +66,14 @@ export async function PUT(request: NextRequest) {
         { success: false, message: "Unauthorized" },
         { status: 401 }
       );
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json({
+        success: true,
+        data: null,
+      });
     }
 
     await connectToDatabase();

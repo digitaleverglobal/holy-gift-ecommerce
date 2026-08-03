@@ -16,6 +16,7 @@ import { getToken } from "next-auth/jwt";
 import { env } from "@/config";
 import { z } from "zod";
 import mongoose from "mongoose";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // Validation schema for query parameters
 const productDetailQuerySchema = z.object({
@@ -39,6 +40,11 @@ export async function GET(
 
     if (!token || !token.user) {
       return createSuccessResponse(null, 401, "Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     const { id: variantId } = await params;
