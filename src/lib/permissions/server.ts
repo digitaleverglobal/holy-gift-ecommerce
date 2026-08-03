@@ -15,6 +15,18 @@ export async function hasPermission(
       throw new AuthorizationError("Unauthorized");
     }
 
+    // Superadmin and masteradmin bypass all permission checks
+    if (session.user.role === "superadmin" || session.user.role === "masteradmin") {
+      if (Array.isArray(actionCodes)) {
+        return actionCodes.reduce((acc: Record<string, boolean>, code) => {
+          acc[code] = true;
+          return acc;
+        }, {});
+      } else {
+        return true;
+      }
+    }
+
     await connectToDatabase();
 
     const admin = await AdminModel.findById(session.user._id);

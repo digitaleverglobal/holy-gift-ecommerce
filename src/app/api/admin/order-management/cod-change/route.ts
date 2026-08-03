@@ -10,6 +10,7 @@ import mongoose from "mongoose";
 import { getToken } from "next-auth/jwt";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { env } from "@/config";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 function parseDate(dateStr: string | null | undefined, fallback: Date) {
   if (!dateStr) return fallback;
@@ -31,11 +32,16 @@ export async function GET(request: NextRequest) {
       throw new AuthorizationError("Unauthorized");
     }
 
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     const currentUser = token.user as any;
 
     // 🔹 ROLE-BASED ACCESS CONTROL
-    // Check if user is super_admin to determine access level
-    const isSuperAdmin = currentUser.role === "superadmin";
+    // Check if user is super_admin or master_admin to determine access level
+    const isSuperAdmin = currentUser.role === "superadmin" || currentUser.role === "masteradmin";
 
     const url = new URL(request.url);
     const params = url.searchParams;

@@ -16,6 +16,7 @@ import { validateRequestBody } from "@/utils/validation";
 import { AdminValidation } from "@/features/admin/admins/validation/admin.validation";
 import bcrypt from "bcryptjs";
 import { RoleModel } from "@/features/admin/role/schema/role.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(
   request: NextRequest,
@@ -26,6 +27,12 @@ export async function GET(
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse(null);
+    }
+
     await connectToDatabase();
 
     const adminId = (await params).id;
@@ -61,6 +68,11 @@ export async function PUT(
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse(null);
     }
 
     const adminId = (await params).id;
@@ -109,6 +121,11 @@ export async function DELETE(
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse(null);
     }
 
     // Check if admin exists

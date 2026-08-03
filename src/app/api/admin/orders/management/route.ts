@@ -7,6 +7,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { StatusCodes } from "http-status-codes";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import {
   orderManagementFiltersSchema,
@@ -45,6 +46,52 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session?.user) {
       throw new AuthorizationError("Authentication required");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      const { searchParams } = new URL(request.url);
+      const filters = orderManagementFiltersSchema.parse(
+        Object.fromEntries(searchParams.entries())
+      );
+
+      const limit = filters.limit || 20;
+      const currentPage = filters.page || 1;
+
+      const emptyResponse: OrderManagementApiResponse = {
+        success: true,
+        data: {
+          orders: [],
+          pagination: {
+            currentPage,
+            totalPages: 0,
+            totalItems: 0,
+            itemsPerPage: limit,
+            hasNextPage: false,
+            hasPrevPage: false,
+          },
+          tabCounts: {
+            all: 0,
+            today: 0,
+            pending: 0,
+            confirmed: 0,
+            in_courier: 0,
+            delivered: 0,
+            cancelled: 0,
+            returned: 0,
+          },
+          filterOptions: {
+            orderSources: [],
+            orderTags: [],
+            customerTags: [],
+            districts: [],
+            employees: [],
+          },
+        },
+        message: "Orders retrieved successfully",
+      };
+
+      return createSuccessResponse(emptyResponse, StatusCodes.OK);
     }
 
     // Database connection

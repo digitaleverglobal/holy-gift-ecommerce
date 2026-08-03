@@ -5,6 +5,7 @@ import {
   OrderModel,
   ProductModel,
 } from "@/database/models";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { DeliveryPartnerModel } from "@/features/admin/deliveryPartners/schema/deliveryPartners.schema";
 import { VariantAttributeModel } from "@/features/admin/products/schema/variantAttribute.schema";
@@ -50,6 +51,11 @@ export async function GET(
 
     if (!token || !token.user) {
       throw new AuthenticationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     const currentUser = token.user as any;

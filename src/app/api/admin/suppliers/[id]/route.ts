@@ -4,6 +4,7 @@ import {
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { updateSupplierSchema } from "@/features/admin/supplier/validation/supplier.validation";
@@ -25,6 +26,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Validate ObjectId format
@@ -54,6 +60,11 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Validate ObjectId format
@@ -116,6 +127,11 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Validate ObjectId format

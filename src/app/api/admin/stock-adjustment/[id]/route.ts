@@ -14,6 +14,7 @@ import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { VariantAttributeModel } from "@/features/admin/products/schema/variantAttribute.schema";
 import { AttributeItemModel } from "@/features/admin/attributes/schema/attributeItem.schema";
 import { AttributeModel } from "@/features/admin/attributes/schema/attribute.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -21,6 +22,10 @@ interface RouteParams {
 
 export async function GET(req: NextRequest, { params }: RouteParams) {
   try {
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
     await connectToDatabase();
 
     const { id } = await params;
@@ -83,6 +88,11 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     await connectToDatabase();

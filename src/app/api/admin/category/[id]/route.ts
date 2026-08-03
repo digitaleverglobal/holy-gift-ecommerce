@@ -16,6 +16,7 @@ import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { CategoryValidation } from "@/features/admin/categories/validation/categoryValidation";
 import { revalidatePath } from "next/cache";
 import { uploadToSpaces, deleteFromSpaces } from "@/lib/uploadToCloud";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(
   request: NextRequest,
@@ -27,6 +28,11 @@ export async function GET(
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse({});
     }
 
     const categoryId = params.id;
@@ -54,6 +60,11 @@ export async function PUT(
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse({});
     }
 
     // Check if the category exists
@@ -156,6 +167,11 @@ export async function DELETE(
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse({});
     }
 
     // Check if category exists

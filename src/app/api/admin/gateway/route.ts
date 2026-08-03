@@ -6,12 +6,18 @@ import { connectToDatabase } from "@/database/db";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET() {
   try {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     await connectToDatabase();

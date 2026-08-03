@@ -9,6 +9,7 @@ import { connectToDatabase } from "@/database/db";
 import { ActivityLogModel } from "@/features/admin/activityLog/schema/activityLogSchema";
 import { querySchema } from "@/features/admin/activityLog/validation/activityLog.validation";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -16,6 +17,19 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse({
+        logs: [],
+        pagination: {
+          page: 1,
+          limit: 10,
+          total: 0,
+          totalPages: 0,
+        },
+      });
     }
 
     // Parse and validate query parameters

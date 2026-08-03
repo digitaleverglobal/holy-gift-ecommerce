@@ -16,12 +16,18 @@ import { AdminModel } from "@/database/models";
 import { ActivityLogModel } from "@/features/admin/activityLog/schema/activityLogSchema";
 import { UAParser } from "ua-parser-js";
 import axios from "axios";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     await connectToDatabase();
@@ -94,6 +100,11 @@ export async function POST(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     await connectToDatabase();

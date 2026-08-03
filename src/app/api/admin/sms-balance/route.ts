@@ -8,11 +8,17 @@ import {
 } from "@/lib/errors/error-handler";
 import SMSConfigModel from "@/features/admin/sms/schema/smsConfigSchema";
 import { createBackwardCompatibleConfig } from "@/features/admin/sms/utils/configHelper";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET() {
   try {
     const session = await getServerAuthSession();
     if (!session?.user) throw new AuthorizationError("Unauthorized");
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
 
     await connectToDatabase();
 

@@ -11,6 +11,7 @@ import {
 } from "@/lib/errors/error-handler";
 import { NextRequest } from "next/server";
 import mongoose from "mongoose";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 interface ProductReport {
   _id: mongoose.Types.ObjectId;
@@ -38,6 +39,11 @@ interface PaginationMeta {
 
 export async function GET(request: NextRequest) {
   try {
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     await connectToDatabase();
     const url = new URL(request.url);
     const params = url.searchParams;

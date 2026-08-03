@@ -13,6 +13,7 @@ import { DeliveryPartnerModel } from "@/features/admin/deliveryPartners/schema/d
 import { StatusCodes } from "http-status-codes";
 import mongoose from "mongoose";
 import { z } from "zod";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -28,6 +29,11 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     const { id: partnerId } = await context.params;
@@ -65,6 +71,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     const { id: partnerId } = await context.params;

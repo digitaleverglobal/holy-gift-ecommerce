@@ -7,6 +7,7 @@ import {
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // GET - Fetch order limiter settings
 export async function GET(request: NextRequest) {
@@ -15,6 +16,24 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return default disabled settings if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse({
+        enable_order_limiter: false,
+        time_limit_minutes: 60,
+        maximum_orders: 1,
+        check_by_device_id: true,
+        check_by_ip_address: false,
+        check_by_phone_number: false,
+        enable_success_rate_blocking: false,
+        minimum_success_rate: 50,
+        success_rate_failure_message:
+          "Your order cannot be processed due to security concerns. Please contact customer support.",
+        custom_message:
+          "You are allowed to place maximum {max_orders} order(s) within {block_time} hours. Please try again later.",
+      });
     }
 
     // Connect to database

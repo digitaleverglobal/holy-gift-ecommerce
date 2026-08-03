@@ -17,6 +17,7 @@ import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // Validation schema for manufacture updates
 const updateManufactureSchema = z.object({
@@ -63,6 +64,11 @@ export async function PATCH(
 
     if (!session.user.role.includes("admin")) {
       throw new AuthorizationError("Insufficient permissions");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     const { id: manufactureId } = await params;
@@ -388,6 +394,11 @@ export async function GET(
       throw new AuthorizationError("Unauthorized");
     }
 
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     const { id: manufactureId } = await params;
     if (!manufactureId) {
       throw new BadRequestError("Manufacture ID is required");
@@ -432,6 +443,11 @@ export async function DELETE(
 
     if (!session.user.role.includes("admin")) {
       throw new AuthorizationError("Insufficient permissions");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     const { id: manufactureId } = await params;

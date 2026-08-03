@@ -16,6 +16,7 @@ import {
 } from "@/features/admin/incomes/income/validation/income.validation";
 import { IncomeModel } from "@/features/admin/incomes/income/schema/income.schema";
 import { IncomePurposeModel } from "@/features/admin/incomes/incomePurpose/schema/incomePurpose.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { StatusCodes } from "http-status-codes";
 
 export async function GET(request: NextRequest) {
@@ -24,6 +25,11 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Connect to database

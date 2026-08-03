@@ -11,6 +11,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 /**
  * Helper function to update product variant stock for Steadfast orders
@@ -522,6 +523,13 @@ export async function GET(
     if (!session?.user) {
       return NextResponse.json(sendResponse(false, "Unauthorized"), {
         status: 401,
+      });
+    }
+
+    // Safe mode check - return not found if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(sendResponse(false, "Order not found"), {
+        status: 404,
       });
     }
 

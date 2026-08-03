@@ -17,6 +17,7 @@ import {
 import { BrandModel } from "@/features/admin/brands/schema/brand.schema";
 import { StatusCodes } from "http-status-codes";
 import { uploadToSpaces } from "@/lib/uploadToCloud";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,6 +25,38 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      // Check if summary is requested
+      const searchParams = new URL(request.url).searchParams;
+      const summary = searchParams.get("summary");
+
+      if (summary === "true") {
+        // Return empty summary
+        return createSuccessResponse({
+          total_brands: 0,
+          active_brands: 0,
+          inactive_brands: 0,
+          recent_brands: 0,
+        });
+      }
+
+      // Return empty brands list
+      return createSuccessResponse({
+        brands: [],
+        pagination: {
+          page: 1,
+          limit: 10,
+          total: 0,
+          totalPages: 0,
+        },
+        filters: {
+          search: null,
+          status: null,
+        },
+      });
     }
 
     // Connect to database

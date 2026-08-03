@@ -5,6 +5,7 @@ import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { connectToDatabase } from "@/database/db";
 import { EchoReachProductVoiceModel } from "@/features/admin/ivr/schema/echoReachProductVoice.schema";
 import mongoose from "mongoose";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 /**
  * GET /api/admin/ivr/echoreach/product-voice
@@ -14,6 +15,11 @@ export async function GET(_request: NextRequest) {
   try {
     const session = await getServerAuthSession();
     if (!session?.user) throw new AuthorizationError("Unauthorized");
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return Response.json({ success: true, data: [] });
+    }
 
     await connectToDatabase();
 
@@ -35,6 +41,14 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getServerAuthSession();
     if (!session?.user) throw new AuthorizationError("Unauthorized");
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return Response.json({
+        success: true,
+        message: "Safe mode is active - changes are disabled",
+      });
+    }
 
     await connectToDatabase();
 

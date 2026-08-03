@@ -55,8 +55,8 @@ export function StrictUserPermissionsWrapper({
 
   const { permissionsMap } = useUserPermissionsStore();
 
-  // Handle superadmin - they have access to everything
-  if (session?.user?.role === "superadmin") {
+  // Handle superadmin and masteradmin - they have access to everything
+  if (session?.user?.role === "superadmin" || session?.user?.role === "masteradmin") {
     return <>{children}</>;
   }
 

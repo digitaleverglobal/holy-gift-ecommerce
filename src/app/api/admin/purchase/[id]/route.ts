@@ -4,6 +4,7 @@ import {
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { PurchaseModel } from "@/features/admin/purchase/schema/purchaseSchema";
@@ -29,6 +30,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     await connectToDatabase();
@@ -164,6 +170,11 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       throw new AuthorizationError("Unauthorized");
     }
 
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     // Validate request body
     const updateData = await validateRequestBody(request, updatePurchaseSchema);
     await connectToDatabase();
@@ -273,6 +284,11 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     await connectToDatabase();

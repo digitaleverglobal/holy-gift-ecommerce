@@ -34,6 +34,7 @@ import { z } from "zod";
 import { uploadToSpaces } from "@/lib/uploadToCloud";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 async function generateInvoiceId(): Promise<string> {
   try {
@@ -405,6 +406,11 @@ export async function POST(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     await connectToDatabase();
@@ -948,6 +954,12 @@ export async function GET(request: NextRequest) {
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     await connectToDatabase();
     const url = new URL(request.url);
     const params = url.searchParams;

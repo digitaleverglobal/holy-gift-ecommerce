@@ -12,6 +12,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { RoleModel } from "@/features/admin/role/schema/role.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function PATCH(
   request: NextRequest,
@@ -24,6 +25,11 @@ export async function PATCH(
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Connect to database

@@ -406,6 +406,12 @@ export const menuData: MenuItem[] = [
         href: "/admin/settings/ivr",
         permission: PERMISSIONS.SETTINGS.GENERAL,
       },
+      {
+        id: "security-settings",
+        label: "Security Settings",
+        href: "/admin/settings/security",
+        permission: PERMISSIONS.SETTINGS.GENERAL, // Only accessible to masteradmin (checked in page)
+      },
     ],
   },
   {

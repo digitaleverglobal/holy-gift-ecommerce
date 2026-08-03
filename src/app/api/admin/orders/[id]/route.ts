@@ -10,6 +10,7 @@ import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { z } from "zod";
 import { ProductVariantModel } from "@/database/models";
 import { OrderNoteModel } from "@/features/admin/orders/schema/noteSchema";
@@ -27,6 +28,14 @@ export async function GET(
       return NextResponse.json(
         { status: false, message: "Unauthorized" },
         { status: 401 }
+      );
+    }
+
+    // Safe mode check - return not found if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(
+        { succcess: false, message: "Order not found" },
+        { status: 404 }
       );
     }
 

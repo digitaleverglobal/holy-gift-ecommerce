@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { DailyProfitLossModel } from "@/features/admin/daily-profit-loss/schema/dailyLossProfitSchema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import { createSuccessResponse } from "@/lib/errors/error-handler";
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,12 +15,25 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    await connectToDatabase();
-
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get("page") || "1");
     const limit = parseInt(searchParams.get("limit") || "10");
     const skip = (page - 1) * limit;
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse({
+        records: [],
+        pagination: {
+          page,
+          limit,
+          total: 0,
+          totalPages: 0,
+        },
+      });
+    }
+
+    await connectToDatabase();
 
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");

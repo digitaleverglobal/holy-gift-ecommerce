@@ -7,6 +7,7 @@ import mongoose from "mongoose";
 interface PermissionCheckResult {
   hasPermission: boolean;
   isSuperAdmin: boolean;
+  isMasterAdmin: boolean;
   userId: string | null;
 }
 
@@ -37,15 +38,17 @@ export async function checkUserPermission(
       return {
         hasPermission: false,
         isSuperAdmin: false,
+        isMasterAdmin: false,
         userId: null,
       };
     }
 
-    // Check if user is superadmin - superadmins have all permissions
-    if (admin.role === "superadmin") {
+    // Check if user is superadmin or masteradmin - they have all permissions
+    if (admin.role === "superadmin" || admin.role === "masteradmin") {
       return {
         hasPermission: true,
-        isSuperAdmin: true,
+        isSuperAdmin: admin.role === "superadmin",
+        isMasterAdmin: admin.role === "masteradmin",
         userId: userId,
       };
     }
@@ -62,6 +65,7 @@ export async function checkUserPermission(
         return {
           hasPermission,
           isSuperAdmin: false,
+          isMasterAdmin: false,
           userId: userId,
         };
       }
@@ -70,6 +74,7 @@ export async function checkUserPermission(
     return {
       hasPermission: false,
       isSuperAdmin: false,
+      isMasterAdmin: false,
       userId: userId,
     };
   } catch (error) {
@@ -77,6 +82,7 @@ export async function checkUserPermission(
     return {
       hasPermission: false,
       isSuperAdmin: false,
+      isMasterAdmin: false,
       userId: null,
     };
   }

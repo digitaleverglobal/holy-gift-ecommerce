@@ -16,6 +16,8 @@ export const env = {
   // MONGO_APPNAME: process.env.MONGO_APP_NAME as string,
   SUPERADMIN_MAIL: process.env.SUPERADMIN_MAIL as string,
   SUPERADMIN_PASSWORD: process.env.SUPERADMIN_PASSWORD as string,
+  MASTERADMIN_MAIL: process.env.MASTERADMIN_MAIL as string,
+  MASTERADMIN_PASSWORD: process.env.MASTERADMIN_PASSWORD as string,
   BCRYPT_SALT_ROUNDS: process.env.BCRYPT_SALT_ROUNDS,
   JWT_SECRET: process.env.JWT_SECRET as string,
   AWS_REGION: process.env.AWS_REGION as string,

@@ -10,6 +10,7 @@ import {
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { DeliveryPartnerModel } from "@/features/admin/deliveryPartners/schema/deliveryPartners.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 interface RouteContext {
   params: Promise<{ partnerCode: string }>;
@@ -27,6 +28,11 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     const { partnerCode } = await context.params;

@@ -11,6 +11,7 @@ import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { z } from "zod";
 
 // Validation schema for query parameters
@@ -33,6 +34,31 @@ export async function GET(request: NextRequest) {
 
     if (!token || !token.user) {
       return createSuccessResponse(null, 401, "Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      const url = new URL(request.url);
+      const queryParams = Object.fromEntries(url.searchParams.entries());
+      const validatedParams = topEmployeesQuerySchema.parse(queryParams);
+      const { dateFrom, dateTo } = validatedParams;
+
+      const now = new Date();
+      const startDate = dateFrom
+        ? new Date(dateFrom)
+        : new Date(now.getFullYear(), now.getMonth(), 1);
+      const endDate = dateTo ? new Date(dateTo) : now;
+
+      return createSuccessResponse({
+        employees: [],
+        totalEmployees: 0,
+        totalRevenue: 0,
+        totalOrders: 0,
+        period: {
+          start: startDate.toISOString(),
+          end: endDate.toISOString(),
+        },
+      });
     }
 
     // Parse and validate query parameters

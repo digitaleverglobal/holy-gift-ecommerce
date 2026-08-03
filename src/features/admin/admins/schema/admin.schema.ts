@@ -48,8 +48,8 @@ const adminSchema = new Schema<IAdmin>(
     role: {
       type: String,
       enum: {
-        values: ["admin", "superadmin"],
-        message: "Role must be either admin or superadmin",
+        values: ["admin", "superadmin", "masteradmin"],
+        message: "Role must be either admin, superadmin, or masteradmin",
       },
       default: "admin",
     },
