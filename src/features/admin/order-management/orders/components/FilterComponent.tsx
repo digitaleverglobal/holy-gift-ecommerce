@@ -33,18 +33,13 @@ import { IOrderSelectorProps, OrderDetailsProps } from "../types";
 import UtilButtons from "./UtilButtons";
 
 // Helper function to get today's default dates
-// Helper function to convert date to BDT timezone ISO string (preserves local time)
-const toLocalISOString = (date: Date): string => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  const seconds = String(date.getSeconds()).padStart(2, "0");
-  const milliseconds = String(date.getMilliseconds()).padStart(3, "0");
-
-  // Return in ISO format but with local time (not UTC)
-  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}.${milliseconds}`;
+// Helper function to convert date to UTC ISO string
+// This ensures dates sent to server are in proper UTC format (with 'Z' suffix)
+// to avoid timezone mismatch between client (Bangladesh UTC+6) and server (UTC)
+const toUTCISOString = (date: Date): string => {
+  // Use standard Date.toISOString() which returns UTC time with 'Z' suffix
+  // This ensures the server interprets the date correctly regardless of server timezone
+  return date.toISOString();
 };
 
 // Helper function to get today's default dates - FULL 24 HOURS
@@ -57,8 +52,8 @@ const getTodayHoldFollowUpDates = () => {
   to.setHours(23, 59, 59, 999); // 23:59:59.999 PM (end of day)
 
   return {
-    from: toLocalISOString(from),
-    to: toLocalISOString(to),
+    from: toUTCISOString(from),
+    to: toUTCISOString(to),
   };
 };
 const parseQueryParams = (params: URLSearchParams) => {
@@ -342,13 +337,13 @@ const FilterComponent = ({
                       to.setHours(23, 59, 59, 999); // End of day
 
                       updateQuery({
-                        from: toLocalISOString(from),
-                        to: toLocalISOString(to),
+                        from: toUTCISOString(from),
+                        to: toUTCISOString(to),
                       });
                     } else {
                       updateQuery({
-                        from: data?.from ? toLocalISOString(data.from) : "",
-                        to: data?.to ? toLocalISOString(data.to) : "",
+                        from: data?.from ? toUTCISOString(data.from) : "",
+                        to: data?.to ? toUTCISOString(data.to) : "",
                       });
                     }
                   }}
@@ -378,16 +373,16 @@ const FilterComponent = ({
                       to.setHours(23, 59, 59, 999); // End of day
 
                       updateQuery({
-                        courierSubmittedAtFrom: toLocalISOString(from),
-                        courierSubmittedAtTo: toLocalISOString(to),
+                        courierSubmittedAtFrom: toUTCISOString(from),
+                        courierSubmittedAtTo: toUTCISOString(to),
                       });
                     } else {
                       updateQuery({
                         courierSubmittedAtFrom: data?.from
-                          ? toLocalISOString(data.from)
+                          ? toUTCISOString(data.from)
                           : "",
                         courierSubmittedAtTo: data?.to
-                          ? toLocalISOString(data.to)
+                          ? toUTCISOString(data.to)
                           : "",
                       });
                     }
@@ -613,16 +608,16 @@ const FilterComponent = ({
                       to.setHours(23, 59, 59, 999); // End of day
 
                       updateQuery({
-                        noteAddedAtFrom: toLocalISOString(from),
-                        noteAddedAtTo: toLocalISOString(to),
+                        noteAddedAtFrom: toUTCISOString(from),
+                        noteAddedAtTo: toUTCISOString(to),
                       });
                     } else {
                       updateQuery({
                         noteAddedAtFrom: data?.from
-                          ? toLocalISOString(data.from)
+                          ? toUTCISOString(data.from)
                           : "",
                         noteAddedAtTo: data?.to
-                          ? toLocalISOString(data.to)
+                          ? toUTCISOString(data.to)
                           : "",
                       });
                     }
@@ -654,16 +649,16 @@ const FilterComponent = ({
                         to.setHours(23, 59, 59, 999); // End of day
 
                         updateQuery({
-                          holdFollowUpFrom: toLocalISOString(from),
-                          holdFollowUpTo: toLocalISOString(to),
+                          holdFollowUpFrom: toUTCISOString(from),
+                          holdFollowUpTo: toUTCISOString(to),
                         });
                       } else {
                         updateQuery({
                           holdFollowUpFrom: data?.from
-                            ? toLocalISOString(data.from)
+                            ? toUTCISOString(data.from)
                             : "",
                           holdFollowUpTo: data?.to
-                            ? toLocalISOString(data.to)
+                            ? toUTCISOString(data.to)
                             : "",
                         });
                       }
@@ -695,16 +690,16 @@ const FilterComponent = ({
                       to.setHours(23, 59, 59, 999); // End of day
 
                       updateQuery({
-                        orderStatusAddedAtFrom: toLocalISOString(from),
-                        orderStatusAddedAtTo: toLocalISOString(to),
+                        orderStatusAddedAtFrom: toUTCISOString(from),
+                        orderStatusAddedAtTo: toUTCISOString(to),
                       });
                     } else {
                       updateQuery({
                         orderStatusAddedAtFrom: data?.from
-                          ? toLocalISOString(data.from)
+                          ? toUTCISOString(data.from)
                           : "",
                         orderStatusAddedAtTo: data?.to
-                          ? toLocalISOString(data.to)
+                          ? toUTCISOString(data.to)
                           : "",
                       });
                     }
