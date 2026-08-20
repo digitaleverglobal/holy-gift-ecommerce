@@ -12,7 +12,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "build-indexes": "node scripts/build-indexes.js",
-    "migrate:sms-config": "ts-node scripts/migrate-sms-config.ts"
+    "migrate:sms-config": "ts-node scripts/migrate-sms-config.ts",
+    "migrate:complaint-system": "ts-node src/scripts/migrate-complaint-system.ts",
+    "migrate:complaint-system:rollback": "ts-node src/scripts/migrate-complaint-system.ts rollback"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.940.0",

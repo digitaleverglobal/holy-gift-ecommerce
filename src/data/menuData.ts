@@ -320,6 +320,13 @@ export const menuData: MenuItem[] = [
     permission: PERMISSIONS.SUPPORT.MANAGE,
   },
   {
+    id: "complaint-management",
+    label: "Complaint Management",
+    icon: "AlertCircle",
+    href: "/admin/complaints",
+    permission: PERMISSIONS.SUPPORT.MANAGE,
+  },
+  {
     id: "fraud-checker",
     label: "Fraud Checker",
     icon: "CircleCheckBig",
