@@ -1,0 +1,1053 @@
+# Holy Gift E-Commerce - Complete Project Documentation
+
+## Table of Contents
+1. [Project Overview](#project-overview)
+2. [Tech Stack](#tech-stack)
+3. [Project Structure](#project-structure)
+4. [Authentication & Authorization](#authentication--authorization)
+5. [Database Models](#database-models)
+6. [API Routes](#api-routes)
+7. [Admin Modules](#admin-modules)
+8. [Client Features](#client-features)
+9. [Key Libraries & Utilities](#key-libraries--utilities)
+10. [Environment Configuration](#environment-configuration)
+
+---
+
+## Project Overview
+
+**Holy Gift E-Commerce** is a comprehensive e-commerce platform built with Next.js 15, featuring both admin and customer-facing interfaces. The platform supports:
+
+- Multi-role authentication (admin, superadmin, masteradmin, customer)
+- Complete order management system
+- Point of Sale (POS) functionality
+- Inventory management
+- Agent incentive system
+- Payment gateway integration (SSLCOMMERZ)
+- Courier integration (Steadfast, EC, Pathao, etc.)
+- Customer management with fraud detection
+- Content management system
+- Advanced reporting and analytics
+
+---
+
+## Tech Stack
+
+### Frontend
+- **Framework**: Next.js 15.4.10 (App Router)
+- **UI**: React 19.1.0
+- **Styling**: Tailwind CSS 4
+- **State Management**: Zustand 5.0.6
+- **Components**: Radix UI primitives
+- **Icons**: Lucide React, React Icons
+- **Charts**: Recharts 2.15.4
+- **Rich Text**: Tiptap 3.14.0, Jodit React 5.2.19
+- **Forms**: React Hook Form 7.61.1 + Zod 4.0.14
+- **PDF Generation**: jsPDF 3.0.3, @react-pdf/renderer 4.3.0
+- **Drag & Drop**: @hello-pangea/dnd 18.0.1
+
+### Backend
+- **Runtime**: Next.js API Routes
+- **Database**: MongoDB (via Mongoose 8.16.5)
+- **Authentication**: NextAuth 4.24.11
+- **File Storage**: AWS S3 (@aws-sdk/client-s3 3.940.0)
+- **Email**: Nodemailer 6.10.1
+- **SMS**: Custom integration
+- **Payment**: SSLCOMMERZ (sslcommerz-lts 1.2.0)
+
+### Development
+- **Language**: TypeScript 5
+- **Package Manager**: npm
+- **Linting**: ESLint 9, Prettier
+- **Testing**: (Not configured)
+
+---
+
+## Project Structure
+
+```
+src/
+├── app/                          # Next.js App Router
+│   ├── (admin)/                 # Admin routes group
+│   │   └── admin/               # Admin pages
+│   ├── (auth)/                  # Authentication routes
+│   ├── (checkout)/             # Checkout flow
+│   ├── (customer)/              # Customer dashboard
+│   ├── (home)/                  # Public-facing pages
+│   ├── (product-details)/      # Product detail pages
+│   └── api/                     # API routes
+│       ├── admin/               # Admin-specific APIs
+│       ├── auth/                # Authentication APIs
+│       ├── customer/             # Customer APIs
+│       └── [various]/           # Feature-specific APIs
+├── components/                  # Shared React components
+│   ├── ui/                      # Base UI components
+│   ├── Shared/                  # Shared complex components
+│   └── [feature]/               # Feature-specific components
+├── config/                      # Configuration files
+├── context/                     # React contexts
+├── data/                        # Static data (menuData, etc.)
+├── database/                    # Database connection & models
+│   ├── db.ts                    # MongoDB connection
+│   └── models.ts                # Model registry
+├── features/                    # Feature-based architecture
+│   ├── admin/                   # Admin features
+│   ├── auth/                    # Authentication logic
+│   ├── client/                  # Client-facing features
+│   ├── customer/                # Customer features
+│   └── customer-user/           # Customer user management
+├── hook/                        # Custom hooks
+├── hooks/                       # More custom hooks
+├── lib/                         # Utility libraries
+│   ├── api/                     # API utilities
+│   ├── permissions/             # Permission helpers
+│   ├── payment/                 # Payment logic
+│   └── utils.ts                 # General utilities
+├── middleware.ts                # Next.js middleware
+├── permissions/                 # Permission definitions
+├── store/                       # Zustand stores
+├── types/                       # TypeScript type definitions
+└── utils/                       # Utility functions
+```
+
+---
+
+## Authentication & Authorization
+
+### User Roles
+
+1. **Master Admin** - Highest privilege, full system access
+2. **Super Admin** - Administrative access with some restrictions
+3. **Admin** - Regular admin with role-based permissions
+4. **Customer** - E-commerce customer
+
+### Authentication Flow
+
+#### Admin Login
+- **Provider**: `admin-login` (Credentials)
+- **Endpoint**: `/api/admin/auth/login`
+- **Session**: JWT-based (12-hour expiry)
+- **Features**:
+  - IP and User Agent tracking
+  - SMS notification on login
+  - Last login tracking
+
+#### Customer Login
+- **Provider**: `customer-login` (Credentials) or Google OAuth
+- **Endpoint**: `/api/customer/auth/login`
+- **Session**: JWT-based (12-hour expiry)
+- **Features**:
+  - Phone/Email login
+  - Google OAuth integration
+
+### Permission System
+
+#### Permission Structure
+Permissions are defined in [`src/features/admin/permission/lib/constants.ts`](src/features/admin/permission/lib/constants.ts):
+
+```typescript
+PERMISSIONS = {
+  DASHBOARD: { VIEW, DASHBOARD_PROFIT, DASHBOARD_GRAPH },
+  PRODUCT: { VIEW, CREATE, EDIT, DELETE },
+  ORDER: { CREATE, EDIT, ALL, PENDING, ... },
+  CATEGORY: { VIEW },
+  BRANDS: { VIEW },
+  // ... many more
+}
+```
+
+#### Permission Check Flow
+1. User's `admin_role` contains array of Permission IDs
+2. Permission stored in session (minimal to avoid JWT bloat)
+3. `checkPermission()` utility verifies access
+4. Client-side components use `usePermissions` hook
+5. Server-side routes use `checkServerPermission()`
+
+### Middleware Protection
+
+[`src/middleware.ts`](src/middleware.ts) handles:
+- Route protection based on user role
+- Automatic redirects for authenticated/unauthenticated users
+- Separation of admin and customer areas
+
+---
+
+## Database Models
+
+### Core Models
+
+#### 1. **Admin (Admins)**
+[`src/features/admin/admins/schema/admin.schema.ts`](src/features/admin/admins/schema/admin.schema.ts)
+
+```typescript
+{
+  email: string (unique)
+  password: string (hashed)
+  name: string
+  address: string
+  image: string
+  phone: string
+  role: "admin" | "superadmin" | "masteradmin"
+  admin_role: ObjectId (ref: Role)
+  isActive: boolean
+  lastLogin: Date
+  // Agent incentive fields
+  current_agent_type: "CS" | "TS" | null
+  agent_status: "active" | "inactive"
+  basic_salary: number
+}
+```
+
+#### 2. **Customer (Customer)**
+[`src/features/admin/customer/schema/customerSchema.ts`](src/features/admin/customer/schema/customerSchema.ts)
+
+```typescript
+{
+  name: string
+  phone: string (unique, required)
+  alternative_phone: string
+  email: string
+  status: "active" | "inactive" | "blocked" | "blacklisted"
+  customer_tag: ObjectId (ref: CustomerTag)
+  notes: string
+  total_order: number
+  total_completed_order: number
+  address: string
+  district: string
+  block_info: {
+    status: "none" | "auto_blocked" | "manually_blocked" | "permanent" | "whitelisted"
+    reason: string
+    ip_address: string
+    device_id: string
+    phone_number: string
+    blocked_at: Date
+    unblock_at: Date
+  }
+  offers: [CustomerOffer]
+}
+```
+
+#### 3. **Order (Order)**
+[`src/features/admin/orders/schema/orderSchema.ts`](src/features/admin/orders/schema/orderSchema.ts)
+
+```typescript
+{
+  customer: ObjectId (ref: Customer)
+  shipping_address: string
+  district: string
+  thana: string
+  delivery_location: "inside_dhaka" | "outside_dhaka"
+  user_ip: string
+  order_type: "online" | "pos" | "pre_order" | "dashboard"
+  pos_id: ObjectId (ref: POSSession)
+  pre_order_id: ObjectId (ref: PreOrder)
+  order_source: ObjectId (ref: OrderSource)
+  order_tag: ObjectId (ref: OrderTag)
+  customer_tag: ObjectId (ref: CustomerTag)
+  
+  // Status & Payment
+  is_duplicate: boolean
+  order_status: "pending" | "not_responding" | "processing" | "delivered" | 
+                "completed" | "in_courier" | "cancelled" | "returned" |
+                "partially_returned" | "confirmed" | "hold" | "pending_return" |
+                "damaged" | "hand_delivery" | "hand_delivery_completed" | 
+                "other" | "in_complete"
+  payment_method: ObjectId (ref: PaymentMethod)
+  payment_status: "unpaid" | "partial" | "paid" | "refunded"
+  
+  // Order Details
+  attachment: string
+  reference_no: string
+  invoice_id: string
+  
+  // Assignment
+  courier_submitted_at: Date
+  assigned_to: ObjectId (ref: Admins)
+  assign_by: ObjectId (ref: Admins)
+  assigned_at: Date
+  
+  // Courier
+  selected_delivery_option: ObjectId (ref: DeliveryOption)
+  device_id: string
+  courier: string (enum of couriers)
+  courier_inv_id: string
+  courier_status: string
+  
+  // Pricing
+  transaction_id: string
+  shipping_charge: number
+  subtotal: number
+  discount_type: "percentage" | "amount" | "none"
+  discount_amount: number
+  grand_total: number
+  advance_payment: number
+  due_amount: number
+  paid_amount: number
+  courier_charge_to_me: number
+  
+  // Coupon
+  coupon_id: ObjectId (ref: Coupon)
+  coupon_code: string
+  coupon_discount_type: "percentage" | "amount"
+  coupon_discount_amount: number
+  coupon_amount: number
+  original_subtotal: number
+  offer_discount_amount: number
+  
+  // Payment Gateway Data
+  payment_gateway_data: {
+    gateway: string
+    payment_id: string
+    redirect_url: string
+  }
+  
+  // Steadfast Integration
+  steadfast_consignment_id: number
+  steadfast_invoice_id: string
+  steadfast_tracking_code: string
+  steadfast_status: string
+  steadfast_sent_at: Date
+  
+  // Tracking Dates
+  delivered_at: Date
+  completed_at: Date
+  cancelled_at: Date
+  cancel_reason: ObjectId (ref: CancelReason)
+  cancel_note: string
+  
+  // Return Tracking
+  return_amount: number
+  return_note: string
+  return_processed_by: ObjectId (ref: Admins)
+  return_processed_at: Date
+  
+  // Follow-up Tracking
+  follow_up_date: Date
+  follow_up_note: string
+  hold_reason: string
+  hold_set_by: ObjectId (ref: Admins)
+  hold_set_at: Date
+  
+  // Print Tracking
+  is_printed: boolean
+  printed_at: Date
+  printed_by: ObjectId (ref: Admins)
+  
+  // COD Change
+  cod_change: boolean
+  cod_changed_at: Date
+  cod_change_approved: boolean
+  cod_change_approved_at: Date
+  cod_change_approved_by: ObjectId (ref: Admins)
+  
+  // Agent Incentive
+  sale_type: "normal" | "cross_sell" | "up_sell" | "bundle"
+  has_additional_products: boolean
+  additional_products_amount: number
+  
+  // Earned Offers
+  earned_offers: [{
+    title: string
+    description: string
+    offer_type: "percentage" | "value" | "free_delivery"
+    value: number
+    validity: number
+    expires_at: Date
+    source_product_id: ObjectId
+    products: [...]
+  }]
+}
+```
+
+**Order Items** (separate model):
+```typescript
+{
+  order_id: ObjectId (ref: Order)
+  product_variant_id: ObjectId (ref: ProductVariant)
+  quantity: number
+  unit_price: number
+  subtotal: number
+  discount_type: string
+  discount_amount: number
+  grand_total: number
+  return_quantity: number
+  return_reason: string
+  return_date: Date
+  return_status: "none" | "requested" | "approved" | "rejected" | "completed"
+}
+```
+
+#### 4. **Product (Product)**
+[`src/features/admin/products/schema/product.schema.ts`](src/features/admin/products/schema/product.schema.ts)
+
+```typescript
+{
+  title: string
+  category_id: ObjectId (ref: Category)
+  brand: ObjectId (ref: Brand)
+  subtitle: string
+  short_description: string
+  long_description: string
+  images: [string]
+  slug: string (unique)
+  SKU: string
+  regular_price: number
+  special_price: number
+  shipping_weight: number
+  type: "single" | "combo" | "raw-material"
+  status: "active" | "inactive"
+  is_campaigned_product: boolean
+  payment_option: "partial-payment" | "full-payment" | "no-payment"
+  partial_payment_amount: number
+  is_add_to_cart: boolean
+  offer_products: {
+    title: string
+    description: string
+    offer_type: "percentage" | "value" | "free_delivery"
+    value: number
+    validity: number
+    products: [ObjectId]
+    offer_image: string
+  }
+}
+```
+
+#### 5. **Product Variant (ProductVariant)**
+Related to product attributes (size, color, etc.)
+
+#### 6. **Role (Role)**
+[`src/features/admin/role/schema/role.schema.ts`](src/features/admin/role/schema/role.schema.ts)
+
+```typescript
+{
+  role_name: string (unique)
+  permissions: [ObjectId] (ref: Permission)
+  slug: string (unique)
+  status: "active" | "inactive"
+}
+```
+
+#### 7. **Permission (Permission)**
+[`src/features/admin/permission/schema/permission.schema.ts`](src/features/admin/permission/schema/permission.schema.ts)
+
+```typescript
+{
+  feature_name: string
+  permission_code: string (unique)
+  permission: string
+}
+```
+
+#### 8. **Category (Category)**
+```typescript
+{
+  name: string
+  slug: string
+  description: string
+  image: string
+  parent_id: ObjectId
+  status: "active" | "inactive"
+}
+```
+
+#### 9. **Brand (Brand)**
+```typescript
+{
+  name: string
+  slug: string
+  logo: string
+  description: string
+  status: "active" | "inactive"
+}
+```
+
+#### 10. **Cart (Cart)**
+```typescript
+{
+  customer_id: ObjectId
+  items: [{
+    product_id: ObjectId
+    variant_id: ObjectId
+    quantity: number
+  }]
+}
+```
+
+### Additional Models
+
+- **Attribute/AttributeItem** - Product attributes
+- **Purchase/PurchaseItem** - Inventory purchase
+- **StockAdjustment** - Stock adjustments
+- **HighlightProduct/HighlightProductType** - Featured products
+- **HeroSection** - Homepage hero sections
+- **SocialLink** - Social media links
+- **FAQ** - Frequently asked questions
+- **Income/Expense** - Cashbook entries
+- **SMTPConfig** - Email configuration
+- **AgentConfig/AgentRoleHistory/MonthlyIncentiveReport** - Agent incentives
+- **EchoReachSettings/EchoReachIVRCall/EchoReachProductVoice** - IVR integration
+- **CourierCredential** - Courier API credentials
+- **TrackingHistory** - Order tracking history
+
+---
+
+## API Routes
+
+### Admin APIs (`/api/admin/`)
+
+#### Authentication
+- `POST /api/admin/auth/login` - Admin login
+- `GET /api/admin/auth/me` - Get current admin
+
+#### Dashboard
+- `GET /api/admin/dashboard` - Dashboard statistics
+
+#### Orders
+- `GET /api/admin/orders` - List orders with filters
+- `GET /api/admin/orders/[id]` - Get order details
+- `POST /api/admin/orders` - Create order
+- `PUT /api/admin/orders/[id]` - Update order
+- `DELETE /api/admin/orders/[id]` - Delete order
+- `POST /api/admin/orders/bulk-update` - Bulk update orders
+- `POST /api/admin/order-management/create` - Create order from dashboard
+- `GET /api/admin/order-management/orders/incomplete-orders` - Incomplete orders
+
+#### Products
+- `GET /api/admin/products` - List products
+- `GET /api/admin/products/[id]` - Get product
+- `POST /api/admin/products` - Create product
+- `PUT /api/admin/products/[id]` - Update product
+- `DELETE /api/admin/products/[id]` - Delete product
+
+#### Customers
+- `GET /api/admin/customers` - List customers
+- `GET /api/admin/customers/[id]` - Get customer
+- `POST /api/admin/customers` - Create customer
+- `PUT /api/admin/customers/[id]` - Update customer
+- `DELETE /api/admin/customers/[id]` - Delete customer
+
+#### Categories & Brands
+- `GET /api/admin/category` - List categories
+- `POST /api/admin/category` - Create category
+- `PUT /api/admin/category/[id]` - Update category
+- `GET /api/admin/brands` - List brands
+- `POST /api/admin/brands` - Create brand
+
+#### POS
+- `GET /api/admin/pos-sessions` - Get POS sessions
+- `POST /api/admin/pos-sessions` - Create POS session
+- `POST /api/admin/pos-orders` - Create POS order
+
+#### Inventory
+- `GET /api/admin/suppliers` - List suppliers
+- `POST /api/admin/purchase` - Create purchase
+- `POST /api/admin/stock-adjustment` - Adjust stock
+
+#### Reports
+- `GET /api/admin/reports/products` - Product reports
+- `GET /api/admin/reports/employee-activities` - Employee activities
+- `GET /api/admin/reports/employee-performance` - Employee performance
+- `GET /api/admin/reports/summary` - Summary reports
+
+#### Cashbook
+- `GET /api/admin/incomes` - List incomes
+- `POST /api/admin/incomes` - Add income
+- `GET /api/admin/expenses` - List expenses
+- `POST /api/admin/expenses` - Add expense
+
+#### Settings
+- `GET /api/admin/system-settings` - Get system settings
+- `PUT /api/admin/system-settings` - Update settings
+- `GET /api/admin/sms-config` - SMS configuration
+- `GET /api/admin/smtp` - Email configuration
+
+#### Support
+- `GET /api/admin/supports` - List support tickets
+- `POST /api/admin/supports` - Create support ticket
+
+### Customer APIs (`/api/customer/`)
+
+- `POST /api/customer/auth/login` - Customer login
+- `POST /api/customer/auth/google-signin` - Google sign-in
+- `GET /api/customer/offers` - Get customer offers
+- `GET /api/customer/stats` - Customer statistics
+
+### Public APIs
+
+- `GET /api/products` - Public product list
+- `GET /api/products/[slug]` - Product details
+- `GET /api/categories` - Public categories
+- `GET /api/brands` - Public brands
+- `GET /api/campaigns` - Active campaigns
+- `POST /api/cart` - Cart operations
+- `POST /api/order` - Create order
+- `POST /api/payment/*` - Payment processing
+- `GET /api/track-order` - Track order
+
+---
+
+## Admin Modules
+
+### 1. **Dashboard**
+- Key metrics (orders, revenue, customers)
+- Order status breakdown
+- Recent orders list
+- Profit/Loss display
+- Graph visualizations
+
+### 2. **Order Management**
+- Create order manually
+- Order list with advanced filtering
+- Order details and editing
+- Status updates
+- COD change requests
+- Return collection
+- Incomplete orders handling
+- Print invoices/barcodes
+- Bulk operations
+
+### 3. **POS (Point of Sale)**
+- Session-based POS
+- Quick product search
+- Cart management
+- Immediate payment processing
+- Receipt printing
+
+### 4. **Product Management**
+- **Categories**: Hierarchical category management
+- **Brands**: Brand management
+- **Attributes**: Product attributes (size, color, etc.)
+- **Products**: Full CRUD with variants
+- **Highlight Products**: Featured product management
+
+### 5. **Inventory Management**
+- **Suppliers**: Supplier database
+- **Purchase**: Purchase orders
+- **Stock Adjustment**: Manual stock corrections
+- **Manufacture**: Production tracking
+- **Return Purchase**: Purchase returns
+
+### 6. **Customer Management**
+- Customer database
+- Order history per customer
+- Blocked customers management
+- Whitelisted customers
+- Customer tags
+- Follow-ups
+
+### 7. **Employee Management**
+- **Admins**: Admin user management
+- **Employee Requests**: Registration/approval workflow
+- **Roles & Permissions**: Role-based access control
+
+### 8. **Agent Incentive**
+- **Reports**: Monthly incentive reports
+- **Settings**: Commission configuration
+- Agent role assignment (CS/TS)
+
+### 9. **Reports**
+- Products report
+- Employee activities
+- Employee performance
+- Summary reports
+- Daily sales tracking
+
+### 10. **Promotion Management**
+- **Coupons**: Discount coupon management
+- **Campaign**: Campaign management
+- Campaign-product associations
+
+### 11. **Cashbook**
+- Cash in hand tracking
+- Income entries
+- Expense entries
+- Financial summaries
+
+### 12. **Support**
+- Support ticket management
+- Customer inquiries
+- Ticket categories
+
+### 13. **Fraud Checker**
+- Suspicious order detection
+- IP/mobile blocking
+- Duplicate order checking
+
+### 14. **Daily Profit & Loss**
+- Daily revenue calculation
+- Expense tracking
+- Profit/loss reporting
+- Email reports
+
+### 15. **Settings**
+Multiple setting categories:
+- General settings
+- Order limiter configuration
+- Payment gateway settings
+- Delivery/courier settings
+- SMS configuration
+- Email settings
+- Courier credentials
+- Invoice settings
+- Site settings
+- Import settings
+- IVR settings
+- Security settings
+
+### 16. **Content Management**
+- Navbar menu management
+- Hero sections
+- Social links
+- Static pages
+- FAQ management
+
+### 17. **IVR Dashboard**
+- IVR call tracking
+- Product voice assignments
+- EchoReach integration
+
+---
+
+## Client Features
+
+### 1. **Landing Page**
+- Hero sections
+- Campaign products
+- Featured brands
+- Product categories
+- Special offers
+
+### 2. **Product Catalog**
+- Product listing with filters
+- Category browsing
+- Brand pages
+- Search functionality
+- Product detail pages with variants
+
+### 3. **Shopping Cart**
+- Add/remove items
+- Quantity adjustment
+- Coupon application
+- Price calculation
+
+### 4. **Checkout**
+- Guest checkout
+- Customer login checkout
+- Multiple payment options
+- Delivery address
+- Order confirmation
+
+### 5. **Customer Dashboard**
+- Profile management
+- Order history
+- Order tracking
+- Address book
+
+### 6. **Order Tracking**
+- Real-time status updates
+- Courier tracking integration
+- Status notifications
+
+---
+
+## Key Libraries & Utilities
+
+### Permission System
+- **Location**: [`src/lib/permissions/`](src/lib/permissions/)
+- **Client**: `checkPermission.ts`
+- **Server**: `server.ts`
+- Usage:
+```typescript
+import { checkPermission } from "@/lib/permissions/checkPermission";
+
+const canView = checkPermission("PRODUCT_VIEW");
+```
+
+### API Helper
+- **Location**: [`src/lib/api.ts`](src/lib/api.ts)
+- Provides standardized API calls with error handling
+
+### Payment Integration
+- **SSLCOMMERZ**: [`src/lib/payment/`](src/lib/payment/)
+- Payment initiation and IPN handling
+
+### SMS Service
+- **Location**: [`src/features/admin/sms/utils/smsService.ts`](src/features/admin/sms/utils/smsService.ts)
+- Template-based SMS
+- Login notifications
+- Order updates
+
+### Email Service
+- **Location**: [`src/features/admin/smtp/`](src/features/admin/smtp/)
+- Nodemailer-based
+- Template support
+
+### Courier Integration
+- **Steadfast**: API integration for booking/tracking
+- **Pathao**: Courier service
+- **EC**: Courier service
+- **RedX**: Courier service
+
+### Fraud Detection
+- **Location**: [`src/lib/fraud-check/`](src/lib/fraud-check/)
+- Duplicate order detection
+- IP/mobile blocking
+- Device fingerprinting
+
+### State Management (Zustand)
+- **Cart Store**: [`src/store/cart-store.ts`](src/store/cart-store.ts)
+- **Permission Store**: [`src/store/permission-store.ts`](src/store/permission-store.ts)
+- **User Permission Store**: [`src/store/user-permission-store.ts`](src/store/user-permission-store.ts)
+
+---
+
+## Environment Configuration
+
+### Required Environment Variables
+
+```env
+# Database
+MONGODB_URI=mongodb://...
+
+# NextAuth
+NEXTAUTH_SECRET=your-secret-key
+NEXT_PUBLIC_BASE_URL=http://localhost:3000
+
+# Super Admin Credentials
+SUPERADMIN_MAIL=admin@example.com
+SUPERADMIN_PASSWORD=secure-password
+
+# Master Admin Credentials  
+MASTERADMIN_MAIL=master@example.com
+MASTERADMIN_PASSWORD=secure-password
+
+# Security
+BCRYPT_SALT_ROUNDS=12
+JWT_SECRET=your-jwt-secret
+
+# AWS S3
+AWS_REGION=us-east-1
+AWS_S3_BUCKET_NAME=your-bucket
+AWS_KEY_ID=your-access-key
+AWS_SECRET_ACCESS_KEY=your-secret-key
+AWS_S3_BUCKET_URL=https://bucket.s3.amazonaws.com
+
+# SSLCOMMERZ
+SSLCOMMERZ_MODE=test
+# SSLCOMMERZ_STORE_ID=...
+# SSLCOMMERZ_STORE_PASSWORD=...
+
+# Google OAuth (optional)
+GOOGLE_CLIENT_ID=your-client-id
+GOOGLE_CLIENT_SECRET=your-client-secret
+
+# IVR Configuration (optional)
+IVR_ENABLED=false
+IVR_API_KEY=your-api-key
+IVR_SENDER_NUMBER=+1234567890
+IVR_DEFAULT_LANGUAGE=en
+IVR_BASE_URL=https://ivr-api.example.com
+IVR_CONFIRM_TEXT_BN=আপনার অর্ডার নিশ্চিত করা হয়েছে
+IVR_CONFIRM_TEXT_EN=Your order is confirmed
+```
+
+---
+
+## Development Workflow
+
+### Running the Project
+
+```bash
+# Development
+npm run dev
+
+# Production Build
+npm run build
+npm start
+
+# Type Checking
+npm run type-check
+
+# Linting
+npm run lint
+
+# Formatting
+npm run format
+```
+
+### Database Connection
+
+The project uses MongoDB with connection pooling. Connection is established via:
+- File: [`src/database/db.ts`](src/database/db.ts)
+- Model registry: [`src/database/models.ts`](src/database/models.ts)
+
+### Adding New Features
+
+1. **Create Feature Structure**
+```
+src/features/admin/your-feature/
+├── components/
+├── lib/
+├── schema/
+├── types/
+└── [feature].page.tsx
+```
+
+2. **Add API Route**
+```
+src/app/api/admin/your-feature/
+├── route.ts
+└── [id]/route.ts
+```
+
+3. **Update Permissions**
+Add to [`src/features/admin/permission/lib/constants.ts`](src/features/admin/permission/lib/constants.ts)
+
+4. **Add to Menu**
+Update [`src/data/menuData.ts`](src/data/menuData.ts)
+
+5. **Register Models**
+Add to [`src/database/models.ts`](src/database/models.ts)
+
+---
+
+## Common Patterns
+
+### API Response Format
+```typescript
+{
+  success: boolean,
+  data?: any,
+  message?: string,
+  error?: {
+    message: string,
+    code?: string
+  }
+}
+```
+
+### Permission-Guarded Component
+```typescript
+import { usePermissions } from "@/hook/usePermissions";
+
+function MyComponent() {
+  const { checkPermission } = usePermissions();
+  
+  if (!checkPermission("FEATURE_ACTION")) {
+    return <AccessDenied />;
+  }
+  
+  return <ProtectedContent />;
+}
+```
+
+### Server-Side Permission Check
+```typescript
+import { checkServerPermission } from "@/lib/permissions/server";
+
+export async function GET(req: NextRequest) {
+  const session = await getServerSession();
+  const hasPermission = await checkServerPermission(
+    session,
+    "PERMISSION_CODE"
+  );
+  
+  if (!hasPermission) {
+    return NextResponse.json({ message: "Forbidden" }, { status: 403 });
+  }
+  
+  // Proceed with request
+}
+```
+
+### Database Query Pattern
+```typescript
+import { connectToDatabase } from "@/database/db";
+import { OrderModel } from "@/database/models";
+
+export async function GET() {
+  await connectToDatabase();
+  
+  const orders = await OrderModel
+    .find({ order_status: "pending" })
+    .populate("customer")
+    .sort({ createdAt: -1 })
+    .lean();
+    
+  return Response.json({ success: true, data: orders });
+}
+```
+
+---
+
+## Security Features
+
+1. **Order Limiter**: Prevents spam orders
+   - IP-based blocking
+   - Device ID blocking
+   - Phone number blocking
+   - Configurable time windows
+
+2. **Fraud Checker**: 
+   - Duplicate detection
+   - Suspicious patterns
+   - Manual blocking tools
+
+3. **Role-Based Access**: 
+   - Granular permissions
+   - Route-level protection
+   - Component-level protection
+
+4. **IP/Mobile Blocking**:
+   - Manual IP blocking
+   - Automatic blocking based on behavior
+
+5. **Audit Logs**:
+   - Activity tracking
+   - Employee activity logs
+   - Order change history
+
+---
+
+## Deployment Considerations
+
+1. **Database Indexes**: Ensure proper indexes for performance
+2. **File Uploads**: AWS S3 configuration required
+3. **SMS Gateway**: Configure SMS provider
+4. **Payment Gateway**: SSLCOMMERZ credentials
+5. **Courier APIs**: Configure courier credentials
+6. **Environment**: Set NODE_ENV appropriately
+7. **NextAuth**: Configure session secret for production
+
+---
+
+## Future Enhancements (Based on Git Status)
+
+Based on untracked files, HR Time Tracking system is being developed:
+- HR management module
+- Time tracking functionality
+- Employee attendance
+
+Loyalty program features also in development:
+- Point redemption system
+- Customer loyalty tiers
+
+---
+
+## Support & Maintenance
+
+### Key Contact Points
+- Database issues: Check [`src/database/db.ts`](src/database/db.ts)
+- Auth issues: Check [`src/lib/authOptions.ts`](src/lib/authOptions.ts)
+- Permission issues: Check [`src/features/admin/permission/lib/constants.ts`](src/features/admin/permission/lib/constants.ts)
+- API issues: Check relevant route in [`src/app/api/`](src/app/api/)
+
+### Common Issues
+1. **Cloudflare 502 errors**: Often due to JWT token size - reduce session data
+2. **Database connection**: Check MONGODB_URI and connection pooling
+3. **Permission denied**: Verify user has required permissions in Role
+4. **File upload fails**: Check AWS S3 configuration
+
+---
+
+*Documentation generated on August 15, 2026*

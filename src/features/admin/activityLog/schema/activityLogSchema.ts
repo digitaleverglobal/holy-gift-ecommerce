@@ -27,6 +27,14 @@ const activityLogSchema = new Schema<IActivityLog>(
         "view",
         "print",
         "other",
+        // 🆕 NEW: Complaint system action types
+        "assign",
+        "resolve",
+        "close",
+        "escalate",
+        "communicate",
+        "fcr-resolve",
+        "convert-to-complaint",
       ],
     },
     entity_type: {
@@ -47,6 +55,12 @@ const activityLogSchema = new Schema<IActivityLog>(
         "stock-adjustment",
         "pos-order",
         "ip-mobile-blocked",
+        // 🆕 NEW: Complaint system entity types
+        "complaint",
+        "fcr-ticket",
+        "complaint-team",
+        "sla-config",
+        "escalation-chain",
       ],
     },
     entity_id: {
