@@ -205,6 +205,18 @@ const orderValidationSchema = z.object({
   offer_discount_amount: z.number().min(0).optional(),
   // Free delivery flag (from free_delivery offer type)
   free_delivery: z.boolean().optional(),
+  // Facebook Ad Tracking fields
+  facebook_tracking: z
+    .object({
+      ad_account_id: z.string().optional(),
+      campaign_id: z.string().optional(),
+      adset_id: z.string().optional(),
+      ad_id: z.string().optional(),
+      click_id: z.string().optional(),
+      captured_at: z.union([z.string(), z.date()]).optional(),
+    })
+    .optional()
+    .nullable(),
 });
 
 export type IOrderType = z.infer<typeof orderValidationSchema>;
@@ -392,7 +404,17 @@ export async function POST(request: NextRequest) {
   try {
     await connectToDatabase();
 
+    // 🔍 Debug: Clone the request to read the body without consuming it
+    const requestClone = request.clone();
+    const rawBody = await requestClone.json();
+    console.log("🔍 Raw request body keys:", Object.keys(rawBody));
+    console.log("🔍 Raw facebook_tracking in request:", rawBody.facebook_tracking);
+    console.log("🔍 Full body:", JSON.stringify(rawBody, null, 2));
+
     const payload = await validateRequestBody(request, orderValidationSchema);
+
+    // 🔍 Debug Facebook tracking data after validation
+    console.log("🔍 Facebook tracking data received after validation:", payload.facebook_tracking);
 
     // Get client IP for blacklist checking
     const clientIp =
@@ -855,6 +877,9 @@ export async function POST(request: NextRequest) {
       coupon_discount_type: couponData?.coupon_discount_type,
       coupon_discount_amount: couponData?.coupon_discount_amount,
       coupon_amount: couponData?.coupon_amount,
+
+      // Facebook Ad Tracking
+      facebook_tracking: payload.facebook_tracking || undefined,
     });
 
     // Create order items

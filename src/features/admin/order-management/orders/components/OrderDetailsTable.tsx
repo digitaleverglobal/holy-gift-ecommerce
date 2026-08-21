@@ -75,6 +75,7 @@ import {
 } from "./VirtualizedOrderTable";
 import { FraudCheckResult } from "@/lib/api/fraud-check";
 import { SteadfastProgressDialog } from "./SteadfastProgressDialog";
+import { FacebookTrackingBadge } from "@/components/Shared/FacebookTrackingBadge";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -1221,6 +1222,17 @@ Due: ${row.original.due_amount}
           </div>
         </div>
       ),
+    },
+    {
+      id: "facebookTracking",
+      header: "Facebook Ad",
+      cell: ({ row }) => (
+        <FacebookTrackingBadge
+          tracking={row.original.facebook_tracking}
+          showDetails={true}
+        />
+      ),
+      size: 150,
     },
     {
       accessorKey: "nameAndNumber",

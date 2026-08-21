@@ -184,6 +184,16 @@ export interface IOrderDetailsResponse {
     total: ICourierSuccessRate;
   };
 
+  // Facebook Ad Tracking information
+  facebookTracking?: {
+    ad_account_id?: string;
+    campaign_id?: string;
+    adset_id?: string;
+    ad_id?: string;
+    click_id?: string;
+    captured_at?: string;
+  } | null;
+
   // All notes grouped by type
 
   notes: {

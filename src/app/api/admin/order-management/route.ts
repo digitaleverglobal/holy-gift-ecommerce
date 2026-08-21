@@ -395,6 +395,33 @@ export async function GET(request: NextRequest) {
         );
     }
 
+    // 🔹 FACEBOOK AD TRACKING FILTERS
+    // Support filtering by Facebook ad tracking IDs
+    if (merged.fbAdAccountId) {
+      matchStage["facebook_tracking.ad_account_id"] = {
+        $regex: merged.fbAdAccountId,
+        $options: "i",
+      };
+    }
+    if (merged.fbCampaignId) {
+      matchStage["facebook_tracking.campaign_id"] = {
+        $regex: merged.fbCampaignId,
+        $options: "i",
+      };
+    }
+    if (merged.fbAdsetId) {
+      matchStage["facebook_tracking.adset_id"] = {
+        $regex: merged.fbAdsetId,
+        $options: "i",
+      };
+    }
+    if (merged.fbAdId) {
+      matchStage["facebook_tracking.ad_id"] = {
+        $regex: merged.fbAdId,
+        $options: "i",
+      };
+    }
+
     // Note: Search query filter will be applied after customer lookup in the pipeline
     // console.log("🚀 Merged Parameters:", merged);
     // console.log("🚀 Final Match Stage:", JSON.stringify(matchStage, null, 2));
@@ -461,6 +488,32 @@ export async function GET(request: NextRequest) {
             return id;
           }
         }),
+      };
+    }
+
+    // Facebook tracking filters (early - before lookup)
+    if (merged.fbAdAccountId) {
+      earlyMatchStage["facebook_tracking.ad_account_id"] = {
+        $regex: merged.fbAdAccountId,
+        $options: "i",
+      };
+    }
+    if (merged.fbCampaignId) {
+      earlyMatchStage["facebook_tracking.campaign_id"] = {
+        $regex: merged.fbCampaignId,
+        $options: "i",
+      };
+    }
+    if (merged.fbAdsetId) {
+      earlyMatchStage["facebook_tracking.adset_id"] = {
+        $regex: merged.fbAdsetId,
+        $options: "i",
+      };
+    }
+    if (merged.fbAdId) {
+      earlyMatchStage["facebook_tracking.ad_id"] = {
+        $regex: merged.fbAdId,
+        $options: "i",
       };
     }
 

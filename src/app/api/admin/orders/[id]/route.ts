@@ -221,6 +221,9 @@ export async function GET(
       courier_submitted_at: order.courier_submitted_at?.toISOString() || null,
       steadfast_consignment_id: order.steadfast_consignment_id || null,
 
+      // Facebook Ad Tracking information
+      facebookTracking: (order as any).facebook_tracking || null,
+
       // All notes grouped by type for component access
       notes: {
         orderNotes: notesByType.order_note || [],
@@ -276,6 +279,17 @@ const updateOrderSchema = z.object({
   coupon_amount: z.number().optional(),
   grand_total: z.number().optional(),
   due_amount: z.number().optional(),
+  // Facebook Ad Tracking fields
+  facebook_tracking: z
+    .object({
+      ad_account_id: z.string().optional(),
+      campaign_id: z.string().optional(),
+      adset_id: z.string().optional(),
+      ad_id: z.string().optional(),
+      click_id: z.string().optional(),
+    })
+    .optional()
+    .nullable(),
 });
 
 export async function PATCH(
@@ -364,6 +378,21 @@ export async function PATCH(
     // Track who updated the order
     updateData.last_updated_by = session.user._id;
     updateData.last_updated_at = new Date();
+
+    // Handle Facebook tracking updates
+    if (validatedData.facebook_tracking !== undefined) {
+      if (validatedData.facebook_tracking === null) {
+        // Clear Facebook tracking
+        updateData.facebook_tracking = undefined;
+      } else {
+        // Update Facebook tracking fields
+        updateData.facebook_tracking = {
+          ...(existingOrder.facebook_tracking as any || {}),
+          ...validatedData.facebook_tracking,
+          captured_at: (existingOrder.facebook_tracking as any)?.captured_at || new Date(),
+        };
+      }
+    }
 
     const updatedOrder = await OrderModel.findByIdAndUpdate(id, updateData, {
       new: true,

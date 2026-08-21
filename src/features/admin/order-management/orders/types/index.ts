@@ -175,6 +175,15 @@ export type OrderDetailsProps = {
     role?: string;
   };
   last_updated_at?: Date | string;
+  // 🔹 Facebook Ad Tracking
+  facebook_tracking?: {
+    ad_account_id?: string;
+    campaign_id?: string;
+    adset_id?: string;
+    ad_id?: string;
+    click_id?: string;
+    captured_at?: Date | string;
+  } | null;
   __v?: number;
 };
 
