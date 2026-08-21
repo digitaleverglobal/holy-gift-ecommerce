@@ -637,13 +637,39 @@ export function ProductLanding({
         coupon_discount_amount: appliedCoupon?.discount_amount,
         coupon_amount: appliedCoupon?.coupon_amount,
       };
+      // Get Facebook tracking data for order attribution
+      const fbTrackingData = (() => {
+        if (typeof window !== "undefined") {
+          const stored = sessionStorage.getItem("fb_ad_tracking");
+          if (stored) {
+            try {
+              const parsed = JSON.parse(stored);
+              const { stored_at, ...trackingData } = parsed;
+              console.log("🔍 Facebook tracking data from sessionStorage:", trackingData);
+              return trackingData;
+            } catch (e) {
+              console.error("Failed to parse Facebook tracking data:", e);
+            }
+          } else {
+            console.log("ℹ️ No Facebook tracking data found in sessionStorage");
+          }
+        }
+        return null;
+      })();
+
+      console.log("🔍 Sending Facebook tracking data to API:", fbTrackingData);
+
       const fpPromise = FingerprintJS.load();
       const fp = await fpPromise;
       const result = await fp.get();
       const res = await fetch("/api/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, device_id: result?.visitorId }),
+        body: JSON.stringify({
+          ...payload,
+          device_id: result?.visitorId,
+          facebook_tracking: fbTrackingData,
+        }),
       });
       const json = await res.json();
       if (!json?.success) {

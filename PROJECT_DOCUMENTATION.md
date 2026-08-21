@@ -28,6 +28,7 @@
 - Customer management with fraud detection
 - Content management system
 - Advanced reporting and analytics
+- **Facebook Ad Tracking** - Track and analyze Facebook campaign performance
 
 ---
 
@@ -356,6 +357,16 @@ PERMISSIONS = {
     source_product_id: ObjectId
     products: [...]
   }]
+
+  // Facebook Ad Tracking
+  facebook_tracking: {
+    ad_account_id: string
+    campaign_id: string
+    adset_id: string
+    ad_id: string
+    click_id: string
+    captured_at: Date
+  }
 }
 ```
 
@@ -706,6 +717,14 @@ Multiple setting categories:
 - Product voice assignments
 - EchoReach integration
 
+### 18. **Facebook Ad Tracking**
+- Automatic tracking via URL parameters
+- View Facebook campaign data in order list
+- Filter orders by Facebook campaign/ad IDs
+- Manual entry for phone/POS orders
+- Campaign performance analysis
+- ROI calculation support
+
 ---
 
 ## Client Features
@@ -736,6 +755,7 @@ Multiple setting categories:
 - Multiple payment options
 - Delivery address
 - Order confirmation
+- Facebook ad tracking attribution
 
 ### 5. **Customer Dashboard**
 - Profile management
@@ -793,6 +813,17 @@ const canView = checkPermission("PRODUCT_VIEW");
 - Duplicate order detection
 - IP/mobile blocking
 - Device fingerprinting
+
+### Facebook Ad Tracking
+- **Location**: [`src/lib/facebook-tracking/`](src/lib/facebook-tracking/)
+- URL parameter parsing (utm_campaign, fbclid, etc.)
+- Session storage management (30-minute expiry)
+- Order attribution
+- **Components**:
+  - `FacebookTrackingInitializer` - Root component for capturing tracking data
+  - `FacebookTrackingBadge` - Display tracking info in order list
+  - `FacebookTrackingFilter` - Filter orders by tracking IDs
+  - `FacebookTrackingEditor` - Manual entry/editing
 
 ### State Management (Zustand)
 - **Cart Store**: [`src/store/cart-store.ts`](src/store/cart-store.ts)
@@ -1032,6 +1063,13 @@ Loyalty program features also in development:
 - Point redemption system
 - Customer loyalty tiers
 
+### Completed Features (Recent)
+- **Facebook Ad Tracking** (v1.0.1 - August 21, 2026)
+  - Automatic tracking via URL parameters
+  - Session storage management
+  - Admin filtering and editing capabilities
+  - Fixed tracking in product checkout flows
+
 ---
 
 ## Support & Maintenance
@@ -1051,3 +1089,4 @@ Loyalty program features also in development:
 ---
 
 *Documentation generated on August 15, 2026*
+*Last updated: August 21, 2026 - Added Facebook Ad Tracking feature documentation*

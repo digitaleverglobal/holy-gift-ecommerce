@@ -5,6 +5,7 @@ import GlobalToaster from "@/components/ToastContainer/ToastContainer";
 import AuthProvider from "@/context/AuthProvider";
 import SiteGoogleTagManager from "@/features/admin/SiteSettings/components/SiteGoogleTagManager";
 import { PermissionInitializer } from "@/components/PermissionInitializer";
+import { FacebookTrackingInitializer } from "@/components/FacebookTrackingInitializer";
 import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
 import { getFullUrl } from "@/lib/uploadToCloud";
 
@@ -59,6 +60,7 @@ export default async function RootLayout({
       <body className={`${poppins.className} no-scrollbar antialiased`}>
         <AuthProvider>
           <PermissionInitializer />
+          <FacebookTrackingInitializer />
           {children}
         </AuthProvider>
 

@@ -21,6 +21,7 @@ import {
   allPaymentStatus,
   allStatus,
 } from "../utils/constant";
+import { FacebookTrackingFilter } from "./FacebookTrackingFilter";
 import { thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
 import {
   getDefaultFilters,
@@ -103,6 +104,11 @@ const parseQueryParams = (params: URLSearchParams) => {
     customerLevel: params.get("customerLevel") || "",
     // Thana filter
     thana: params.get("thana") || "",
+    // Facebook Ad Tracking filters
+    fbAdAccountId: params.get("fbAdAccountId") || "",
+    fbCampaignId: params.get("fbCampaignId") || "",
+    fbAdsetId: params.get("fbAdsetId") || "",
+    fbAdId: params.get("fbAdId") || "",
   };
 };
 
@@ -745,6 +751,11 @@ const FilterComponent = ({
                   }
                   className="w-full"
                 />
+              </div>
+
+              {/* Facebook Ad Tracking */}
+              <div className="pt-4 border-t">
+                <FacebookTrackingFilter />
               </div>
             </div>
             <UtilButtons data={data} queryString={queryString} />
