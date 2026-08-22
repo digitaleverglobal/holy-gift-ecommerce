@@ -33,9 +33,9 @@ export async function generateMetadata(): Promise<Metadata> {
         siteConfig?.site_name || "Holy Gift"
       } - Your One-Stop Shop for All Your Needs`,
       icons: {
-        icon: getFullUrl(siteConfig?.favicon || "/favicon.ico"),
-        shortcut: getFullUrl(siteConfig?.favicon || "/favicon.ico"),
-        apple: getFullUrl(siteConfig?.favicon || "/apple-touch-icon.png"),
+        icon: siteConfig?.favicon ? getFullUrl(siteConfig.favicon) : "/favicon.ico",
+        shortcut: siteConfig?.favicon ? getFullUrl(siteConfig.favicon) : "/favicon.ico",
+        apple: "/apple-touch-icon.png",
       },
     };
   } catch (error) {
