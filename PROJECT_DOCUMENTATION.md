@@ -11,6 +11,7 @@
 8. [Client Features](#client-features)
 9. [Key Libraries & Utilities](#key-libraries--utilities)
 10. [Environment Configuration](#environment-configuration)
+11. [Completed Features](#completed-features-recent)
 
 ---
 
@@ -449,19 +450,54 @@ Related to product attributes (size, color, etc.)
 }
 ```
 
-#### 8. **Category (Category)**
+#### 8. **FollowUp (Follow-up)**
+[`src/features/admin/followups/schema/followUpSchema.ts`](src/features/admin/followups/schema/followUpSchema.ts)
+
 ```typescript
 {
-  name: string
-  slug: string
-  description: string
-  image: string
-  parent_id: ObjectId
-  status: "active" | "inactive"
+  customer_id: ObjectId (ref: Customer)
+  phone: string
+  schedule_date: Date
+  delivered_at: Date
+  status: "listed" | "contacted" | "converted" | "cancelled" | "skipped"
+  
+  // Assignment
+  assigned_to: ObjectId (ref: Admins)
+  assigned_at: Date
+  
+  // Order Reference
+  order_id: ObjectId (ref: Order)
+  order_items: [ObjectId] (ref: OrderItem)
+  
+  // Tags
+  tag: ObjectId (ref: CustomerTag)
+  
+  // Notes
+  notes: [{
+    text: string
+    added_by: ObjectId (ref: Admins)
+    added_at: Date
+  }]
+  
+  // Skip Feature
+  skip_followup: boolean
+  skip_reason: string
+  skip_date: Date
+  skip_created_by: ObjectId (ref: Admins)
+  
+  // Birthday Follow-up
+  is_birthday_followup: boolean
+  birthday_alert_sent: boolean
+  birthday_alert_date: Date
+  days_until_birthday: number
+  
+  // SMS
+  sms_status: "pending" | "sent" | "failed"
+  sms_sent_at: Date
 }
 ```
 
-#### 9. **Brand (Brand)**
+#### 9. **Category (Category)**
 ```typescript
 {
   name: string
@@ -566,13 +602,22 @@ Related to product attributes (size, color, etc.)
 - `GET /api/admin/expenses` - List expenses
 - `POST /api/admin/expenses` - Add expense
 
-#### Settings
-- `GET /api/admin/system-settings` - Get system settings
-- `PUT /api/admin/system-settings` - Update settings
-- `GET /api/admin/sms-config` - SMS configuration
-- `GET /api/admin/smtp` - Email configuration
+#### Follow-ups
+- `GET /api/admin/followups` - List follow-ups with filters
+- `POST /api/admin/followups/auto-create` - Auto create follow-ups
+- `GET /api/admin/followups/auto-create/verify` - Verify orders needing follow-ups
+- `GET /api/admin/followups/birthday-check` - Get upcoming birthdays
+- `POST /api/admin/followups/birthday-check` - Manual birthday follow-up creation
+- `GET /api/admin/followups/birthday-cron` - Birthday cron job status
+- `POST /api/admin/followups/birthday-cron` - Birthday cron job trigger
+- `POST /api/admin/followups/bulk` - Bulk operations
+- `GET /api/admin/followups/bulk` - Get bulk operations info
+- `GET /api/admin/followups/[id]` - Get follow-up details
+- `PATCH /api/admin/followups/[id]` - Update follow-up tag
+- `POST /api/admin/followups/[id]/skip` - Skip follow-up
+- `DELETE /api/admin/followups/[id]/skip` - Restore skipped follow-up
 
-#### Support
+#### Settings
 - `GET /api/admin/supports` - List support tickets
 - `POST /api/admin/supports` - Create support ticket
 
@@ -644,7 +689,50 @@ Related to product attributes (size, color, etc.)
 - Blocked customers management
 - Whitelisted customers
 - Customer tags
-- Follow-ups
+- **Follow-ups** (Enhanced with comprehensive features)
+
+### 6.1. **Follow-up Management System** ✅
+- **Auto Follow-up Creation** - All delivered orders automatically create follow-ups
+- **Birthday Tracking** - DOB field in customer profiles with automated birthday alerts
+- **Enhanced Follow-up Management** - Skip feature, detailed notes, customer notes, tagging
+- **Smart Notifications** - Birthday alerts 3 days before, employee and admin notifications
+- **Advanced Search** - Search by customer name, mobile number, invoice/order number
+- **Bulk Operations** - Transfer, status updates, tag management
+- **Comprehensive Filtering** - Skip status, birthday type, date ranges, employee assignment
+- **Order References** - Direct links to orders from follow-ups
+- **Status Management** - listed, contacted, converted, cancelled, skipped
+- **Assignment System** - Round-robin or manual employee assignment
+- **SMS Integration** - Send SMS notifications for follow-ups
+- **Details Modal** - Comprehensive follow-up information view
+- **Skip/Restore** - Mark follow-ups as skipped with reasons
+- **Birthday Cron Jobs** - Scheduled birthday follow-up creation
+- **Alert Management** - Track all notifications with delivery status
+
+**Follow-up Features:**
+- Automatic creation on order delivery/completion (3-day default schedule)
+- Birthday follow-ups created 3 days before customer's birthday
+- Duplicate detection to prevent multiple follow-ups
+- Employee assignment with round-robin option
+- Comprehensive search with MongoDB $or queries
+- Pagination reset on filter changes
+- No assigned_to requirement (follow-ups for all delivered orders)
+- Manual trigger API for birthday follow-ups
+- Cron job support for automatic birthday checks
+- Debug scripts for troubleshooting
+
+**API Endpoints:**
+- `POST /api/admin/followups/auto-create` - Manual/bulk follow-up creation
+- `GET /api/admin/followups/birthday-check` - Get upcoming birthdays
+- `POST /api/admin/followups/birthday-cron` - Birthday cron job trigger
+- `POST /api/admin/followups/bulk` - Bulk operations (create, transfer, update-status, add-tags, remove, export)
+- `POST /api/admin/followups/[id]/skip` - Skip follow-up
+- `DELETE /api/admin/followups/[id]/skip` - Restore skipped follow-up
+- `GET /api/admin/followups/[id]` - Get follow-up details
+- `PATCH /api/admin/followups/[id]` - Update follow-up tag
+
+**Documentation:**
+- [Follow-up System Upgrade](./FOLLOW_UP_SYSTEM_UPGRADE.md) - Complete feature documentation
+- [Follow-up Testing Guide](./FOLLOW_UP_TESTING_GUIDE.md) - Testing procedures and scripts
 
 ### 7. **Employee Management**
 - **Admins**: Admin user management
@@ -1064,6 +1152,83 @@ Loyalty program features also in development:
 - Customer loyalty tiers
 
 ### Completed Features (Recent)
+
+#### Enhanced Follow-up Management System (v2.0 - January 22, 2025) ✅
+**10 Phases Complete** - Comprehensive customer follow-up and relationship management
+- **Phase 1:** Database Schema Updates
+  - Added customer DOB field with indexes
+  - Added follow-up skip feature fields
+  - Added birthday tracking fields
+  - Added order reference field
+  - Created performance indexes
+
+- **Phase 2:** Auto Follow-up Creation
+  - Auto follow-ups on order delivery/completion
+  - Duplicate detection
+  - Activity logging
+  - Batch operations support
+  - Manual trigger API
+
+- **Phase 3:** DOB Field in Order Details UI
+  - DD/MM/YYYY auto-formatting
+  - Date validation with visual feedback
+  - Calendar icon for UX
+  - Customer update API integration
+
+- **Phase 4:** Birthday Follow-up Service
+  - Upcoming birthday detection (configurable days ahead)
+  - Birthday follow-up creation with flags
+  - Duplicate prevention
+  - Round-robin employee assignment
+  - Dry-run mode for testing
+  - Statistics dashboard
+
+- **Phase 5:** Enhanced Follow-up Features
+  - Skip/restore follow-up functionality
+  - Comprehensive details modal
+  - Tag management
+  - Order reference display
+  - Birthday indicators
+
+- **Phase 6:** UI/UX Enhancements
+  - Skip status filter (All/Active/Skipped)
+  - Birthday type filter (All/Birthday/Regular)
+  - Tag filter enabled
+  - Order reference column
+  - Enhanced table layout
+
+- **Phase 7:** Scheduled Jobs & Notifications
+  - Birthday cron job service
+  - Notification system (in-app, email, SMS)
+  - Alert management schema
+  - Delivery status tracking
+  - API key authentication
+  - Daily birthday summaries
+
+- **Phase 8:** API Endpoints
+  - Bulk operations endpoint
+  - 6 bulk operations (create, transfer, update-status, add-tags, remove, export)
+  - Admin authentication middleware
+  - Comprehensive documentation
+
+- **Phase 9:** Testing & Migration
+  - Birthday fields migration script
+  - Unit test suite (22 tests)
+  - Integration test suite (24 tests)
+  - Performance testing framework
+  - Pre-deployment checklist
+
+- **Phase 10:** Search & Pagination Enhancements
+  - Enhanced search (phone, customer name, invoice, order number)
+  - MongoDB $or queries with regex matching
+  - Pagination bug fix (resets to page 1 on filter change)
+  - Removed assigned_to validation
+  - Debug scripts for troubleshooting
+
+**Documentation:**
+- [Follow-up System Upgrade](./FOLLOW_UP_SYSTEM_UPGRADE.md)
+- [Follow-up Testing Guide](./FOLLOW_UP_TESTING_GUIDE.md)
+
 - **Facebook Ad Tracking** (v1.0.1 - August 21, 2026)
   - Automatic tracking via URL parameters
   - Session storage management
@@ -1089,4 +1254,4 @@ Loyalty program features also in development:
 ---
 
 *Documentation generated on August 15, 2026*
-*Last updated: August 21, 2026 - Added Facebook Ad Tracking feature documentation*
+*Last updated: January 22, 2025 - Added Enhanced Follow-up Management System documentation*

@@ -43,6 +43,8 @@ export async function getAllFollowup(
       employee,
       tag,
       search,
+      skip_followup,
+      is_birthday_followup,
       page = 1,
       limit = 20,
     } = filters;
@@ -157,6 +159,24 @@ export async function getAllFollowup(
       query.tag = new mongoose.Types.ObjectId(tag);
     }
 
+    // Skip follow-up filter (Phase 6)
+    if (skip_followup && skip_followup !== "all") {
+      if (skip_followup === "skipped") {
+        query.skip_followup = true;
+      } else if (skip_followup === "active") {
+        query.skip_followup = false;
+      }
+    }
+
+    // Birthday follow-up filter (Phase 6)
+    if (is_birthday_followup && is_birthday_followup !== "all") {
+      if (is_birthday_followup === "birthday") {
+        query.is_birthday_followup = true;
+      } else if (is_birthday_followup === "regular") {
+        query.is_birthday_followup = false;
+      }
+    }
+
     // Product filter via order_items.product_variant_id (requires aggregation)
     const useAggregation = !!product && product !== "all";
 
@@ -184,6 +204,23 @@ export async function getAllFollowup(
           $match: {
             "order_items_details.product_variant_id":
               new mongoose.Types.ObjectId(product),
+          },
+        },
+
+        // Lookup order (for invoice search)
+        {
+          $lookup: {
+            from: "orders",
+            localField: "order_id",
+            foreignField: "_id",
+            as: "order_id",
+            pipeline: [{ $project: { invoice_id: 1, order_number: 1 } }],
+          },
+        },
+        {
+          $unwind: {
+            path: "$order_id",
+            preserveNullAndEmptyArrays: true,
           },
         },
 
@@ -307,20 +344,27 @@ export async function getAllFollowup(
         { $sort: { schedule_date: -1, createdAt: -1 } },
       ];
 
-      // Search filter (customer name or phone) - add after customer lookup
+      // 🔍 IMPROVED SEARCH: Phone, Customer Name, Order Number
       if (search) {
+        console.log("🔍 Aggregation searching for:", search);
+
+        // Find position after order_id lookup
         const searchIndex = pipeline.findIndex(
-          (p) => p.$unwind?.path === "$customer_id"
+          (p) => p.$unwind?.path === "$order_id"
         );
         if (searchIndex !== -1) {
+          const cleanSearch = search.replace(/[^\w\s]/g, ""); // Remove special chars
           pipeline.splice(searchIndex + 1, 0, {
             $match: {
               $or: [
-                { "customer_id.name": { $regex: search, $options: "i" } },
-                { "customer_id.phone": { $regex: search, $options: "i" } },
+                { phone: { $regex: cleanSearch, $options: "i" } }, // Direct phone search
+                { "customer_id.name": { $regex: search, $options: "i" } }, // Customer name
+                { "order_id.invoice_id": { $regex: search, $options: "i" } }, // Invoice ID
+                { "order_id.order_number": { $regex: search, $options: "i" } }, // Order number
               ],
             },
           });
+          console.log("✅ Aggregation search added with 4 conditions");
         }
       }
 
@@ -338,38 +382,61 @@ export async function getAllFollowup(
     } else {
       // Use regular query with population
 
-      // Search filter (customer name or phone)
+      // 🔍 IMPROVED SEARCH: Phone, Customer Name, Order Number
       if (search) {
+        console.log("🔍 Searching for:", search);
+
+        const searchConditions: any[] = [];
+
+        // 1. Search by phone number (directly in follow-ups) - clean the search term
+        const cleanSearch = search.replace(/[^\w\s]/g, ""); // Remove special chars for better matching
+        searchConditions.push({ phone: { $regex: cleanSearch, $options: "i" } });
+
+        // 2. Search by customer name (via customer_id lookup)
         const customers = await CustomerModel.find({
-          $or: [
-            { name: { $regex: search, $options: "i" } },
-            { phone: { $regex: search, $options: "i" } },
-          ],
-        }).select("_id");
+          name: { $regex: search, $options: "i" } },
+        ).select("_id");
         const customerIds = customers.map((c: any) => c._id);
+        console.log(`👤 Found ${customerIds.length} customers matching name "${search}"`);
+        console.log(`   Customer IDs:`, customerIds.map((id: any) => id.toString()));
         if (customerIds.length > 0) {
-          query.customer_id = { $in: customerIds };
+          searchConditions.push({ customer_id: { $in: customerIds } });
+          console.log(`   ✅ Added customer_id condition to search`);
+        }
+
+        // 3. Search by order number/invoice (via order_id lookup) - use mongoose connection directly
+        try {
+          const orders = await mongoose.connection.db.collection("orders").find({
+            $or: [
+              { invoice_id: { $regex: search, $options: "i" } },
+              { order_number: { $regex: search, $options: "i" } },
+            ],
+          }).project({ _id: 1 }).toArray();
+          const orderIds = orders.map((o: any) => o._id);
+          console.log(`📦 Found ${orderIds.length} orders matching invoice/order number "${search}"`);
+          console.log(`   Order IDs:`, orderIds.map((id: any) => id.toString()));
+          if (orderIds.length > 0) {
+            searchConditions.push({ order_id: { $in: orderIds } });
+            console.log(`   ✅ Added order_id condition to search`);
+          }
+        } catch (orderError) {
+          console.warn("⚠️  Order search failed:", orderError);
+        }
+
+        // Apply OR condition with all search possibilities
+        if (searchConditions.length > 0) {
+          query.$or = searchConditions;
+          console.log("✅ Search query constructed with", searchConditions.length, "conditions");
+          console.log("   Query:", JSON.stringify(query, null, 2));
         } else {
-          // No customers found, return empty result
-          return {
-            success: true,
-            data: {
-              followups: [],
-              pagination: {
-                total: 0,
-                page,
-                limit,
-                totalPages: 0,
-                hasNext: false,
-                hasPrev: false,
-              },
-            },
-          };
+          console.warn("⚠️  No search conditions were constructed!");
         }
       }
 
-      // Get total count
+      // Get total count with logging
+      console.log("🔍 Counting documents with query...");
       totalItems = await FollowUpModel.countDocuments(query);
+      console.log(`   Found ${totalItems} total follow-ups matching query (with search and all filters)`);
 
       // Build query with population
       const queryBuilder = FollowUpModel.find(query)

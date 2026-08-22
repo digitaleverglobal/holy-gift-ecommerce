@@ -29,6 +29,7 @@ export interface ShippingInformationCardRef {
       phone: string;
       alternativePhone: string;
       email: string;
+      dateOfBirth?: string;
     };
     shippingAddress: {
       address: string;
@@ -49,6 +50,7 @@ export interface ShippingInformationProps {
     phone: string;
     alternativePhone?: string;
     email?: string;
+    dateOfBirth?: string;
   };
   shippingAddress: {
     address: string;

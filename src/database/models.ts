@@ -58,6 +58,11 @@ import { ComplaintTeamModel } from "@/features/admin/support/complaintTeam/schem
 import { SLAConfigurationModel } from "@/features/admin/support/slaConfiguration/schema/slaConfiguration.schema";
 import { EscalationChainModel } from "@/features/admin/support/complaint/escalationChain/schema/escalationChain.schema";
 
+// ═══════════════════════════════════════════════════════════════
+// 🆕 NEW: Follow-up System Alert Management
+// ═══════════════════════════════════════════════════════════════
+import { AlertModel } from "@/features/admin/followups/schema/alertSchema";
+
 // Export all models for use in other files
 export {
   AttributeModel,
@@ -106,6 +111,7 @@ export {
   ComplaintTeamModel,
   SLAConfigurationModel,
   EscalationChainModel,
+  AlertModel,
 };
 
 // This function ensures all models are registered
@@ -159,5 +165,6 @@ export function ensureModelsRegistered() {
     ComplaintTeamModel,
     SLAConfigurationModel,
     EscalationChainModel,
+    AlertModel,
   };
 }

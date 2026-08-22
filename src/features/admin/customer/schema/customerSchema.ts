@@ -136,6 +136,10 @@ const CustomerSchema = new Schema<ICustomerDoc>(
 
     // VIP customer flag for priority handling
     vip_customer: { type: Boolean, default: false, index: true },
+    // ═══════════════════════════════════════════════════════════════
+    // 🆕 NEW: Birthday Tracking
+    // ═══════════════════════════════════════════════════════════════
+    date_of_birth: { type: Date, required: false, index: true },
   },
   { timestamps: true }
 );
@@ -235,6 +239,12 @@ CustomerSchema.methods.evaluateBlockStatus = async function (options: {
 
   return false;
 };
+
+// ═══════════════════════════════════════════════════════════════
+// 🆕 NEW: Indexes for Birthday Follow-up Optimization
+// ═══════════════════════════════════════════════════════════════
+CustomerSchema.index({ date_of_birth: 1, status: 1 });
+CustomerSchema.index({ phone: 1, date_of_birth: 1 });
 
 export const CustomerModel =
   mongoose.models.Customer ||

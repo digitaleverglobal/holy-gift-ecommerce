@@ -129,7 +129,7 @@ export async function getFollowupFilterData(
       email: emp.email,
     }));
     console.log(`
-  Follow up transformed employee: ${transformedEmployees}
+  Follow up transformed employees: ${transformedEmployees.map(e => e.name).join(', ')}
       `);
     const transformedProducts: IProductVariant[] = products.map(
       (prod: any) => ({

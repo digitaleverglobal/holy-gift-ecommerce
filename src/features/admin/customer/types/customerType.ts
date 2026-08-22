@@ -86,6 +86,11 @@ export interface ICustomer {
   complaint_history?: ICustomerComplaintHistory[];
   risk_score?: number;
   vip_customer?: boolean;
+
+  // ═══════════════════════════════════════════════════════════════
+  // 🆕 NEW: Birthday Tracking
+  // ═══════════════════════════════════════════════════════════════
+  date_of_birth?: Date;
 }
 
 export interface ICustomerDoc extends ICustomer, Document {

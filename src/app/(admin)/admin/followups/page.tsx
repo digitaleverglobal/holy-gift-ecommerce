@@ -33,12 +33,15 @@ export default async function Page({
     followup_date_from: (params.followup_date_from as string) || today,
     followup_date_to: (params.followup_date_to as string) || today,
     delivered_at: params.delivered_at as string,
-    status: params.status as string, // Remove default, allow "all"
+    status: params.status as string,
     product: params.product as string,
     // Only allow employee filter for superadmin
     employee: isSuperAdmin ? (params.employee as string) : undefined,
     tag: params.tag as string,
     search: params.search as string,
+    // Phase 6: New filters
+    skip_followup: params.skip_followup as string,
+    is_birthday_followup: params.is_birthday_followup as string,
     page: params.page ? parseInt(params.page as string) : 1,
     limit: params.limit ? parseInt(params.limit as string) : 10,
   };

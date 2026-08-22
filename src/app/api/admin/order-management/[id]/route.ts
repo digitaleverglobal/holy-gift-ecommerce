@@ -429,6 +429,12 @@ export async function GET(
         alternativeNumber: (order.customer as any)?.alternative_phone || "",
         name: (order.customer as any)?.name || "",
         email: (order.customer as any)?.email || "",
+        dateOfBirth:
+          (order.customer as any)?.date_of_birth
+            ? new Date((order.customer as any).date_of_birth)
+                .toISOString()
+                .split("T")[0]
+            : "",
         address:
           order.shipping_address || (order.customer as any)?.address || "",
         district: order.district || (order.customer as any)?.district || "",
