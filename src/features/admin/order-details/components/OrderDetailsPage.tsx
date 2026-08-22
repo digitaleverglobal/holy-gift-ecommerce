@@ -324,6 +324,32 @@ export function OrderDetailsPage({
         customerUpdates.email = shippingChanges.customer.email;
       }
 
+      if (
+        shippingChanges.customer.dateOfBirth !==
+        (orderData.shippingAddress?.dateOfBirth || "")
+      ) {
+        // Convert DD/MM/YYYY to ISO date format if provided
+        const dobInput = shippingChanges.customer.dateOfBirth;
+        if (dobInput) {
+          try {
+            // Parse DD/MM/YYYY format
+            const parts = dobInput.split("/");
+            if (parts.length === 3) {
+              const [day, month, year] = parts;
+              const isoDate = `${year}-${month}-${day}`;
+              const parsedDate = new Date(isoDate);
+              if (!isNaN(parsedDate.getTime())) {
+                customerUpdates.date_of_birth = parsedDate;
+              }
+            }
+          } catch (error) {
+            console.error("Invalid date format for DOB:", error);
+          }
+        } else {
+          customerUpdates.date_of_birth = null; // Clear DOB if empty
+        }
+      }
+
       if (Object.keys(customerUpdates).length > 0) {
         updatePayload.customer = customerUpdates;
       }
@@ -894,6 +920,7 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                 alternativePhone:
                   orderData.shippingAddress?.alternativeNumber || undefined,
                 email: orderData.shippingAddress?.email || undefined,
+                dateOfBirth: orderData.shippingAddress?.dateOfBirth || undefined,
               }}
               shippingAddress={{
                 address: orderData.shippingAddress?.address || "",

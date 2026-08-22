@@ -24,6 +24,7 @@ interface ICustomerUpdate {
   district?: string;
   total_order?: number;
   total_completed_order?: number;
+  date_of_birth?: Date;
 }
 
 interface IOrderUpdate {
@@ -135,6 +136,7 @@ export const updateOrder = async (
                   "district",
                   "total_order",
                   "total_completed_order",
+                  "date_of_birth",
                 ];
 
                 for (const k of allowedCust) {

@@ -41,10 +41,17 @@ export default function FollowUpsClient({
   const searchParams = useSearchParams();
 
   const handleFiltersChange = (newFilters: IFollowUpFilters) => {
+    const prevFilters = filters;
     setFilters(newFilters);
 
     // Build URL search params
     const params = new URLSearchParams(searchParams);
+
+    // Check if non-page filters changed
+    const filterKeys = Object.keys(newFilters).filter(k => k !== "page");
+    const nonPageFiltersChanged = filterKeys.some(
+      key => prevFilters[key as keyof IFollowUpFilters] !== newFilters[key as keyof IFollowUpFilters]
+    );
 
     // Update all filter params
     Object.entries(newFilters).forEach(([key, value]) => {
@@ -59,6 +66,11 @@ export default function FollowUpsClient({
         params.delete(key);
       }
     });
+
+    // Reset to page 1 when non-page filters change
+    if (nonPageFiltersChanged) {
+      params.set("page", "1");
+    }
 
     // Navigate with new params (triggers server-side re-fetch)
     startTransition(() => {
