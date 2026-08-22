@@ -217,6 +217,9 @@ const orderValidationSchema = z.object({
     })
     .optional()
     .nullable(),
+  // Bump order fields
+  is_bump_order: z.boolean().optional(),
+  parent_order_id: z.string().optional(),
 });
 
 export type IOrderType = z.infer<typeof orderValidationSchema>;
@@ -880,6 +883,10 @@ export async function POST(request: NextRequest) {
 
       // Facebook Ad Tracking
       facebook_tracking: payload.facebook_tracking || undefined,
+
+      // Bump order fields
+      is_bump_order: payload.is_bump_order || false,
+      parent_order_id: payload.parent_order_id || null,
     });
 
     // Create order items

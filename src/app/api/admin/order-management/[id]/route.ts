@@ -125,6 +125,12 @@ export async function GET(
         model: DeliveryPartnerModel,
         options: { strictPopulate: false },
       })
+      .populate({
+        path: "parent_order_id",
+        model: OrderModel,
+        select: "_id invoice_id",
+        options: { strictPopulate: false },
+      })
       .lean();
 
     console.log("Fetched order:", order);
@@ -429,6 +435,33 @@ export async function GET(
       sale_type: order.sale_type || "normal",
       additional_products_amount: order.additional_products_amount || 0,
 
+      // Bump order tracking
+      is_bump_order: order.is_bump_order || false,
+      // Handle populated parent_order_id (it becomes an object after populate)
+      parent_order_id: (() => {
+        if (!order.parent_order_id) return null;
+        // If it's already a string, return it
+        if (typeof order.parent_order_id === 'string') return order.parent_order_id;
+        // If it's an ObjectId (has toString), use it
+        if (order.parent_order_id.toString && typeof order.parent_order_id.toString === 'function') {
+          const str = order.parent_order_id.toString();
+          // Check if it's the "[object Object]" string (means it's a plain object, not ObjectId)
+          if (str === '[object Object]' && order.parent_order_id._id) {
+            return order.parent_order_id._id.toString();
+          }
+          return str;
+        }
+        // Fallback for plain objects (after populate)
+        if (order.parent_order_id._id) {
+          return order.parent_order_id._id.toString();
+        }
+        return null;
+      })(),
+      parent_order: order.parent_order ? {
+        _id: order.parent_order._id?.toString?.() || '',
+        invoice_id: order.parent_order.invoice_id || "",
+      } : null,
+
       shippingAddress: {
         mobile: (order.customer as any)?.phone || "",
         alternativeNumber: (order.customer as any)?.alternative_phone || "",
@@ -542,6 +575,16 @@ export async function GET(
       "Final products in transformedOrder:",
       JSON.stringify(transformedOrder.products, null, 2),
     );
+
+    // Debug: Log bump order data being returned
+    console.log("📤 Order details API returning:", {
+      id: transformedOrder.id,
+      invoiceId: transformedOrder.invoiceId,
+      is_bump_order: transformedOrder.is_bump_order,
+      parent_order_id: transformedOrder.parent_order_id,
+      parent_order_id_type: typeof transformedOrder.parent_order_id,
+      parent_order: transformedOrder.parent_order,
+    });
 
     // return NextResponse.json({
     //   status: true,

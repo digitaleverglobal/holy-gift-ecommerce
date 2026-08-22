@@ -44,6 +44,8 @@ export interface OrderQueryState {
   fbCampaignId?: string;
   fbAdsetId?: string;
   fbAdId?: string;
+  // Sell type filter
+  sellType?: string;
 }
 interface OrderQueryStore {
   query: OrderQueryState;
@@ -97,6 +99,7 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     fbCampaignId: "",
     fbAdsetId: "",
     fbAdId: "",
+    sellType: "",
   },
   setQuery: (updates) => {
     set((state) => ({ query: { ...state.query, ...updates } }));
@@ -176,5 +179,7 @@ export const getDefaultFilters = (
     fbCampaignId: "",
     fbAdsetId: "",
     fbAdId: "",
+    // Sell type filter
+    sellType: "",
   };
 };

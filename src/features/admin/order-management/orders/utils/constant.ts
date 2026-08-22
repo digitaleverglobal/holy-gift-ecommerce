@@ -334,4 +334,6 @@ export const orderManagementQueryKeysName = [
   "fbCampaignId",
   "fbAdsetId",
   "fbAdId",
+  // Sell type filter
+  "sellType",
 ];

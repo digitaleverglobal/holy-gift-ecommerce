@@ -42,6 +42,7 @@ import { PERMISSIONS } from "../../permission/lib/constants";
 import { copyToClipboard } from "@/utils/copyUtils";
 import { getLastPackagingNoteForInvoice } from "../../invoice/server/getLastPackagingNoteForInvoice";
 import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
+import { BumpOrderBadge } from "@/components/Shared/BumpOrderBadge";
 
 export function OrderDetailsPage({
   orderId,
@@ -57,6 +58,15 @@ export function OrderDetailsPage({
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [courierNote, setCourierNote] = useState<string>("");
+
+  // Debug: Log orderData received by OrderDetailsPage
+  console.log("🔍 OrderDetailsPage received orderData:", {
+    invoiceId: orderData?.invoiceId,
+    is_bump_order: orderData?.is_bump_order,
+    parent_order_id: orderData?.parent_order_id,
+    parent_order_id_type: typeof orderData?.parent_order_id,
+    parent_order: orderData?.parent_order,
+  });
   const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
 
   // State for tracking product updates
@@ -793,6 +803,13 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                 hasAdditionalProducts={orderData.has_additional_products}
                 saleType={orderData.sale_type}
                 additionalProductsAmount={orderData.additional_products_amount}
+              />
+
+              {/* Bump Order Badge */}
+              <BumpOrderBadge
+                isBumpOrder={orderData.is_bump_order}
+                parentOrderId={orderData.parent_order_id}
+                parentOrderInvoiceId={orderData.parent_order?.invoice_id}
               />
 
               {/* Hold Status Indicator */}

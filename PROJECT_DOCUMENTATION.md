@@ -343,10 +343,14 @@ PERMISSIONS = {
   cod_change_approved_by: ObjectId (ref: Admins)
   
   // Agent Incentive
-  sale_type: "normal" | "cross_sell" | "up_sell" | "bundle"
+  sale_type: "normal" | "cross_sell" | "up_sell" | "bundle" | "cs_sell" | "ts_sell"
   has_additional_products: boolean
   additional_products_amount: number
-  
+
+  // Bump Order Tracking
+  is_bump_order: boolean
+  parent_order_id: ObjectId (ref: Order)
+
   // Earned Offers
   earned_offers: [{
     title: string
@@ -661,6 +665,9 @@ Related to product attributes (size, color, etc.)
 - Incomplete orders handling
 - Print invoices/barcodes
 - Bulk operations
+- **Bump Order Tracking** - Track orders created from Quick Order Dialog
+- **Cross-sell Order Tracking** - Track orders with additional products
+- **Sell Type Filtering** - Filter orders by bump, cross-sell, or all types
 
 ### 3. **POS (Point of Sale)**
 - Session-based POS
@@ -1234,6 +1241,33 @@ Loyalty program features also in development:
   - Session storage management
   - Admin filtering and editing capabilities
   - Fixed tracking in product checkout flows
+
+- **Bump Order & Cross-sell Order Tracking** (v1.0 - August 22, 2026)
+  - **Bump Orders**: Track orders created from Quick Order Dialog for offer products
+  - **Cross-sell Orders**: Track orders with additional products added
+  - **Visual Indicators**:
+    - Purple "BUMP" badge with rocket icon for bump orders
+    - Green "CROSS" badge for cross-sell orders
+    - Badges display in OrderDetailsTable Customer column
+    - Badges display in OrderDetailsPage
+  - **Parent Order Navigation**: Click bump badge to navigate to parent order
+  - **Sell Type Filtering**: Filter orders by All/Bump/Cross in order management
+  - **Database Fields**:
+    - `is_bump_order: boolean` - Marks bump orders
+    - `parent_order_id: ObjectId` - References parent order
+    - `has_additional_products: boolean` - Marks cross-sell orders
+    - `sale_type: string` - "cs_sell", "ts_sell", "normal", etc.
+  - **API Updates**:
+    - Parent order lookup in aggregation pipeline
+    - ObjectId conversion fix for Mongoose populate behavior
+    - Sell type filters applied in earlyMatchStage for performance
+  - **Components**:
+    - `BumpOrderBadge` - New component for displaying bump order badge
+    - Sell type filter in FilterComponent
+    - Updated type definitions
+
+**Documentation:**
+- [Bump & Cross Order Tracking](./docs/BUMP_CROSS_ORDER_TRACKING.md) - Complete feature documentation
 
 ---
 
