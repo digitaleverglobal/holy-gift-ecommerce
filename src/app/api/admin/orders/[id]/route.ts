@@ -224,6 +224,11 @@ export async function GET(
       // Facebook Ad Tracking information
       facebookTracking: (order as any).facebook_tracking || null,
 
+      // Cross-sell tracking
+      has_additional_products: order.has_additional_products || false,
+      sale_type: order.sale_type || "normal",
+      additional_products_amount: order.additional_products_amount || 0,
+
       // All notes grouped by type for component access
       notes: {
         orderNotes: notesByType.order_note || [],

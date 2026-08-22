@@ -41,6 +41,7 @@ import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrappe
 import { PERMISSIONS } from "../../permission/lib/constants";
 import { copyToClipboard } from "@/utils/copyUtils";
 import { getLastPackagingNoteForInvoice } from "../../invoice/server/getLastPackagingNoteForInvoice";
+import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 
 export function OrderDetailsPage({
   orderId,
@@ -786,6 +787,13 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
               <Badge className={getStatusColor(orderData.status)}>
                 {orderData.status.toUpperCase()}
               </Badge>
+
+              {/* Cross-Sell Badge */}
+              <CrossSellBadge
+                hasAdditionalProducts={orderData.has_additional_products}
+                saleType={orderData.sale_type}
+                additionalProductsAmount={orderData.additional_products_amount}
+              />
 
               {/* Hold Status Indicator */}
               {orderData.status === "hold" && (

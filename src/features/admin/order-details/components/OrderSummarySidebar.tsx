@@ -51,6 +51,7 @@ import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrappe
 import { useSession } from "next-auth/react";
 import { useUserPermissionsStore } from "@/store/user-permission-store";
 import { PERMISSIONS } from "../../permission/lib/constants";
+import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 
 // Define order status update rules
 // Use business logic from OrderUpdateService for status transitions
@@ -524,9 +525,16 @@ export function OrderSummarySidebar({
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium">Current Status:</span>
-            <Badge className={getStatusColor(orderData.status)}>
-              {orderData.status}
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Badge className={getStatusColor(orderData.status)}>
+                {orderData.status}
+              </Badge>
+              <CrossSellBadge
+                hasAdditionalProducts={(orderData as any).has_additional_products}
+                saleType={(orderData as any).sale_type}
+                additionalProductsAmount={(orderData as any).additional_products_amount}
+              />
+            </div>
           </div>
 
           {isEditingStatus ? (

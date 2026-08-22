@@ -48,6 +48,7 @@ import { OrderStatusBadge } from "./OrderStatusTabs";
 import type { OrderTableData } from "../types/order-management";
 import { format } from "date-fns";
 import { copyToClipboard } from "@/utils/copyUtils";
+import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 
 interface OrderDataTableProps {
   data: OrderTableData[];
@@ -265,6 +266,13 @@ export function OrderDataTable({
                 {order.order_source.name}
               </Badge>
             )}
+
+            {/* Cross-Sell Badge */}
+            <CrossSellBadge
+              hasAdditionalProducts={order.has_additional_products}
+              saleType={order.sale_type}
+              additionalProductsAmount={order.additional_products_amount}
+            />
           </div>
         );
       },

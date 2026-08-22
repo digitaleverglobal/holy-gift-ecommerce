@@ -184,6 +184,10 @@ export type OrderDetailsProps = {
     click_id?: string;
     captured_at?: Date | string;
   } | null;
+  // 🔹 Cross-sell tracking
+  has_additional_products?: boolean;
+  sale_type?: "normal" | "cs_sell" | "ts_sell";
+  additional_products_amount?: number;
   __v?: number;
 };
 

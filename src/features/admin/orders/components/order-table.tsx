@@ -31,6 +31,7 @@ import {
 import { Order } from "../types/order";
 import { useRouter } from "next/navigation";
 import { copyToClipboard } from "@/utils/copyUtils";
+import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 
 interface OrderTableProps {
   orders: Order[];
@@ -299,6 +300,11 @@ export function OrderTable({
                         <Badge variant="outline" className="text-xs">
                           {order.orderSource.replace("_", " ")}
                         </Badge>
+                        <CrossSellBadge
+                          hasAdditionalProducts={order.has_additional_products}
+                          saleType={order.sale_type}
+                          additionalProductsAmount={order.additional_products_amount}
+                        />
                       </div>
                     </TableCell>
                     <TableCell>

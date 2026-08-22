@@ -159,6 +159,11 @@ export interface OrderTableData {
 
   // Payment status
   payment_status: string;
+
+  // Cross-sell tracking
+  has_additional_products?: boolean;
+  sale_type?: "normal" | "cs_sell" | "ts_sell";
+  additional_products_amount?: number;
 }
 
 // ==================== COURIER TRACKING MODAL TYPES ====================
