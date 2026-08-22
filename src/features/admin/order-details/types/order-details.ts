@@ -65,6 +65,11 @@ export interface IOrderDetailsData {
   customerFeedback: ICustomerFeedback[];
   employeeActivity: IEmployeeActivity[];
   statusTracking: IStatusTracking[];
+
+  // Cross-sell tracking
+  has_additional_products?: boolean;
+  sale_type?: "normal" | "cs_sell" | "ts_sell";
+  additional_products_amount?: number;
 }
 
 //   // Assignment

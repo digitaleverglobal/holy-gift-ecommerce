@@ -7,6 +7,11 @@ export interface OrderDetails {
   assignedTo: string;
   referenceNo: string;
 
+  // Cross-sell tracking
+  has_additional_products?: boolean;
+  sale_type?: "normal" | "cs_sell" | "ts_sell";
+  additional_products_amount?: number;
+
   // Shipping Address
   shippingAddress: {
     mobile: string;

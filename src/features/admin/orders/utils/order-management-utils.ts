@@ -83,12 +83,12 @@ export function buildMatchConditions(
 
   // Status filters
   if (filters.orderStatus && filters.orderStatus !== "all") {
-    matchConditions.status = filters.orderStatus;
+    matchConditions.order_status = filters.orderStatus;
   }
 
   // Tab-based status filter (takes precedence over orderStatus filter)
   if (filters.tab && filters.tab !== "all") {
-    matchConditions.status = filters.tab;
+    matchConditions.order_status = filters.tab;
   }
 
   // Employee filter
@@ -377,6 +377,15 @@ export function buildExtendedOrdersPipeline(
     } as PipelineStage);
   }
 
+  // Add addFields stage to ensure cross-sell fields are explicitly included
+  basicPipeline.push({
+    $addFields: {
+      has_additional_products: { $ifNull: ["$has_additional_products", false] },
+      sale_type: { $ifNull: ["$sale_type", "normal"] },
+      additional_products_amount: { $ifNull: ["$additional_products_amount", 0] },
+    },
+  } as PipelineStage);
+
   return basicPipeline;
 }
 
@@ -400,7 +409,7 @@ export async function getTabCounts(
     const matchConditions = { ...baseMatchConditions };
 
     if (tab.value !== "all") {
-      matchConditions.status = tab.value;
+      matchConditions.order_status = tab.value;
     }
 
     const count = await OrderModel.countDocuments(matchConditions);
@@ -448,6 +457,11 @@ export function transformOrderData(orders: any[]): any[] {
   return orders.map((order) => ({
     ...order,
     _id: order._id.toString(),
+    // Rename database fields to match interface
+    invoice_id: order.invoice_id || "",
+    status: order.order_status || order.status || "pending",
+    address: order.shipping_address || order.address || "",
+    payment_status: order.payment_status || "unpaid",
     customer: order.customer
       ? {
           ...order.customer,
@@ -466,6 +480,10 @@ export function transformOrderData(orders: any[]): any[] {
           _id: order.order_source._id.toString(),
         }
       : null,
+    // Include cross-sell fields
+    has_additional_products: order.has_additional_products || false,
+    sale_type: order.sale_type || "normal",
+    additional_products_amount: order.additional_products_amount || 0,
     items:
       order.items?.map((item: any) => ({
         ...item,

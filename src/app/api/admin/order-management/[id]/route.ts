@@ -424,6 +424,11 @@ export async function GET(
       orderTag: order.order_tag || null,
       customerTag: order.customer_tag || null,
 
+      // Cross-sell tracking
+      has_additional_products: order.has_additional_products || false,
+      sale_type: order.sale_type || "normal",
+      additional_products_amount: order.additional_products_amount || 0,
+
       shippingAddress: {
         mobile: (order.customer as any)?.phone || "",
         alternativeNumber: (order.customer as any)?.alternative_phone || "",

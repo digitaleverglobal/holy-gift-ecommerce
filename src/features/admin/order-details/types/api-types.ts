@@ -194,6 +194,11 @@ export interface IOrderDetailsResponse {
     captured_at?: string;
   } | null;
 
+  // Cross-sell tracking
+  has_additional_products?: boolean;
+  sale_type?: "normal" | "cs_sell" | "ts_sell";
+  additional_products_amount?: number;
+
   // All notes grouped by type
 
   notes: {

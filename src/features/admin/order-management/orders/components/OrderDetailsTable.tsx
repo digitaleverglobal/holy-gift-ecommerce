@@ -76,6 +76,7 @@ import {
 import { FraudCheckResult } from "@/lib/api/fraud-check";
 import { SteadfastProgressDialog } from "./SteadfastProgressDialog";
 import { FacebookTrackingBadge } from "@/components/Shared/FacebookTrackingBadge";
+import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -1310,6 +1311,15 @@ Due: ${row.original.due_amount}
               ) : (
                 ""
               )}
+
+              {/* Cross-Sell Badge */}
+              <div className="mt-1">
+                <CrossSellBadge
+                  hasAdditionalProducts={row.original.has_additional_products}
+                  saleType={row.original.sale_type}
+                  additionalProductsAmount={row.original.additional_products_amount}
+                />
+              </div>
             </div>
           </div>
         );

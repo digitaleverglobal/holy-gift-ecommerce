@@ -138,6 +138,21 @@ export async function GET(request: NextRequest) {
     // Transform order data for frontend consumption
     const transformStartTime = Date.now();
     const transformedOrders = transformOrderData(orders);
+
+    // Debug: Check first order for cross-sell fields
+    if (orders.length > 0) {
+      console.log("First order raw data:", {
+        has_additional_products: orders[0].has_additional_products,
+        sale_type: orders[0].sale_type,
+        additional_products_amount: orders[0].additional_products_amount,
+      });
+      console.log("First order transformed data:", {
+        has_additional_products: transformedOrders[0].has_additional_products,
+        sale_type: transformedOrders[0].sale_type,
+        additional_products_amount: transformedOrders[0].additional_products_amount,
+      });
+    }
+
     console.log(
       `Data transformation time: ${Date.now() - transformStartTime}ms`
     );
