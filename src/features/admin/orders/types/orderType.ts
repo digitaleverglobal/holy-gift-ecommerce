@@ -213,6 +213,10 @@ export interface IOrder {
   has_additional_products?: boolean;
   additional_products_amount?: number;
 
+  // Bump order tracking
+  is_bump_order?: boolean;
+  parent_order_id?: ObjectId | null;
+
   // Earned offers from this order (to show on success page)
   earned_offers?: Array<{
     title: string;

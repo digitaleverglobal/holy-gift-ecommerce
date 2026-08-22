@@ -28,6 +28,7 @@ interface OrderManagementFiltersParams {
   product?: string;
   page?: number;
   limit?: number;
+  sellType?: string;
 }
 
 /**
@@ -139,6 +140,16 @@ export function buildMatchConditions(
   // Duplicate order filter (phone number appears multiple times)
   if (filters.duplicateOrder === true) {
     // This will be handled separately in the pipeline
+  }
+
+  // Sell type filter (bump or cross-sell)
+  if (filters.sellType && filters.sellType !== "all") {
+    if (filters.sellType === "bump") {
+      matchConditions.is_bump_order = true;
+    } else if (filters.sellType === "cross") {
+      matchConditions.has_additional_products = true;
+      matchConditions.sale_type = { $in: ["cs_sell", "ts_sell"] };
+    }
   }
 
   return matchConditions;
@@ -383,6 +394,33 @@ export function buildExtendedOrdersPipeline(
       has_additional_products: { $ifNull: ["$has_additional_products", false] },
       sale_type: { $ifNull: ["$sale_type", "normal"] },
       additional_products_amount: { $ifNull: ["$additional_products_amount", 0] },
+      is_bump_order: { $ifNull: ["$is_bump_order", false] },
+      parent_order_id: { $ifNull: ["$parent_order_id", null] },
+    },
+  } as PipelineStage);
+
+  // Populate parent order if exists
+  basicPipeline.push({
+    $lookup: {
+      from: "orders",
+      localField: "parent_order_id",
+      foreignField: "_id",
+      as: "parent_order",
+      pipeline: [
+        {
+          $project: {
+            _id: 1,
+            invoice_id: 1,
+          },
+        },
+      ],
+    },
+  } as PipelineStage);
+
+  basicPipeline.push({
+    $unwind: {
+      path: "$parent_order",
+      preserveNullAndEmptyArrays: true,
     },
   } as PipelineStage);
 
@@ -484,6 +522,15 @@ export function transformOrderData(orders: any[]): any[] {
     has_additional_products: order.has_additional_products || false,
     sale_type: order.sale_type || "normal",
     additional_products_amount: order.additional_products_amount || 0,
+    // Include bump order fields
+    is_bump_order: order.is_bump_order || false,
+    parent_order_id: order.parent_order_id?.toString() || null,
+    parent_order: order.parent_order
+      ? {
+          _id: order.parent_order._id.toString(),
+          invoice_id: order.parent_order.invoice_id || "",
+        }
+      : null,
     items:
       order.items?.map((item: any) => ({
         ...item,

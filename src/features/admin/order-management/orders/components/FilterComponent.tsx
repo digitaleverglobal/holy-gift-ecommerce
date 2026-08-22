@@ -109,6 +109,8 @@ const parseQueryParams = (params: URLSearchParams) => {
     fbCampaignId: params.get("fbCampaignId") || "",
     fbAdsetId: params.get("fbAdsetId") || "",
     fbAdId: params.get("fbAdId") || "",
+    // Sell type filter
+    sellType: params.get("sellType") || "",
   };
 };
 
@@ -756,6 +758,24 @@ const FilterComponent = ({
               {/* Facebook Ad Tracking */}
               <div className="pt-4 border-t">
                 <FacebookTrackingFilter />
+              </div>
+
+              {/* Sell Type Filter */}
+              <div>
+                <h5 className="mb-1">Sell Type</h5>
+                <ReusableSelect
+                  options={[
+                    { label: "All", value: "all" },
+                    { label: "Bump", value: "bump" },
+                    { label: "Cross", value: "cross" },
+                  ]}
+                  placeholder="Select Sell Type"
+                  value={query.sellType || "all"}
+                  onChange={(data) =>
+                    updateQuery({ sellType: data === "all" ? "" : data })
+                  }
+                  className="w-full"
+                />
               </div>
             </div>
             <UtilButtons data={data} queryString={queryString} />
