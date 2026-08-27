@@ -20,6 +20,7 @@ import {
 } from "@/database/models";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
 import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
+import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/deliveryChargeSchema";
 import mongoose from "mongoose";
 import { StatusCodes } from "http-status-codes";
 
@@ -81,6 +82,7 @@ const orderFormSchema = z.object({
   advancePayment: z.number().min(0).optional(),
   courierChargedToMe: z.number().optional(),
   paymentMethod: z.string().optional(),
+  courierOption: z.enum(["inside_dhaka", "outside_dhaka"]).optional(),
   incomplete_id: z.string(),
 });
 
@@ -179,7 +181,51 @@ export async function POST(request: NextRequest) {
           throw new Error("One or more products/variants do not exist");
         }
 
-        // 3️⃣ Create Order + Items inside transaction
+        // 3️⃣ Calculate order totals server-side (never trust client-sent amounts)
+        const orderSubtotal = orderData.products.reduce(
+          (sum, p) => sum + p.unitPrice * p.quantity,
+          0
+        );
+
+        // Resolve the delivery charge from DB based on the selected delivery option
+        let shippingCharge = 0;
+        if (orderData.courierOption) {
+          const deliveryCharge = await DeliveryChargeModel.findOne({
+            location: orderData.courierOption,
+            status: "active",
+          });
+          if (deliveryCharge) {
+            shippingCharge = deliveryCharge.amount;
+          }
+        }
+        // Fallback to client-sent shipping if the delivery option lookup failed
+        if (!shippingCharge) {
+          shippingCharge = orderData.shipping || 0;
+        }
+
+        // Order-level discount (percentage is converted to an absolute amount)
+        let discountAmount = orderData.discountAmount || 0;
+        if (orderData.discountType === "percentage" && discountAmount > 0) {
+          discountAmount = (orderSubtotal * discountAmount) / 100;
+        }
+
+        const courierChargeToMe = orderData.courierChargedToMe || 0;
+        // Same formula as OrderCreateSchema: subtotal - discount + shipping + courier charge
+        const grandTotal = Math.max(
+          0,
+          orderSubtotal - discountAmount + shippingCharge + courierChargeToMe
+        );
+        const advancePayment = orderData.advancePayment || 0;
+        const paidAmount = advancePayment;
+        const dueAmount = Math.max(0, grandTotal - paidAmount);
+        const paymentStatus: "unpaid" | "partial" | "paid" =
+          paidAmount <= 0
+            ? "unpaid"
+            : paidAmount >= grandTotal
+              ? "paid"
+              : "partial";
+
+        // 4️⃣ Create Order + Items inside transaction
         const sessionDb = await mongoose.startSession();
         sessionDb.startTransaction();
         const paymentMethod = await PaymentGatewayModel.findOne({
@@ -205,15 +251,23 @@ export async function POST(request: NextRequest) {
                 shipping_address: orderData.address,
                 district: orderData.district,
                 thana: orderData.thana,
+                delivery_location: orderData.courierOption,
                 order_status: orderData.orderStatus,
                 payment_method: paymentMethod?._id,
+                payment_status: paymentStatus,
                 reference_no: orderData.referenceNo,
-                subtotal: orderData.subtotal || 0,
-                discount_type: orderData.discountType || "none",
-                discount_amount: orderData.discountAmount || 0,
-                grand_total: orderData.grandTotal || 0,
-                advance_payment: orderData.advancePayment || 0,
-                courier_charge_to_me: orderData.courierChargedToMe || 0,
+                shipping_charge: shippingCharge,
+                subtotal: orderSubtotal,
+                discount_type:
+                  discountAmount > 0
+                    ? orderData.discountType || "amount"
+                    : "none",
+                discount_amount: discountAmount,
+                grand_total: grandTotal,
+                advance_payment: advancePayment,
+                paid_amount: paidAmount,
+                due_amount: dueAmount,
+                courier_charge_to_me: courierChargeToMe,
                 created_by: session.user.id,
                 courier_submitted_at: new Date(),
                 invoice_id: invoiceID,

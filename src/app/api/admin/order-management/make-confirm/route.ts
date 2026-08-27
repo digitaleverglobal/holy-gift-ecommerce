@@ -24,6 +24,7 @@ import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGate
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { StatusCodes } from "http-status-codes";
 import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
+import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/deliveryChargeSchema";
 
 async function generateInvoiceId(): Promise<string> {
   try {
@@ -83,6 +84,7 @@ const orderFormSchema = z.object({
   advancePayment: z.number().min(0).optional(),
   courierChargedToMe: z.number().optional(),
   paymentMethod: z.string().optional(),
+  courierOption: z.enum(["inside_dhaka", "outside_dhaka"]).optional(),
   incomplete_id: z.string(),
 });
 
@@ -179,7 +181,47 @@ export async function POST(request: NextRequest) {
       throw new Error("One or more products/variants do not exist");
     }
 
-    // 3️⃣ Create Order + Items inside transaction
+    // 3️⃣ Calculate order totals server-side (never trust client-sent amounts)
+    const orderSubtotal = reqBody.products.reduce(
+      (sum, p) => sum + p.unitPrice * p.quantity,
+      0
+    );
+
+    // Resolve the delivery charge from DB based on the selected delivery option
+    let shippingCharge = 0;
+    if (reqBody.courierOption) {
+      const deliveryCharge = await DeliveryChargeModel.findOne({
+        location: reqBody.courierOption,
+        status: "active",
+      });
+      if (deliveryCharge) {
+        shippingCharge = deliveryCharge.amount;
+      }
+    }
+    // Fallback to client-sent shipping if the delivery option lookup failed
+    if (!shippingCharge) {
+      shippingCharge = reqBody.shipping || 0;
+    }
+
+    // Order-level discount (percentage is converted to an absolute amount)
+    let discountAmount = reqBody.discountAmount || 0;
+    if (reqBody.discountType === "percentage" && discountAmount > 0) {
+      discountAmount = (orderSubtotal * discountAmount) / 100;
+    }
+
+    const courierChargeToMe = reqBody.courierChargedToMe || 0;
+    // Same formula as OrderCreateSchema: subtotal - discount + shipping + courier charge
+    const grandTotal = Math.max(
+      0,
+      orderSubtotal - discountAmount + shippingCharge + courierChargeToMe
+    );
+    const advancePayment = reqBody.advancePayment || 0;
+    const paidAmount = advancePayment;
+    const dueAmount = Math.max(0, grandTotal - paidAmount);
+    const paymentStatus: "unpaid" | "partial" | "paid" =
+      paidAmount <= 0 ? "unpaid" : paidAmount >= grandTotal ? "paid" : "partial";
+
+    // 4️⃣ Create Order + Items inside transaction
     const sessionDb = await mongoose.startSession();
     sessionDb.startTransaction();
     const paymentMethod = await PaymentGatewayModel.findOne({
@@ -196,15 +238,20 @@ export async function POST(request: NextRequest) {
             shipping_address: reqBody.address,
             district: reqBody.district,
             thana: reqBody.thana,
+            delivery_location: reqBody.courierOption,
             order_status: reqBody.orderStatus,
             payment_method: paymentMethod?._id,
+            payment_status: paymentStatus,
             reference_no: reqBody.referenceNo,
-            subtotal: reqBody.subtotal || 0,
-            discount_type: reqBody.discountType || "none",
-            discount_amount: reqBody.discountAmount || 0,
-            grand_total: reqBody.grandTotal || 0,
-            advance_payment: reqBody.advancePayment || 0,
-            courier_charge_to_me: reqBody.courierChargedToMe || 0,
+            shipping_charge: shippingCharge,
+            subtotal: orderSubtotal,
+            discount_type: discountAmount > 0 ? reqBody.discountType || "amount" : "none",
+            discount_amount: discountAmount,
+            grand_total: grandTotal,
+            advance_payment: advancePayment,
+            paid_amount: paidAmount,
+            due_amount: dueAmount,
+            courier_charge_to_me: courierChargeToMe,
             created_by: session.user.id,
             courier_submitted_at: new Date(),
             invoice_id: invoiceID,

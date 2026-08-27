@@ -7,10 +7,26 @@ import { incompleteOrderQueryKeysName } from "@/features/admin/order-management/
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { cookies } from "next/headers";
 import { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "Order Management - Incomplete Orders",
   description: "Manage and view all orders in the admin panel.",
+};
+
+// Mirror of the client-side filter store defaults (incomplete-filter-store.ts)
+const DEFAULT_STATUS = "new";
+const getDefaultDateRange = () => {
+  const formatLocalDate = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+  const to = new Date();
+  const from = new Date();
+  from.setDate(from.getDate() - 30);
+  return { from: formatLocalDate(from), to: formatLocalDate(to) };
 };
 
 async function fetchOrdersData(
@@ -78,6 +94,23 @@ export default async function OrdersPage({
 }) {
   // Await the searchParams promise
   const resolvedSearchParams = await searchParams;
+
+  // Apply default filters server-side via redirect so the URL reflects them and
+  // the first data fetch is already filtered (the API only applies a filter
+  // when the param is present). This doesn't depend on client-side JS.
+  if (!resolvedSearchParams.status) {
+    const params = new URLSearchParams();
+    for (const key of incompleteOrderQueryKeysName) {
+      const value = resolvedSearchParams[key];
+      if (value === undefined) continue;
+      params.set(key, Array.isArray(value) ? value.join(",") : String(value));
+    }
+    const defaults = getDefaultDateRange();
+    if (!params.get("from")) params.set("from", defaults.from);
+    if (!params.get("to")) params.set("to", defaults.to);
+    params.set("status", DEFAULT_STATUS);
+    redirect(`?${params.toString()}`);
+  }
 
   // Fetch all required data
   const data = await fetchOrdersData(resolvedSearchParams);

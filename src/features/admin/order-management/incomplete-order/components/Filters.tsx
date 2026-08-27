@@ -54,7 +54,7 @@ const Filters = ({ employee }: { employee: any[] }) => {
       setFilters({
         from: urlFrom || defaults.from,
         to: urlTo || defaults.to,
-        status: urlStatus || "all",
+        status: urlStatus || "new",
         employee: urlEmployee || "all",
       });
     }
