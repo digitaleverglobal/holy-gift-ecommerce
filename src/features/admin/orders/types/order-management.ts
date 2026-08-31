@@ -53,6 +53,7 @@ export const orderManagementFiltersSchema = z.object({
   courierSuccessRate: z.string().optional(),
   product: z.string().optional(),
   paymentStatus: z.string().optional(),
+  sellType: z.string().optional(),
 
   // Boolean filters
   courierCharged: z
@@ -159,6 +160,19 @@ export interface OrderTableData {
 
   // Payment status
   payment_status: string;
+
+  // Cross-sell tracking
+  has_additional_products?: boolean;
+  sale_type?: "normal" | "cs_sell" | "ts_sell";
+  additional_products_amount?: number;
+
+  // Bump order tracking
+  is_bump_order?: boolean;
+  parent_order_id?: string | null;
+  parent_order?: {
+    _id: string;
+    invoice_id: string;
+  };
 }
 
 // ==================== COURIER TRACKING MODAL TYPES ====================
@@ -236,6 +250,12 @@ export const DUPLICATE_ORDER_OPTIONS = [
   { value: "all", label: "All" },
   { value: "true", label: "Yes" },
   { value: "false", label: "No" },
+] as const;
+
+export const SELL_TYPE_OPTIONS = [
+  { value: "all", label: "All" },
+  { value: "bump", label: "Bump" },
+  { value: "cross", label: "Cross" },
 ] as const;
 
 // ==================== API RESPONSE TYPES ====================

@@ -8,6 +8,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { POSSessionModel } from "@/features/admin/pos/schema/posSchema";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(
   request: NextRequest,
@@ -18,6 +19,11 @@ export async function GET(
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Connect to database

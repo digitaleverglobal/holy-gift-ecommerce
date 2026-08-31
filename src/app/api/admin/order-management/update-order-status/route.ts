@@ -20,6 +20,12 @@ import {
 } from "@/lib/errors/error-handler";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
+// ═══════════════════════════════════════════════════════════════
+// 🆕 NEW: Auto Follow-up Service
+// ═══════════════════════════════════════════════════════════════
+import {
+  createFollowUpForDeliveredOrder,
+} from "@/features/admin/followups/server/autoCreateFollowup";
 
 // Status transition mapping for validation
 const STATUS_TRANSITIONS: Record<string, string[]> = {
@@ -490,6 +496,60 @@ export async function PUT(req: Request) {
       });
     }
 
+    // ═══════════════════════════════════════════════════════════════
+    // 🆕 NEW: Auto Create Follow-up for Completed Orders
+    // ═══════════════════════════════════════════════════════════════
+    // Create follow-up when order is marked as completed directly
+    // Only if it wasn't previously delivered (to avoid duplicates)
+    if (status === "completed" && !order.delivered_at && oldStatus !== "delivered") {
+      try {
+        // Use completed_at as the delivery timestamp for follow-up calculation
+        const completionDate = order.completed_at || new Date();
+
+        const followUpResult = await createFollowUpForDeliveredOrder(
+          orderId,
+          completionDate,
+          3 // 3 days after completion
+        );
+
+        if (followUpResult.success) {
+          console.log(
+            `✅ Auto follow-up created for completed order ${orderId}: ${followUpResult.followUp._id}`
+          );
+
+          // 🔹 LOG AUTO FOLLOW-UP CREATION ACTIVITY
+          await logUserActivity(req, {
+            userId: session.user._id,
+            role: session.user.role,
+            actionType: "create",
+            entityType: "FollowUp",
+            entityId: followUpResult.followUp._id.toString(),
+            description: `Automatically created follow-up for completed order ${orderId}`,
+            metadata: {
+              orderId: orderId,
+              followUpId: followUpResult.followUp._id.toString(),
+              customerId: followUpResult.followUp.customer_id.toString(),
+              assignedTo: followUpResult.followUp.assigned_to?.toString(),
+              scheduleDate: followUpResult.followUp.schedule_date,
+              completionDate: completionDate,
+              autoCreated: true,
+              trigger: "order_completed_direct",
+            },
+          });
+        } else {
+          console.log(
+            `ℹ️ Auto follow-up not created for completed order ${orderId}: ${followUpResult.message}`
+          );
+        }
+      } catch (followUpError) {
+        console.error(
+          `❌ Error creating auto follow-up for completed order ${orderId}:`,
+          followUpError
+        );
+        // Don't fail the order update if follow-up creation fails
+      }
+    }
+
     // 🔹 SEND COMPLETED SMS when order is COMPLETED (whether due was paid or not)
     if (status === "completed") {
       try {
@@ -898,6 +958,57 @@ export async function PUT(req: Request) {
           `❌ Error sending order delivered SMS for order ${orderId}:`,
           smsError
         );
+      }
+
+      // ═══════════════════════════════════════════════════════════════
+      // 🆕 NEW: Auto Create Follow-up for Delivered Orders
+      // ═══════════════════════════════════════════════════════════════
+      // Automatically create a follow-up when order is delivered
+      // Follow-up is assigned to the employee who confirmed the order
+      // Schedule date is set to delivery date + 3 days
+      try {
+        const followUpResult = await createFollowUpForDeliveredOrder(
+          orderId,
+          order.delivered_at,
+          3 // 3 days after delivery
+        );
+
+        if (followUpResult.success) {
+          console.log(
+            `✅ Auto follow-up created for delivered order ${orderId}: ${followUpResult.followUp._id}`
+          );
+
+          // 🔹 LOG AUTO FOLLOW-UP CREATION ACTIVITY
+          await logUserActivity(req, {
+            userId: session.user._id,
+            role: session.user.role,
+            actionType: "create",
+            entityType: "FollowUp",
+            entityId: followUpResult.followUp._id.toString(),
+            description: `Automatically created follow-up for delivered order ${orderId}`,
+            metadata: {
+              orderId: orderId,
+              followUpId: followUpResult.followUp._id.toString(),
+              customerId: followUpResult.followUp.customer_id.toString(),
+              assignedTo: followUpResult.followUp.assigned_to?.toString(),
+              scheduleDate: followUpResult.followUp.schedule_date,
+              deliveryDate: order.delivered_at,
+              autoCreated: true,
+              trigger: "order_delivered",
+            },
+          });
+        } else {
+          console.log(
+            `ℹ️ Auto follow-up not created for order ${orderId}: ${followUpResult.message}`
+          );
+          // Don't fail the order update if follow-up creation fails
+        }
+      } catch (followUpError) {
+        console.error(
+          `❌ Error creating auto follow-up for delivered order ${orderId}:`,
+          followUpError
+        );
+        // Don't fail the order update if follow-up creation fails
       }
     }
 

@@ -16,6 +16,7 @@ import {
   bangladeshCities,
   thanasByCity,
 } from "@/features/client/product/lib/bangladesh-locations";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // Helper function to normalize phone number
 function normalizePhoneNumber(phone: string): string {
@@ -162,6 +163,14 @@ export async function POST(request: NextRequest) {
 
     if (!token || !token.sub) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(
+        { success: true, data: [], imported: 0, failed: 0, errors: [] },
+        { status: 200 }
+      );
     }
 
     const body = await request.json();

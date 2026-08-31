@@ -16,6 +16,7 @@ import {
   BadRequestError,
 } from "@/lib/errors/custom-errors";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,6 +25,11 @@ export async function GET(request: NextRequest) {
     // if (!session || !session.user) {
     //   throw new AuthorizationError("Unauthorized");
     // }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
 
     // Connect to database
     await connectToDatabase();

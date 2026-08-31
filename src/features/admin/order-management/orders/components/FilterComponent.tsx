@@ -21,6 +21,7 @@ import {
   allPaymentStatus,
   allStatus,
 } from "../utils/constant";
+import { FacebookTrackingFilter } from "./FacebookTrackingFilter";
 import { thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
 import {
   getDefaultFilters,
@@ -103,6 +104,13 @@ const parseQueryParams = (params: URLSearchParams) => {
     customerLevel: params.get("customerLevel") || "",
     // Thana filter
     thana: params.get("thana") || "",
+    // Facebook Ad Tracking filters
+    fbAdAccountId: params.get("fbAdAccountId") || "",
+    fbCampaignId: params.get("fbCampaignId") || "",
+    fbAdsetId: params.get("fbAdsetId") || "",
+    fbAdId: params.get("fbAdId") || "",
+    // Sell type filter
+    sellType: params.get("sellType") || "",
   };
 };
 
@@ -742,6 +750,29 @@ const FilterComponent = ({
                   value={query.progressStatus || "all"}
                   onChange={(data) =>
                     updateQuery({ progressStatus: data === "all" ? "" : data })
+                  }
+                  className="w-full"
+                />
+              </div>
+
+              {/* Facebook Ad Tracking */}
+              <div className="pt-4 border-t">
+                <FacebookTrackingFilter />
+              </div>
+
+              {/* Sell Type Filter */}
+              <div>
+                <h5 className="mb-1">Sell Type</h5>
+                <ReusableSelect
+                  options={[
+                    { label: "All", value: "all" },
+                    { label: "Bump", value: "bump" },
+                    { label: "Cross", value: "cross" },
+                  ]}
+                  placeholder="Select Sell Type"
+                  value={query.sellType || "all"}
+                  onChange={(data) =>
+                    updateQuery({ sellType: data === "all" ? "" : data })
                   }
                   className="w-full"
                 />

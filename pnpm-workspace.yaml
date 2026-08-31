@@ -1,0 +1,6 @@
+allowBuilds:
+  '@tailwindcss/oxide': false
+  core-js: false
+  date-picker: false
+  sharp: false
+  unrs-resolver: false

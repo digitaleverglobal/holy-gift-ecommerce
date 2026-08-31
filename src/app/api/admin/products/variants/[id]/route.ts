@@ -15,6 +15,7 @@ import { updateProductVariantSchema } from "@/features/admin/products/validation
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { ensureModelsRegistered } from "@/database/models";
 import mongoose from "mongoose";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 interface RouteParams {
   params: { id: string };
@@ -26,6 +27,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return null data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse(null);
     }
 
     // Await params and extract ID
@@ -60,6 +66,11 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse({});
     }
 
     // Await params and extract ID
@@ -187,6 +198,11 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse({});
     }
 
     // Await params and extract ID

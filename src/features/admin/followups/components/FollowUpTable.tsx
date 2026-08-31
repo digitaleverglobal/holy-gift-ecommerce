@@ -52,6 +52,9 @@ import {
   Check,
   XCircle,
   FileText,
+  Ban,
+  Cake,
+  Eye,
 } from "lucide-react";
 import { IFollowUp, IFollowUpFilters, IPaginationData } from "../types";
 import { format } from "date-fns";
@@ -67,6 +70,8 @@ import { updateFollowupStatus } from "../server/updateFollowupStatus";
 import { useRouter } from "next/navigation";
 import { BulkFollowupModal } from "./BulkFollowupModal";
 import { CourierHistoryDisplay } from "@/features/admin/order-management/orders/components/CourierHistoryDisplay";
+import { SkipFollowupModal } from "./SkipFollowupModal";
+import { FollowupDetailsModal } from "./FollowupDetailsModal";
 
 interface FollowUpTableProps {
   followups: IFollowUp[];
@@ -141,6 +146,23 @@ export function FollowUpTable({
   // Bulk Follow-up Modal State
   const [isBulkFollowupModalOpen, setIsBulkFollowupModalOpen] = useState(false);
 
+  // Skip Follow-up Modal State
+  const [isSkipModalOpen, setIsSkipModalOpen] = useState(false);
+  const [skipFollowupData, setSkipFollowupData] = useState<{
+    id: string | null;
+    customerName: string;
+    isSkipped: boolean;
+    skipReason?: string;
+  }>({
+    id: null,
+    customerName: "",
+    isSkipped: false,
+  });
+
+  // Follow-up Details Modal State
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+  const [detailsFollowupId, setDetailsFollowupId] = useState<string | null>(null);
+
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
       setSelectedIds(followups.map((f) => f._id));
@@ -169,6 +191,8 @@ export function FollowUpTable({
       employee: undefined,
       tag: undefined,
       search: undefined,
+      skip_followup: undefined,
+      is_birthday_followup: undefined,
     });
   };
 
@@ -676,6 +700,44 @@ export function FollowUpTable({
     }
   };
 
+  const handleOpenSkipModal = (
+    followupId: string,
+    customerName: string,
+    isSkipped: boolean,
+    skipReason?: string
+  ) => {
+    setSkipFollowupData({
+      id: followupId,
+      customerName,
+      isSkipped,
+      skipReason,
+    });
+    setIsSkipModalOpen(true);
+  };
+
+  const handleCloseSkipModal = () => {
+    setIsSkipModalOpen(false);
+    setSkipFollowupData({
+      id: null,
+      customerName: "",
+      isSkipped: false,
+    });
+  };
+
+  const handleSkipComplete = () => {
+    router.refresh();
+  };
+
+  const handleOpenDetailsModal = (followupId: string) => {
+    setDetailsFollowupId(followupId);
+    setIsDetailsModalOpen(true);
+  };
+
+  const handleCloseDetailsModal = () => {
+    setIsDetailsModalOpen(false);
+    setDetailsFollowupId(null);
+  };
+
   return (
     <div className="space-y-6">
       {/* Filtering Section */}
@@ -799,15 +861,16 @@ export function FollowUpTable({
                 Product
               </Label>
               <Select
-                value={filters.product || ""}
+                value={filters.product || "all"}
                 onValueChange={(value) =>
-                  onFiltersChange({ ...filters, product: value })
+                  onFiltersChange({ ...filters, product: value === "all" ? undefined : value })
                 }
               >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Search Product" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="all">All Products</SelectItem>
                   {products.map((product) => (
                     <SelectItem key={product.value} value={product.value}>
                       {product.label}
@@ -824,15 +887,16 @@ export function FollowUpTable({
                   Employee
                 </Label>
                 <Select
-                  value={filters.employee || ""}
+                  value={filters.employee || "all"}
                   onValueChange={(value) =>
-                    onFiltersChange({ ...filters, employee: value })
+                    onFiltersChange({ ...filters, employee: value === "all" ? undefined : value })
                   }
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Search Employee" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="all">All Employees</SelectItem>
                     {employees.map((employee) => (
                       <SelectItem key={employee.value} value={employee.value}>
                         {employee.label}
@@ -843,21 +907,22 @@ export function FollowUpTable({
               </div>
             )}
 
-            {/* Tag */}
-            {/* <div className="space-y-2">
+            {/* Tag Filter */}
+            <div className="space-y-2">
               <Label htmlFor="tag" className="text-sm font-medium">
                 Tag
               </Label>
               <Select
-                value={filters.tag || ""}
+                value={filters.tag || "all"}
                 onValueChange={(value) =>
-                  onFiltersChange({ ...filters, tag: value })
+                  onFiltersChange({ ...filters, tag: value === "all" ? undefined : value })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select Tag" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="all">All Tags</SelectItem>
                   {tags.map((tag) => (
                     <SelectItem key={tag.value} value={tag.value}>
                       {tag.label}
@@ -865,7 +930,60 @@ export function FollowUpTable({
                   ))}
                 </SelectContent>
               </Select>
-            </div> */}
+            </div>
+          </div>
+
+          {/* Third Row - Phase 6: New Filters */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Skip Follow-up Filter */}
+            <div className="space-y-2">
+              <Label htmlFor="skip-followup" className="text-sm font-medium">
+                Skip Status
+              </Label>
+              <Select
+                value={filters.skip_followup || "all"}
+                onValueChange={(value) =>
+                  onFiltersChange({
+                    ...filters,
+                    skip_followup: value === "all" ? undefined : value,
+                  })
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="All Follow-ups" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Follow-ups</SelectItem>
+                  <SelectItem value="active">Active Only</SelectItem>
+                  <SelectItem value="skipped">Skipped Only</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Birthday Follow-up Filter */}
+            <div className="space-y-2">
+              <Label htmlFor="birthday-followup" className="text-sm font-medium">
+                Follow-up Type
+              </Label>
+              <Select
+                value={filters.is_birthday_followup || "all"}
+                onValueChange={(value) =>
+                  onFiltersChange({
+                    ...filters,
+                    is_birthday_followup: value === "all" ? undefined : value,
+                  })
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="All Types" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  <SelectItem value="birthday">Birthday Only</SelectItem>
+                  <SelectItem value="regular">Regular Only</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {/* Action Buttons */}
@@ -1003,13 +1121,26 @@ export function FollowUpTable({
                       Assigned
                     </div>
                   </TableHead>
+                  <TableHead className="font-semibold">
+                    <div className="flex items-center gap-1">
+                      <Package className="h-4 w-4" />
+                      Order Ref
+                    </div>
+                  </TableHead>
+                  <TableHead className="font-semibold">
+                    <div className="flex items-center gap-1">
+                      <FileText className="h-4 w-4" />
+                      Type
+                    </div>
+                  </TableHead>
+                  <TableHead className="font-semibold">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {followups.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={13}
+                      colSpan={16}
                       className="text-center py-8 text-gray-500"
                     >
                       No data available in table
@@ -1204,6 +1335,90 @@ export function FollowUpTable({
                         typeof followup.assigned_to === "object"
                           ? followup.assigned_to.name
                           : "-"}
+                      </TableCell>
+                      {/* Order Reference Cell */}
+                      <TableCell>
+                        {followup.order_id ? (
+                          <a
+                            href={`/admin/order-management/${followup.order_id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:text-blue-800 hover:underline text-sm font-medium"
+                          >
+                            View Order
+                          </a>
+                        ) : (
+                          <span className="text-gray-400 text-sm">No order</span>
+                        )}
+                      </TableCell>
+                      {/* Type Indicators Cell */}
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          {followup.is_birthday_followup && (
+                            <Badge
+                              className="bg-purple-100 text-purple-700 border-purple-200 text-xs"
+                              title="Birthday Follow-up"
+                            >
+                              <Cake className="h-3 w-3 mr-1" />
+                              Birthday
+                            </Badge>
+                          )}
+                          {followup.skip_followup && (
+                            <Badge
+                              className="bg-gray-100 text-gray-700 border-gray-200 text-xs"
+                              title="Skipped Follow-up"
+                            >
+                              <Ban className="h-3 w-3 mr-1" />
+                              Skipped
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                      {/* Actions Cell */}
+                      <TableCell>
+                        <div className="flex items-center gap-1">
+                          {/* Details Button */}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 w-7 p-0 hover:bg-blue-50 hover:text-blue-600"
+                            onClick={() => handleOpenDetailsModal(followup._id)}
+                            title="View Details"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          {/* Skip/Restore Button */}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={`h-7 w-7 p-0 ${
+                              followup.skip_followup
+                                ? "hover:bg-green-50 hover:text-green-600"
+                                : "hover:bg-red-50 hover:text-red-600"
+                            }`}
+                            onClick={() =>
+                              handleOpenSkipModal(
+                                followup._id,
+                                typeof followup.customer_id === "object"
+                                  ? followup.customer_id.name
+                                  : "Unknown",
+                                followup.skip_followup || false,
+                                followup.skip_reason
+                              )
+                            }
+                            title={
+                              followup.skip_followup
+                                ? "Restore Follow-up"
+                                : "Skip Follow-up"
+                            }
+                          >
+                            {followup.skip_followup ? (
+                              <Check className="h-4 w-4" />
+                            ) : (
+                              <Ban className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -1603,6 +1818,24 @@ export function FollowUpTable({
       <BulkFollowupModal
         isOpen={isBulkFollowupModalOpen}
         onClose={() => setIsBulkFollowupModalOpen(false)}
+      />
+
+      {/* Skip Follow-up Modal */}
+      <SkipFollowupModal
+        isOpen={isSkipModalOpen}
+        onClose={handleCloseSkipModal}
+        followupId={skipFollowupData.id}
+        customerName={skipFollowupData.customerName}
+        isSkipped={skipFollowupData.isSkipped}
+        currentSkipReason={skipFollowupData.skipReason}
+        onSkipComplete={handleSkipComplete}
+      />
+
+      {/* Follow-up Details Modal */}
+      <FollowupDetailsModal
+        isOpen={isDetailsModalOpen}
+        onClose={handleCloseDetailsModal}
+        followupId={detailsFollowupId}
       />
     </div>
   );

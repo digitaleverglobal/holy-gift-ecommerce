@@ -5,6 +5,7 @@ import { handleApiError } from "@/lib/errors/error-handler";
 import { connectToDatabase } from "@/database/db";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function POST(request: NextRequest) {
   try {
@@ -15,6 +16,14 @@ export async function POST(request: NextRequest) {
       // Still log the attempt even if session is not found
       return NextResponse.json(
         { success: true, message: "Logout processed (no active session)" },
+        { status: StatusCodes.OK }
+      );
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(
+        { success: true, data: [] },
         { status: StatusCodes.OK }
       );
     }

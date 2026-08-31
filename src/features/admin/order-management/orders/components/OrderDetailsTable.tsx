@@ -75,6 +75,9 @@ import {
 } from "./VirtualizedOrderTable";
 import { FraudCheckResult } from "@/lib/api/fraud-check";
 import { SteadfastProgressDialog } from "./SteadfastProgressDialog";
+import { FacebookTrackingBadge } from "@/components/Shared/FacebookTrackingBadge";
+import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
+import { BumpOrderBadge } from "@/components/Shared/BumpOrderBadge";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -1016,6 +1019,28 @@ export function OrderDetailsTable({
 
   const statusOptions = getAvailableStatusOptions();
 
+  // Debug: Log data received by OrderDetailsTable
+  useEffect(() => {
+    if (data && data.length > 0) {
+      const bumpOrder = data.find(order => order.invoice_id === '240679');
+      console.log("🔍 OrderDetailsTable received data:", {
+        totalOrders: data.length,
+        bumpOrder240679: bumpOrder ? {
+          invoice_id: bumpOrder.invoice_id,
+          is_bump_order: bumpOrder.is_bump_order,
+          parent_order_id: bumpOrder.parent_order_id,
+          parent_order_id_type: typeof bumpOrder.parent_order_id,
+          parent_order: bumpOrder.parent_order,
+        } : 'Not found in data',
+        first3Orders: data.slice(0, 3).map(order => ({
+          invoice_id: order.invoice_id,
+          is_bump_order: order.is_bump_order,
+          parent_order_id: order.parent_order_id,
+        })),
+      });
+    }
+  }, [data]);
+
   const columns: ColumnDef<OrderDetailsProps>[] = [
     {
       accessorKey: "sl",
@@ -1223,6 +1248,17 @@ Due: ${row.original.due_amount}
       ),
     },
     {
+      id: "facebookTracking",
+      header: "Facebook Ad",
+      cell: ({ row }) => (
+        <FacebookTrackingBadge
+          tracking={row.original.facebook_tracking}
+          showDetails={true}
+        />
+      ),
+      size: 150,
+    },
+    {
       accessorKey: "nameAndNumber",
       header: "Name & Number",
       cell: ({ row }) => {
@@ -1298,6 +1334,24 @@ Due: ${row.original.due_amount}
               ) : (
                 ""
               )}
+
+              {/* Cross-Sell Badge */}
+              <div className="mt-1">
+                <CrossSellBadge
+                  hasAdditionalProducts={row.original.has_additional_products}
+                  saleType={row.original.sale_type}
+                  additionalProductsAmount={row.original.additional_products_amount}
+                />
+              </div>
+
+              {/* Bump Order Badge */}
+              <div className="mt-1">
+                <BumpOrderBadge
+                  isBumpOrder={row.original.is_bump_order}
+                  parentOrderId={row.original.parent_order_id}
+                  parentOrderInvoiceId={row.original.parent_order?.invoice_id}
+                />
+              </div>
             </div>
           </div>
         );

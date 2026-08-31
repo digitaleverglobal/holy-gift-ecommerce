@@ -9,6 +9,7 @@ import {
 } from "@/lib/errors/error-handler";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import mongoose from "mongoose";
 
 export async function GET(request: NextRequest) {
@@ -19,12 +20,38 @@ export async function GET(request: NextRequest) {
       throw new AuthorizationError("Unauthorized access");
     }
 
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      const { searchParams } = new URL(request.url);
+      const dateFromParam = searchParams.get("dateFrom");
+      const dateToParam = searchParams.get("dateTo");
+
+      const now = new Date();
+      const startDate = dateFromParam
+        ? new Date(dateFromParam)
+        : new Date(now.getFullYear(), now.getMonth(), 1);
+      const endDate = dateToParam ? new Date(dateToParam) : now;
+
+      return createSuccessResponse(
+        {
+          orderSourceDistribution: {},
+          totalOrders: 0,
+          period: {
+            start: startDate.toISOString(),
+            end: endDate.toISOString(),
+          },
+        },
+        200,
+        "Order source statistics retrieved successfully"
+      );
+    }
+
     // Connect to database
     await connectToDatabase();
 
     // 🔹 ROLE-BASED ACCESS CONTROL
-    // Check if user is super_admin to determine access level
-    const isSuperAdmin = session.user.role === "superadmin";
+    // Check if user is super_admin or master_admin to determine access level
+    const isSuperAdmin = session.user.role === "superadmin" || session.user.role === "masteradmin";
     let assignedToFilter: any = null;
 
     if (!isSuperAdmin) {

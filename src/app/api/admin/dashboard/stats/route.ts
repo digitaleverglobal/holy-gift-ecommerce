@@ -10,6 +10,7 @@ import {
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import mongoose from "mongoose";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: Request) {
   try {
@@ -19,12 +20,85 @@ export async function GET(request: Request) {
       throw new AuthorizationError("Unauthorized access");
     }
 
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      const emptyStatsData = {
+        // Order metrics
+        totalOrders: {
+          current: 0,
+          previous: 0,
+          completed: 0,
+          trend: 0,
+        },
+        // Total sales metrics
+        totalSales: {
+          current: 0,
+          previous: 0,
+          trend: 0,
+        },
+        // Revenue metrics (completed orders only)
+        totalRevenue: {
+          current: 0,
+          previous: 0,
+          trend: 0,
+        },
+        // Customer metrics
+        totalCustomers: {
+          current: 0,
+          description: "Active customers",
+        },
+        // Average order value
+        averageOrderValue: {
+          current: 0,
+          previous: 0,
+          trend: 0,
+        },
+        // Conversion rate
+        conversionRate: {
+          current: 0,
+          description: "Unique customers per orders",
+        },
+        // Courier orders
+        courierOrders: {
+          current: 0,
+          description: "Orders in courier",
+        },
+        // Return rate
+        returnRate: {
+          current: 0,
+          previous: 0,
+          trend: 0,
+        },
+        // Additional insights
+        paymentBreakdown: {},
+        statusDistribution: {},
+        // Top 10 districts distribution
+        districtDistribution: [],
+        // Period information
+        period: {
+          current: {
+            start: new Date(0).toISOString(),
+            end: new Date().toISOString(),
+          },
+          previous: {
+            start: new Date(0).toISOString(),
+            end: new Date().toISOString(),
+          },
+        },
+      };
+      return createSuccessResponse(
+        emptyStatsData,
+        200,
+        "Dashboard statistics retrieved successfully"
+      );
+    }
+
     // Connect to database
     await connectToDatabase();
 
     // 🔹 ROLE-BASED ACCESS CONTROL
-    // Check if user is super_admin to determine access level
-    const isSuperAdmin = session.user.role === "superadmin";
+    // Check if user is super_admin or master_admin to determine access level
+    const isSuperAdmin = session.user.role === "superadmin" || session.user.role === "masteradmin";
     let assignedToFilter: any = null;
 
     if (!isSuperAdmin) {

@@ -24,6 +24,7 @@ import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { VariantAttributeModel } from "@/features/admin/products/schema/variantAttribute.schema";
 import { AttributeItemModel } from "@/features/admin/attributes/schema/attributeItem.schema";
 import { AttributeModel } from "@/features/admin/attributes/schema/attribute.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -31,6 +32,11 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // ✅ Connect DB
@@ -174,6 +180,11 @@ export async function POST(request: NextRequest) {
     // 1. Authenticate user
     const session = await getServerAuthSession();
     if (!session || !session.user) throw new AuthorizationError("Unauthorized");
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
 
     // 2. Validate body
     const data = await validateRequestBody(request, stockAdjustmentSchema);

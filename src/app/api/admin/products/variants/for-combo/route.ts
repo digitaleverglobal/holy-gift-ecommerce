@@ -9,6 +9,7 @@ import { connectToDatabase } from "@/database/db";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { VariantAttributeModel } from "@/features/admin/products/schema/variantAttribute.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 /**
  * GET /api/admin/products/variants/for-combo
@@ -25,6 +26,16 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty variants if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse({
+        variants: [],
+        total: 0,
+        limit: parseInt(new URL(request.url).searchParams.get("limit") || "50"),
+        showing: 0,
+      });
     }
 
     // Connect to database

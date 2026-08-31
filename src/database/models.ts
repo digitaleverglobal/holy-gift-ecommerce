@@ -48,6 +48,21 @@ import { EchoReachIVRCallModel } from "@/features/admin/ivr/schema/echoReachIVRC
 import { EchoReachProductVoiceModel } from "@/features/admin/ivr/schema/echoReachProductVoice.schema";
 import { CourierCredentialModel } from "@/features/admin/courier-credentials/schema/courierCredential.schema";
 
+// ═══════════════════════════════════════════════════════════════
+// 🆕 NEW: Support & Complaint System Models
+// ═══════════════════════════════════════════════════════════════
+// Import SupportTicketCategoryModel first (SupportModel depends on it)
+import { SupportTicketCategoryModel } from "@/features/admin/support/supportTicketCategory/schema/supportTicketCategory.schema";
+import { SupportModel } from "@/features/admin/support/support/schema/support.schema";
+import { ComplaintTeamModel } from "@/features/admin/support/complaintTeam/schema/complaintTeam.schema";
+import { SLAConfigurationModel } from "@/features/admin/support/slaConfiguration/schema/slaConfiguration.schema";
+import { EscalationChainModel } from "@/features/admin/support/complaint/escalationChain/schema/escalationChain.schema";
+
+// ═══════════════════════════════════════════════════════════════
+// 🆕 NEW: Follow-up System Alert Management
+// ═══════════════════════════════════════════════════════════════
+import { AlertModel } from "@/features/admin/followups/schema/alertSchema";
+
 // Export all models for use in other files
 export {
   AttributeModel,
@@ -91,6 +106,12 @@ export {
   EchoReachIVRCallModel,
   EchoReachProductVoiceModel,
   CourierCredentialModel,
+  SupportTicketCategoryModel,
+  SupportModel,
+  ComplaintTeamModel,
+  SLAConfigurationModel,
+  EscalationChainModel,
+  AlertModel,
 };
 
 // This function ensures all models are registered
@@ -139,5 +160,11 @@ export function ensureModelsRegistered() {
     EchoReachIVRCallModel,
     EchoReachProductVoiceModel,
     CourierCredentialModel,
+    SupportTicketCategoryModel,
+    SupportModel,
+    ComplaintTeamModel,
+    SLAConfigurationModel,
+    EscalationChainModel,
+    AlertModel,
   };
 }

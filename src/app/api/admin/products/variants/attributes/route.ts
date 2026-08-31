@@ -13,6 +13,7 @@ import {
   paginationSchema,
 } from "@/features/admin/products/validation/variantAttribute.validation";
 import { ensureModelsRegistered } from "@/database/models";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,6 +21,11 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Connect to database

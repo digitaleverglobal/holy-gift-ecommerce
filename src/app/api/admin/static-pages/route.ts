@@ -5,6 +5,7 @@ import {
 } from "@/lib/errors/error-handler";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import {
@@ -17,6 +18,11 @@ import { uploadToSpaces } from "@/lib/uploadToCloud";
 
 export async function GET(request: NextRequest) {
   try {
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     // Connect to database
     await connectToDatabase();
 
@@ -86,6 +92,11 @@ export async function POST(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Parse FormData

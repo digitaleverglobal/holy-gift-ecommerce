@@ -6,6 +6,7 @@ import {
   IOrderItem,
   PAYMENT_STATUSES,
   SALE_TYPES,
+  IFacebookAdTracking,
 } from "../types/orderType";
 import { ICustomerDoc } from "../../customer/types/customerType";
 
@@ -248,6 +249,18 @@ const OrderSchema = new Schema<IOrderDoc>(
       min: [0, "Additional products amount cannot be negative"],
     },
 
+    // Bump order tracking
+    is_bump_order: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    parent_order_id: {
+      type: Schema.Types.ObjectId,
+      ref: "Order",
+      index: true,
+    },
+
     // Earned offers from this order (to show on success page)
     earned_offers: [
       {
@@ -270,6 +283,16 @@ const OrderSchema = new Schema<IOrderDoc>(
         ],
       },
     ],
+
+    // Facebook Ad Tracking
+    facebook_tracking: {
+      ad_account_id: { type: String, index: true },
+      campaign_id: { type: String, index: true },
+      adset_id: { type: String, index: true },
+      ad_id: { type: String, index: true },
+      click_id: { type: String }, // fbclid
+      captured_at: { type: Date, default: Date.now },
+    },
   },
   {
     timestamps: true,
@@ -316,6 +339,17 @@ OrderSchema.index({ follow_up_date: 1 }); // For hold follow-up queries
 // Agent incentive indexes
 OrderSchema.index({ sale_type: 1 });
 OrderSchema.index({ assigned_to: 1, sale_type: 1, createdAt: -1 }); // For agent reports
+
+// Bump order indexes
+OrderSchema.index({ is_bump_order: 1 });
+OrderSchema.index({ parent_order_id: 1 });
+
+// Facebook Ad Tracking indexes
+OrderSchema.index({ "facebook_tracking.ad_account_id": 1 });
+OrderSchema.index({ "facebook_tracking.campaign_id": 1 });
+OrderSchema.index({ "facebook_tracking.adset_id": 1 });
+OrderSchema.index({ "facebook_tracking.ad_id": 1 });
+OrderSchema.index({ "facebook_tracking.click_id": 1 });
 
 export const OrderModel: Model<IOrderDoc> =
   mongoose.models.Order || mongoose.model<IOrderDoc>("Order", OrderSchema);

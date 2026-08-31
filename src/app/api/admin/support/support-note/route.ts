@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/database/db";
 import { SupportNoteModel } from "@/features/admin/support/schema/supportNote.schema";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { sendResponse } from "@/utils/sendResponse";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // GET - Fetch support notes
 export async function GET(request: NextRequest) {
@@ -12,6 +13,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(sendResponse(false, "Unauthorized"), {
         status: 401,
       });
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(sendResponse(true, "", { data: [] }));
     }
 
     await connectToDatabase();
@@ -54,6 +60,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(sendResponse(false, "Unauthorized"), {
         status: 401,
       });
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(sendResponse(true, "", { data: [] }));
     }
 
     await connectToDatabase();
@@ -115,6 +126,11 @@ export async function PUT(request: NextRequest) {
       });
     }
 
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(sendResponse(true, "", { data: [] }));
+    }
+
     await connectToDatabase();
 
     const body = await request.json();
@@ -162,6 +178,11 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json(sendResponse(false, "Unauthorized"), {
         status: 401,
       });
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(sendResponse(true, "", { data: [] }));
     }
 
     await connectToDatabase();

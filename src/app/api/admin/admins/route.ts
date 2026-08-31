@@ -13,6 +13,7 @@ import { env } from "@/config";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { AlreadyExistsError } from "@/lib/errors/custom-errors";
 import { RoleModel } from "@/features/admin/role/schema/role.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,6 +21,26 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      const searchParams = new URL(request.url).searchParams;
+      const { page, limit } = validateSearchParams(
+        searchParams,
+        paginationSchema
+      );
+      return createSuccessResponse({
+        users: [],
+        pagination: {
+          page,
+          limit,
+          total: 0,
+          totalPages: 0,
+          hasNext: false,
+          hasPrev: false,
+        },
+      });
     }
 
     // Connect to database
@@ -83,6 +104,9 @@ export async function GET(request: NextRequest) {
     if (agentStatus && agentStatus !== "all") {
       filterQuery.agent_status = agentStatus;
     }
+
+    // Always exclude masteradmin from results (superior role, not manageable)
+    filterQuery.role = { $ne: "masteradmin" };
 
     // Exclude superadmin from results (for assignment dropdowns, etc.)
     const excludeSuperadmin = searchParams.get("exclude_superadmin") === "true";

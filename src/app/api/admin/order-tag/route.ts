@@ -10,6 +10,7 @@ import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/
 import { StatusCodes } from "http-status-codes";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,6 +18,12 @@ export async function GET(request: NextRequest) {
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
+
+    // Safe mode check - return empty array if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     await connectToDatabase();
     const orderTags = await OrderTagModel.find({ is_active: true }).lean();
     return createSuccessResponse(orderTags);

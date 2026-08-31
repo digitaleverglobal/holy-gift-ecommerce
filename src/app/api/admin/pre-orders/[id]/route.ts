@@ -7,6 +7,7 @@ import { AuthorizationError, NotFoundError } from "@/lib/errors/custom-errors";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import {
   PreOrderModel,
   PreOrderItemModel,
@@ -64,6 +65,11 @@ export async function GET(
     const session = await getServerAuthSession();
     if (!session?.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return not found if active
+    if (await isSafeModeActive()) {
+      throw new NotFoundError("Pre-order not found");
     }
 
     await connectToDatabase();

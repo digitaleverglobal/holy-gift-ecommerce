@@ -15,6 +15,7 @@ import {
 import { ActivityLogModel } from "@/features/admin/activityLog/schema/activityLogSchema";
 import { UAParser } from "ua-parser-js";
 import axios from "axios";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -26,6 +27,11 @@ export async function GET(request: NextRequest) {
 
     // Connect to database
     await connectToDatabase();
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
 
     // Check if template selection exists
     let templateSelection = await TemplateSelectionModel.findOne();
@@ -50,6 +56,11 @@ export async function PUT(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Validate request body

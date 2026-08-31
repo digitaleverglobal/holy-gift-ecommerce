@@ -7,10 +7,20 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { sendResponse } from "@/utils/sendResponse";
 import { siteConfigSchema } from "@/features/admin/content-management/validation/navbar.validation";
 import { uploadToSpaces, deleteFromSpaces } from "@/lib/uploadToCloud";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET() {
   try {
     await connectToDatabase();
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(
+        sendResponse(true, "Site configuration fetched successfully", {
+          site_config: null,
+        })
+      );
+    }
 
     const siteConfig = await SiteConfig.findOne().sort({ updatedAt: -1 });
 
@@ -46,6 +56,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(sendResponse(false, "Unauthorized", null), {
         status: 401,
       });
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(
+        sendResponse(true, "Site configuration fetched successfully", {
+          site_config: null,
+        })
+      );
     }
 
     await connectToDatabase();
@@ -219,6 +238,15 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json(sendResponse(false, "Unauthorized", null), {
         status: 401,
       });
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(
+        sendResponse(true, "Site configuration fetched successfully", {
+          site_config: null,
+        })
+      );
     }
 
     await connectToDatabase();

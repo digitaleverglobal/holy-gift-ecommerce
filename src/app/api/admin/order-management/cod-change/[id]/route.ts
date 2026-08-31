@@ -20,6 +20,7 @@ import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { env } from "@/config";
 import { checkUserPermission } from "@/lib/permissions/checkPermission";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import {
   fetchFraudCheckServer,
   type FraudCheckResult,
@@ -41,6 +42,11 @@ export async function GET(
 
     if (!token || !token.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     const currentUser = token.user as any;

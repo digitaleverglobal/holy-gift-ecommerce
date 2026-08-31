@@ -5,6 +5,7 @@ import { OrderFormSettingsModel } from "@/features/admin/order-form-settings/sch
 import { orderFormSettingsSchema } from "@/features/admin/order-form-settings/validation/orderFormSettingsValidation";
 import { ZodError } from "zod";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 /**
  * GET /api/admin/order-form-settings
@@ -22,6 +23,14 @@ export async function GET(request: NextRequest) {
     // }
 
     await connectToDatabase();
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json({
+        success: true,
+        data: [],
+      });
+    }
 
     let settings = await OrderFormSettingsModel.findOne();
 
@@ -63,6 +72,14 @@ export async function PUT(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json({
+        success: true,
+        data: [],
+      });
     }
 
     const body = await request.json();

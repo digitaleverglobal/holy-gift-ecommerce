@@ -11,6 +11,7 @@ import {
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import {
   PreOrderModel,
   PreOrderItemModel,
@@ -76,6 +77,26 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      const url = new URL(request.url);
+      const params = url.searchParams;
+      const page = Math.max(1, Number(params.get("page") || 1));
+      const limit = Math.min(100, Math.max(1, Number(params.get("limit") || 10)));
+
+      return createSuccessResponse({
+        preOrders: [],
+        meta: {
+          total: 0,
+          page,
+          limit,
+          totalPages: 0,
+          hasNext: false,
+          hasPrev: false,
+        },
+      });
     }
 
     await connectToDatabase();

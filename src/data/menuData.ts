@@ -198,7 +198,12 @@ export const menuData: MenuItem[] = [
         href: "/admin/user-management/admins",
         permission: PERMISSIONS.ADMIN.MANAGE,
       },
-
+      {
+        id: "employee-requests",
+        label: "Employee Requests",
+        href: "/admin/user-management/employee-requests",
+        permission: PERMISSIONS.EMPLOYEE_REQUEST.VIEW,
+      },
       {
         id: "roles-permissions",
         label: "Roles & Permissions",
@@ -315,6 +320,13 @@ export const menuData: MenuItem[] = [
     permission: PERMISSIONS.SUPPORT.MANAGE,
   },
   {
+    id: "complaint-management",
+    label: "Complaint Management",
+    icon: "AlertCircle",
+    href: "/admin/complaints",
+    permission: PERMISSIONS.SUPPORT.MANAGE,
+  },
+  {
     id: "fraud-checker",
     label: "Fraud Checker",
     icon: "CircleCheckBig",
@@ -405,6 +417,12 @@ export const menuData: MenuItem[] = [
         label: "IVR Settings",
         href: "/admin/settings/ivr",
         permission: PERMISSIONS.SETTINGS.GENERAL,
+      },
+      {
+        id: "security-settings",
+        label: "Security Settings",
+        href: "/admin/settings/security",
+        permission: PERMISSIONS.SETTINGS.GENERAL, // Only accessible to masteradmin (checked in page)
       },
     ],
   },

@@ -32,6 +32,9 @@ export interface Order {
   isPrinted: boolean;
   courierCharged: boolean;
   courierSuccessRate: number;
+  has_additional_products?: boolean;
+  sale_type?: "normal" | "cs_sell" | "ts_sell";
+  additional_products_amount?: number;
 }
 
 export interface OrderItem {

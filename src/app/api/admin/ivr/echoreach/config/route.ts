@@ -5,6 +5,7 @@ import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { connectToDatabase } from "@/database/db";
 import { EchoReachSettingsModel } from "@/features/admin/ivr/schema/echoReachSettings.schema";
 import { IVRSettingsModel } from "@/features/admin/ivr/schema/ivrSettings.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 /**
  * GET /api/admin/ivr/echoreach/config
@@ -14,6 +15,23 @@ export async function GET(_request: NextRequest) {
   try {
     const session = await getServerAuthSession();
     if (!session?.user) throw new AuthorizationError("Unauthorized");
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return Response.json({
+        success: true,
+        data: {
+          enabled: false,
+          email: "",
+          password: "",
+          vid: "",
+          wait_sec: 0,
+          global_voice_id: null,
+          global_voice_title: "",
+          global_voice_file_url: "",
+        },
+      });
+    }
 
     await connectToDatabase();
     const settings = await EchoReachSettingsModel.getCurrentSettings();
@@ -44,6 +62,14 @@ export async function PUT(request: NextRequest) {
   try {
     const session = await getServerAuthSession();
     if (!session?.user) throw new AuthorizationError("Unauthorized");
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return Response.json({
+        success: true,
+        message: "Safe mode is active - configuration changes are disabled",
+      });
+    }
 
     await connectToDatabase();
 

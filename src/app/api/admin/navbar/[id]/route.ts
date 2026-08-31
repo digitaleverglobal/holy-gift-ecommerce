@@ -11,6 +11,7 @@ import "@/database/models";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { NavbarItemModel } from "@/features/admin/content-management/schema/navbar.schema";
 import { revalidatePath } from "next/cache";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -26,6 +27,13 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     // }
 
     await connectToDatabase();
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(sendResponse(true, "Safe mode is active", []), {
+        status: 200,
+      });
+    }
 
     const { id } = await params;
 
@@ -84,6 +92,13 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     }
 
     await connectToDatabase();
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(sendResponse(true, "Safe mode is active", []), {
+        status: 200,
+      });
+    }
 
     const { id } = await params;
 
@@ -197,6 +212,13 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     }
 
     await connectToDatabase();
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(sendResponse(true, "Safe mode is active", []), {
+        status: 200,
+      });
+    }
 
     const { id } = await params;
 

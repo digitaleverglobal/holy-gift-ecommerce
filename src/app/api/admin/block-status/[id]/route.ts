@@ -13,6 +13,7 @@ import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // Zod schema for block status update validation
 const updateBlockStatusSchema = z.object({
@@ -35,6 +36,12 @@ export async function PATCH(
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     const { status, reason } = await validateRequestBody(
       request,
       updateBlockStatusSchema

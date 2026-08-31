@@ -15,6 +15,7 @@ import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // Validation schema for manufacture creation
 const createManufactureSchema = z.object({
@@ -44,6 +45,11 @@ export async function POST(request: NextRequest) {
 
     if (!session.user.role.includes("admin")) {
       throw new AuthorizationError("Insufficient permissions");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Validate request body
@@ -166,6 +172,11 @@ export async function POST(request: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     await connectToDatabase();
     const url = new URL(req.url);
     const params = url.searchParams;

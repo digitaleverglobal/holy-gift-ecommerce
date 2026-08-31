@@ -5,6 +5,7 @@ import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { connectToDatabase } from "@/database/db";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 /**
  * GET /api/admin/ivr/echoreach/product-voice-search?q=<query>
@@ -14,6 +15,11 @@ export async function GET(request: NextRequest) {
   try {
     const session = await getServerAuthSession();
     if (!session?.user) throw new AuthorizationError("Unauthorized");
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return Response.json({ success: true, data: [] });
+    }
 
     await connectToDatabase();
 

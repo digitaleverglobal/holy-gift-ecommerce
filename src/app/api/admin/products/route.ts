@@ -10,6 +10,7 @@ import {
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody, validateSearchParams } from "@/utils/validation";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import {
   createProductSchema,
   paginationSchema,
@@ -31,6 +32,48 @@ export async function GET(request: NextRequest) {
     // Check if summary is requested
     const searchParams = new URL(request.url).searchParams;
     const summary = searchParams.get("summary");
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      if (summary === "true") {
+        const emptySummaryData = {
+          total_products: 0,
+          active_products: 0,
+          inactive_products: 0,
+          combo_products: 0,
+          recent_products: 0,
+          products_on_sale: 0,
+        };
+        return createSuccessResponse(emptySummaryData);
+      }
+
+      // Regular listing with empty pagination
+      const { page, limit, sort, order } = validateSearchParams(
+        searchParams,
+        paginationSchema,
+      );
+
+      const emptyResponse = {
+        products: [],
+        pagination: {
+          page,
+          limit,
+          total: 0,
+          totalPages: 0,
+        },
+        filters: {
+          search: searchParams.get("search") || null,
+          status: searchParams.get("status") || null,
+          type: searchParams.get("type") || null,
+          category_id: searchParams.get("category_id") || null,
+          brand: searchParams.get("brand") || null,
+          min_price: searchParams.get("min_price") || null,
+          max_price: searchParams.get("max_price") || null,
+        },
+      };
+
+      return createSuccessResponse(emptyResponse);
+    }
 
     if (summary === "true") {
       // Return summary data

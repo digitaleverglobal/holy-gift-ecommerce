@@ -329,4 +329,11 @@ export const orderManagementQueryKeysName = [
   "ref",
   "thana",
   "includeCourierHistory", // Optional: fetch courier history (expensive external API call)
+  // Facebook Ad Tracking filters
+  "fbAdAccountId",
+  "fbCampaignId",
+  "fbAdsetId",
+  "fbAdId",
+  // Sell type filter
+  "sellType",
 ];

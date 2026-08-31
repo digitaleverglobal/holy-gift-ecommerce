@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   ColumnDef,
   flexRender,
@@ -48,6 +48,8 @@ import { OrderStatusBadge } from "./OrderStatusTabs";
 import type { OrderTableData } from "../types/order-management";
 import { format } from "date-fns";
 import { copyToClipboard } from "@/utils/copyUtils";
+import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
+import { BumpOrderBadge } from "@/components/Shared/BumpOrderBadge";
 
 interface OrderDataTableProps {
   data: OrderTableData[];
@@ -73,6 +75,19 @@ export function OrderDataTable({
 }: OrderDataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
+
+  // Debug: Log first few orders to see bump order data
+  useEffect(() => {
+    if (data && data.length > 0) {
+      console.log("🔍 Frontend: First 3 orders in OrderDataTable:", data.slice(0, 3).map(order => ({
+        invoice_id: order.invoice_id,
+        is_bump_order: order.is_bump_order,
+        parent_order_id: order.parent_order_id,
+        parent_order_id_type: typeof order.parent_order_id,
+        parent_order: order.parent_order,
+      })));
+    }
+  }, [data]);
 
   // Format currency
   const formatCurrency = (amount: number) => {
@@ -265,6 +280,20 @@ export function OrderDataTable({
                 {order.order_source.name}
               </Badge>
             )}
+
+            {/* Cross-Sell Badge */}
+            <CrossSellBadge
+              hasAdditionalProducts={order.has_additional_products}
+              saleType={order.sale_type}
+              additionalProductsAmount={order.additional_products_amount}
+            />
+
+            {/* Bump Order Badge */}
+            <BumpOrderBadge
+              isBumpOrder={order.is_bump_order}
+              parentOrderId={order.parent_order_id}
+              parentOrderInvoiceId={order.parent_order?.invoice_id}
+            />
           </div>
         );
       },

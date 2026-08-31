@@ -14,6 +14,7 @@ import {
 import { Plus } from "lucide-react";
 import { OrderDetails } from "../../types/order_details";
 import { PaymentModal } from "./modal/payment-modal";
+import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 
 interface OrderSummarySectionProps {
   orderDetails: OrderDetails;
@@ -79,6 +80,15 @@ export function OrderSummarySection({
                 {orderDetails.assignedTo}
               </div>
             </div>
+          </div>
+
+          {/* Cross-Sell Badge */}
+          <div>
+            <CrossSellBadge
+              hasAdditionalProducts={orderDetails.has_additional_products}
+              saleType={orderDetails.sale_type}
+              additionalProductsAmount={orderDetails.additional_products_amount}
+            />
           </div>
 
           {/* Reference No */}
