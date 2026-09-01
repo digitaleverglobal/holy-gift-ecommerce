@@ -47,6 +47,8 @@ import { EchoReachSettingsModel } from "@/features/admin/ivr/schema/echoReachSet
 import { EchoReachIVRCallModel } from "@/features/admin/ivr/schema/echoReachIVRCall.schema";
 import { EchoReachProductVoiceModel } from "@/features/admin/ivr/schema/echoReachProductVoice.schema";
 import { CourierCredentialModel } from "@/features/admin/courier-credentials/schema/courierCredential.schema";
+import { AppointmentModel } from "@/features/admin/appointments/schema/appointment.schema";
+import { SerialSettingModel } from "@/features/admin/appointments/schema/serialSetting.schema";
 
 // ═══════════════════════════════════════════════════════════════
 // 🆕 NEW: Support & Complaint System Models
@@ -106,6 +108,8 @@ export {
   EchoReachIVRCallModel,
   EchoReachProductVoiceModel,
   CourierCredentialModel,
+  AppointmentModel,
+  SerialSettingModel,
   SupportTicketCategoryModel,
   SupportModel,
   ComplaintTeamModel,
