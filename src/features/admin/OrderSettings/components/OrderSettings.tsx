@@ -3,6 +3,7 @@ import { ICustomerTagResponse } from "../../generalSettings/customerTag/types/cu
 import { IOrderSourceResponse } from "../../generalSettings/orderSource/types/orderSourceTypes";
 import { IOrderTagResponse } from "../../generalSettings/orderTag/types/orderTagTypes";
 import { ICancelReasonResponse } from "../../generalSettings/cancelReason/types/cancelReasonTypes";
+import { OrderStatusSection } from "../../generalSettings/orderStatus/components/OrderStatusSection";
 import { GenericSection } from "./GenericSection";
 
 const OrderSettings = ({
@@ -46,6 +47,7 @@ const OrderSettings = ({
         updateStatus="updateCancelReasonStatus"
         type="cancelReason"
       />
+      <OrderStatusSection />
     </div>
   );
 };

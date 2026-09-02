@@ -24,6 +24,7 @@ interface Order {
   reference_no: string;
   invoice_id: string;
   order_status: string;
+  order_status_label?: string;
   payment_status: string;
   grand_total: number;
   shipping_address: string;
@@ -60,7 +61,7 @@ interface Order {
 
 export default function TrackMyOrderPage() {
   const [searchType, setSearchType] = useState<"phone" | "order_number">(
-    "phone"
+    "phone",
   );
   const [searchValue, setSearchValue] = useState("");
   const [loading, setLoading] = useState(false);
@@ -325,15 +326,16 @@ export default function TrackMyOrderPage() {
                                       order.order_status === "delivered"
                                         ? "bg-green-100 text-green-800"
                                         : order.order_status === "processing"
-                                        ? "bg-blue-100 text-blue-800"
-                                        : order.order_status === "shipped"
-                                        ? "bg-purple-100 text-purple-800"
-                                        : "bg-gray-100 text-gray-800"
+                                          ? "bg-blue-100 text-blue-800"
+                                          : order.order_status === "shipped"
+                                            ? "bg-purple-100 text-purple-800"
+                                            : "bg-gray-100 text-gray-800"
                                     }`}
                                   >
-                                    {order.order_status
-                                      .replace("_", " ")
-                                      .toUpperCase()}
+                                    {order.order_status_label ??
+                                      order.order_status
+                                        .replaceAll("_", " ")
+                                        .toUpperCase()}
                                   </span>
                                 </div>
                                 <div className="space-y-1">
@@ -342,7 +344,7 @@ export default function TrackMyOrderPage() {
                                   </p>
                                   <p className="font-medium text-gray-900">
                                     {new Date(
-                                      order.created_at
+                                      order.created_at,
                                     ).toLocaleDateString("en-US", {
                                       month: "short",
                                       day: "numeric",
@@ -374,8 +376,8 @@ export default function TrackMyOrderPage() {
                                     order.payment_status === "paid"
                                       ? "bg-green-100 text-green-700"
                                       : order.payment_status === "pending"
-                                      ? "bg-yellow-100 text-yellow-700"
-                                      : "bg-gray-100 text-gray-700"
+                                        ? "bg-yellow-100 text-yellow-700"
+                                        : "bg-gray-100 text-gray-700"
                                   }`}
                                 >
                                   {order.payment_status.toUpperCase()}
@@ -438,7 +440,7 @@ export default function TrackMyOrderPage() {
                       selectedOrder.order_status,
                       selectedOrder.created_at,
                       selectedOrder.delivered_at,
-                      selectedOrder.completed_at
+                      selectedOrder.completed_at,
                     )}
                     order={selectedOrder}
                   />

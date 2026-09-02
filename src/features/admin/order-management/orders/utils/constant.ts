@@ -1,21 +1,15 @@
-export const allStatus = [
-  { value: "pending", label: "Pending" },
-  { value: "processing", label: "Processing" },
-  { value: "delivered", label: "Delivered" },
-  { value: "completed", label: "Completed" },
-  { value: "in_courier", label: "In Courier" },
-  { value: "cancelled", label: "Cancelled" },
-  { value: "returned", label: "Returned" },
-  { value: "partially_returned", label: "Partially Returned" },
-  { value: "confirmed", label: "Confirmed" },
-  { value: "hold", label: "Hold" },
-  { value: "pending_return", label: "Pending Return" },
-  { value: "damaged", label: "damaged" },
-  { value: "hand_delivery", label: "Hand Delivery" },
-  { value: "hand_delivery_completed", label: "Hand Delivery Completed" },
-  { value: "other", label: "Other" },
-  { value: "in_complete", label: "Incomplete" },
-];
+import {
+  BUILTIN_ORDER_STATUSES,
+  BUILTIN_STATUS_TRANSITIONS,
+} from "@/features/admin/orders/constants/order-constants";
+
+// Derived from the canonical built-in list (single source of truth).
+// These re-exports stay for backward compatibility — consumers migrate to the
+// OrderStatusRegistry / useOrderStatuses hook in Phase 3.
+export const allStatus = BUILTIN_ORDER_STATUSES.map(({ value, label }) => ({
+  value,
+  label,
+}));
 export const allOrderSouces = [
   { value: "No Souce", label: "No Souce" },
   { value: "Landing Page", label: "Landing Page" },
@@ -164,137 +158,26 @@ export const allPaymentStatus = [
   value: status,
   label: status.charAt(0).toUpperCase() + status.slice(1),
 }));
-export const orderStatus = {
-  pending: "Pending",
-  not_responding: "Not Responding",
-  confirmed: "Confirmed",
-  processing: "Processing",
-  in_courier: "In Courier",
-  delivered: "Delivered",
-  completed: "Completed",
-  cancelled: "Cancelled",
-  returned: "Returned",
-  partially_returned: "Partially Returned",
-  pending_return: "Pending Return",
-  hold: "Hold",
-  hold_follow_up: "Hold Follow Up",
-  damaged: "Damaged",
-  hand_delivery: "Hand Delivery",
-  hand_delivery_completed: "Hand Delivery Completed",
-  other: "Other",
-};
+// Status tab buttons / table status column / bulk-change modal labels.
+// Derived from the canonical built-in list, preserving the historical tab
+// order including the special "hold_follow_up" pseudo-tab (it is a follow-up
+// date filter view, not a status).
+export const orderStatus: Record<string, string> = Object.fromEntries(
+  BUILTIN_ORDER_STATUSES.flatMap(({ value, label }) =>
+    value === "hold"
+      ? [
+          [value, label] as const,
+          ["hold_follow_up", "Hold Follow Up"] as const,
+        ]
+      : [[value, label] as const]
+  )
+);
 
-// Status transition mapping for validation
-// Note: in_courier status should ONLY be set automatically when orders are successfully sent to Steadfast
-// Manual status change to in_courier is NOT allowed to prevent data inconsistency
-export const STATUS_TRANSITIONS: Record<string, string[]> = {
-  not_responding: [
-    "pending",
-    "processing",
-    "confirmed",
-    "hold",
-    "cancelled",
-  ],
-  pending: [
-    "pending",
-    "processing",
-    "confirmed",
-    "hold",
-    "cancelled",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-  confirmed: [
-    "confirmed",
-    "processing",
-    "hold",
-    "cancelled",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-  hold: [
-    "hold",
-    "pending",
-    "processing",
-    "confirmed",
-    "cancelled",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-  processing: [
-    "processing",
-    "confirmed",
-    "hold",
-    "cancelled",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-  in_courier: [
-    "in_courier",
-    "delivered",
-    "completed",
-    "pending_return",
-    "returned",
-    "damaged",
-  ],
-  cod_changed: [
-    "delivered",
-    "completed",
-    "pending_return",
-    "returned",
-    "damaged",
-  ],
-  delivered: ["delivered", "completed"],
-  completed: [], // No updates allowed
-  cancelled: ["pending", "processing", "cancelled"],
-  pending_return: [
-    "pending_return",
-    "delivered",
-    "completed",
-    "returned",
-    "damaged",
-  ],
-  returned: ["completed", "returned", "damaged"],
-  other: [
-    "pending",
-    "processing",
-    "confirmed",
-    "hold",
-    "cancelled",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-};
+// Status transition mapping for validation — single canonical matrix.
+// Note: in_courier status should ONLY be set automatically when orders are
+// successfully sent to Steadfast. Manual status change to in_courier is NOT
+// allowed to prevent data inconsistency (kept out of all target lists).
+export { BUILTIN_STATUS_TRANSITIONS as STATUS_TRANSITIONS };
 export const orderManagementQueryKeysName = [
   "from",
   "to",

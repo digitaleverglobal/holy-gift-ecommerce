@@ -19,6 +19,7 @@ import {
   startOfWeek,
   endOfWeek,
   subDays,
+  subWeeks,
 } from "date-fns";
 
 interface DatePickerWithRangeProps {
@@ -56,6 +57,13 @@ export function DatePickerWithRange({
       value: {
         from: startOfWeek(today, { weekStartsOn: 1 }), // Monday as start of week
         to: endOfWeek(today, { weekStartsOn: 1 }),
+      },
+    },
+    {
+      label: "Last Week",
+      value: {
+        from: startOfWeek(subWeeks(today, 1), { weekStartsOn: 1 }),
+        to: endOfWeek(subWeeks(today, 1), { weekStartsOn: 1 }),
       },
     },
     {

@@ -37,6 +37,7 @@ import { ExpenseModel } from "@/features/admin/expenses/expense/schema/expense.s
 import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
 import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSelectionSchema";
 import { CustomerTagModel } from "@/features/admin/generalSettings/customerTag/schema/customerTagModel";
+import { OrderStatusModel } from "@/features/admin/generalSettings/orderStatus/schema/orderStatusSchema";
 import { FollowUpModel } from "@/features/admin/followups/schema/followUpSchema";
 import { CartModel } from "@/features/client/cart/schema/cart.schema";
 import { AgentConfigModel } from "@/features/admin/agent-incentive/schema/agentConfig.schema";
@@ -47,6 +48,8 @@ import { EchoReachSettingsModel } from "@/features/admin/ivr/schema/echoReachSet
 import { EchoReachIVRCallModel } from "@/features/admin/ivr/schema/echoReachIVRCall.schema";
 import { EchoReachProductVoiceModel } from "@/features/admin/ivr/schema/echoReachProductVoice.schema";
 import { CourierCredentialModel } from "@/features/admin/courier-credentials/schema/courierCredential.schema";
+import { AppointmentModel } from "@/features/admin/appointments/schema/appointment.schema";
+import { SerialSettingModel } from "@/features/admin/appointments/schema/serialSetting.schema";
 
 // ═══════════════════════════════════════════════════════════════
 // 🆕 NEW: Support & Complaint System Models
@@ -96,6 +99,7 @@ export {
   SMTPConfigModel,
   TemplateSelectionModel,
   CustomerTagModel,
+  OrderStatusModel,
   FollowUpModel,
   CartModel,
   AgentConfigModel,
@@ -106,6 +110,8 @@ export {
   EchoReachIVRCallModel,
   EchoReachProductVoiceModel,
   CourierCredentialModel,
+  AppointmentModel,
+  SerialSettingModel,
   SupportTicketCategoryModel,
   SupportModel,
   ComplaintTeamModel,
@@ -150,6 +156,7 @@ export function ensureModelsRegistered() {
     SMTPConfigModel,
     TemplateSelectionModel,
     CustomerTagModel,
+    OrderStatusModel,
     FollowUpModel,
     CartModel,
     AgentConfigModel,

@@ -41,7 +41,7 @@ import { FaPhone, FaWhatsapp } from "react-icons/fa";
 import { Input } from "@/components/ui/input";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SelectComboWithSearch } from "./SelectWithSearch";
-import { orderStatus, STATUS_TRANSITIONS } from "../utils/constant";
+import { useOrderStatuses } from "@/hooks/useOrderStatuses";
 import { formatDate } from "../utils/lib";
 import Pagination from "@/components/Shared/Pagination";
 import TransferButton from "./TransferButton";
@@ -107,6 +107,11 @@ export function OrderDetailsTable({
   ];
   const { query, setQuery } = useOrderQueryStore();
 
+  // Registry lookups for status labels + bulk-change options (plan §8):
+  // resolve() degrades gracefully for unknown/inactive slugs, allowedNext()
+  // reads the same effective map the update APIs enforce server-side.
+  const { resolve, allowedNext, allStatuses } = useOrderStatuses();
+
   // Local search state for immediate UI updates
   const [localSearchValue, setLocalSearchValue] = useState("");
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
@@ -117,8 +122,12 @@ export function OrderDetailsTable({
   const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
   // New SSE-based dialog state
   const [isSteadfastDialogOpen, setIsSteadfastDialogOpen] = useState(false);
-  const [steadfastDialogOrderIds, setSteadfastDialogOrderIds] = useState<string[]>([]);
-  const [steadfastAccountId, setSteadfastAccountId] = useState<string | undefined>();
+  const [steadfastDialogOrderIds, setSteadfastDialogOrderIds] = useState<
+    string[]
+  >([]);
+  const [steadfastAccountId, setSteadfastAccountId] = useState<
+    string | undefined
+  >();
   const [steadfastAccounts, setSteadfastAccounts] = useState<
     Array<{ id: string; account_name: string; account_label?: string }>
   >([]);
@@ -572,7 +581,7 @@ export function OrderDetailsTable({
           `IVR calls initiated: ${result.succeeded} succeeded, ${result.failed} failed`,
         );
         if (result.succeeded > 0) {
-          setSelectedRows(new Set());
+          setSelectedRows([]);
         }
       } else {
         toast.error(result.error?.message || "Failed to send IVR calls");
@@ -839,8 +848,7 @@ export function OrderDetailsTable({
 
       // Get updated count with fallback
       const updatedCount = result.data?.updatedCount || selectedRows.length;
-      const newStatusLabel =
-        orderStatus[selectedStatusForChange as keyof typeof orderStatus];
+      const newStatusLabel = resolve(selectedStatusForChange).label;
 
       // Build detailed success message
       let successMsg = `Successfully updated ${updatedCount} order(s) to ${newStatusLabel}`;
@@ -933,38 +941,50 @@ export function OrderDetailsTable({
   };
 
   // Handle completion of Steadfast bulk operation
-  const handleSteadfastComplete = useCallback((results: any) => {
-    // Store failed orders for export
-    if (results.details?.failed?.length > 0) {
-      setFailedSteadfastOrders(results.details.failed);
-    }
+  const handleSteadfastComplete = useCallback(
+    (results: any) => {
+      // Store failed orders for export
+      if (results.details?.failed?.length > 0) {
+        setFailedSteadfastOrders(results.details.failed);
+      }
 
-    // Show summary toast with full details
-    const toastParts: string[] = [];
+      // Show summary toast with full details
+      const toastParts: string[] = [];
 
-    if (results.success > 0) {
-      toastParts.push(`✅ ${results.success} sent`);
-    }
-    if (results.failed > 0) {
-      toastParts.push(`❌ ${results.failed} failed`);
-    }
-    if (results.skipped > 0) {
-      toastParts.push(`⏭️ ${results.skipped} skipped`);
-    }
+      if (results.success > 0) {
+        toastParts.push(`✅ ${results.success} sent`);
+      }
+      if (results.failed > 0) {
+        toastParts.push(`❌ ${results.failed} failed`);
+      }
+      if (results.skipped > 0) {
+        toastParts.push(`⏭️ ${results.skipped} skipped`);
+      }
 
-    // Determine overall status for toast type
-    if (results.success > 0 && results.failed === 0 && results.skipped === 0) {
-      toast.success(`All orders sent successfully! (${toastParts.join(", ")})`);
-    } else if (results.success > 0 && (results.failed > 0 || results.skipped > 0)) {
-      toast.warning(`Completed: ${toastParts.join(", ")}`);
-    } else if (results.failed > 0) {
-      toast.error(`Failed: ${toastParts.join(", ")}`);
-    } else {
-      toast.info(`Completed: ${toastParts.join(", ")}`);
-    }
+      // Determine overall status for toast type
+      if (
+        results.success > 0 &&
+        results.failed === 0 &&
+        results.skipped === 0
+      ) {
+        toast.success(
+          `All orders sent successfully! (${toastParts.join(", ")})`,
+        );
+      } else if (
+        results.success > 0 &&
+        (results.failed > 0 || results.skipped > 0)
+      ) {
+        toast.warning(`Completed: ${toastParts.join(", ")}`);
+      } else if (results.failed > 0) {
+        toast.error(`Failed: ${toastParts.join(", ")}`);
+      } else {
+        toast.info(`Completed: ${toastParts.join(", ")}`);
+      }
 
-    // Note: Don't refresh here - let user close modal manually first
-  }, [router]);
+      // Note: Don't refresh here - let user close modal manually first
+    },
+    [router],
+  );
 
   // Export failed Steadfast orders
   const handleExportFailedSteadfast = () => {
@@ -989,7 +1009,10 @@ export function OrderDetailsTable({
     const link = document.createElement("a");
     const url = URL.createObjectURL(blob);
     link.setAttribute("href", url);
-    link.setAttribute("download", `steadfast-failed-${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      "download",
+      `steadfast-failed-${new Date().toISOString().slice(0, 10)}.csv`,
+    );
     link.style.visibility = "hidden";
     document.body.appendChild(link);
     link.click();
@@ -1007,12 +1030,19 @@ export function OrderDetailsTable({
     // Get the current status from the current tab/ref
     const currentStatus = query.ref;
 
-    // Get allowed transitions for this status
-    const allowedStatuses = STATUS_TRANSITIONS[currentStatus] || [];
+    // Only real statuses drive bulk options — skip the hold_follow_up
+    // pseudo-tab view (it is a follow-up-date filter, not a status).
+    if (!allStatuses.some((s) => s.slug === currentStatus)) {
+      return [];
+    }
+
+    // Allowed transitions from the registry's effective map — the same map
+    // the bulk-status-update API validates against server-side (plan §8).
+    const allowedStatuses = allowedNext(currentStatus);
 
     // Convert to options format
     return allowedStatuses.map((status) => ({
-      label: orderStatus[status as keyof typeof orderStatus] || status,
+      label: resolve(status).label,
       value: status,
     }));
   };
@@ -1022,17 +1052,19 @@ export function OrderDetailsTable({
   // Debug: Log data received by OrderDetailsTable
   useEffect(() => {
     if (data && data.length > 0) {
-      const bumpOrder = data.find(order => order.invoice_id === '240679');
+      const bumpOrder = data.find((order) => order.invoice_id === "240679");
       console.log("🔍 OrderDetailsTable received data:", {
         totalOrders: data.length,
-        bumpOrder240679: bumpOrder ? {
-          invoice_id: bumpOrder.invoice_id,
-          is_bump_order: bumpOrder.is_bump_order,
-          parent_order_id: bumpOrder.parent_order_id,
-          parent_order_id_type: typeof bumpOrder.parent_order_id,
-          parent_order: bumpOrder.parent_order,
-        } : 'Not found in data',
-        first3Orders: data.slice(0, 3).map(order => ({
+        bumpOrder240679: bumpOrder
+          ? {
+              invoice_id: bumpOrder.invoice_id,
+              is_bump_order: bumpOrder.is_bump_order,
+              parent_order_id: bumpOrder.parent_order_id,
+              parent_order_id_type: typeof bumpOrder.parent_order_id,
+              parent_order: bumpOrder.parent_order,
+            }
+          : "Not found in data",
+        first3Orders: data.slice(0, 3).map((order) => ({
           invoice_id: order.invoice_id,
           is_bump_order: order.is_bump_order,
           parent_order_id: order.parent_order_id,
@@ -1056,9 +1088,7 @@ export function OrderDetailsTable({
       cell: ({ row }) => {
         return (
           <>
-            {orderStatus[
-              row.original.order_status as keyof typeof orderStatus
-            ] ?? ""}
+            {resolve(row.original.order_status).label}
             {expandedRowId === row.original._id ? (
               <Button
                 variant="ghost"
@@ -1340,7 +1370,9 @@ Due: ${row.original.due_amount}
                 <CrossSellBadge
                   hasAdditionalProducts={row.original.has_additional_products}
                   saleType={row.original.sale_type}
-                  additionalProductsAmount={row.original.additional_products_amount}
+                  additionalProductsAmount={
+                    row.original.additional_products_amount
+                  }
                 />
               </div>
 
@@ -1730,7 +1762,9 @@ Due: ${row.original.due_amount}
           <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center z-10 rounded-md">
             <div className="flex flex-col items-center gap-3">
               <div className="animate-spin rounded-full h-8 w-8 border-3 border-primary border-t-transparent"></div>
-              <p className="text-sm font-medium text-gray-600">Loading orders...</p>
+              <p className="text-sm font-medium text-gray-600">
+                Loading orders...
+              </p>
             </div>
           </div>
         )}
@@ -1741,7 +1775,6 @@ Due: ${row.original.due_amount}
             columns={columns}
             data={data}
             table={table}
-           
             expandedRowId={expandedRowId}
             onRowClick={(row) => {
               // Toggle row expansion
@@ -1810,10 +1843,7 @@ Due: ${row.original.due_amount}
                             </div>
                             <div>
                               <strong>Status:</strong>{" "}
-                              {orderStatus[
-                                row.original
-                                  .order_status as keyof typeof orderStatus
-                              ] ?? ""}
+                              {resolve(row.original.order_status).label}
                             </div>
                             <div>
                               <strong>Invoice ID:</strong>{" "}
@@ -2031,13 +2061,7 @@ Due: ${row.original.due_amount}
                 {selectedRows.length > 0 && selectedStatusForChange && (
                   <p className="text-sm text-gray-600 mt-2">
                     Will update {selectedRows.length} order(s) to{" "}
-                    <strong>
-                      {
-                        orderStatus[
-                          selectedStatusForChange as keyof typeof orderStatus
-                        ]
-                      }
-                    </strong>
+                    <strong>{resolve(selectedStatusForChange).label}</strong>
                   </p>
                 )}
               </div>
@@ -2110,12 +2134,14 @@ Due: ${row.original.due_amount}
                 )}
 
                 {/* No accounts warning */}
-                {steadfastAccounts && steadfastAccounts.length === 0 && !isLoadingAccounts && (
-                  <div className="mb-3 text-sm text-amber-600 bg-amber-50 p-2 rounded border border-amber-200">
-                    ⚠️ No active Steadfast accounts found. Please add accounts
-                    in Delivery Partners settings.
-                  </div>
-                )}
+                {steadfastAccounts &&
+                  steadfastAccounts.length === 0 &&
+                  !isLoadingAccounts && (
+                    <div className="mb-3 text-sm text-amber-600 bg-amber-50 p-2 rounded border border-amber-200">
+                      ⚠️ No active Steadfast accounts found. Please add accounts
+                      in Delivery Partners settings.
+                    </div>
+                  )}
 
                 <div className="">
                   <Button
@@ -2134,9 +2160,7 @@ Due: ${row.original.due_amount}
                     className="bg-gradient-to-b from-orange-400 to-orange-700 hover:bg-orange-700 mt-2 text-white flex items-center gap-2"
                   >
                     <Truck className="h-4 w-4" />
-                    {isSteadfastDialogOpen
-                      ? "Opening..."
-                      : "Send to Steadfast"}
+                    {isSteadfastDialogOpen ? "Opening..." : "Send to Steadfast"}
                   </Button>
                 </div>
                 {selectedRows.length > 0 && (

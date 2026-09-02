@@ -3,6 +3,7 @@ import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { z } from "zod";
 import { connectToDatabase } from "@/database/db";
+import { resolveStatus } from "@/features/admin/generalSettings/orderStatus/lib/orderStatusRegistry";
 
 // Validation schema
 const trackOrderSchema = z.object({
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
           message: "Invalid input data",
           errors: validation.error.issues,
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -48,7 +49,7 @@ export async function POST(request: NextRequest) {
             message: "No orders found for this phone number",
             data: [],
           },
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -106,16 +107,27 @@ export async function POST(request: NextRequest) {
               : "No orders found for this order number",
           data: [],
         },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     // Transform orders for frontend
+    const statusConfigs = new Map(
+      await Promise.all(
+        [...new Set(orders.map((order) => String(order.order_status)))].map(
+          async (slug) => [slug, await resolveStatus(slug)] as const,
+        ),
+      ),
+    );
+
     const transformedOrders = orders.map((order) => ({
       _id: order._id.toString(),
       reference_no: order.reference_no,
       invoice_id: order.invoice_id,
       order_status: order.order_status,
+      order_status_label:
+        statusConfigs.get(String(order.order_status))?.label ??
+        String(order.order_status),
       payment_status: order.payment_status,
       grand_total: order.grand_total,
       shipping_address: order.shipping_address,
@@ -154,7 +166,7 @@ export async function POST(request: NextRequest) {
         error:
           process.env.NODE_ENV === "development" ? error?.message : undefined,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

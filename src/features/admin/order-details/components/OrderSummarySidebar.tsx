@@ -37,8 +37,7 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import type { IOrderDetailsData } from "../types/order-details";
 import { ICancelReason } from "@/features/admin/generalSettings/cancelReason/types/cancelReasonTypes";
-import { ORDER_STATUSES } from "../../orders/constants/order-constants";
-import { OrderUpdateService } from "../services/orderUpdateService";
+import { useOrderStatuses } from "@/hooks/useOrderStatuses";
 import {
   sendToSteadFast,
   getSteadfastAccounts,
@@ -53,16 +52,9 @@ import { useUserPermissionsStore } from "@/store/user-permission-store";
 import { PERMISSIONS } from "../../permission/lib/constants";
 import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 
-// Define order status update rules
-// Use business logic from OrderUpdateService for status transitions
-const getAvailableStatusOptions = (currentStatus: string) => {
-  const allowedTransitions =
-    OrderUpdateService.getAllowedStatusTransitions(currentStatus);
-
-  return ORDER_STATUSES.filter((status) =>
-    allowedTransitions.includes(status.value.toLowerCase())
-  );
-};
+// Status dropdown options + labels come from the order-status registry
+// (built-ins + custom statuses). Transition legality is resolved with the
+// same effective map the update APIs enforce server-side (plan §8/§9).
 
 interface OrderSummarySidebarProps {
   orderData: IOrderDetailsData;
@@ -211,36 +203,48 @@ export function OrderSummarySidebar({
     }
   };
 
-  const availableStatusOptions = getAvailableStatusOptions(
-    orderData.status
-  ).filter((opt) => {
-    if (isSuperAdmin) return true;
-    const perm = requiredPermissionForStatus(opt.value);
-    return permissionsMap[perm] === true;
-  });
+  // Registry-driven dropdown: allowed next statuses from the effective map
+  // (with permission filtering), labels from resolve() so custom statuses
+  // show their configured name.
+  const { allowedNext, resolve } = useOrderStatuses();
+
+  const availableStatusOptions = allowedNext(orderData.status)
+    .map((slug) => {
+      const config = resolve(slug);
+      return { value: config.slug, label: config.label };
+    })
+    .filter((opt) => {
+      if (isSuperAdmin) return true;
+      const perm = requiredPermissionForStatus(opt.value);
+      return permissionsMap[perm] === true;
+    });
+
+  // Hold/cancel detail panels follow the acts_as of the chosen status, so a
+  // hold-like or cancelled-like custom status collects the same fields.
+  const newStatusActsAs = newStatus ? resolve(newStatus).actsAs : undefined;
 
   const handleStatusUpdate = () => {
-    // Validate hold reason if status is "hold"
-    if (newStatus === "hold" && !holdReason.trim()) {
+    // Validate hold reason if the chosen status acts as hold
+    if (newStatusActsAs === "hold" && !holdReason.trim()) {
       toast.error("Hold reason is required when putting order on hold");
       return;
     }
 
-    // Validate cancel reason if status is "cancelled"
-    if (newStatus === "cancelled" && !selectedCancelReason) {
+    // Validate cancel reason if the chosen status acts as cancelled
+    if (newStatusActsAs === "cancelled" && !selectedCancelReason) {
       toast.error("Cancel reason is required when cancelling order");
       return;
     }
 
-    // Prepare hold data if status is "hold"
+    // Prepare hold data if the chosen status acts as hold/cancelled
     const holdData =
-      newStatus === "hold"
+      newStatusActsAs === "hold"
         ? {
             followUpDate: followUpDate?.toISOString(),
             followUpNote,
             holdReason,
           }
-        : newStatus === "cancelled"
+        : newStatusActsAs === "cancelled"
         ? {
             cancelReasonId: selectedCancelReason,
             cancelNote,
@@ -527,7 +531,7 @@ export function OrderSummarySidebar({
             <span className="text-sm font-medium">Current Status:</span>
             <div className="flex items-center gap-2">
               <Badge className={getStatusColor(orderData.status)}>
-                {orderData.status}
+                {resolve(orderData.status).label}
               </Badge>
               <CrossSellBadge
                 hasAdditionalProducts={(orderData as any).has_additional_products}
@@ -565,7 +569,7 @@ export function OrderSummarySidebar({
               </div>
 
               {/* Hold-specific fields - only show when "hold" status is selected */}
-              {newStatus === "hold" && (
+              {newStatusActsAs === "hold" && (
                 <div className="space-y-3 p-3 bg-amber-50 rounded-lg border border-amber-200">
                   <h4 className="text-sm font-medium text-amber-800">
                     Hold Order Details
@@ -629,7 +633,7 @@ export function OrderSummarySidebar({
               )}
 
               {/* Cancel-specific fields - only show when "cancelled" status is selected */}
-              {newStatus === "cancelled" && (
+              {newStatusActsAs === "cancelled" && (
                 <div className="space-y-3 p-3 bg-red-50 rounded-lg border border-red-200">
                   <h4 className="text-sm font-medium text-red-800">
                     Cancel Order Details
@@ -677,8 +681,8 @@ export function OrderSummarySidebar({
                   className="flex-1"
                   disabled={
                     availableStatusOptions.length === 0 ||
-                    (newStatus === "hold" && !holdReason.trim()) ||
-                    (newStatus === "cancelled" && !selectedCancelReason)
+                    (newStatusActsAs === "hold" && !holdReason.trim()) ||
+                    (newStatusActsAs === "cancelled" && !selectedCancelReason)
                   }
                 >
                   <Save className="h-4 w-4 mr-2" />
