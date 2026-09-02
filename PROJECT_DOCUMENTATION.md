@@ -30,6 +30,7 @@
 - Content management system
 - Advanced reporting and analytics
 - **Facebook Ad Tracking** - Track and analyze Facebook campaign performance
+- **Custom Order Status System** - Configure status labels, colors, behavior mapping, and safe transition rules without code changes
 
 ---
 
@@ -524,6 +525,31 @@ Related to product attributes (size, color, etc.)
 }
 ```
 
+#### 11. **Order Status (OrderStatus)**
+[`src/features/admin/generalSettings/orderStatus/schema/orderStatusSchema.ts`](src/features/admin/generalSettings/orderStatus/schema/orderStatusSchema.ts)
+
+Stores administrator-defined order statuses. The immutable `slug` is saved on orders, while `acts_as` maps a custom status to an existing business-behavior category.
+
+```typescript
+{
+  name: string                 // Unique display label; renameable
+  slug: string                 // Immutable snake_case value stored on orders
+  color: string                // Hex badge color
+  icon: string                 // Optional emoji/icon
+  acts_as: string              // Built-in behavior category
+  available_from: [string]     // Allowed inbound transitions
+  transitions_to: [string]     // Allowed outbound transitions
+  sort_order: number
+  is_active: boolean
+  is_system: boolean           // false for administrator-created statuses
+  usage_count: number
+  createdAt: Date
+  updatedAt: Date
+}
+```
+
+The registry merges active custom statuses with built-in statuses. Inactive custom statuses remain resolvable for historical orders, while unknown values receive a neutral, prettified fallback label.
+
 ### Additional Models
 
 - **Attribute/AttributeItem** - Product attributes
@@ -624,6 +650,12 @@ Related to product attributes (size, color, etc.)
 #### Settings
 - `GET /api/admin/supports` - List support tickets
 - `POST /api/admin/supports` - Create support ticket
+- `GET /api/admin/order-statuses` - List custom statuses with live usage information
+- `POST /api/admin/order-statuses` - Create a custom order status
+- `PUT /api/admin/order-statuses/[id]` - Update a custom status (slug remains immutable)
+- `DELETE /api/admin/order-statuses/[id]` - Delete an unused custom status; blocked when orders use it
+- `GET /api/admin/order-statuses/usage?id=...|slug=...` - Get the live order usage count
+- `GET /api/admin/order-statuses/active` - Get the merged built-in/custom registry for admin order interfaces
 
 ### Customer APIs (`/api/customer/`)
 
@@ -660,6 +692,8 @@ Related to product attributes (size, color, etc.)
 - Order list with advanced filtering
 - Order details and editing
 - Status updates
+- Custom status tabs, filters, badges, and single/bulk status updates
+- Server-enforced transition hierarchy shared with the admin UI and IVR flows
 - COD change requests
 - Return collection
 - Incomplete orders handling
@@ -799,6 +833,7 @@ Multiple setting categories:
 - Import settings
 - IVR settings
 - Security settings
+- Order status settings (name, color, icon, behavior, transitions, ordering, and active state)
 
 ### 16. **Content Management**
 - Navbar menu management
@@ -924,6 +959,18 @@ const canView = checkPermission("PRODUCT_VIEW");
 - **Cart Store**: [`src/store/cart-store.ts`](src/store/cart-store.ts)
 - **Permission Store**: [`src/store/permission-store.ts`](src/store/permission-store.ts)
 - **User Permission Store**: [`src/store/user-permission-store.ts`](src/store/user-permission-store.ts)
+- **Order Status Store**: [`src/store/order-status-store.ts`](src/store/order-status-store.ts) - Cached merged status definitions and transitions
+
+### Custom Order Status Registry
+
+- **Server registry:** [`orderStatusRegistry.ts`](src/features/admin/generalSettings/orderStatus/lib/orderStatusRegistry.ts) merges built-in and custom definitions and caches the result.
+- **Client registry:** [`useOrderStatuses.ts`](src/hooks/useOrderStatuses.ts) provides labels, colors, active options, and allowed transitions to admin components.
+- **Transition safety:** Built-in rules cannot be weakened. Custom statuses may add permitted inbound and outbound edges, except from protected terminal built-in statuses.
+- **Business behavior:** `acts_as` reuses safe built-in automation for completed, delivered, cancelled, returned, hold, pending, and processing behavior. Stock-sensitive courier and hand-delivery categories remain built-in-only.
+- **Idempotency:** Completion-like timestamps, payments, SMS, counters, and follow-up creation are guarded so equivalent repeated updates do not run twice.
+- **Graceful history:** Deactivation removes a status from active selectors without breaking old orders; historical labels and recovery transitions remain resolvable.
+- **Integrations:** Single and bulk updates, order details, tabs, filters, IVR processing, webhook validation, formatters, and public order tracking consume the shared registry.
+- **Permission:** Definition management requires `SETTINGS.ORDER_STATUS`; selecting custom statuses uses `ORDER.SINGLE_UPDATE_STATUS`.
 
 ---
 
@@ -1159,6 +1206,61 @@ Loyalty program features also in development:
 - Customer loyalty tiers
 
 ### Completed Features (Recent)
+
+#### Product & Cart-Total Free Delivery System (v1.0 - September 3, 2026) ✅
+
+The checkout supports two permanent free-delivery qualification rules:
+
+- **Product-based:** An administrator can enable `free_delivery_eligible` on an individual product. If any eligible product is present, the flat delivery charge for the complete order is waived, including mixed carts.
+- **Cart-total-based:** An administrator can enable a global minimum merchandise subtotal from **Settings → Delivery**. The threshold uses the subtotal after coupon/customer-offer discounts and applies to both delivery zones.
+- Both rules are combined with OR logic. A qualifying rule sets the delivery charge to zero only once.
+- These rules are intentionally separate from `offer_products.offer_type = "free_delivery"`. That existing value remains an earned customer gift generated after buying an offer-linked product.
+
+**Admin controls:**
+
+- Product add/edit pages contain a clearly labelled **Free delivery eligible** toggle.
+- Delivery settings contain the global cart-total toggle and minimum amount.
+- Existing products default to ineligible, and the global threshold defaults to disabled, so deployment requires no data migration.
+
+**Checkout and cart behavior:**
+
+- `POST /api/checkout/quote` recalculates qualification from current database products, variants, prices, delivery charges, and settings.
+- Checkout refreshes the quote when products, quantities, discounts, or delivery location change.
+- The shopping-cart sidebar refreshes qualification when cart contents or quantities change.
+- Customers see a highlighted progress message and progress bar showing how much more is required, or a green confirmation explaining why delivery is free.
+
+**Server enforcement:**
+
+- Order creation runs the same centralized calculator again and does not rely on the browser to decide product/cart free-delivery eligibility.
+- Product and variant identifiers, active product status, quantities, current prices, the configured threshold, and the selected active delivery zone are checked on the server.
+- The submitted discounted subtotal is capped at the authoritative database subtotal before threshold evaluation.
+- The existing earned customer free-delivery gift remains compatible through its separate order path.
+
+**Primary implementation files:**
+
+- [`src/lib/delivery/freeDelivery.ts`](src/lib/delivery/freeDelivery.ts) — centralized calculation and validation
+- [`src/app/api/checkout/quote/route.ts`](src/app/api/checkout/quote/route.ts) — live customer quote API
+- [`src/app/api/admin/delivery-settings/route.ts`](src/app/api/admin/delivery-settings/route.ts) — authenticated settings API
+- [`src/features/admin/deliveryPartners/schema/deliverySettingsSchema.ts`](src/features/admin/deliveryPartners/schema/deliverySettingsSchema.ts) — singleton global configuration
+- [`src/features/client/product/components/OrderForm.tsx`](src/features/client/product/components/OrderForm.tsx) — checkout feedback and totals
+- [`src/features/client/cart/components/CartSidebar.tsx`](src/features/client/cart/components/CartSidebar.tsx) — sidebar qualification message and progress
+
+#### Custom Order Status System (v1.0 - September 3, 2026) ✅
+
+- Added Settings -> General -> Order Settings management UI for creating, editing, activating/deactivating, ordering, and safely deleting custom statuses.
+- Added configurable display name, generated immutable slug, color, optional icon, `acts_as` behavior, `available_from`, and `transitions_to` rules.
+- Added one merged registry for server validation and client selectors, preventing UI/API transition drift.
+- Integrated custom statuses into order tabs and counts, table badges, filters, previous-status display, order details, single updates, and bulk updates.
+- Migrated EchoReach IVR webhook and response processing to the effective transition registry.
+- Added resolved labels to public order tracking so customers see the configured status name.
+- Added safe behavior mapping while protecting stock-sensitive courier states and terminal built-in transitions.
+- Added live usage checks and deletion protection; referenced statuses must be deactivated instead of deleted.
+- Added inactive/unknown-status fallbacks so historical orders remain readable and can transition out safely.
+- Added `SETTINGS.ORDER_STATUS` permission and safe-mode behavior that serves built-in statuses only.
+- Verified feature-scoped TypeScript and whitespace/conflict checks. Full-project type/lint output may still contain unrelated pre-existing repository issues.
+
+**Implementation reference:**
+- [Custom Order Status implementation plan and technical design](./CUSTOM_ORDER_STATUS_PLAN.md)
 
 #### Enhanced Follow-up Management System (v2.0 - January 22, 2025) ✅
 **10 Phases Complete** - Comprehensive customer follow-up and relationship management

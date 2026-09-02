@@ -108,6 +108,7 @@ export default function AddProductPage({
       payment_option: "no-payment",
       partial_payment_amount: "",
       is_add_to_cart: false,
+      free_delivery_eligible: false,
       combo_items: [],
     },
   });
@@ -809,6 +810,24 @@ export default function AddProductPage({
                           <FormDescription>
                             Show &quot;Add to Cart&quot; button on product cards
                             for this product
+                          </FormDescription>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="free_delivery_eligible"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                        <FormControl>
+                          <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>Free delivery eligible</FormLabel>
+                          <FormDescription>
+                            Buying this product waives the delivery charge for the whole order. This is separate from customer gift offers.
                           </FormDescription>
                         </div>
                       </FormItem>
