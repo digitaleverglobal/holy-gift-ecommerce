@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, ReactElement } from "react";
+import { useOrderStatuses } from "@/hooks/useOrderStatuses";
 import {
   Dialog,
   DialogContent,
@@ -31,27 +32,8 @@ interface OrderPreviousStatusProps {
   queryString?: string | Record<string, any>;
 }
 
-// Order statuses in lifecycle order
-const orderStatusesInOrder = [
-  { label: "Pending", value: "pending" },
-  { label: "Processing", value: "processing" },
-  { label: "Confirmed", value: "confirmed" },
-  { label: "In Courier", value: "in_courier" },
-  { label: "Delivered", value: "delivered" },
-  { label: "Completed", value: "completed" },
-  { label: "Hold", value: "hold" },
-  { label: "Pending Return", value: "pending_return" },
-  { label: "Returned", value: "returned" },
-  { label: "Partially Returned", value: "partially_returned" },
-  { label: "Cancelled", value: "cancelled" },
-  { label: "Damaged", value: "damaged" },
-  { label: "Hand Delivery", value: "hand_delivery" },
-  { label: "Hand Delivery Completed", value: "hand_delivery_completed" },
-  { label: "Incomplete", value: "in_complete" },
-  { label: "Other", value: "other" },
-];
-
 const OrderPreviousStatus = ({ queryString }: OrderPreviousStatusProps) => {
+  const { statuses: orderStatuses, resolve } = useOrderStatuses();
   const [isOpen, setIsOpen] = useState(false);
   const [previousStatuses, setPreviousStatuses] = useState<
     ICourierStatusCount[]
@@ -67,7 +49,7 @@ const OrderPreviousStatus = ({ queryString }: OrderPreviousStatusProps) => {
     try {
       const data = await getOrderPreviousStatusCount(
         selectedStatus,
-        queryString
+        queryString,
       );
       setPreviousStatuses(data);
     } catch (err) {
@@ -86,14 +68,14 @@ const OrderPreviousStatus = ({ queryString }: OrderPreviousStatusProps) => {
 
   const totalOrders = previousStatuses.reduce(
     (sum, status) => sum + status.orderCount,
-    0
+    0,
   );
   const totalValue = previousStatuses.reduce(
     (sum, status) => sum + status.totalValue,
-    0
+    0,
   );
   const activeStatuses = previousStatuses.filter(
-    (status) => status.orderCount > 0
+    (status) => status.orderCount > 0,
   ).length;
   const avgOrderValue = totalOrders > 0 ? totalValue / totalOrders : 0;
 
@@ -103,14 +85,12 @@ const OrderPreviousStatus = ({ queryString }: OrderPreviousStatusProps) => {
   const dateRangeText =
     fromDate && toDate
       ? `${new Date(fromDate).toLocaleDateString()} - ${new Date(
-          toDate
+          toDate,
         ).toLocaleDateString()}`
       : "All time";
 
   // Get selected status label
-  const selectedStatusLabel =
-    orderStatusesInOrder.find((status) => status.value === selectedStatus)
-      ?.label || "Unknown";
+  const selectedStatusLabel = resolve(selectedStatus).label;
 
   // Loading skeleton component
   const LoadingSkeleton = () => (
@@ -238,8 +218,8 @@ const OrderPreviousStatus = ({ queryString }: OrderPreviousStatusProps) => {
                 <SelectValue placeholder="Select a status" />
               </SelectTrigger>
               <SelectContent>
-                {orderStatusesInOrder.map((status) => (
-                  <SelectItem key={status.value} value={status.value}>
+                {orderStatuses.map((status) => (
+                  <SelectItem key={status.slug} value={status.slug}>
                     {status.label}
                   </SelectItem>
                 ))}
@@ -311,7 +291,7 @@ const OrderPreviousStatus = ({ queryString }: OrderPreviousStatusProps) => {
                   <div
                     key={status.status}
                     className={`border rounded-lg p-4 transition-all hover:shadow-md ${getStatusColor(
-                      status.status
+                      status.status,
                     )}`}
                   >
                     <div className="flex items-start justify-between mb-3">

@@ -351,6 +351,11 @@
   },
   {
     "feature_name": "Settings",
+    "permission_code": "SETTINGS_ORDER_STATUS",
+    "permission": "Order Status"
+  },
+  {
+    "feature_name": "Settings",
     "permission_code": "SETTINGS_COURIER",
     "permission": "Courier"
   },

@@ -37,6 +37,7 @@ import { ExpenseModel } from "@/features/admin/expenses/expense/schema/expense.s
 import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
 import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSelectionSchema";
 import { CustomerTagModel } from "@/features/admin/generalSettings/customerTag/schema/customerTagModel";
+import { OrderStatusModel } from "@/features/admin/generalSettings/orderStatus/schema/orderStatusSchema";
 import { FollowUpModel } from "@/features/admin/followups/schema/followUpSchema";
 import { CartModel } from "@/features/client/cart/schema/cart.schema";
 import { AgentConfigModel } from "@/features/admin/agent-incentive/schema/agentConfig.schema";
@@ -98,6 +99,7 @@ export {
   SMTPConfigModel,
   TemplateSelectionModel,
   CustomerTagModel,
+  OrderStatusModel,
   FollowUpModel,
   CartModel,
   AgentConfigModel,
@@ -154,6 +156,7 @@ export function ensureModelsRegistered() {
     SMTPConfigModel,
     TemplateSelectionModel,
     CustomerTagModel,
+    OrderStatusModel,
     FollowUpModel,
     CartModel,
     AgentConfigModel,
