@@ -58,6 +58,12 @@ export const menuData: MenuItem[] = [
         label: "Return Collection",
         href: "/admin/order-management/return-collection",
       },
+      {
+        permission: PERMISSIONS.ORDER.ALL,
+        id: "courier-payment-validate",
+        label: "Courier Payment Validate",
+        href: "/admin/order-management/courier-payment-validate",
+      },
     ],
   },
   {
