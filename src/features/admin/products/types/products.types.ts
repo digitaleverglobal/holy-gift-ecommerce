@@ -19,6 +19,7 @@ export interface Product {
   payment_option: "partial-payment" | "full-payment" | "no-payment";
   partial_payment_amount?: number;
   is_add_to_cart: boolean;
+  free_delivery_eligible: boolean;
   offer_products?: ProductOffer;
   created_at: string;
   updated_at: string;
@@ -85,6 +86,7 @@ export interface CreateProductData {
   shipping_weight?: number;
   type?: "single" | "combo" | "raw-material";
   status?: "active" | "inactive";
+  free_delivery_eligible?: boolean;
   combo_items?: { product_id: string }[];
   offer_products?: ProductOffer;
 }
@@ -105,6 +107,7 @@ export interface UpdateProductData {
   shipping_weight?: number;
   type?: "single" | "combo" | "raw-material";
   status?: "active" | "inactive";
+  free_delivery_eligible?: boolean;
 }
 
 export interface ProductVariant {

@@ -17,115 +17,8 @@ import { OrderNoteService } from "@/features/admin/orders/services/noteService";
 import { OrderNoteModel } from "@/features/admin/orders/schema/noteSchema";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { getEffectiveTransitions } from "@/features/admin/generalSettings/orderStatus/lib/orderStatusRegistry";
 
-// Status transition mapping for validation
-const STATUS_TRANSITIONS: Record<string, string[]> = {
-  pending: [
-    "pending",
-    "processing",
-    "confirmed",
-    "hold",
-    "cancelled",
-    "in_courier",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-  confirmed: [
-    "confirmed",
-    "processing",
-    "hold",
-    "cancelled",
-    "in_courier",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-  hold: [
-    "hold",
-    "pending",
-    "processing",
-    "confirmed",
-    "cancelled",
-    "in_courier",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-  processing: [
-    "processing",
-    "confirmed",
-    "hold",
-    "cancelled",
-    "in_courier",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-  in_courier: [
-    "in_courier",
-    "delivered",
-    "completed",
-    "pending_return",
-    "returned",
-    "damaged",
-  ],
-  cod_changed: [
-    "in_courier",
-    "delivered",
-    "completed",
-    "pending_return",
-    "returned",
-    "damaged",
-  ],
-  delivered: ["delivered", "completed"],
-  completed: [], // No updates allowed
-  cancelled: ["pending", "processing", "cancelled"],
-  pending_return: [
-    "pending_return",
-    "delivered",
-    "completed",
-    "returned",
-    "damaged",
-  ],
-  returned: ["completed", "returned", "damaged"],
-  other: [
-    "pending",
-    "processing",
-    "confirmed",
-    "hold",
-    "cancelled",
-    "in_courier",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-};
 
 // Validation schemas
 const OrderItemUpdateSchema = z.object({
@@ -222,17 +115,6 @@ async function createAuditLog(
   } catch (error) {
     console.error("Failed to create audit log:", error);
   }
-}
-
-async function validateStatusTransition(
-  currentStatus: string,
-  newStatus: string
-): Promise<boolean> {
-  const allowedTransitions = STATUS_TRANSITIONS[currentStatus.toLowerCase()];
-  if (!allowedTransitions) {
-    return false;
-  }
-  return allowedTransitions.includes(newStatus.toLowerCase());
 }
 
 // GET - Get single order details
@@ -538,19 +420,17 @@ export async function PUT(
       updateData.order_status &&
       updateData.order_status !== currentOrder.order_status
     ) {
-      const isValidTransition = await validateStatusTransition(
-        currentOrder.order_status,
-        updateData.order_status
+      const allowedStatuses = await getEffectiveTransitions(
+        currentOrder.order_status.toLowerCase()
       );
 
-      if (!isValidTransition) {
+      if (!allowedStatuses.includes(updateData.order_status.toLowerCase())) {
         await session.abortTransaction();
         return NextResponse.json(
           {
             status: false,
             message: `Invalid status transition from '${currentOrder.order_status}' to '${updateData.order_status}'`,
-            allowedStatuses:
-              STATUS_TRANSITIONS[currentOrder.order_status.toLowerCase()] || [],
+            allowedStatuses,
           },
           { status: 400 }
         );

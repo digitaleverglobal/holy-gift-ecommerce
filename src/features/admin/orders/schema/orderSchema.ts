@@ -9,6 +9,7 @@ import {
   IFacebookAdTracking,
 } from "../types/orderType";
 import { ICustomerDoc } from "../../customer/types/customerType";
+import { validateOrderStatus } from "@/features/admin/generalSettings/orderStatus/lib/validateOrderStatus";
 
 export interface IOrderDoc extends Omit<IOrder, "items">, Document {
   _id: mongoose.Types.ObjectId;
@@ -89,28 +90,13 @@ const OrderSchema = new Schema<IOrderDoc>(
     is_duplicate: { type: Boolean, default: false },
     order_status: {
       type: String,
-      enum: [
-        "pending",
-        "not_responding",
-        "processing",
-        "delivered",
-        "completed",
-        "in_courier",
-        "cancelled",
-        "returned",
-        "partially_returned",
-        "confirmed",
-        "hold",
-        "pending_return",
-        "damaged",
-        "hand_delivery",
-        "hand_delivery_completed",
-        "other",
-        "in_complete",
-      ],
       required: true,
       index: true,
-    }, // now free text
+      validate: {
+        validator: validateOrderStatus,
+        message: "Invalid order status",
+      },
+    },
     order_status_added_at: { type: Date, default: Date.now, index: true },
     payment_method: {
       type: Schema.Types.ObjectId,

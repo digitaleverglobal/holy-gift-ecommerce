@@ -56,6 +56,11 @@ export async function POST(request: NextRequest) {
           comboData[key] = parseFloat(value as string);
         } else if (key === "combo_items") {
           comboData[key] = JSON.parse(value as string);
+        } else if (
+          key === "is_add_to_cart" ||
+          key === "free_delivery_eligible"
+        ) {
+          comboData[key] = value === "true";
         } else {
           comboData[key] = value;
         }

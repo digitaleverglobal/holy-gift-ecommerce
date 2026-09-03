@@ -7,6 +7,7 @@ interface UserPermissions {
   isLoading: boolean;
   isInitialized: boolean;
   error: string | null;
+  isSuper: boolean;
   lastFetchTime: number;
 
   // Actions
@@ -26,11 +27,13 @@ export const usePermissionStore = create<UserPermissions>()(
       isLoading: false,
       isInitialized: false,
       error: null,
+      isSuper: false,
       lastFetchTime: 0,
 
       setPermissions: (permissions: PermissionCode[]) => {
         set({
           permissions,
+          isSuper: false,
           isInitialized: true,
           isLoading: false,
           error: null,
@@ -50,12 +53,12 @@ export const usePermissionStore = create<UserPermissions>()(
                 "Content-Type": "application/json",
                 Authorization: `Bearer ${token}`,
               },
-            }
+            },
           );
 
           if (!response.ok) {
             throw new Error(
-              `Failed to fetch permissions: ${response.statusText}`
+              `Failed to fetch permissions: ${response.statusText}`,
             );
           }
 
@@ -65,6 +68,7 @@ export const usePermissionStore = create<UserPermissions>()(
           if (result.success && Array.isArray(result.data)) {
             set({
               permissions: result.data,
+              isSuper: !!result.isSuper,
               isLoading: false,
               isInitialized: true,
               error: null,
@@ -81,6 +85,7 @@ export const usePermissionStore = create<UserPermissions>()(
             isLoading: false,
             isInitialized: true,
             error: errorMessage,
+            isSuper: false,
             lastFetchTime: Date.now(),
           });
           console.error("Error fetching user permissions:", error);
@@ -100,12 +105,14 @@ export const usePermissionStore = create<UserPermissions>()(
           isLoading: false,
           isInitialized: false,
           error: null,
+          isSuper: false,
           lastFetchTime: 0,
         });
       },
 
       hasPermission: (permissionCode: PermissionCode) => {
-        const { permissions } = get();
+        const { permissions, isSuper } = get();
+        if (isSuper) return true;
         console.log(JSON.stringify(permissions, null, 2));
         return permissions.includes(permissionCode);
       },
@@ -122,12 +129,13 @@ export const usePermissionStore = create<UserPermissions>()(
     }),
     {
       name: "user-permissions-store",
-      // Only persist permissions, initialization state, and last fetch time
+      // Only persist permissions, initialization state, isSuper and last fetch time
       partialize: (state) => ({
         permissions: state.permissions,
         isInitialized: state.isInitialized,
+        isSuper: (state as any).isSuper,
         lastFetchTime: state.lastFetchTime,
       }),
-    }
-  )
+    },
+  ),
 );

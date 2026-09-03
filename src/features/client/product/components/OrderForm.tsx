@@ -11,6 +11,7 @@ import {
   CreditCard,
   Loader2,
   Mail,
+  Truck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -90,6 +91,11 @@ export function OrderForm({
   const [gatewayError, setGatewayError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
+  const [freeDeliveryQuote, setFreeDeliveryQuote] = useState<{
+    is_free_delivery: boolean;
+    free_delivery_reason: "product" | "cart_total" | null;
+    amount_remaining: number;
+  } | null>(null);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [availableThanas, setAvailableThanas] = useState<string[]>([]);
   const [districtOpen, setDistrictOpen] = useState(false);
@@ -164,17 +170,77 @@ export function OrderForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProductId, cartProductIds, isCheckoutMode]);
 
+  useEffect(() => {
+    if (!orderForm.courierOption) return;
+    const items = isCheckoutMode
+      ? cartItems.map((item) => ({
+          product_id: item.product_id?._id || item.product_id,
+          product_variant_id: item.product_variant_id,
+          quantity: item.quantity,
+        }))
+      : currentProductId
+        ? [{ product_id: currentProductId, quantity }]
+        : [];
+    if (items.length === 0) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch("/api/checkout/quote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items,
+            delivery_location: orderForm.courierOption,
+            discounted_subtotal: Math.max(
+              0,
+              totalPrice -
+                Number(appliedCoupon?.discount_amount || 0) -
+                (appliedOffer?.offer_type === "free_delivery"
+                  ? 0
+                  : Number(offerDiscountAmount || 0)),
+            ),
+          }),
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (result.success) setFreeDeliveryQuote(result.data);
+      } catch (quoteError) {
+        if (!(quoteError instanceof DOMException && quoteError.name === "AbortError")) {
+          setFreeDeliveryQuote(null);
+        }
+      }
+    }, 200);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [
+    appliedCoupon?.discount_amount,
+    appliedOffer?.offer_type,
+    cartItems,
+    currentProductId,
+    isCheckoutMode,
+    offerDiscountAmount,
+    orderForm.courierOption,
+    quantity,
+    totalPrice,
+  ]);
+
   const selectedDeliveryAmount = useMemo(() => {
     const match = deliveryOptions.find(
       (d) => d.location === orderForm.courierOption,
     );
     const baseAmount = match ? match.amount : 0;
     // If free delivery offer is applied, delivery is free
-    if (appliedOffer?.offer_type === "free_delivery") {
+    if (
+      appliedOffer?.offer_type === "free_delivery" ||
+      freeDeliveryQuote?.is_free_delivery
+    ) {
       return 0;
     }
     return baseAmount;
-  }, [deliveryOptions, orderForm.courierOption, appliedOffer]);
+  }, [deliveryOptions, orderForm.courierOption, appliedOffer, freeDeliveryQuote]);
 
   // Calculate effective subtotal after coupon and offer discounts
   const effectiveSubtotal = useMemo(() => {
@@ -1111,18 +1177,43 @@ export function OrderForm({
                     <span className="text-gray-600">Delivery:</span>
                     <span
                       className={`font-medium ${
-                        appliedOffer?.offer_type === "free_delivery"
+                        appliedOffer?.offer_type === "free_delivery" ||
+                        freeDeliveryQuote?.is_free_delivery
                           ? "text-green-600"
                           : "text-gray-900"
                       }`}
                     >
                       {orderForm.courierOption
-                        ? appliedOffer?.offer_type === "free_delivery"
+                        ? appliedOffer?.offer_type === "free_delivery" ||
+                          freeDeliveryQuote?.is_free_delivery
                           ? "FREE"
                           : `৳${selectedDeliveryAmount}`
                         : "TBD"}
                     </span>
                   </div>
+                  {freeDeliveryQuote &&
+                    !freeDeliveryQuote.is_free_delivery &&
+                    freeDeliveryQuote.amount_remaining > 0 && (
+                      <div className="flex items-center gap-3 rounded-lg border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 px-4 py-3 text-amber-900 shadow-sm">
+                        <div className="rounded-full bg-amber-100 p-2">
+                          <Truck className="h-5 w-5 text-amber-700" />
+                        </div>
+                        <p className="text-sm font-semibold">
+                          Add {formatPrice(freeDeliveryQuote.amount_remaining)} more for free delivery!
+                        </p>
+                      </div>
+                    )}
+                  {freeDeliveryQuote?.is_free_delivery &&
+                    appliedOffer?.offer_type !== "free_delivery" && (
+                      <div className="flex items-center gap-3 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-emerald-800 shadow-sm">
+                        <Truck className="h-5 w-5 shrink-0" />
+                        <p className="text-sm font-semibold">
+                          {freeDeliveryQuote.free_delivery_reason === "product"
+                            ? "A product in this order qualifies for free delivery!"
+                            : "Your cart total qualifies for free delivery!"}
+                        </p>
+                      </div>
+                    )}
                 </div>
 
                 <Separator />

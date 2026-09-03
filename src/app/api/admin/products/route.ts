@@ -371,6 +371,8 @@ export async function POST(request: NextRequest) {
         } catch {
           productData[key] = undefined;
         }
+      } else if (key === "is_add_to_cart" || key === "free_delivery_eligible") {
+        productData[key] = value === "true";
       } else {
         productData[key] = value;
       }

@@ -19,8 +19,8 @@ import {
   allCourierSuccessRate,
   allDistricts,
   allPaymentStatus,
-  allStatus,
 } from "../utils/constant";
+import { useOrderStatuses } from "@/hooks/useOrderStatuses";
 import { FacebookTrackingFilter } from "./FacebookTrackingFilter";
 import { thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
 import {
@@ -163,6 +163,9 @@ const FilterComponent = ({
   const { query, setQuery, initializeQuery } = useOrderQueryStore();
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  // Registry-driven status dropdown (built-ins + custom statuses)
+  const { statuses: registryStatuses } = useOrderStatuses();
 
   console.log("data in filter component:", data);
 
@@ -433,7 +436,13 @@ const FilterComponent = ({
                 <div>
                   <h5 className="mb-1">Status</h5>
                   <ReusableSelect
-                    options={[{ label: "All", value: "all" }, ...allStatus]}
+                    options={[
+                      { label: "All", value: "all" },
+                      ...registryStatuses.map((s) => ({
+                        label: s.label,
+                        value: s.slug,
+                      })),
+                    ]}
                     value={query.ref}
                     className="w-full"
                     onChange={(data) => {

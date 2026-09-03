@@ -1,15 +1,38 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import React, { useMemo } from "react";
-import { orderStatus } from "../utils/constant";
+import { useOrderStatuses } from "@/hooks/useOrderStatuses";
 import { useOrderQueryStore } from "../utils/order-query-store";
 import { IOrderStatusCount } from "../types";
+
+// Status tab buttons are built from the order-status registry (plan §8):
+// built-ins keep their canonical order, active custom statuses are appended
+// (sort_order ≥ 100), and counts come from the existing orderStatusCount
+// aggregation which groups by the stored order_status value — so custom tabs
+// light up automatically with zero aggregation changes.
 const OrderStatusButtons = ({
   orderStatusCount,
 }: {
   orderStatusCount: IOrderStatusCount[];
 }) => {
-  const keys = Object.keys({ all: "All", ...orderStatus });
+  const { statuses } = useOrderStatuses();
+
+  const tabs = useMemo(() => {
+    const map: Record<string, string> = { all: "All" };
+    statuses.forEach((s) => {
+      map[s.slug] = s.label;
+      // Keep the historical position of the hold_follow_up pseudo-tab
+      // (it is a follow-up-date filter view, not a status — plan §2.2).
+      if (s.slug === "hold") {
+        map["hold_follow_up"] = "Hold Follow Up";
+      }
+    });
+    // Fallback if the registry has not resolved yet: still show the pseudo-tab
+    if (!map["hold_follow_up"]) map["hold_follow_up"] = "Hold Follow Up";
+    return map;
+  }, [statuses]);
+
+  const keys = Object.keys(tabs);
   const ref = useOrderQueryStore((s) => s.query.ref);
   const setQuery = useOrderQueryStore((s) => s.setQuery);
 
@@ -47,9 +70,7 @@ const OrderStatusButtons = ({
   return (
     <div className="flex flex-wrap gap-2 w-full mb-0 items-center justify-start ">
       {keys.map((key) => {
-        const label = { all: "All", ...orderStatus }[
-          key as keyof typeof orderStatus
-        ];
+        const label = tabs[key];
         const count = key === "all" ? totalCount : countMap[key] ?? 0;
 
         return (

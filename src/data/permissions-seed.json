@@ -5,6 +5,26 @@
     "permission": "Product"
   },
   {
+    "feature_name": "Appointment",
+    "permission_code": "APPOINTMENT_VIEW",
+    "permission": "View Appointments"
+  },
+  {
+    "feature_name": "Appointment",
+    "permission_code": "APPOINTMENT_CREATE",
+    "permission": "Create Appointment"
+  },
+  {
+    "feature_name": "Appointment",
+    "permission_code": "APPOINTMENT_EXPORT",
+    "permission": "Export Appointments"
+  },
+  {
+    "feature_name": "Appointment",
+    "permission_code": "APPOINTMENT_SETTINGS",
+    "permission": "Appointment Settings"
+  },
+  {
     "feature_name": "Category",
     "permission_code": "CATEGORY_VIEW",
     "permission": "Category"
@@ -328,6 +348,11 @@
     "feature_name": "Settings",
     "permission_code": "SETTINGS_GENERAL",
     "permission": "General Settings"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_ORDER_STATUS",
+    "permission": "Order Status"
   },
   {
     "feature_name": "Settings",

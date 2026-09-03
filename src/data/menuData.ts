@@ -81,6 +81,13 @@ export const menuData: MenuItem[] = [
     permission: PERMISSIONS.FOLLOW_UPS.FOLLOW_UPS,
   },
   {
+    id: "appointments",
+    label: "Appointments",
+    icon: "CalendarDays",
+    href: "/admin/appointments",
+    permission: PERMISSIONS.APPOINTMENT.VIEW,
+  },
+  {
     id: "product-management",
     label: "Product Management",
     icon: "PackageOpen",
