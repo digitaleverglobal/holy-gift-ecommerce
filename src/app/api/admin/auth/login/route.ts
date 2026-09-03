@@ -120,13 +120,6 @@ export async function POST(request: NextRequest) {
       isMobile,
       mobile_login_enabled: systemSettings.mobile_login_enabled,
       use_role_based_mobile_login: useRoleBased,
-      adminEmail: admin.email,
-      adminRole: admin.role,
-      isSuperAdmin,
-      adminRoleId,
-      legacyRole,
-      roleSettingsCount: systemSettings.role_mobile_login_settings?.length || 0,
-      roleSettings: systemSettings.role_mobile_login_settings,
     });
 
     // Skip mobile login check for super admins - they can always login from any device

@@ -152,6 +152,52 @@ export function OrderDataTable({
       size: 120,
     },
 
+    // Channel provenance is independent from the central operational status.
+    {
+      id: "channel",
+      header: "Channel",
+      cell: ({ row }) => {
+        const order = row.original;
+        const isWoo = order.source_channel === "woocommerce";
+        const isShopify = order.source_channel === "shopify";
+        const channelLabel = isWoo
+          ? "WooCommerce"
+          : isShopify
+            ? "Shopify"
+            : order.source_channel || "Internal";
+
+        return (
+          <div className="min-w-[150px] space-y-1">
+            <Badge variant={isWoo || isShopify ? "default" : "secondary"} className="text-xs">
+              {channelLabel}
+            </Badge>
+            {order.source_store_name_snapshot && (
+              <div className="text-xs font-medium">{order.source_store_name_snapshot}</div>
+            )}
+            {order.external_order_number && (
+              <div className="text-xs text-muted-foreground">
+                External #{order.external_order_number}
+              </div>
+            )}
+            {order.woo_status && (
+              <div className="text-xs text-muted-foreground">
+                Woo status: {order.woo_status}
+              </div>
+            )}
+            {order.shopify_status && (
+              <div className="text-xs text-muted-foreground">
+                Shopify: {order.shopify_status} · {order.shopify_financial_status || "unknown payment"} · {order.shopify_fulfillment_status || "unfulfilled"}
+              </div>
+            )}
+            {order.sync_status === "needs_review" && (
+              <Badge variant="destructive" className="text-xs">Needs review</Badge>
+            )}
+          </div>
+        );
+      },
+      size: 180,
+    },
+
     // Notes column
     {
       accessorKey: "notes",
@@ -222,6 +268,7 @@ export function OrderDataTable({
               {order.items.map((item, index) => (
                 <div key={item._id} className="text-xs text-muted-foreground">
                   {item.product_variant_id?.product_id?.name ||
+                    item.product_title_snapshot ||
                     "Unknown Product"}
                   {item.product_variant_id?.color &&
                     ` - ${item.product_variant_id.color}`}
@@ -258,20 +305,29 @@ export function OrderDataTable({
         return (
           <div className="space-y-2 min-w-[200px]">
             {/* Customer Name */}
-            <div className="font-medium text-sm">{order.customer.name}</div>
+            <div className="font-medium text-sm">
+              {order.customer.name}
+              {order.customer.is_snapshot && (
+                <span className="ml-1 text-xs font-normal text-muted-foreground">(guest)</span>
+              )}
+            </div>
 
             {/* Mobile with copy */}
             <div className="flex items-center gap-2">
               <Phone className="h-3 w-3 text-muted-foreground" />
-              <span className="text-sm font-mono">{order.customer.phone}</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 w-6 p-0"
-                onClick={() => copyToClipboard(order.customer.phone)}
-              >
-                <Copy className="h-3 w-3" />
-              </Button>
+              <span className="text-sm font-mono">
+                {order.customer.phone || "No phone"}
+              </span>
+              {order.customer.phone && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 w-6 p-0"
+                  onClick={() => copyToClipboard(order.customer.phone)}
+                >
+                  <Copy className="h-3 w-3" />
+                </Button>
+              )}
             </div>
 
             {/* Order Source */}

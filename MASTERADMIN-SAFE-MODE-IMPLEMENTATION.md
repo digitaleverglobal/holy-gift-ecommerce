@@ -170,31 +170,36 @@ export async function GET(request: NextRequest) {
 - Configuration endpoints
 - Non-sensitive data
 
-### 2. Create MasterAdmin User
+### 2. Create MasterAdmin User ✅ COMPLETED
 
-Options:
-1. **Via seed endpoint** - Add logic to `src/app/api/seed/route.ts`
-2. **Manual creation** - Via database or admin creation endpoint
-3. **Environment variable setup** - Use `MASTERADMIN_MAIL` and `MASTERADMIN_PASSWORD`
+**Implemented via**: `src/app/api/seed/route.ts`
 
-**Suggested seed logic**:
-```typescript
-// In seed route or similar
-const masterAdminEmail = process.env.MASTERADMIN_MAIL;
-const masterAdminPassword = process.env.MASTERADMIN_PASSWORD;
+The main seed endpoint (`POST /api/seed`) now includes MasterAdmin creation:
+- Reads `MASTERADMIN_MAIL` and `MASTERADMIN_PASSWORD` from environment variables
+- Checks if MasterAdmin already exists (by email)
+- Creates MasterAdmin with role "masteradmin" if not exists
+- Skips if already exists or env vars not set
 
-if (masterAdminEmail && masterAdminPassword) {
-  const existingMaster = await AdminModel.findOne({ role: "masteradmin" });
-  if (!existingMaster) {
-    const masterAdmin = new AdminModel({
-      email: masterAdminEmail,
-      password: masterAdminPassword,
-      role: "masteradmin",
-      isActive: true,
-    });
-    await masterAdmin.save();
-  }
-}
+**Dedicated MasterAdmin Endpoint**: `src/app/api/admin/seed/masteradmin/route.ts`
+
+Additional endpoint for managing MasterAdmin separately:
+
+- `POST /api/admin/seed/masteradmin` - Create or update MasterAdmin
+  - Requires MasterAdmin or SuperAdmin authentication
+  - Creates new MasterAdmin if doesn't exist
+  - Updates password and role if exists
+  - Returns user data (without password)
+
+- `GET /api/admin/seed/masteradmin` - Check MasterAdmin status
+  - Requires MasterAdmin or SuperAdmin authentication
+  - Returns whether MasterAdmin exists
+  - Checks if env vars are configured
+  - Returns MasterAdmin info (safe fields only)
+
+**Environment Variables Required**:
+```env
+MASTERADMIN_MAIL=masteradmin@example.com
+MASTERADMIN_PASSWORD=secure_password_here
 ```
 
 ### 3. Testing Checklist
@@ -239,6 +244,7 @@ if (masterAdminEmail && masterAdminPassword) {
 17. `src/app/api/admin/dashboard/order-sources/route.ts` - Added masteradmin bypass
 18. `src/features/admin/followups/server/getAllFollowup.ts` - Added masteradmin bypass
 19. `src/features/admin/order-details/server/nextOrder.ts` - Added masteradmin bypass
+20. `src/app/api/seed/route.ts` - Added MasterAdmin seeding logic
 
 ### New Files Created:
 1. `src/features/admin/security-settings/schema/securitySettings.schema.ts`
@@ -247,6 +253,7 @@ if (masterAdminEmail && masterAdminPassword) {
 4. `src/app/api/admin/security-settings/safe-mode/route.ts`
 5. `src/app/(admin)/admin/settings/security/page.tsx`
 6. `src/features/admin/security-settings/components/SecuritySettingsPage.tsx`
+7. `src/app/api/admin/seed/masteradmin/route.ts` - Dedicated MasterAdmin management endpoint
 
 ---
 
@@ -263,9 +270,42 @@ if (masterAdminEmail && masterAdminPassword) {
 ## 🚀 Quick Start for Next Session
 
 1. **Review completed files** above to understand the implementation
-2. **Apply safe mode wrappers** to priority GET endpoints
-3. **Create MasterAdmin user** via seed or database
+2. **Apply safe mode wrappers** to priority GET endpoints (see task #1 below)
+3. **Create MasterAdmin user** via `/api/seed` or `/api/admin/seed/masteradmin`
 4. **Test the complete flow** end-to-end
+
+## 🎯 Usage: Creating MasterAdmin
+
+### Option 1: Via Main Seed Endpoint
+```bash
+# Set environment variables first
+MASTERADMIN_MAIL=masteradmin@example.com
+MASTERADMIN_PASSWORD=your_secure_password
+
+# Then run the seed endpoint
+POST /api/seed
+```
+
+### Option 2: Via Dedicated MasterAdmin Endpoint
+```bash
+# Requires existing SuperAdmin or MasterAdmin authentication
+POST /api/admin/seed/masteradmin
+
+# Check if MasterAdmin exists
+GET /api/admin/seed/masteradmin
+```
+
+### Option 3: Direct Database Creation
+```javascript
+// In MongoDB shell or via database client
+db.admins.insertOne({
+  email: "masteradmin@example.com",
+  password: "hashed_password_here", // Pre-hashed or use the schema middleware
+  role: "masteradmin",
+  isActive: true,
+  name: "Master Admin"
+})
+```
 
 ---
 

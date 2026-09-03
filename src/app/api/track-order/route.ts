@@ -54,8 +54,15 @@ export async function POST(request: NextRequest) {
       }
 
       // Find orders for this customer
+      const localPhone = searchValue.replace(/^\+?88/, "");
+      const internationalPhone = `+88${localPhone}`;
+      // External guest orders have no Customer reference, so their immutable
+      // customer snapshot participates in tracking lookup.
       orders = await OrderModel.find({
-        customer: customer._id,
+        $or: [
+          ...(customer ? [{ customer: customer._id }] : []),
+          { "customer_snapshot.phone": { $in: [searchValue, localPhone, internationalPhone] } },
+        ],
         order_status: { $nin: ["cancelled"] }, // Exclude cancelled orders
       })
         .populate("customer", "name phone email")
@@ -144,9 +151,9 @@ export async function POST(request: NextRequest) {
       steadfast_tracking_code: order.steadfast_tracking_code,
       steadfast_status: order.steadfast_status,
       customer: {
-        name: order.customer?.name || "N/A",
-        phone: order.customer?.phone || "N/A",
-        email: order.customer?.email || "N/A",
+        name: order.customer?.name || order.customer_snapshot?.name || "N/A",
+        phone: order.customer?.phone || order.customer_snapshot?.phone || "N/A",
+        email: order.customer?.email || order.customer_snapshot?.email || "N/A",
       },
       items: order.items || [],
       items_count: order.items?.length || 0,

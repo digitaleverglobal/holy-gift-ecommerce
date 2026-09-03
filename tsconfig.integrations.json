@@ -1,0 +1,36 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false
+  },
+  "include": [
+    "next-env.d.ts",
+    "src/types/auth.d.ts",
+    "src/integrations/**/*.ts",
+    "src/workers/integrationWorker.ts",
+    "src/features/admin/integrations/schema/**/*.ts",
+    "src/features/admin/integrations/components/**/*.tsx",
+    "src/features/admin/orders/schema/orderSchema.ts",
+    "src/features/admin/orders/types/orderType.ts",
+    "src/features/admin/orders/types/order-management.ts",
+    "src/features/admin/orders/utils/order-management-utils.ts",
+    "src/features/admin/orders/components/OrderDataTable.tsx",
+    "src/app/api/admin/connected-stores/**/*.ts",
+    "src/app/api/admin/integration-events/**/*.ts",
+    "src/app/api/admin/orders/management/route.ts",
+    "src/app/api/admin/order-management/route.ts",
+    "src/app/api/admin/order-management/[id]/route.ts",
+    "src/app/api/track-order/route.ts",
+    "src/features/admin/order-management/orders/types/index.ts",
+    "src/app/api/admin/orders/[id]/route.ts",
+    "src/app/api/admin/orders/[id]/steadfast/route.ts",
+    "src/app/api/admin/orders/steadfast/bulk/route.ts",
+    "src/app/api/admin/orders/steadfast/stream/route.ts",
+    "src/app/api/integrations/woocommerce/**/*.ts",
+    "src/app/api/integrations/shopify/**/*.ts",
+    "src/app/api/internal/integrations/**/*.ts",
+    "src/app/(admin)/admin/settings/commerce/**/*.tsx",
+    "src/app/(admin)/admin/integrations/woocommerce/**/*.tsx"
+  ],
+  "exclude": ["node_modules", ".next"]
+}

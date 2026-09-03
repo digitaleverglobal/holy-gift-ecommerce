@@ -14,7 +14,7 @@ import { validateOrderStatus } from "@/features/admin/generalSettings/orderStatu
 export interface IOrderDoc extends Omit<IOrder, "items">, Document {
   _id: mongoose.Types.ObjectId;
   device_id?: string;
-  customer: mongoose.Types.ObjectId | ICustomerDoc; // relation to Customer
+  customer: mongoose.Types.ObjectId | ICustomerDoc | null; // relation to Customer
 }
 export interface IOrderItemDoc extends Omit<IOrderItem, "_id">, Document {
   _id: mongoose.Types.ObjectId;
@@ -32,15 +32,40 @@ const OrderItemSchema = new Schema<IOrderItemDoc>(
     product_variant_id: {
       type: Schema.Types.ObjectId,
       ref: "ProductVariant",
-      required: true,
+      default: null,
     },
+    external_line_item_id: { type: String },
+    external_product_id: { type: String },
+    external_variation_id: { type: String },
+    external_item_key: { type: String },
+    woocommerce_variation_id: {
+      type: Schema.Types.ObjectId,
+      ref: "WooCommerceVariation",
+    },
+    shopify_variant_id: {
+      type: Schema.Types.ObjectId,
+      ref: "ShopifyVariant",
+    },
+    mapping_status: {
+      type: String,
+      enum: ["mapped", "unmapped", "conflict", "ignored"],
+      default: "mapped",
+    },
+    product_title_snapshot: { type: String },
+    variant_title_snapshot: { type: String },
+    sku_snapshot: { type: String },
+    selected_attributes_snapshot: { type: [Schema.Types.Mixed], default: [] },
+    image_snapshot: { type: String },
+    currency: { type: String, uppercase: true, default: "BDT" },
 
     quantity: { type: Number, required: true, min: 1 },
     unit_price: { type: Number, required: true, min: 0 },
     subtotal: { type: Number, required: true, min: 0 },
+    subtotal_tax: { type: Number, default: 0, min: 0 },
     discount_type: { type: String, enum: DISCOUNT_TYPES, default: "none" },
     discount_amount: { type: Number, default: 0, min: 0 },
     grand_total: { type: Number, required: true, min: 0 },
+    total_tax: { type: Number, default: 0, min: 0 },
 
     // 🔹 Return tracking
     return_quantity: { type: Number, default: 0, min: 0 },
@@ -61,8 +86,16 @@ const OrderSchema = new Schema<IOrderDoc>(
     customer: {
       type: Schema.Types.ObjectId,
       ref: "Customer",
-      required: true,
+      default: null,
       index: true,
+    },
+    customer_snapshot: {
+      external_customer_id: String,
+      name: String,
+      phone: String,
+      email: String,
+      billing_address: Schema.Types.Mixed,
+      shipping_address: Schema.Types.Mixed,
     },
     shipping_address: { type: String },
     district: { type: String },
@@ -77,6 +110,57 @@ const OrderSchema = new Schema<IOrderDoc>(
       type: String,
       enum: ["online", "pos", "pre_order", "dashboard"],
       default: "online",
+    },
+    source_channel: {
+      type: String,
+      enum: ["internal", "woocommerce", "shopify", "custom", "pos"],
+      default: "internal",
+      index: true,
+    },
+    connected_store_id: {
+      type: Schema.Types.ObjectId,
+      ref: "ConnectedStore",
+      default: null,
+      index: true,
+    },
+    source_store_name_snapshot: String,
+    external_order_id: String,
+    external_order_number: String,
+    external_order_url: String,
+    woo_status: { type: String, index: true },
+    shopify_status: { type: String, index: true },
+    shopify_financial_status: { type: String, index: true },
+    shopify_fulfillment_status: { type: String, index: true },
+    external_created_at: Date,
+    external_updated_at: Date,
+    external_payload_hash: String,
+    currency: { type: String, uppercase: true, default: "BDT" },
+    total_tax: { type: Number, default: 0, min: 0 },
+    shipping_tax: { type: Number, default: 0, min: 0 },
+    fee_total: { type: Number, default: 0, min: 0 },
+    refunded_total: { type: Number, default: 0, min: 0 },
+    external_payment_method_id: String,
+    external_payment_method_title: String,
+    external_transaction_id: String,
+    external_date_paid: Date,
+    sync_status: {
+      type: String,
+      enum: ["synced", "pending", "needs_review", "error"],
+      default: "synced",
+      index: true,
+    },
+    sync_conflict_reason: String,
+    imported_at: Date,
+    last_synced_at: Date,
+    last_change_origin: {
+      type: String,
+      enum: [
+        "internal",
+        "woocommerce_webhook",
+        "shopify_webhook",
+        "courier",
+      ],
+      default: "internal",
     },
     pos_id: { type: Schema.Types.ObjectId, ref: "POSSession" }, // for pos orders
     pre_order_id: { type: Schema.Types.ObjectId, ref: "PreOrder" }, // for pre-orders
@@ -311,7 +395,6 @@ OrderSchema.index({ courier: 1 });
 OrderSchema.index({ courier_status: 1 });
 
 // Payment and status tracking
-OrderSchema.index({ payment_status: 1 });
 OrderSchema.index({ is_printed: 1 });
 OrderSchema.index({ order_source: 1 });
 OrderSchema.index({ order_tag: 1 });
@@ -323,8 +406,28 @@ OrderSchema.index({ delivered_at: -1 });
 OrderSchema.index({ follow_up_date: 1 }); // For hold follow-up queries
 
 // Agent incentive indexes
-OrderSchema.index({ sale_type: 1 });
 OrderSchema.index({ assigned_to: 1, sale_type: 1, createdAt: -1 }); // For agent reports
+OrderSchema.index(
+  { connected_store_id: 1, external_order_id: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      connected_store_id: { $type: "objectId" },
+      external_order_id: { $type: "string" },
+    },
+  },
+);
+OrderSchema.index({ connected_store_id: 1, woo_status: 1, createdAt: -1 });
+OrderSchema.index({ connected_store_id: 1, shopify_status: 1, createdAt: -1 });
+OrderSchema.index({ connected_store_id: 1, sync_status: 1, createdAt: -1 });
+
+OrderItemSchema.index(
+  { order_id: 1, external_line_item_id: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { external_line_item_id: { $type: "string" } },
+  },
+);
 
 // Bump order indexes
 OrderSchema.index({ is_bump_order: 1 });
