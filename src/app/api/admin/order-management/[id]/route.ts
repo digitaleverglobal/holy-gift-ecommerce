@@ -425,10 +425,13 @@ export async function GET(
       customerTag: order.customer_tag || null,
 
       shippingAddress: {
-        mobile: (order.customer as any)?.phone || "",
+        mobile:
+          (order.customer as any)?.phone || order.customer_snapshot?.phone || "",
         alternativeNumber: (order.customer as any)?.alternative_phone || "",
-        name: (order.customer as any)?.name || "",
-        email: (order.customer as any)?.email || "",
+        name:
+          (order.customer as any)?.name || order.customer_snapshot?.name || "Guest customer",
+        email:
+          (order.customer as any)?.email || order.customer_snapshot?.email || "",
         address:
           order.shipping_address || (order.customer as any)?.address || "",
         district: order.district || (order.customer as any)?.district || "",
@@ -465,12 +468,20 @@ export async function GET(
 
         return {
           id: item._id.toString(),
-          name: item.product_variant_id?.product_id?.title || "Unknown Product",
+          name:
+            item.product_variant_id?.product_id?.title ||
+            item.product_title_snapshot ||
+            "Unknown Product",
           image:
             item.product_variant_id?.product_id?.images?.[0] ||
             item.product_variant_id?.image_url?.[0] ||
+            item.image_snapshot ||
             "",
-          variant: item.product_variant_id?.SKU || "",
+          variant:
+            item.product_variant_id?.SKU ||
+            item.sku_snapshot ||
+            item.variant_title_snapshot ||
+            "",
           unitPrice: item.unit_price || 0,
           quantity: item.quantity || 1,
           availableQuantity: item.product_variant_id?.stock || 0,

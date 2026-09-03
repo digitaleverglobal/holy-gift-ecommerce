@@ -83,12 +83,12 @@ export function buildMatchConditions(
 
   // Status filters
   if (filters.orderStatus && filters.orderStatus !== "all") {
-    matchConditions.status = filters.orderStatus;
+    matchConditions.order_status = filters.orderStatus;
   }
 
   // Tab-based status filter (takes precedence over orderStatus filter)
   if (filters.tab && filters.tab !== "all") {
-    matchConditions.status = filters.tab;
+    matchConditions.order_status = filters.tab;
   }
 
   // Employee filter
@@ -131,7 +131,10 @@ export function buildMatchConditions(
     const searchRegex = new RegExp(filters.search, "i");
     matchConditions.$or = [
       { invoice_id: searchRegex },
+      { external_order_number: searchRegex },
       { phone: searchRegex },
+      { "customer_snapshot.phone": searchRegex },
+      { "customer_snapshot.email": searchRegex },
       { reference_no: searchRegex },
     ];
   }
@@ -177,7 +180,12 @@ export function buildBasicOrdersPipeline(
         ],
       },
     } as PipelineStage,
-    { $unwind: "$customer" } as PipelineStage,
+    {
+      $unwind: {
+        path: "$customer",
+        preserveNullAndEmptyArrays: true,
+      },
+    } as PipelineStage,
 
     // Populate assigned employee with field selection
     {
@@ -400,7 +408,7 @@ export async function getTabCounts(
     const matchConditions = { ...baseMatchConditions };
 
     if (tab.value !== "all") {
-      matchConditions.status = tab.value;
+      matchConditions.order_status = tab.value;
     }
 
     const count = await OrderModel.countDocuments(matchConditions);
@@ -445,39 +453,63 @@ export async function getFilterOptions() {
  * Transform order data for API response
  */
 export function transformOrderData(orders: any[]): any[] {
-  return orders.map((order) => ({
-    ...order,
-    _id: order._id.toString(),
-    customer: order.customer
-      ? {
-          ...order.customer,
-          _id: order.customer._id.toString(),
-        }
-      : null,
-    assigned_to: order.assigned_to
-      ? {
-          ...order.assigned_to,
-          _id: order.assigned_to._id.toString(),
-        }
-      : null,
-    order_source: order.order_source
-      ? {
-          ...order.order_source,
-          _id: order.order_source._id.toString(),
-        }
-      : null,
-    items:
-      order.items?.map((item: any) => ({
-        ...item,
-        _id: item._id.toString(),
-        product_variant_id: item.product_variant_id
-          ? {
-              ...item.product_variant_id,
-              _id: item.product_variant_id._id?.toString(),
-            }
-          : null,
-      })) || [],
-  }));
+  return orders.map((order) => {
+    const customerSnapshot = order.customer_snapshot || {};
+
+    return {
+      ...order,
+      _id: order._id.toString(),
+      status: order.order_status || order.status || "other",
+      notes: order.notes || order.staff_note || order.order_note || "",
+      address: order.address || order.shipping_address || "",
+      customer: order.customer
+        ? {
+            ...order.customer,
+            _id: order.customer._id.toString(),
+          }
+        : {
+            _id: "",
+            name: customerSnapshot.name || "Guest customer",
+            phone: customerSnapshot.phone || "",
+            email: customerSnapshot.email || "",
+            is_snapshot: true,
+          },
+      assigned_to: order.assigned_to
+        ? {
+            ...order.assigned_to,
+            _id: order.assigned_to._id.toString(),
+          }
+        : null,
+      order_source: order.order_source
+        ? {
+            ...order.order_source,
+            _id: order.order_source._id.toString(),
+          }
+        : null,
+      items:
+        order.items?.map((item: any) => {
+          const populatedVariant = item.product_info?.variant;
+          const populatedProduct = item.product_info?.product;
+
+          return {
+            ...item,
+            _id: item._id.toString(),
+            product_variant_id: populatedVariant
+              ? {
+                  ...populatedVariant,
+                  _id: populatedVariant._id?.toString(),
+                  product_id: populatedProduct
+                    ? {
+                        ...populatedProduct,
+                        _id: populatedProduct._id?.toString(),
+                      }
+                    : null,
+                }
+              : null,
+          };
+        }) || [],
+    };
+  });
 }
 
 /**

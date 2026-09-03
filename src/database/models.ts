@@ -47,6 +47,24 @@ import { EchoReachSettingsModel } from "@/features/admin/ivr/schema/echoReachSet
 import { EchoReachIVRCallModel } from "@/features/admin/ivr/schema/echoReachIVRCall.schema";
 import { EchoReachProductVoiceModel } from "@/features/admin/ivr/schema/echoReachProductVoice.schema";
 import { CourierCredentialModel } from "@/features/admin/courier-credentials/schema/courierCredential.schema";
+import { ConnectedStoreModel } from "@/features/admin/integrations/schema/connectedStore.schema";
+import { StoreCredentialModel } from "@/features/admin/integrations/schema/storeCredential.schema";
+import { StoreConnectionAttemptModel } from "@/features/admin/integrations/schema/storeConnectionAttempt.schema";
+import { StoreWebhookModel } from "@/features/admin/integrations/schema/storeWebhook.schema";
+import {
+  ShopifyProductModel,
+  ShopifyVariantModel,
+  WooCommerceProductModel,
+  WooCommerceVariationModel,
+} from "@/features/admin/integrations/schema/channelCatalog.schema";
+import {
+  ShopifyProductMappingModel,
+  WooCommerceProductMappingModel,
+} from "@/features/admin/integrations/schema/channelProductMapping.schema";
+import { ExternalCustomerIdentityModel } from "@/features/admin/integrations/schema/externalCustomerIdentity.schema";
+import { IntegrationEventModel } from "@/features/admin/integrations/schema/integrationEvent.schema";
+import { IntegrationJobModel } from "@/features/admin/integrations/schema/integrationJob.schema";
+import { SyncCheckpointModel } from "@/features/admin/integrations/schema/syncCheckpoint.schema";
 
 // Export all models for use in other files
 export {
@@ -91,6 +109,20 @@ export {
   EchoReachIVRCallModel,
   EchoReachProductVoiceModel,
   CourierCredentialModel,
+  ConnectedStoreModel,
+  StoreCredentialModel,
+  StoreConnectionAttemptModel,
+  StoreWebhookModel,
+  WooCommerceProductModel,
+  WooCommerceVariationModel,
+  WooCommerceProductMappingModel,
+  ShopifyProductModel,
+  ShopifyVariantModel,
+  ShopifyProductMappingModel,
+  ExternalCustomerIdentityModel,
+  IntegrationEventModel,
+  IntegrationJobModel,
+  SyncCheckpointModel,
 };
 
 // This function ensures all models are registered
@@ -139,5 +171,19 @@ export function ensureModelsRegistered() {
     EchoReachIVRCallModel,
     EchoReachProductVoiceModel,
     CourierCredentialModel,
+    ConnectedStoreModel,
+    StoreCredentialModel,
+    StoreConnectionAttemptModel,
+    StoreWebhookModel,
+    WooCommerceProductModel,
+    WooCommerceVariationModel,
+    WooCommerceProductMappingModel,
+    ShopifyProductModel,
+    ShopifyVariantModel,
+    ShopifyProductMappingModel,
+    ExternalCustomerIdentityModel,
+    IntegrationEventModel,
+    IntegrationJobModel,
+    SyncCheckpointModel,
   };
 }

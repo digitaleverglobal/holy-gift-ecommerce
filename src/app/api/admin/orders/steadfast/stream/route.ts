@@ -285,7 +285,10 @@ async function processBulkSteadfastOrders(
       });
 
       const products = orderItems.map((item: any) => ({
-        name: item.product_variant_id?.product_id?.name || "Product",
+        name:
+          item.product_variant_id?.product_id?.name ||
+          item.product_title_snapshot ||
+          "Product",
         quantity: item.quantity,
       }));
 
@@ -294,17 +297,24 @@ async function processBulkSteadfastOrders(
         invoiceId: order.invoice_id,
         steadfastInvoiceId: (order as any).steadfast_invoice_id,
         shippingAddress: {
-          name: (order.customer as any)?.name || "Customer Name",
-          mobile: (order.customer as any)?.phone || "",
+          name:
+            (order.customer as any)?.name ||
+            order.customer_snapshot?.name ||
+            "Customer Name",
+          mobile:
+            (order.customer as any)?.phone || order.customer_snapshot?.phone || "",
           alternativeNumber: (order.customer as any)?.alternative_phone || undefined,
-          email: (order.customer as any)?.email || undefined,
+          email:
+            (order.customer as any)?.email ||
+            order.customer_snapshot?.email ||
+            undefined,
           address: order.shipping_address,
           district: order.district,
         },
         customer: {
-          name: (order.customer as any)?.name,
-          phone: (order.customer as any)?.phone,
-          email: (order.customer as any)?.email,
+          name: (order.customer as any)?.name || order.customer_snapshot?.name,
+          phone: (order.customer as any)?.phone || order.customer_snapshot?.phone,
+          email: (order.customer as any)?.email || order.customer_snapshot?.email,
         },
         orderSummary: {
           grandTotal: order.grand_total,
