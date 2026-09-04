@@ -213,6 +213,31 @@ export const menuData: MenuItem[] = [
     ],
   },
   {
+    id: "hr-management",
+    label: "Attendance Management",
+    icon: "Clock",
+    children: [
+      {
+        id: "my-attendance",
+        label: "My Attendance",
+        href: "/admin/hr/my-attendance",
+        permission: PERMISSIONS.HR.OWN_SESSION,
+      },
+      {
+        id: "hr-attendance",
+        label: "Attendance",
+        href: "/admin/hr/attendance",
+        permission: PERMISSIONS.HR.ATTENDANCE,
+      },
+      {
+        id: "hr-settings",
+        label: "HR Settings",
+        href: "/admin/hr/settings",
+        permission: PERMISSIONS.HR.SETTINGS,
+      },
+    ],
+  },
+  {
     id: "agent-incentive",
     label: "Agent Incentive",
     icon: "Award",

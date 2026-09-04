@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "build-indexes": "node scripts/build-indexes.js",
-    "migrate:sms-config": "ts-node scripts/migrate-sms-config.ts"
+    "migrate:sms-config": "ts-node scripts/migrate-sms-config.ts",
+    "verify:attendance": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/verify-attendance.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.940.0",
