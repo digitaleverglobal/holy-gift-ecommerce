@@ -273,6 +273,11 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
 
       const response = await api.post("/order-management/make-confirm/", {
         ...values,
+        // Send computed totals explicitly (form defaults for these stay 0
+        // because they are display-only fields, not registered inputs)
+        subtotal,
+        grandTotal,
+        shipping: shipping || 0,
         address: finalAddress,
         incomplete_id: data?._id,
       });
