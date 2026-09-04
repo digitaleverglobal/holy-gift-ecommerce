@@ -106,7 +106,8 @@ export async function GET(request: NextRequest) {
 
     // 🔹 ROLE-BASED ACCESS CONTROL
     // Check if user is super_admin or master_admin to determine access level
-    const isSuperAdmin = currentUser.role === "superadmin" || currentUser.role === "masteradmin";
+    const isSuperAdmin =
+      currentUser.role === "superadmin" || currentUser.role === "masteradmin";
 
     const url = new URL(request.url);
     const params = url.searchParams;
@@ -976,6 +977,46 @@ export async function GET(request: NextRequest) {
                     as: "attributes",
                   },
                 },
+                // Woo/custom order items retain immutable snapshots even when
+                // no internal ProductVariant mapping exists. Adapt those
+                // snapshots to the table's existing populated-variant shape.
+                {
+                  $set: {
+                    product_variant_id: {
+                      $ifNull: [
+                        "$product_variant_id",
+                        {
+                          SKU: { $ifNull: ["$sku_snapshot", ""] },
+                          special_price: "$unit_price",
+                          regular_price: "$unit_price",
+                          stock: null,
+                          image_url: {
+                            $cond: [
+                              { $ifNull: ["$image_snapshot", false] },
+                              ["$image_snapshot"],
+                              [],
+                            ],
+                          },
+                          product_id: {
+                            title: {
+                              $ifNull: [
+                                "$product_title_snapshot",
+                                "External store item",
+                              ],
+                            },
+                            images: {
+                              $cond: [
+                                { $ifNull: ["$image_snapshot", false] },
+                                ["$image_snapshot"],
+                                [],
+                              ],
+                            },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                },
                 {
                   $project: {
                     quantity: 1,
@@ -984,6 +1025,11 @@ export async function GET(request: NextRequest) {
                     grand_total: 1,
                     product_variant_id: 1,
                     attributes: 1,
+                    product_title_snapshot: 1,
+                    sku_snapshot: 1,
+                    image_snapshot: 1,
+                    selected_attributes_snapshot: 1,
+                    mapping_status: 1,
                   },
                 },
                 { $limit: 5 }, // Limit items per order
@@ -1230,9 +1276,7 @@ export async function GET(request: NextRequest) {
                     localField: "created_by",
                     foreignField: "_id",
                     as: "created_by",
-                    pipeline: [
-                      { $project: { name: 1, email: 1 } },
-                    ],
+                    pipeline: [{ $project: { name: 1, email: 1 } }],
                   },
                 },
                 {
@@ -1254,10 +1298,47 @@ export async function GET(request: NextRequest) {
           {
             $addFields: {
               customer: {
-                $cond: [
-                  { $ifNull: ["$customer_full", false] },
+                $ifNull: [
                   "$customer_full",
-                  "$customer",
+                  {
+                    _id: {
+                      $ifNull: ["$customer_snapshot.external_customer_id", ""],
+                    },
+                    name: {
+                      $ifNull: ["$customer_snapshot.name", "Guest customer"],
+                    },
+                    phone: { $ifNull: ["$customer_snapshot.phone", ""] },
+                    email: { $ifNull: ["$customer_snapshot.email", ""] },
+                    completed_orders: 0,
+                    cancelled_orders: 0,
+                    total_completed_order: 0,
+                    total_order: 0,
+                    is_snapshot: true,
+                  },
+                ],
+              },
+              order_source: {
+                $ifNull: [
+                  "$order_source",
+                  {
+                    _id: "",
+                    name: {
+                      $switch: {
+                        branches: [
+                          {
+                            case: { $eq: ["$source_channel", "woocommerce"] },
+                            then: "WooCommerce",
+                          },
+                          {
+                            case: { $eq: ["$source_channel", "shopify"] },
+                            then: "Shopify",
+                          },
+                        ],
+                        default: "",
+                      },
+                    },
+                    is_active: true,
+                  },
                 ],
               },
             },

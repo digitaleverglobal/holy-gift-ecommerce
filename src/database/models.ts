@@ -65,6 +65,24 @@ import { EscalationChainModel } from "@/features/admin/support/complaint/escalat
 // 🆕 NEW: Follow-up System Alert Management
 // ═══════════════════════════════════════════════════════════════
 import { AlertModel } from "@/features/admin/followups/schema/alertSchema";
+import { ConnectedStoreModel } from "@/features/admin/integrations/schema/connectedStore.schema";
+import { StoreCredentialModel } from "@/features/admin/integrations/schema/storeCredential.schema";
+import { StoreConnectionAttemptModel } from "@/features/admin/integrations/schema/storeConnectionAttempt.schema";
+import { StoreWebhookModel } from "@/features/admin/integrations/schema/storeWebhook.schema";
+import {
+  ShopifyProductModel,
+  ShopifyVariantModel,
+  WooCommerceProductModel,
+  WooCommerceVariationModel,
+} from "@/features/admin/integrations/schema/channelCatalog.schema";
+import {
+  ShopifyProductMappingModel,
+  WooCommerceProductMappingModel,
+} from "@/features/admin/integrations/schema/channelProductMapping.schema";
+import { ExternalCustomerIdentityModel } from "@/features/admin/integrations/schema/externalCustomerIdentity.schema";
+import { IntegrationEventModel } from "@/features/admin/integrations/schema/integrationEvent.schema";
+import { IntegrationJobModel } from "@/features/admin/integrations/schema/integrationJob.schema";
+import { SyncCheckpointModel } from "@/features/admin/integrations/schema/syncCheckpoint.schema";
 
 // Export all models for use in other files
 export {
@@ -118,6 +136,20 @@ export {
   SLAConfigurationModel,
   EscalationChainModel,
   AlertModel,
+  ConnectedStoreModel,
+  StoreCredentialModel,
+  StoreConnectionAttemptModel,
+  StoreWebhookModel,
+  WooCommerceProductModel,
+  WooCommerceVariationModel,
+  WooCommerceProductMappingModel,
+  ShopifyProductModel,
+  ShopifyVariantModel,
+  ShopifyProductMappingModel,
+  ExternalCustomerIdentityModel,
+  IntegrationEventModel,
+  IntegrationJobModel,
+  SyncCheckpointModel,
 };
 
 // This function ensures all models are registered
@@ -173,5 +205,19 @@ export function ensureModelsRegistered() {
     SLAConfigurationModel,
     EscalationChainModel,
     AlertModel,
+    ConnectedStoreModel,
+    StoreCredentialModel,
+    StoreConnectionAttemptModel,
+    StoreWebhookModel,
+    WooCommerceProductModel,
+    WooCommerceVariationModel,
+    WooCommerceProductMappingModel,
+    ShopifyProductModel,
+    ShopifyVariantModel,
+    ShopifyProductMappingModel,
+    ExternalCustomerIdentityModel,
+    IntegrationEventModel,
+    IntegrationJobModel,
+    SyncCheckpointModel,
   };
 }

@@ -83,9 +83,8 @@ export async function GET(request: NextRequest) {
           filterOptions: {
             orderSources: [],
             orderTags: [],
-            customerTags: [],
-            districts: [],
             employees: [],
+            products: [],
           },
         },
         message: "Orders retrieved successfully",

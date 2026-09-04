@@ -2,6 +2,14 @@ export type OrderDetailsProps = {
   _id: string;
   order_status: string;
   invoice_id: string;
+  source_channel?: "internal" | "woocommerce" | "shopify" | "custom" | "pos";
+  source_store_name_snapshot?: string;
+  external_order_number?: string;
+  woo_status?: string;
+  shopify_status?: string;
+  shopify_financial_status?: string;
+  shopify_fulfillment_status?: string;
+  sync_status?: "synced" | "pending" | "needs_review" | "error";
   name?: string;
   phone?: string;
   is_duplicate: boolean;

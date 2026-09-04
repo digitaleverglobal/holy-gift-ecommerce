@@ -437,6 +437,12 @@ export const menuData: MenuItem[] = [
         href: "/admin/settings/security",
         permission: PERMISSIONS.SETTINGS.GENERAL, // Only accessible to masteradmin (checked in page)
       },
+      {
+        id: "commerce-integrations",
+        label: "Commerce Stores",
+        href: "/admin/settings/commerce",
+        permission: PERMISSIONS.SETTINGS.GENERAL,
+      },
     ],
   },
   {

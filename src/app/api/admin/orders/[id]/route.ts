@@ -158,10 +158,12 @@ export async function GET(
           }
         : null,
       shippingAddress: {
-        mobile: (order.customer as any)?.phone || "",
+        mobile:
+          (order.customer as any)?.phone || order.customer_snapshot?.phone || "",
         alternativeNumber: (order.customer as any)?.alternative_phone || "",
-        name: (order.customer as any)?.name || "",
-        email: (order.customer as any)?.email || "",
+        name: (order.customer as any)?.name || order.customer_snapshot?.name || "",
+        email:
+          (order.customer as any)?.email || order.customer_snapshot?.email || "",
         address:
           order.shipping_address || (order.customer as any)?.address || "",
         district: order.district || (order.customer as any)?.district || "",
@@ -171,7 +173,10 @@ export async function GET(
 
       products: orderItems.map((item: any) => ({
         id: item._id.toString(),
-        name: item.product_variant_id?.product_id?.title || "Unknown Product",
+        name:
+          item.product_variant_id?.product_id?.title ||
+          item.product_title_snapshot ||
+          "Unknown Product",
         image:
           item.product_variant_id?.product_id?.images?.[0] ||
           item.product_variant_id?.image_url?.[0] ||

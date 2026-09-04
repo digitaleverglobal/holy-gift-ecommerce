@@ -405,6 +405,21 @@ export async function GET(
           },
         };
 
+    // Mongoose's lean type still describes this as an ObjectId even though the
+    // query above populates parent_order_id with {_id, invoice_id}.
+    const populatedParentOrder =
+      order.parent_order_id &&
+      typeof order.parent_order_id === "object" &&
+      "invoice_id" in order.parent_order_id
+        ? (order.parent_order_id as unknown as {
+            _id?: { toString(): string } | string;
+            invoice_id?: string;
+          })
+        : null;
+    const parentOrderId = populatedParentOrder?._id
+      ? populatedParentOrder._id.toString()
+      : order.parent_order_id?.toString() || null;
+
     // Transform data to match OrderDetails interface
     const transformedOrder = {
       id: order._id.toString(),
@@ -437,36 +452,22 @@ export async function GET(
 
       // Bump order tracking
       is_bump_order: order.is_bump_order || false,
-      // Handle populated parent_order_id (it becomes an object after populate)
-      parent_order_id: (() => {
-        if (!order.parent_order_id) return null;
-        // If it's already a string, return it
-        if (typeof order.parent_order_id === 'string') return order.parent_order_id;
-        // If it's an ObjectId (has toString), use it
-        if (order.parent_order_id.toString && typeof order.parent_order_id.toString === 'function') {
-          const str = order.parent_order_id.toString();
-          // Check if it's the "[object Object]" string (means it's a plain object, not ObjectId)
-          if (str === '[object Object]' && order.parent_order_id._id) {
-            return order.parent_order_id._id.toString();
+      parent_order_id: parentOrderId,
+      parent_order: populatedParentOrder
+        ? {
+            _id: parentOrderId || "",
+            invoice_id: populatedParentOrder.invoice_id || "",
           }
-          return str;
-        }
-        // Fallback for plain objects (after populate)
-        if (order.parent_order_id._id) {
-          return order.parent_order_id._id.toString();
-        }
-        return null;
-      })(),
-      parent_order: order.parent_order ? {
-        _id: order.parent_order._id?.toString?.() || '',
-        invoice_id: order.parent_order.invoice_id || "",
-      } : null,
+        : null,
 
       shippingAddress: {
-        mobile: (order.customer as any)?.phone || "",
+        mobile:
+          (order.customer as any)?.phone || order.customer_snapshot?.phone || "",
         alternativeNumber: (order.customer as any)?.alternative_phone || "",
-        name: (order.customer as any)?.name || "",
-        email: (order.customer as any)?.email || "",
+        name:
+          (order.customer as any)?.name || order.customer_snapshot?.name || "Guest customer",
+        email:
+          (order.customer as any)?.email || order.customer_snapshot?.email || "",
         dateOfBirth:
           (order.customer as any)?.date_of_birth
             ? new Date((order.customer as any).date_of_birth)
@@ -509,12 +510,20 @@ export async function GET(
 
         return {
           id: item._id.toString(),
-          name: item.product_variant_id?.product_id?.title || "Unknown Product",
+          name:
+            item.product_variant_id?.product_id?.title ||
+            item.product_title_snapshot ||
+            "Unknown Product",
           image:
             item.product_variant_id?.product_id?.images?.[0] ||
             item.product_variant_id?.image_url?.[0] ||
+            item.image_snapshot ||
             "",
-          variant: item.product_variant_id?.SKU || "",
+          variant:
+            item.product_variant_id?.SKU ||
+            item.sku_snapshot ||
+            item.variant_title_snapshot ||
+            "",
           unitPrice: item.unit_price || 0,
           quantity: item.quantity || 1,
           availableQuantity: item.product_variant_id?.stock || 0,

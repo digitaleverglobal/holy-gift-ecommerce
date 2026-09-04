@@ -132,7 +132,10 @@ export function buildMatchConditions(
     const searchRegex = new RegExp(filters.search, "i");
     matchConditions.$or = [
       { invoice_id: searchRegex },
+      { external_order_number: searchRegex },
       { phone: searchRegex },
+      { "customer_snapshot.phone": searchRegex },
+      { "customer_snapshot.email": searchRegex },
       { reference_no: searchRegex },
     ];
   }
@@ -188,7 +191,12 @@ export function buildBasicOrdersPipeline(
         ],
       },
     } as PipelineStage,
-    { $unwind: "$customer" } as PipelineStage,
+    {
+      $unwind: {
+        path: "$customer",
+        preserveNullAndEmptyArrays: true,
+      },
+    } as PipelineStage,
 
     // Populate assigned employee with field selection
     {
@@ -492,57 +500,90 @@ export async function getFilterOptions() {
  * Transform order data for API response
  */
 export function transformOrderData(orders: any[]): any[] {
-  return orders.map((order) => ({
-    ...order,
-    _id: order._id.toString(),
-    // Rename database fields to match interface
-    invoice_id: order.invoice_id || "",
-    status: order.order_status || order.status || "pending",
-    address: order.shipping_address || order.address || "",
-    payment_status: order.payment_status || "unpaid",
-    customer: order.customer
-      ? {
-          ...order.customer,
-          _id: order.customer._id.toString(),
+  return orders.map((order) => {
+    const customerSnapshot = order.customer_snapshot || {};
+
+    return {
+      ...order,
+      _id: order._id.toString(),
+      invoice_id: order.invoice_id || "",
+      status: order.order_status || order.status || "pending",
+      notes: order.notes || order.staff_note || order.order_note || "",
+      address: order.shipping_address || order.address || "",
+      payment_status: order.payment_status || "unpaid",
+      customer: order.customer
+        ? {
+            ...order.customer,
+            _id: order.customer._id.toString(),
+          }
+        : {
+            _id: "",
+            name: customerSnapshot.name || "Guest customer",
+            phone: customerSnapshot.phone || "",
+            email: customerSnapshot.email || "",
+            is_snapshot: true,
+          },
+      assigned_to: order.assigned_to
+        ? {
+            ...order.assigned_to,
+            _id: order.assigned_to._id.toString(),
+          }
+        : null,
+      order_source: order.order_source
+        ? {
+            ...order.order_source,
+            _id: order.order_source._id.toString(),
         }
-      : null,
-    assigned_to: order.assigned_to
-      ? {
-          ...order.assigned_to,
-          _id: order.assigned_to._id.toString(),
-        }
-      : null,
-    order_source: order.order_source
-      ? {
-          ...order.order_source,
-          _id: order.order_source._id.toString(),
-        }
-      : null,
-    // Include cross-sell fields
-    has_additional_products: order.has_additional_products || false,
-    sale_type: order.sale_type || "normal",
-    additional_products_amount: order.additional_products_amount || 0,
-    // Include bump order fields
-    is_bump_order: order.is_bump_order || false,
-    parent_order_id: order.parent_order_id?.toString() || null,
-    parent_order: order.parent_order
-      ? {
-          _id: order.parent_order._id.toString(),
-          invoice_id: order.parent_order.invoice_id || "",
-        }
-      : null,
-    items:
-      order.items?.map((item: any) => ({
-        ...item,
-        _id: item._id.toString(),
-        product_variant_id: item.product_variant_id
-          ? {
-              ...item.product_variant_id,
-              _id: item.product_variant_id._id?.toString(),
-            }
-          : null,
-      })) || [],
-  }));
+        : null,
+      // Preserve sales attribution used by the existing order-management UI.
+      has_additional_products: order.has_additional_products || false,
+      sale_type: order.sale_type || "normal",
+      additional_products_amount: order.additional_products_amount || 0,
+      is_bump_order: order.is_bump_order || false,
+      parent_order_id: order.parent_order_id?.toString() || null,
+      parent_order: order.parent_order
+        ? {
+            _id: order.parent_order._id.toString(),
+            invoice_id: order.parent_order.invoice_id || "",
+          }
+        : null,
+      items:
+        order.items?.map((item: any) => {
+          const populatedVariant = item.product_info?.variant;
+          const populatedProduct = item.product_info?.product;
+          // Extended aggregation exposes populated channel mappings through
+          // product_info. Keep compatibility with already-populated callers.
+          const legacyPopulatedVariant =
+            item.product_variant_id &&
+            typeof item.product_variant_id === "object" &&
+            "_id" in item.product_variant_id
+              ? item.product_variant_id
+              : null;
+
+          return {
+            ...item,
+            _id: item._id.toString(),
+            product_variant_id: populatedVariant
+              ? {
+                  ...populatedVariant,
+                  _id: populatedVariant._id?.toString(),
+                  product_id: populatedProduct
+                    ? {
+                        ...populatedProduct,
+                        _id: populatedProduct._id?.toString(),
+                    }
+                    : null,
+                }
+              : legacyPopulatedVariant
+                ? {
+                    ...legacyPopulatedVariant,
+                    _id: legacyPopulatedVariant._id?.toString(),
+                  }
+                : null,
+          };
+        }) || [],
+    };
+  });
 }
 
 /**

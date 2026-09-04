@@ -100,23 +100,39 @@ export interface OrderTableData {
   status: string;
   notes: string;
 
+  // Commerce channel provenance
+  source_channel?: "internal" | "woocommerce" | "shopify" | "custom" | "pos";
+  source_store_name_snapshot?: string;
+  external_order_number?: string;
+  woo_status?: string;
+  shopify_status?: string;
+  shopify_financial_status?: string;
+  shopify_fulfillment_status?: string;
+  sync_status?: "synced" | "pending" | "needs_review" | "error";
+
   // Customer info
   customer: {
     _id: string;
     name: string;
     phone: string;
+    email?: string;
+    is_snapshot?: boolean;
   };
 
   // Products
   items: Array<{
     _id: string;
-    product_variant_id: {
+    product_variant_id?: {
       product_id: {
         name: string;
-      };
+      } | null;
       color?: string;
       size?: string;
-    };
+    } | null;
+    product_title_snapshot?: string;
+    variant_title_snapshot?: string;
+    sku_snapshot?: string;
+    mapping_status?: "mapped" | "unmapped" | "conflict" | "ignored";
     quantity: number;
     unit_price: number;
     subtotal: number;
