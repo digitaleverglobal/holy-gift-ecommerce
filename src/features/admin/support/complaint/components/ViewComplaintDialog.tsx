@@ -65,19 +65,20 @@ export function ViewComplaintDialog({
 }: ViewComplaintDialogProps) {
   if (!ticket) return null;
 
+  const warningLevel = ticket.sla_warning_level ?? 0;
   const slaStatus = ticket.sla_breach_at
     ? { status: "Breached", color: "bg-red-600 text-white" }
-    : ticket.sla_warning_level >= 3
+    : warningLevel >= 3
     ? { status: "Critical Warning", color: "bg-orange-500 text-white" }
-    : ticket.sla_warning_level >= 2
+    : warningLevel >= 2
     ? { status: "Warning", color: "bg-yellow-500 text-white" }
-    : ticket.sla_warning_level >= 1
+    : warningLevel >= 1
     ? { status: "Tracking", color: "bg-blue-100 text-blue-800" }
     : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden p-0">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-3xl overflow-hidden p-0">
         <DialogHeader className="p-6 pb-4 border-b">
           <DialogTitle className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -420,7 +421,7 @@ export function ViewComplaintDialog({
             <Separator className="bg-gray-200" />
             <div className="space-y-2">
               <h4 className="font-medium text-base">Timestamps</h4>
-              <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
+              <div className="grid grid-cols-1 gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4" />
                   <span>

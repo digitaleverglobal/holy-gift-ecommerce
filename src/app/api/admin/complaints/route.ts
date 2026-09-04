@@ -414,6 +414,7 @@ export async function GET(request: NextRequest) {
 
     const searchParams = new URL(request.url).searchParams;
     const status = searchParams.get("status");
+    const priority = searchParams.get("priority");
     const ticketType = searchParams.get("ticket_type") || "complaint";
     const slaPriority = searchParams.get("sla_priority");
     const complaintTeam = searchParams.get("complaint_team");
@@ -434,6 +435,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (status) filter.status = status;
+    if (priority) filter.priority = priority;
     if (slaPriority) filter.sla_priority = slaPriority;
     if (complaintTeam) filter.complaint_team = complaintTeam;
     if (escalationLevel) filter.escalation_level = parseInt(escalationLevel);
@@ -441,16 +443,29 @@ export async function GET(request: NextRequest) {
     if (slaBreached === "true") {
       filter.sla_deadline = { $lt: new Date() };
       filter.status = { $in: ["pending", "inprogress"] };
+    } else if (slaBreached === "false") {
+      filter.$or = [
+        { sla_deadline: { $gte: new Date() } },
+        { sla_deadline: { $exists: false } },
+        { sla_deadline: null },
+        { status: { $in: ["resolved", "closed"] } },
+      ];
     }
 
     if (search) {
-      filter.$or = [
+      const searchFilter = [
         { title: { $regex: search, $options: "i" } },
         { ticket_number: { $regex: search, $options: "i" } },
         { customer_name: { $regex: search, $options: "i" } },
         { customer_number: { $regex: search, $options: "i" } },
         { description: { $regex: search, $options: "i" } },
       ];
+      if (filter.$or) {
+        filter.$and = [{ $or: filter.$or }, { $or: searchFilter }];
+        delete filter.$or;
+      } else {
+        filter.$or = searchFilter;
+      }
     }
 
     await connectToDatabase();
@@ -460,7 +475,8 @@ export async function GET(request: NextRequest) {
       [sort]: order === "asc" ? 1 : -1,
     };
 
-    const [complaints, total] = await Promise.all([
+    const activeFilter = { ...filter, status: { $in: ["pending", "inprogress"] } };
+    const [complaints, total, pending, inprogress, resolved, closed, escalated, breached, warnings] = await Promise.all([
       SupportModel.find(filter)
         .populate("support_category", "category_name")
         .populate("complaint_team", "_id team_name team_code")
@@ -484,6 +500,17 @@ export async function GET(request: NextRequest) {
         .limit(limit)
         .lean(),
       SupportModel.countDocuments(filter),
+      SupportModel.countDocuments({ ...filter, status: "pending" }),
+      SupportModel.countDocuments({ ...filter, status: "inprogress" }),
+      SupportModel.countDocuments({ ...filter, status: "resolved" }),
+      SupportModel.countDocuments({ ...filter, status: "closed" }),
+      SupportModel.countDocuments({ ...filter, escalation_level: { $gt: 0 } }),
+      SupportModel.countDocuments({ ...activeFilter, sla_deadline: { $lt: new Date() } }),
+      SupportModel.countDocuments({
+        ...activeFilter,
+        sla_warning_level: { $gt: 0 },
+        sla_deadline: { $gte: new Date() },
+      }),
     ]);
 
     return createSuccessResponse({
@@ -497,8 +524,20 @@ export async function GET(request: NextRequest) {
         total,
         totalPages: Math.ceil(total / limit),
       },
+      summary: {
+        total_complaints: total,
+        open_complaints: pending,
+        inprogress_complaints: inprogress,
+        resolved_complaints: resolved,
+        closed_complaints: closed,
+        escalated_complaints: escalated,
+        sla_breached: breached,
+        sla_warnings: warnings,
+        fcr_converted_to_complaint: 0,
+      },
       filters: {
         status,
+        priority,
         ticket_type: ticketType,
         sla_priority: slaPriority,
         complaint_team: complaintTeam,

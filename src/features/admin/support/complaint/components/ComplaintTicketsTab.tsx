@@ -13,6 +13,7 @@ import type {
   ComplaintListResponse,
   ComplaintFilters as ComplaintFiltersType,
   ComplaintTeam,
+  ComplaintSummaryStats,
 } from "../types/complaint.types";
 import { getComplaints, getComplaintTeams, createComplaint } from "../lib/api/complaintApi";
 import { toast } from "sonner";
@@ -32,6 +33,11 @@ export function ComplaintTicketsTab({
   const [teams, setTeams] = useState<ComplaintTeam[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
+  const [summaryStats, setSummaryStats] = useState<ComplaintSummaryStats>({
+    total_complaints: 0, open_complaints: 0, inprogress_complaints: 0,
+    resolved_complaints: 0, closed_complaints: 0, escalated_complaints: 0,
+    sla_breached: 0, sla_warnings: 0, fcr_converted_to_complaint: 0,
+  });
   const [showCreateDialog, setShowCreateDialog] = useState(false);
 
   // Get initial filters from URL or props
@@ -90,6 +96,7 @@ export function ComplaintTicketsTab({
 
       setData(complaintsArray);
       setPagination(paginationData);
+      if (response?.data?.summary) setSummaryStats(response.data.summary);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to load complaints");
       // Set empty state on error
@@ -157,31 +164,16 @@ export function ComplaintTicketsTab({
     }
   };
 
-  // Calculate summary stats from current data
-  const summaryStats = {
-    total_complaints: pagination.total,
-    open_complaints: data.filter((t) => t.status === "pending").length,
-    inprogress_complaints: data.filter((t) => t.status === "inprogress").length,
-    resolved_complaints: data.filter((t) => t.status === "resolved").length,
-    closed_complaints: data.filter((t) => t.status === "closed").length,
-    escalated_complaints: data.filter((t) => t.escalation_level && t.escalation_level > 0).length,
-    sla_breached: data.filter((t) => t.sla_breach_at).length,
-    sla_warnings: data.filter(
-      (t) => t.sla_warning_level && t.sla_warning_level > 0 && !t.sla_breach_at
-    ).length,
-    fcr_converted_to_complaint: data.filter((t) => t.ticket_type === "complaint").length,
-  };
-
   return (
-    <div className="space-y-4 sm:space-y-6 overflow-x-hidden">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       {/* Summary Cards */}
-      <div className="w-full overflow-x-hidden">
+      <div className="w-full min-w-0">
         <ComplaintSummary {...summaryStats} />
       </div>
 
       {/* Actions Bar */}
       <div className="flex justify-end">
-        <Button onClick={() => setShowCreateDialog(true)} className="whitespace-nowrap">
+        <Button onClick={() => setShowCreateDialog(true)} className="w-full whitespace-nowrap sm:w-auto">
           <Plus className="h-4 w-4 mr-2" />
           New Complaint
         </Button>

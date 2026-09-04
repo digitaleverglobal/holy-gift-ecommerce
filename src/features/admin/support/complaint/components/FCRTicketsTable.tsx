@@ -33,6 +33,8 @@ interface FCRTicketsTableProps {
   onQuickResolve?: (ticket: FCRTicket) => void;
   onConvertToComplaint?: (ticket: FCRTicket) => void;
   onRefresh?: () => void;
+  pagination?: { page: number; limit: number; total: number; totalPages: number };
+  onPageChange?: (page: number) => void;
 }
 
 export function FCRTicketsTable({
@@ -40,6 +42,8 @@ export function FCRTicketsTable({
   onQuickResolve,
   onConvertToComplaint,
   onRefresh,
+  pagination,
+  onPageChange,
 }: FCRTicketsTableProps) {
   const [viewingTicket, setViewingTicket] = useState<FCRTicket | null>(null);
   const [deletingTicket, setDeletingTicket] = useState<FCRTicket | null>(null);
@@ -376,7 +380,7 @@ export function FCRTicketsTable({
           </div>
         )}
 
-        <DataTable columns={columns} data={data} />
+        <DataTable columns={columns} data={data} pagination={pagination} onPageChange={onPageChange} />
       </div>
 
       {/* View Details Dialog */}

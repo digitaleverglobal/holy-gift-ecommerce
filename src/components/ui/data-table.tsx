@@ -102,7 +102,7 @@ export function DataTable<TData, TValue>({
   });
 
   return (
-    <div className="w-full bg-white">
+    <div className="w-full min-w-0 bg-white">
       <div className="flex flex-col sm:flex-row items-start sm:items-center py-3 sm:py-4 gap-3 sm:gap-4 px-2 sm:px-0">
         {searchKey && (
           <Input
@@ -142,8 +142,8 @@ export function DataTable<TData, TValue>({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div className="rounded-md border overflow-x-auto">
-        <Table className="min-w-[600px] sm:min-w-[800px] md:min-w-[1000px] border-collapse">
+      <div className="w-full max-w-full overflow-x-auto rounded-md border [-webkit-overflow-scrolling:touch]">
+        <Table className="min-w-[720px] border-collapse">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>

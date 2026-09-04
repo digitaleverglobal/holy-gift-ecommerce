@@ -199,10 +199,10 @@ export function EscalationChainDialog({
           } as CreateEscalationChainForm);
 
       if (editingChain) {
-        await updateEscalationChain(editingChain.id, chainData);
+        await updateEscalationChain(editingChain.id, chainData as UpdateEscalationChainForm);
         toast.success("Escalation chain updated successfully");
       } else {
-        await createEscalationChain(chainData);
+        await createEscalationChain(chainData as CreateEscalationChainForm);
         toast.success("Escalation chain created successfully");
       }
 
@@ -217,7 +217,7 @@ export function EscalationChainDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-3xl overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Users className="h-5 w-5 text-purple-600" />

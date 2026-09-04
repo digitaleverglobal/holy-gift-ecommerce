@@ -86,16 +86,7 @@ export function EscalateComplaintDialogV2({
         ? ticket?.complaint_team
         : ticket?.complaint_team?._id;
 
-      // Debug logging
-      console.log("[Escalation Dialog] Ticket data:", {
-        ticket_id: ticket?._id,
-        complaint_team: ticket?.complaint_team,
-        teamId,
-        current_escalation_level: ticket?.escalation_level,
-      });
-
       if (!teamId) {
-        console.warn("[Escalation Dialog] No team_id found, cannot load escalation levels");
         setAvailableLevels([]);
         setIsLoadingLevels(false);
         return;
@@ -107,7 +98,6 @@ export function EscalateComplaintDialogV2({
         const levels = data.data?.levels || [];
         const chainName = data.data?.chain_name || "";
         const chainId = data.data?.chain_id || "";
-        console.log("[Escalation Dialog] API response levels:", levels);
 
         // Store all levels and chain info
         setAllLevels(levels);
@@ -118,12 +108,6 @@ export function EscalateComplaintDialogV2({
         // Filter levels higher than current
         const currentLevel = ticket?.escalation_level || 0;
         const filteredLevels = levels.filter((l: EscalationTarget) => l.level > currentLevel);
-        console.log("[Escalation Dialog] Filtered levels:", {
-          currentLevel,
-          filteredLevels: filteredLevels.length,
-          levels: filteredLevels
-        });
-
         setAvailableLevels(filteredLevels);
 
         // Set default to next available level
@@ -136,7 +120,6 @@ export function EscalateComplaintDialogV2({
         }
       } else {
         // No escalation chain configured
-        console.log("[Escalation Dialog] API response not OK:", response.status);
         setAllLevels([]);
         setAvailableLevels([]);
         setHasEscalationChain(false);
@@ -184,7 +167,7 @@ export function EscalateComplaintDialogV2({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-orange-500" />

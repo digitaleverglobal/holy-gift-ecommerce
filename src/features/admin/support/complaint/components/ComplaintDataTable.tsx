@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DataTable } from "@/components/ui/data-table";
-import { deleteComplaint } from "../lib/api/complaintApi";
+import { bulkDeleteComplaints, deleteComplaint } from "../lib/api/complaintApi";
 import {
   MoreHorizontal,
   Edit,
@@ -68,6 +68,7 @@ export function ComplaintDataTable({
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(new Set());
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
   const handleDeleteComplaint = async (id: string) => {
     try {
@@ -91,10 +92,10 @@ export function ComplaintDataTable({
 
     try {
       setIsDeleting(true);
-      const deletePromises = Array.from(selectedRowIds).map(id => deleteComplaint(id));
-      await Promise.all(deletePromises);
-      toast.success(`${selectedRowIds.size} complaint(s) deleted successfully`);
+      const deletedCount = await bulkDeleteComplaints(Array.from(selectedRowIds));
+      toast.success(`${deletedCount} complaint(s) deleted successfully`);
       setSelectedRowIds(new Set());
+      setShowBulkDeleteConfirm(false);
       onRefresh?.();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to delete some complaints");
@@ -621,7 +622,7 @@ export function ComplaintDataTable({
             <Button
               variant="destructive"
               size="sm"
-              onClick={handleBulkDelete}
+              onClick={() => setShowBulkDeleteConfirm(true)}
               disabled={isDeleting}
               className="h-7 sm:h-8 px-2 sm:px-3 text-xs sm:text-sm whitespace-nowrap"
             >
@@ -662,6 +663,16 @@ export function ComplaintDataTable({
           onConfirm={async () => {
             await handleDeleteComplaint(deletingTicket.id || deletingTicket._id);
           }}
+        />
+      )}
+
+      {showBulkDeleteConfirm && (
+        <DeleteConfirmDialog
+          open={showBulkDeleteConfirm}
+          item={{ name: `${selectedRowIds.size} selected complaint(s)` }}
+          itemType="Selected Complaints"
+          onOpenChange={setShowBulkDeleteConfirm}
+          onConfirm={handleBulkDelete}
         />
       )}
 

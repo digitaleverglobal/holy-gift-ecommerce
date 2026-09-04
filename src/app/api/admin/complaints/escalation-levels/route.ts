@@ -58,10 +58,11 @@ export async function GET(request: NextRequest) {
       sla_response_hours: level.sla_response_hours,
     }));
 
+    const chainData = chain as any;
     return createSuccessResponse({
       levels,
-      chain_name: chain.name,
-      chain_id: chain._id,
+      chain_name: chainData.name,
+      chain_id: chainData._id,
     });
   } catch (error) {
     return handleApiError(error);

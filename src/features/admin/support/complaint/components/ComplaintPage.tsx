@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { AlertTriangle, MessageSquare, Users, BarChart3 } from "lucide-react";
 import { ComplaintTicketsTab } from "./ComplaintTicketsTab";
 import { FCRTab } from "./FCRTab";
@@ -46,7 +46,7 @@ export default function ComplaintPage({
   };
 
   return (
-    <div className="mx-auto w-full">
+    <div className="mx-auto w-full min-w-0">
       <div className="space-y-4 sm:space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-3 sm:gap-4">
@@ -61,14 +61,14 @@ export default function ComplaintPage({
         </div>
 
         {/* Tabs */}
-        <Card className="overflow-hidden">
-          <CardHeader className="pb-3">
+        <Card className="min-w-0 overflow-hidden">
+          <CardContent className="p-3 sm:p-5 lg:p-6">
             <Tabs
               value={activeTab}
               onValueChange={handleTabChange}
               className="w-full"
             >
-              <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4 h-auto min-h-[40px]">
+              <TabsList className="grid h-auto min-h-10 w-full grid-cols-2 gap-1 p-1 sm:grid-cols-4">
                 <TabsTrigger
                   value="complaints"
                   className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 cursor-pointer py-2 sm:py-1 text-xs sm:text-sm"
@@ -99,7 +99,7 @@ export default function ComplaintPage({
                 </TabsTrigger>
               </TabsList>
 
-              <div className="mt-6">
+              <div className="mt-4 min-w-0 sm:mt-6">
                 <TabsContent value="complaints" className="space-y-0">
                   <Suspense fallback={<div>Loading complaints...</div>}>
                     <ComplaintTicketsTab initialParams={initialParams} />
@@ -125,7 +125,7 @@ export default function ComplaintPage({
                 </TabsContent>
               </div>
             </Tabs>
-          </CardHeader>
+          </CardContent>
         </Card>
       </div>
     </div>

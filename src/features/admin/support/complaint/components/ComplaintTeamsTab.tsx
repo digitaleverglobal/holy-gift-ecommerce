@@ -99,7 +99,7 @@ export function ComplaintTeamsTab() {
 
     try {
       await deleteComplaintTeam(deletingTeam._id);
-      toast.success("Team deleted successfully");
+      toast.success("Team deactivated successfully");
       setDeletingTeam(null);
       loadTeams();
     } catch (error) {
@@ -120,9 +120,9 @@ export function ComplaintTeamsTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="border-2 border-blue-200 rounded-lg p-4 bg-blue-50">
           <div className="flex items-center justify-between">
             <div>
@@ -153,12 +153,12 @@ export function ComplaintTeamsTab() {
       </div>
 
       {/* Actions Bar */}
-      <div className="flex justify-between items-center">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h3 className="text-lg font-semibold">Complaint Teams</h3>
           <Badge variant="outline">{teams.length} teams</Badge>
         </div>
-        <Button onClick={() => setShowCreateDialog(true)}>
+        <Button onClick={() => setShowCreateDialog(true)} className="w-full sm:w-auto">
           <Plus className="h-4 w-4 mr-2" />
           New Team
         </Button>
@@ -246,20 +246,20 @@ export function ComplaintTeamsTab() {
         />
       )}
 
-      {/* Delete Confirmation Dialog */}
+      {/* Deactivation Confirmation Dialog */}
       {deletingTeam && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-lg font-semibold mb-2">Delete Team</h3>
+          <div className="mx-3 w-full max-w-md rounded-lg bg-white p-4 sm:mx-4 sm:p-6">
+            <h3 className="mb-2 text-lg font-semibold">Deactivate Team</h3>
             <p className="text-sm text-muted-foreground mb-4">
-              Are you sure you want to delete the team "{deletingTeam.name}"? This action cannot be undone.
+              Deactivate "{deletingTeam.team_name}"? It will be hidden from active teams, but its complaint history will be preserved. Creating the same team code later will restore it.
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button variant="outline" onClick={() => setDeletingTeam(null)}>
                 Cancel
               </Button>
               <Button variant="destructive" onClick={confirmDelete}>
-                Delete Team
+                Deactivate Team
               </Button>
             </div>
           </div>

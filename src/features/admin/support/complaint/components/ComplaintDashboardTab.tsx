@@ -97,11 +97,11 @@ export function ComplaintDashboardTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       {/* Date Range Selector */}
-      <div className="flex justify-end">
+      <div className="flex justify-stretch sm:justify-end">
         <Select value={dateRange} onValueChange={setDateRange}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger className="w-full sm:w-[180px]">
             <Calendar className="h-4 w-4 mr-2" />
             <SelectValue />
           </SelectTrigger>
@@ -118,7 +118,7 @@ export function ComplaintDashboardTab() {
       </div>
 
       {/* Overview Cards */}
-      <div className="grid gap-4 md:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -198,7 +198,7 @@ export function ComplaintDashboardTab() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {(dashboardData.priority_breakdown || dashboardData.by_priority || []).map((item: any) => (
+              {(dashboardData.priority_breakdown || []).map((item: any) => (
                 <div key={item.priority} className="flex items-center gap-3">
                   <div className="flex-1">
                     <div className="flex justify-between mb-1">
@@ -216,7 +216,7 @@ export function ComplaintDashboardTab() {
                   </div>
                 </div>
               ))}
-              {(dashboardData.priority_breakdown || dashboardData.by_priority || []).length === 0 && (
+              {(dashboardData.priority_breakdown || []).length === 0 && (
                 <div className="text-center text-muted-foreground py-4">
                   No data available
                 </div>
@@ -264,19 +264,19 @@ export function ComplaintDashboardTab() {
                   key={team.team_id || team.id}
                   className="border rounded-lg p-4 space-y-3"
                 >
-                  <div className="flex justify-between items-start">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                       <h4 className="font-semibold">{team.team_name || team.name}</h4>
                       <Badge variant="outline">{team.team_code || team.code}</Badge>
                     </div>
-                    <div className="text-right">
+                    <div className="sm:text-right">
                       <div className="text-sm text-muted-foreground">SLA Compliance</div>
                       <div className="text-lg font-bold text-green-600">
                         {team.sla_metrics?.compliance_rate || team.sla_compliance_rate || 0}%
                       </div>
                     </div>
                   </div>
-                  <div className="grid grid-cols-4 gap-4 text-sm">
+                  <div className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-4">
                     <div>
                       <div className="text-muted-foreground">Total Tickets</div>
                       <div className="font-medium">{team.ticket_stats?.total || team.total_tickets || 0}</div>
@@ -315,30 +315,30 @@ export function ComplaintDashboardTab() {
           <CardContent>
             <div className="grid gap-4 md:grid-cols-4 mb-4">
               <div className="text-center">
-                <div className="text-2xl font-bold">{slaReport.overall?.compliant || slaReport.compliant_tickets || 0}</div>
+                <div className="text-2xl font-bold">{slaReport.overall?.compliant || 0}</div>
                 <div className="text-sm text-muted-foreground">Compliant</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-red-600">{slaReport.overall?.breaches || slaReport.breach_count || 0}</div>
+                <div className="text-2xl font-bold text-red-600">{slaReport.overall?.breaches || 0}</div>
                 <div className="text-sm text-muted-foreground">Breaches</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-orange-600">{slaReport.overall?.warnings || slaReport.warning_count || 0}</div>
+                <div className="text-2xl font-bold text-orange-600">{slaReport.overall?.warnings || 0}</div>
                 <div className="text-sm text-muted-foreground">Warnings</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-green-600">
-                  {(slaReport.overall?.compliance_rate || slaReport.compliance_rate || 0).toFixed(1)}%
+                  {(slaReport.overall?.compliance_rate || 0).toFixed(1)}%
                 </div>
                 <div className="text-sm text-muted-foreground">Compliance Rate</div>
               </div>
             </div>
             <div className="space-y-2">
               <h4 className="font-medium">Recent Breaches</h4>
-              {(slaReport.breaches_detail || slaReport.breaches || []).slice(0, 5).map((breach: any) => (
+              {(slaReport.breaches_detail || []).slice(0, 5).map((breach: any) => (
                 <div
                   key={breach.ticket_number}
-                  className="flex items-center justify-between p-2 bg-red-50 rounded"
+                  className="flex flex-col gap-2 rounded bg-red-50 p-2 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
                     <span className="font-medium">{breach.ticket_number}</span>
@@ -351,7 +351,7 @@ export function ComplaintDashboardTab() {
                   </Badge>
                 </div>
               ))}
-              {(slaReport.breaches_detail || slaReport.breaches || []).length === 0 && (
+              {(slaReport.breaches_detail || []).length === 0 && (
                 <div className="text-center text-muted-foreground py-4">
                   <CheckCircle className="h-8 w-8 mx-auto mb-2 text-green-600" />
                   No SLA breaches in this period
