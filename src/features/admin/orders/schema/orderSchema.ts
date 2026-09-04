@@ -182,6 +182,11 @@ const OrderSchema = new Schema<IOrderDoc>(
       },
     },
     order_status_added_at: { type: Date, default: Date.now, index: true },
+    customer_confirmed_at: { type: Date },
+    confirmation_method: {
+      type: String,
+      enum: ["admin", "customer_otp", "ivr"],
+    },
     payment_method: {
       type: Schema.Types.ObjectId,
       ref: "PaymentMethod",
@@ -261,7 +266,7 @@ const OrderSchema = new Schema<IOrderDoc>(
 
     // Steadfast delivery fields
     steadfast_consignment_id: { type: Number },
-    steadfast_invoice_id: { type: String },  // Invoice ID sent to Steadfast (for retry consistency)
+    steadfast_invoice_id: { type: String }, // Invoice ID sent to Steadfast (for retry consistency)
     steadfast_tracking_code: { type: String },
     steadfast_status: { type: String },
     steadfast_sent_at: { type: Date },
@@ -336,7 +341,10 @@ const OrderSchema = new Schema<IOrderDoc>(
       {
         title: { type: String },
         description: { type: String },
-        offer_type: { type: String, enum: ["percentage", "value", "free_delivery"] },
+        offer_type: {
+          type: String,
+          enum: ["percentage", "value", "free_delivery"],
+        },
         value: { type: Number },
         validity: { type: Number },
         expires_at: { type: Date },

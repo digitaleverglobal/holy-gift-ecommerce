@@ -51,12 +51,12 @@ export type Courier = (typeof COURIERS)[number];
 
 // ----- FACEBOOK AD TRACKING -----
 export interface IFacebookAdTracking {
-  ad_account_id?: string;    // Facebook Ad Account ID (from utm_id or custom parameter)
-  campaign_id?: string;      // Facebook Campaign ID (from utm_campaign)
-  adset_id?: string;         // Facebook Ad Set ID (from utm_content)
-  ad_id?: string;            // Facebook Ad ID (from utm_term)
-  click_id?: string;         // Facebook Click ID (fbclid)
-  captured_at?: Date;        // When the tracking data was captured
+  ad_account_id?: string; // Facebook Ad Account ID (from utm_id or custom parameter)
+  campaign_id?: string; // Facebook Campaign ID (from utm_campaign)
+  adset_id?: string; // Facebook Ad Set ID (from utm_content)
+  ad_id?: string; // Facebook Ad ID (from utm_term)
+  click_id?: string; // Facebook Click ID (fbclid)
+  captured_at?: Date; // When the tracking data was captured
 }
 
 // ----- ORDER ITEM -----
@@ -154,7 +154,9 @@ export interface IOrder {
   is_duplicate?: boolean;
   order_status: string; // free text now
   order_status_added_at?: Date; // timestamp when status was last updated
-  payment_method?: ObjectId | null; // ref paymentMethod._id
+  customer_confirmed_at?: Date;
+  confirmation_method?: "admin" | "customer_otp" | "ivr";
+  payment_method: ObjectId; // ref paymentMethod._id
   payment_status?: PaymentStatus;
 
   // notes (now handled by separate OrderNote schema)

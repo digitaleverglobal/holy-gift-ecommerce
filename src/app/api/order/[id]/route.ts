@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import mongoose from "mongoose";
+import { getOrderConfirmationSettings } from "@/features/admin/order-confirmation/schema/orderConfirmationSettings.schema";
+import {
+  authorizeOrderCustomer,
+  maskPhone,
+  ORDER_ACCESS_COOKIE,
+} from "@/features/admin/order-confirmation/lib/orderConfirmation";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
     await connectToDatabase();
@@ -17,7 +23,7 @@ export async function GET(
           success: false,
           error: { message: "Order ID is required" },
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -28,7 +34,7 @@ export async function GET(
           success: false,
           error: { message: "Invalid order ID" },
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -167,12 +173,17 @@ export async function GET(
           success: false,
           error: { message: "Order not found" },
         },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     const orderData = order[0];
     const customerData = orderData.customer_details?.[0];
+    const confirmationSettings = await getOrderConfirmationSettings();
+    const ownsOrder = await authorizeOrderCustomer(
+      { _id: orderData._id, customer: orderData.customer },
+      request.cookies.get(ORDER_ACCESS_COOKIE)?.value,
+    );
 
     // Use the actual shipping_charge stored in the order (already calculated with offers/discounts)
     // Fall back to database lookup only if shipping_charge is not set (for old orders)
@@ -192,11 +203,13 @@ export async function GET(
           actualShippingCharge = deliveryCharges[0].amount;
         } else {
           // Default fallback
-          actualShippingCharge = orderData.delivery_location === "inside_dhaka" ? 60 : 120;
+          actualShippingCharge =
+            orderData.delivery_location === "inside_dhaka" ? 60 : 120;
         }
       } catch (err) {
         console.log("Could not fetch delivery charges, using default:", err);
-        actualShippingCharge = orderData.delivery_location === "inside_dhaka" ? 60 : 120;
+        actualShippingCharge =
+          orderData.delivery_location === "inside_dhaka" ? 60 : 120;
       }
     }
 
@@ -212,11 +225,25 @@ export async function GET(
         orderData.invoice_id || orderData.reference_no || orderData._id,
       delivery_charge: actualShippingCharge,
       // Use grand_total from order if available, otherwise calculate
-      total: orderData.grand_total ?? (orderData.subtotal + actualShippingCharge),
+      total: orderData.grand_total ?? orderData.subtotal + actualShippingCharge,
       // Include discount breakdown fields (default to 0 if not present for old orders)
       original_subtotal: orderData.original_subtotal || orderData.subtotal,
       offer_discount_amount: orderData.offer_discount_amount || 0,
       customer_details: undefined,
+      confirmation: {
+        enabled: Boolean(confirmationSettings.enabled),
+        eligible: Boolean(
+          confirmationSettings.enabled &&
+            ownsOrder &&
+            orderData.order_status === "pending",
+        ),
+        maskedPhone:
+          ownsOrder && customerData?.phone
+            ? maskPhone(customerData.phone)
+            : undefined,
+        successPageLanguage:
+          confirmationSettings.success_page_language === "en" ? "en" : "bn",
+      },
     };
 
     return NextResponse.json({
@@ -230,7 +257,7 @@ export async function GET(
         success: false,
         error: { message: "Internal server error" },
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
