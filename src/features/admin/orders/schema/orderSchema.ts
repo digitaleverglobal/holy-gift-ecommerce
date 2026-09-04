@@ -356,10 +356,10 @@ const OrderSchema = new Schema<IOrderDoc>(
 
     // Facebook Ad Tracking
     facebook_tracking: {
-      ad_account_id: { type: String, index: true },
-      campaign_id: { type: String, index: true },
-      adset_id: { type: String, index: true },
-      ad_id: { type: String, index: true },
+      ad_account_id: { type: String },
+      campaign_id: { type: String },
+      adset_id: { type: String },
+      ad_id: { type: String },
       click_id: { type: String }, // fbclid
       captured_at: { type: Date, default: Date.now },
     },

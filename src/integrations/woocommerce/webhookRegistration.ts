@@ -7,7 +7,7 @@ import { integrationLog } from "@/integrations/core/logger";
 import { loadWooCredentials } from "./credentials";
 import { WooCommerceClient } from "./client";
 
-const TOPICS = [
+export const WOO_WEBHOOK_TOPICS = [
   "order.created",
   "order.updated",
   "order.deleted",
@@ -33,7 +33,7 @@ export async function registerWooWebhooks(connectedStoreId: string) {
   integrationLog("woocommerce.webhook_registration_started", {
     store_id: connectedStoreId,
     delivery_origin: new URL(deliveryUrl).origin,
-    required_topics: TOPICS.length,
+    required_topics: WOO_WEBHOOK_TOPICS.length,
   });
   const client = new WooCommerceClient(
     store.normalized_url,
@@ -47,7 +47,7 @@ export async function registerWooWebhooks(connectedStoreId: string) {
     remote_webhooks: current.data.length,
   });
 
-  for (const topic of TOPICS) {
+  for (const topic of WOO_WEBHOOK_TOPICS) {
     const local = await StoreWebhookModel.findOne({
       connected_store_id: store._id,
       topic,
@@ -105,6 +105,6 @@ export async function registerWooWebhooks(connectedStoreId: string) {
   }
   integrationLog("woocommerce.webhook_registration_succeeded", {
     store_id: connectedStoreId,
-    registered_topics: TOPICS.length,
+    registered_topics: WOO_WEBHOOK_TOPICS.length,
   });
 }

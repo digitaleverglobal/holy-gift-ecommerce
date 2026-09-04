@@ -28,10 +28,13 @@ function WooCommerceReturnContent() {
       if (!stopped && response.ok) {
         const storeStatus = body.data?.store_status;
         setStatus(`Store status: ${storeStatus || body.data?.attempt_status}`);
-        if (!["active", "auth_error", "sync_error"].includes(storeStatus) && attempts < 30) {
+        if (
+          !["active", "auth_error", "sync_error"].includes(storeStatus) &&
+          attempts < 150
+        ) {
           setTimeout(poll, 2000);
         }
-      } else if (!stopped && attempts < 30) {
+      } else if (!stopped && attempts < 150) {
         setTimeout(poll, 2000);
       }
     };

@@ -90,6 +90,8 @@ interface StoreRecord {
   product_last_sync_at?: string;
   product_count: number;
   webhook_count: number;
+  last_error_code?: string;
+  last_error_message?: string;
 }
 
 interface ProductRecord {
@@ -200,6 +202,12 @@ export default function ConnectedStoresPage() {
   const [editName, setEditName] = useState("");
   const [editPrice, setEditPrice] = useState("");
   const [savingProduct, setSavingProduct] = useState(false);
+  const hasBusyStore = stores.some(
+    (store) => store.status === "connecting" || store.status === "syncing",
+  );
+  const selectedStorePlatform = stores.find(
+    (store) => store._id === selectedStoreId,
+  )?.platform;
 
   const loadStores = useCallback(async () => {
     try {
@@ -239,9 +247,12 @@ export default function ConnectedStoresPage() {
         limit: "25",
       });
       if (debouncedSearch) params.set("search", debouncedSearch);
-      const platform = stores.find((store) => store._id === selectedStoreId)?.platform;
-      if (platform === "custom") throw new Error("Custom catalog integration is not available yet");
-      const resource = platform === "shopify" ? "shopify-products" : "woocommerce-products";
+      if (selectedStorePlatform === "custom")
+        throw new Error("Custom catalog integration is not available yet");
+      const resource =
+        selectedStorePlatform === "shopify"
+          ? "shopify-products"
+          : "woocommerce-products";
       const response = await fetch(
         `/api/admin/connected-stores/${selectedStoreId}/${resource}?${params}`,
         { cache: "no-store" },
@@ -260,13 +271,19 @@ export default function ConnectedStoresPage() {
     } finally {
       setLoadingProducts(false);
     }
-  }, [debouncedSearch, productPage, selectedStoreId, stores]);
+  }, [
+    debouncedSearch,
+    productPage,
+    selectedStoreId,
+    selectedStorePlatform,
+  ]);
 
   useEffect(() => {
     void loadStores();
-    const interval = window.setInterval(() => void loadStores(), 15_000);
+    if (!hasBusyStore) return;
+    const interval = window.setInterval(() => void loadStores(), 5_000);
     return () => window.clearInterval(interval);
-  }, [loadStores]);
+  }, [hasBusyStore, loadStores]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -658,7 +675,14 @@ export default function ConnectedStoresPage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <ConnectionBadge status={store.status} />
+                          <div className="max-w-72 space-y-1">
+                            <ConnectionBadge status={store.status} />
+                            {store.last_error_message ? (
+                              <p className="text-xs text-destructive">
+                                {store.last_error_message}
+                              </p>
+                            ) : null}
+                          </div>
                         </TableCell>
                         <TableCell>
                           <AvailabilityBadge active={enabled(store)} />

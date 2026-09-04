@@ -4,6 +4,7 @@ import { IntegrationEventModel } from "@/features/admin/integrations/schema/inte
 import type { IIntegrationJob } from "@/features/admin/integrations/schema/integrationJob.schema";
 import { StoreConnectionAttemptModel } from "@/features/admin/integrations/schema/storeConnectionAttempt.schema";
 import { StoreCredentialModel } from "@/features/admin/integrations/schema/storeCredential.schema";
+import { StoreWebhookModel } from "@/features/admin/integrations/schema/storeWebhook.schema";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import { WooCommerceProductModel } from "@/features/admin/integrations/schema/channelCatalog.schema";
 import { enqueueIntegrationJob } from "@/integrations/core/jobQueue";
@@ -11,7 +12,10 @@ import { integrationLog } from "@/integrations/core/logger";
 import { loadWooCredentials } from "./credentials";
 import { WooCommerceClient } from "./client";
 import type { WooOrder, WooSystemStatus } from "./types";
-import { registerWooWebhooks } from "./webhookRegistration";
+import {
+  registerWooWebhooks,
+  WOO_WEBHOOK_TOPICS,
+} from "./webhookRegistration";
 import {
   archiveWooProduct,
   syncWooCatalog,
@@ -93,7 +97,10 @@ async function inactiveOrderProductIds(
   return productIds.filter((id) => !activeSet.has(id));
 }
 
-async function validateConnection(connectedStoreId: string) {
+async function validateConnection(
+  connectedStoreId: string,
+  connectionRunId: string,
+) {
   integrationLog("woocommerce.connection_validation_started", {
     store_id: connectedStoreId,
   });
@@ -108,12 +115,17 @@ async function validateConnection(connectedStoreId: string) {
   // A successful authenticated system_status response already proves REST
   // access. The legacy api_enabled setting can be false even while wc/v3 is
   // fully available, so it must not block the integration pipeline.
-  const homeOrigin = status.environment?.home_url
-    ? new URL(status.environment.home_url).origin.toLowerCase()
+  const reportedHomeUrl = status.environment?.home_url
+    ? new URL(status.environment.home_url)
     : undefined;
+  const connectedUrl = new URL(store.normalized_url);
   if (
-    homeOrigin &&
-    homeOrigin !== new URL(store.normalized_url).origin.toLowerCase()
+    reportedHomeUrl &&
+    (reportedHomeUrl.hostname.toLowerCase() !==
+      connectedUrl.hostname.toLowerCase() ||
+      (reportedHomeUrl.port &&
+        connectedUrl.port &&
+        reportedHomeUrl.port !== connectedUrl.port))
   ) {
     throw new Error(
       "WooCommerce home URL does not match the connected store URL",
@@ -144,14 +156,45 @@ async function validateConnection(connectedStoreId: string) {
   await enqueueIntegrationJob({
     connectedStoreId: store._id,
     jobType: "woocommerce_register_webhooks",
-    idempotencyKey: `woo:webhooks:${store._id}:${store.credential_id || "current"}`,
+    idempotencyKey: `woo:webhooks:${store._id}:${connectionRunId}`,
     priority: 95,
+  });
+  await enqueueIntegrationJob({
+    connectedStoreId: store._id,
+    jobType: "woocommerce_catalog_full_sync",
+    idempotencyKey: `woo:catalog-initial:${store._id}:${connectionRunId}`,
+    priority: 90,
   });
   integrationLog("woocommerce.connection_validation_succeeded", {
     store_id: connectedStoreId,
     currency: status.settings?.currency?.toUpperCase(),
     wc_version: status.environment?.version,
   });
+}
+
+async function activateStoreWhenReady(connectedStoreId: string) {
+  const [store, activeWebhooks] = await Promise.all([
+    ConnectedStoreModel.findById(connectedStoreId)
+      .select("initial_sync.products status")
+      .lean(),
+    StoreWebhookModel.countDocuments({
+      connected_store_id: connectedStoreId,
+      topic: { $in: WOO_WEBHOOK_TOPICS },
+      status: "active",
+    }),
+  ]);
+  if (
+    store?.initial_sync.products === "complete" &&
+    activeWebhooks === WOO_WEBHOOK_TOPICS.length
+  ) {
+    await ConnectedStoreModel.updateOne(
+      { _id: connectedStoreId, status: { $nin: ["disconnected", "auth_error"] } },
+      { $set: { status: "active" } },
+    );
+    integrationLog("woocommerce.store_activated", {
+      store_id: connectedStoreId,
+    });
+  }
 }
 
 async function processWebhookEvent(job: IIntegrationJob) {
@@ -297,29 +340,16 @@ export async function processWooIntegrationJob(job: IIntegrationJob) {
   const storeId = job.connected_store_id.toString();
   switch (job.job_type) {
     case "woocommerce_validate_connection":
-      await validateConnection(storeId);
+      await validateConnection(storeId, job._id.toString());
       return;
     case "woocommerce_register_webhooks":
       await registerWooWebhooks(storeId);
-      const catalogJob = await enqueueIntegrationJob({
-        connectedStoreId: storeId,
-        jobType: "woocommerce_catalog_full_sync",
-        idempotencyKey: `woo:catalog-initial:${storeId}`,
-        priority: 50,
-      });
-      integrationLog("woocommerce.initial_catalog_sync_queued", {
-        store_id: storeId,
-        integration_job_id: catalogJob._id.toString(),
-      });
+      await activateStoreWhenReady(storeId);
       return;
     case "woocommerce_catalog_full_sync":
     case "woocommerce_product_reconciliation":
       await syncWooCatalog(storeId);
-      await ConnectedStoreModel.updateOne(
-        { _id: storeId, status: { $ne: "disconnected" } },
-        { $set: { status: "active" } },
-      );
-      integrationLog("woocommerce.store_activated", { store_id: storeId });
+      await activateStoreWhenReady(storeId);
       return;
     case "woocommerce_webhook_event":
       await processWebhookEvent(job);

@@ -17,7 +17,10 @@ import {
 } from "./catalogSync";
 import { importShopifyOrder } from "./orderSync";
 import type { ShopifyOrder } from "./types";
-import { registerShopifyWebhooks } from "./webhookRegistration";
+import {
+  registerShopifyWebhooks,
+  SHOPIFY_WEBHOOK_TOPICS,
+} from "./webhookRegistration";
 
 function orderPayload(payload: unknown, expectedId: string) {
   if (!payload || typeof payload !== "object") {
@@ -85,7 +88,10 @@ async function inactiveProductIds(
   return productIds.filter((id) => !active.has(id));
 }
 
-async function validateConnection(connectedStoreId: string) {
+async function validateConnection(
+  connectedStoreId: string,
+  connectionRunId: string,
+) {
   const store = await ConnectedStoreModel.findOne({
     _id: connectedStoreId,
     platform: "shopify",
@@ -131,9 +137,37 @@ async function validateConnection(connectedStoreId: string) {
   await enqueueIntegrationJob({
     connectedStoreId: store._id,
     jobType: "shopify_register_webhooks",
-    idempotencyKey: `shopify:webhooks:${store._id}:${store.credential_id || "current"}`,
+    idempotencyKey: `shopify:webhooks:${store._id}:${connectionRunId}`,
     priority: 95,
   });
+  await enqueueIntegrationJob({
+    connectedStoreId: store._id,
+    jobType: "shopify_catalog_full_sync",
+    idempotencyKey: `shopify:catalog-initial:${store._id}:${connectionRunId}`,
+    priority: 90,
+  });
+}
+
+async function activateStoreWhenReady(connectedStoreId: string) {
+  const [store, activeWebhooks] = await Promise.all([
+    ConnectedStoreModel.findById(connectedStoreId)
+      .select("initial_sync.products status")
+      .lean(),
+    StoreWebhookModel.countDocuments({
+      connected_store_id: connectedStoreId,
+      topic: { $in: SHOPIFY_WEBHOOK_TOPICS },
+      status: "active",
+    }),
+  ]);
+  if (
+    store?.initial_sync.products === "complete" &&
+    activeWebhooks === SHOPIFY_WEBHOOK_TOPICS.length
+  ) {
+    await ConnectedStoreModel.updateOne(
+      { _id: connectedStoreId, status: { $nin: ["disconnected", "auth_error"] } },
+      { $set: { status: "active" } },
+    );
+  }
 }
 
 async function processWebhookEvent(job: IIntegrationJob) {
@@ -252,24 +286,16 @@ export async function processShopifyIntegrationJob(job: IIntegrationJob) {
   const storeId = job.connected_store_id.toString();
   switch (job.job_type) {
     case "shopify_validate_connection":
-      await validateConnection(storeId);
+      await validateConnection(storeId, job._id.toString());
       return;
     case "shopify_register_webhooks":
       await registerShopifyWebhooks(storeId);
-      await enqueueIntegrationJob({
-        connectedStoreId: storeId,
-        jobType: "shopify_catalog_full_sync",
-        idempotencyKey: `shopify:catalog-initial:${storeId}`,
-        priority: 50,
-      });
+      await activateStoreWhenReady(storeId);
       return;
     case "shopify_catalog_full_sync":
     case "shopify_product_reconciliation":
       await syncShopifyCatalog(storeId);
-      await ConnectedStoreModel.updateOne(
-        { _id: storeId, status: { $ne: "disconnected" } },
-        { $set: { status: "active" } },
-      );
+      await activateStoreWhenReady(storeId);
       return;
     case "shopify_webhook_event":
       await processWebhookEvent(job);

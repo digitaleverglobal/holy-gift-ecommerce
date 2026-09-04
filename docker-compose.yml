@@ -1,4 +1,24 @@
 services:
+  mongodb:
+    image: mongo:8
+    container_name: holy-gift-mongodb
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --eval
+          'try { rs.status().ok } catch (error) { rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]}).ok }'
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
   redis:
     image: redis:7-alpine
     container_name: holy-gift-redis
@@ -22,4 +42,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  mongodb_data:
+    name: holy-gift-mongodb-data
+    external: true
   redis_data:

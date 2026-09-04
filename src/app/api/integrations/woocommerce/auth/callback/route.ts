@@ -23,6 +23,9 @@ const callbackSchema = z.object({
 
 export async function POST(request: Request) {
   let processingStage = "request_validation";
+  let matchedAttempt:
+    | { id: mongoose.Types.ObjectId; storeId: mongoose.Types.ObjectId }
+    | undefined;
   try {
     const contentLength = Number(request.headers.get("content-length") || 0);
     if (contentLength > 64 * 1024) {
@@ -57,6 +60,7 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+    matchedAttempt = { id: attempt._id, storeId: attempt.connected_store_id };
     integrationLog("woocommerce.auth_attempt_matched", {
       store_id: attempt.connected_store_id.toString(),
       connection_attempt_id: attempt._id.toString(),
@@ -128,6 +132,26 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (matchedAttempt) {
+      await Promise.all([
+        StoreConnectionAttemptModel.updateOne(
+          { _id: matchedAttempt.id, status: "pending" },
+          { $set: { status: "denied", consumed_at: new Date() } },
+        ),
+        ConnectedStoreModel.updateOne(
+          { _id: matchedAttempt.storeId, status: "connecting" },
+          {
+            $set: {
+              status: "auth_error",
+              last_error_code: "woocommerce_auth_callback_failed",
+              last_error_message:
+                "WooCommerce authorization could not be completed. Verify the public callback URL and reconnect.",
+            },
+          },
+        ),
+      ]).catch(() => undefined);
+      await invalidateConnectedStoresCache().catch(() => undefined);
+    }
     // Do not log the credential-bearing request or parser details.
     integrationLog(
       "woocommerce.auth_callback_failed",
