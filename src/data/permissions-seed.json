@@ -5,6 +5,26 @@
     "permission": "Product"
   },
   {
+    "feature_name": "Appointment",
+    "permission_code": "APPOINTMENT_VIEW",
+    "permission": "View Appointments"
+  },
+  {
+    "feature_name": "Appointment",
+    "permission_code": "APPOINTMENT_CREATE",
+    "permission": "Create Appointment"
+  },
+  {
+    "feature_name": "Appointment",
+    "permission_code": "APPOINTMENT_EXPORT",
+    "permission": "Export Appointments"
+  },
+  {
+    "feature_name": "Appointment",
+    "permission_code": "APPOINTMENT_SETTINGS",
+    "permission": "Appointment Settings"
+  },
+  {
     "feature_name": "Category",
     "permission_code": "CATEGORY_VIEW",
     "permission": "Category"
@@ -331,6 +351,11 @@
   },
   {
     "feature_name": "Settings",
+    "permission_code": "SETTINGS_ORDER_STATUS",
+    "permission": "Order Status"
+  },
+  {
+    "feature_name": "Settings",
     "permission_code": "SETTINGS_COURIER",
     "permission": "Courier"
   },
@@ -613,5 +638,20 @@
     "feature_name": "Product",
     "permission_code": "PRODUCT_DELETE",
     "permission": "Product Delete"
+  },
+  {
+    "feature_name": "Employee Attendance",
+    "permission_code": "HR_OWN_SESSION",
+    "permission": "Track Own Attendance"
+  },
+  {
+    "feature_name": "Employee Attendance",
+    "permission_code": "HR_ATTENDANCE",
+    "permission": "View Attendance Reports"
+  },
+  {
+    "feature_name": "Employee Attendance",
+    "permission_code": "HR_SETTINGS",
+    "permission": "Manage Attendance Settings"
   }
 ]

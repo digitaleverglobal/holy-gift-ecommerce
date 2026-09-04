@@ -49,14 +49,39 @@ export const COURIERS = [
 ] as const;
 export type Courier = (typeof COURIERS)[number];
 
+// ----- FACEBOOK AD TRACKING -----
+export interface IFacebookAdTracking {
+  ad_account_id?: string; // Facebook Ad Account ID (from utm_id or custom parameter)
+  campaign_id?: string; // Facebook Campaign ID (from utm_campaign)
+  adset_id?: string; // Facebook Ad Set ID (from utm_content)
+  ad_id?: string; // Facebook Ad ID (from utm_term)
+  click_id?: string; // Facebook Click ID (fbclid)
+  captured_at?: Date; // When the tracking data was captured
+}
+
 // ----- ORDER ITEM -----
 export interface IOrderItem {
   _id?: ObjectId;
   order_id: ObjectId;
-  product_variant_id: ObjectId;
+  product_variant_id?: ObjectId | null;
+  external_line_item_id?: string;
+  external_product_id?: string;
+  external_variation_id?: string;
+  external_item_key?: string;
+  woocommerce_variation_id?: ObjectId | null;
+  shopify_variant_id?: ObjectId | null;
+  mapping_status?: "mapped" | "unmapped" | "conflict" | "ignored";
+  product_title_snapshot?: string;
+  variant_title_snapshot?: string;
+  sku_snapshot?: string;
+  selected_attributes_snapshot?: unknown[];
+  image_snapshot?: string;
+  currency?: string;
   quantity: number;
   unit_price: number;
   subtotal: number;
+  subtotal_tax?: number;
+  total_tax?: number;
   discount_type?: DiscountType;
   discount_amount?: number;
   grand_total: number;
@@ -78,6 +103,45 @@ export interface IOrder {
   delivery_location?: "inside_dhaka" | "outside_dhaka";
   user_ip?: string;
   order_type: "online" | "pos" | "pre_order" | "dashboard";
+  source_channel?: "internal" | "woocommerce" | "shopify" | "custom" | "pos";
+  connected_store_id?: ObjectId | null;
+  source_store_name_snapshot?: string;
+  external_order_id?: string;
+  external_order_number?: string;
+  external_order_url?: string;
+  woo_status?: string;
+  shopify_status?: string;
+  shopify_financial_status?: string;
+  shopify_fulfillment_status?: string;
+  external_created_at?: Date;
+  external_updated_at?: Date;
+  external_payload_hash?: string;
+  currency?: string;
+  total_tax?: number;
+  shipping_tax?: number;
+  fee_total?: number;
+  refunded_total?: number;
+  external_payment_method_id?: string;
+  external_payment_method_title?: string;
+  external_transaction_id?: string;
+  external_date_paid?: Date;
+  sync_status?: "synced" | "pending" | "needs_review" | "error";
+  sync_conflict_reason?: string;
+  imported_at?: Date;
+  last_synced_at?: Date;
+  last_change_origin?:
+    | "internal"
+    | "woocommerce_webhook"
+    | "shopify_webhook"
+    | "courier";
+  customer_snapshot?: {
+    external_customer_id?: string;
+    name?: string;
+    phone?: string;
+    email?: string;
+    billing_address?: Record<string, unknown>;
+    shipping_address?: Record<string, unknown>;
+  };
   pos_id?: ObjectId; // ref pos._id
   pre_order_id?: ObjectId; // ref preOrder._id
 
@@ -90,6 +154,8 @@ export interface IOrder {
   is_duplicate?: boolean;
   order_status: string; // free text now
   order_status_added_at?: Date; // timestamp when status was last updated
+  customer_confirmed_at?: Date;
+  confirmation_method?: "admin" | "customer_otp" | "ivr";
   payment_method: ObjectId; // ref paymentMethod._id
   payment_status?: PaymentStatus;
 
@@ -155,6 +221,7 @@ export interface IOrder {
 
   // Steadfast delivery fields
   steadfast_consignment_id?: number;
+  steadfast_invoice_id?: string;
   steadfast_tracking_code?: string;
   steadfast_status?: string;
   steadfast_sent_at?: Date;
@@ -203,6 +270,10 @@ export interface IOrder {
   has_additional_products?: boolean;
   additional_products_amount?: number;
 
+  // Bump order tracking
+  is_bump_order?: boolean;
+  parent_order_id?: ObjectId | null;
+
   // Earned offers from this order (to show on success page)
   earned_offers?: Array<{
     title: string;
@@ -222,6 +293,9 @@ export interface IOrder {
       special_price?: number;
     }>;
   }>;
+
+  // 🔹 Facebook Ad Tracking
+  facebook_tracking?: IFacebookAdTracking;
 
   createdAt?: Date;
   updatedAt?: Date;

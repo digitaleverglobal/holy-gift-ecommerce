@@ -7,6 +7,7 @@ import { getIVRConfig } from "@/features/admin/ivr/lib/ivrService";
 import { ivrConfigSchema } from "@/features/admin/ivr/validation/ivr.validation";
 import { IVRSettingsModel } from "@/features/admin/ivr/schema/ivrSettings.schema";
 import { EchoReachSettingsModel } from "@/features/admin/ivr/schema/echoReachSettings.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 /**
  * GET /api/admin/ivr/config
@@ -17,6 +18,23 @@ export async function GET() {
     const session = await getServerAuthSession();
     if (!session?.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json({
+        success: true,
+        data: {
+          enabled: false,
+          api_key: "",
+          sender_number: "",
+          default_language: "bn",
+          confirm_text_bn: "",
+          confirm_text_en: "",
+          cancel_text_bn: "",
+          cancel_text_en: "",
+        },
+      });
     }
 
     const config = await getIVRConfig();
@@ -57,6 +75,15 @@ export async function PUT(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session?.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json({
+        success: true,
+        message: "Safe mode is active - configuration changes are disabled",
+        data: null,
+      });
     }
 
     const body = await request.json();

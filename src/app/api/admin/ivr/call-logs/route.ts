@@ -4,6 +4,7 @@ import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { IVRCallModel } from "@/features/admin/ivr/schema/ivrCall.schema";
 import { fetchCallLogs } from "@/features/admin/ivr/lib/ivrService";
 import { connectToDatabase } from "@/database/db";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 /**
  * GET /api/admin/ivr/call-logs
@@ -14,6 +15,14 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session?.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json({
+        success: true,
+        data: { total: 0, matched: 0, unmatched: 0, syncError: null, calls: [] },
+      });
     }
 
     const { searchParams } = new URL(request.url);

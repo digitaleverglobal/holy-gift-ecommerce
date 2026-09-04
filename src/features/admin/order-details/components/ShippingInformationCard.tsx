@@ -33,6 +33,7 @@ import {
   Copy,
   Check,
   ChevronsUpDown,
+  Calendar,
 } from "lucide-react";
 import { copyToClipboard, copyWithToast } from "@/utils/copyUtils";
 import { toast } from "sonner";
@@ -73,6 +74,7 @@ export const ShippingInformationCard = forwardRef<
         phone: formData.customer.phone,
         alternativePhone: formData.customer.alternativePhone,
         email: formData.customer.email,
+        dateOfBirth: formData.customer.dateOfBirth,
       },
       shippingAddress: {
         address: formData.shippingAddress.address,
@@ -113,6 +115,42 @@ export const ShippingInformationCard = forwardRef<
     return "none";
   };
 
+  // Helper function to format ISO date to DD/MM/YYYY
+  const formatDateToDMY = (isoDate: string | undefined): string => {
+    if (!isoDate) return "";
+    try {
+      const date = new Date(isoDate);
+      if (isNaN(date.getTime())) return "";
+      const day = String(date.getDate()).padStart(2, "0");
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const year = date.getFullYear();
+      return `${day}/${month}/${year}`;
+    } catch {
+      return "";
+    }
+  };
+
+  // Helper function to validate DD/MM/YYYY format
+  const isValidDMYFormat = (dateString: string): boolean => {
+    if (!dateString) return true; // Empty is valid
+    const dmyRegex = /^\d{2}\/\d{2}\/\d{4}$/;
+    if (!dmyRegex.test(dateString)) return false;
+
+    const parts = dateString.split("/");
+    const day = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10);
+    const year = parseInt(parts[2], 10);
+
+    // Basic validation
+    if (year < 1900 || year > new Date().getFullYear()) return false;
+    if (month < 1 || month > 12) return false;
+    if (day < 1 || day > 31) return false;
+
+    // More specific validation for days in month
+    const daysInMonth = new Date(year, month, 0).getDate();
+    return day <= daysInMonth;
+  };
+
   // Initialize available thanas based on initial district value
   const [availableThanas, setAvailableThanas] = useState<string[]>(
     shippingAddress.district ? thanasByCity[shippingAddress.district] || [] : []
@@ -125,6 +163,7 @@ export const ShippingInformationCard = forwardRef<
       phone: customer.phone,
       alternativePhone: customer.alternativePhone || "",
       email: customer.email || "",
+      dateOfBirth: formatDateToDMY(customer.dateOfBirth),
     },
     shippingAddress: {
       address: shippingAddress.address,
@@ -165,11 +204,37 @@ export const ShippingInformationCard = forwardRef<
     field: string,
     value: string
   ) => {
+    let processedValue = value;
+
+    // Auto-format DOB to DD/MM/YYYY while typing
+    if (section === "customer" && field === "dateOfBirth") {
+      // Remove non-numeric characters
+      const numbersOnly = value.replace(/\D/g, "");
+
+      // Auto-format as DD/MM/YYYY
+      if (numbersOnly.length <= 2) {
+        processedValue = numbersOnly;
+      } else if (numbersOnly.length <= 4) {
+        processedValue = `${numbersOnly.slice(0, 2)}/${numbersOnly.slice(2)}`;
+      } else if (numbersOnly.length <= 8) {
+        processedValue = `${numbersOnly.slice(0, 2)}/${numbersOnly.slice(
+          2,
+          4
+        )}/${numbersOnly.slice(4)}`;
+      } else {
+        // Limit to 8 digits (DD/MM/YYYY)
+        processedValue = `${numbersOnly.slice(0, 2)}/${numbersOnly.slice(
+          2,
+          4
+        )}/${numbersOnly.slice(4, 8)}`;
+      }
+    }
+
     setFormData((prev) => ({
       ...prev,
       [section]: {
         ...prev[section],
-        [field]: value,
+        [field]: processedValue,
       },
     }));
 
@@ -286,8 +351,36 @@ export const ShippingInformationCard = forwardRef<
             </div>
           </div>
 
-          {/* Empty space for layout */}
-          <div></div>
+          {/* Date of Birth */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium text-gray-700">
+              Date of Birth
+            </Label>
+            <div className="relative">
+              <Calendar className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+              <Input
+                value={formData.customer.dateOfBirth}
+                onChange={(e) =>
+                  handleInputChange("customer", "dateOfBirth", e.target.value)
+                }
+                className={`pl-10 ${
+                  formData.customer.dateOfBirth &&
+                  !isValidDMYFormat(formData.customer.dateOfBirth)
+                    ? "border-red-500 focus:border-red-500"
+                    : ""
+                }`}
+                placeholder="DD/MM/YYYY"
+                type="text"
+                maxLength={10}
+              />
+            </div>
+            {formData.customer.dateOfBirth &&
+              !isValidDMYFormat(formData.customer.dateOfBirth) && (
+                <p className="text-xs text-red-500">
+                  Invalid date format. Use DD/MM/YYYY
+                </p>
+              )}
+          </div>
         </div>
 
         {/* Second Row */}

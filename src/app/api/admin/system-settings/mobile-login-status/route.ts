@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { SystemSettingsModel } from "@/features/admin/ip-mobile-blocked/schema/systemSettings.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 /**
  * GET /api/admin/system-settings/mobile-login-status
@@ -10,6 +11,14 @@ import { SystemSettingsModel } from "@/features/admin/ip-mobile-blocked/schema/s
 export async function GET(request: NextRequest) {
   try {
     await connectToDatabase();
+
+    // Safe mode check - return default enabled if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json({
+        success: true,
+        mobile_login_enabled: true,
+      });
+    }
 
     // Get current settings
     const settings = await SystemSettingsModel.getCurrentSettings();

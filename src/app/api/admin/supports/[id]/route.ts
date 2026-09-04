@@ -3,6 +3,7 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { updateSupportSchema } from "@/features/admin/support/support/validation/support.validation";
@@ -64,6 +65,12 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     const resolvedParams = await params;
 
     // Validate ObjectId format
@@ -258,6 +265,12 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     const resolvedParams = await params;
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(resolvedParams.id)) {

@@ -5,6 +5,7 @@ import {
   OrderModel,
   ProductModel,
 } from "@/database/models";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { DeliveryPartnerModel } from "@/features/admin/deliveryPartners/schema/deliveryPartners.schema";
 import { VariantAttributeModel } from "@/features/admin/products/schema/variantAttribute.schema";
@@ -50,6 +51,11 @@ export async function GET(
 
     if (!token || !token.user) {
       throw new AuthenticationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     const currentUser = token.user as any;
@@ -117,6 +123,12 @@ export async function GET(
       .populate({
         path: "selected_delivery_option",
         model: DeliveryPartnerModel,
+        options: { strictPopulate: false },
+      })
+      .populate({
+        path: "parent_order_id",
+        model: OrderModel,
+        select: "_id invoice_id",
         options: { strictPopulate: false },
       })
       .lean();
@@ -393,6 +405,21 @@ export async function GET(
           },
         };
 
+    // Mongoose's lean type still describes this as an ObjectId even though the
+    // query above populates parent_order_id with {_id, invoice_id}.
+    const populatedParentOrder =
+      order.parent_order_id &&
+      typeof order.parent_order_id === "object" &&
+      "invoice_id" in order.parent_order_id
+        ? (order.parent_order_id as unknown as {
+            _id?: { toString(): string } | string;
+            invoice_id?: string;
+          })
+        : null;
+    const parentOrderId = populatedParentOrder?._id
+      ? populatedParentOrder._id.toString()
+      : order.parent_order_id?.toString() || null;
+
     // Transform data to match OrderDetails interface
     const transformedOrder = {
       id: order._id.toString(),
@@ -418,11 +445,35 @@ export async function GET(
       orderTag: order.order_tag || null,
       customerTag: order.customer_tag || null,
 
+      // Cross-sell tracking
+      has_additional_products: order.has_additional_products || false,
+      sale_type: order.sale_type || "normal",
+      additional_products_amount: order.additional_products_amount || 0,
+
+      // Bump order tracking
+      is_bump_order: order.is_bump_order || false,
+      parent_order_id: parentOrderId,
+      parent_order: populatedParentOrder
+        ? {
+            _id: parentOrderId || "",
+            invoice_id: populatedParentOrder.invoice_id || "",
+          }
+        : null,
+
       shippingAddress: {
-        mobile: (order.customer as any)?.phone || "",
+        mobile:
+          (order.customer as any)?.phone || order.customer_snapshot?.phone || "",
         alternativeNumber: (order.customer as any)?.alternative_phone || "",
-        name: (order.customer as any)?.name || "",
-        email: (order.customer as any)?.email || "",
+        name:
+          (order.customer as any)?.name || order.customer_snapshot?.name || "Guest customer",
+        email:
+          (order.customer as any)?.email || order.customer_snapshot?.email || "",
+        dateOfBirth:
+          (order.customer as any)?.date_of_birth
+            ? new Date((order.customer as any).date_of_birth)
+                .toISOString()
+                .split("T")[0]
+            : "",
         address:
           order.shipping_address || (order.customer as any)?.address || "",
         district: order.district || (order.customer as any)?.district || "",
@@ -459,12 +510,20 @@ export async function GET(
 
         return {
           id: item._id.toString(),
-          name: item.product_variant_id?.product_id?.title || "Unknown Product",
+          name:
+            item.product_variant_id?.product_id?.title ||
+            item.product_title_snapshot ||
+            "Unknown Product",
           image:
             item.product_variant_id?.product_id?.images?.[0] ||
             item.product_variant_id?.image_url?.[0] ||
+            item.image_snapshot ||
             "",
-          variant: item.product_variant_id?.SKU || "",
+          variant:
+            item.product_variant_id?.SKU ||
+            item.sku_snapshot ||
+            item.variant_title_snapshot ||
+            "",
           unitPrice: item.unit_price || 0,
           quantity: item.quantity || 1,
           availableQuantity: item.product_variant_id?.stock || 0,
@@ -525,6 +584,16 @@ export async function GET(
       "Final products in transformedOrder:",
       JSON.stringify(transformedOrder.products, null, 2),
     );
+
+    // Debug: Log bump order data being returned
+    console.log("📤 Order details API returning:", {
+      id: transformedOrder.id,
+      invoiceId: transformedOrder.invoiceId,
+      is_bump_order: transformedOrder.is_bump_order,
+      parent_order_id: transformedOrder.parent_order_id,
+      parent_order_id_type: typeof transformedOrder.parent_order_id,
+      parent_order: transformedOrder.parent_order,
+    });
 
     // return NextResponse.json({
     //   status: true,

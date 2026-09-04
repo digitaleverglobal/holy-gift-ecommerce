@@ -36,28 +36,20 @@ import {
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { ICancelReason } from "@/features/admin/generalSettings/cancelReason/types/cancelReasonTypes";
-import { ORDER_STATUSES } from "../../orders/constants/order-constants";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "../../permission/lib/constants";
-import { OrderUpdateService } from "../../order-details/services/orderUpdateService";
 import { IOrderDetailsData } from "../../order-details/types/order-details";
 import { updateOrderSummary } from "../../order-details/server/updateOrderSummary";
 import { sendToSteadFast, getSteadfastAccounts } from "../../order-details/actions/sendToSteadFast";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { formatDate } from "../../order-details/utils/orderDetailsUtil";
+import { useOrderStatuses } from "@/hooks/useOrderStatuses";
 
-// Define order status update rules
-// Use business logic from OrderUpdateService for status transitions
-const getAvailableStatusOptions = (currentStatus: string) => {
-  const allowedTransitions =
-    OrderUpdateService.getAllowedStatusTransitions(currentStatus);
-
-  return ORDER_STATUSES.filter((status) =>
-    allowedTransitions.includes(status.value.toLowerCase())
-  );
-};
+// Status dropdown options + labels come from the order-status registry
+// (built-ins + custom statuses); transition legality resolves against the
+// same effective map the update APIs enforce server-side (plan section 8/9).
 
 interface OrderSummarySidebarProps {
   orderData: IOrderDetailsData;
@@ -159,28 +151,38 @@ export function CODOrderSummarySidebar({
     }
   };
 
+  // Registry-driven dropdown: allowed next statuses from the effective
+  // map, labels via resolve() so custom statuses show their configured name.
+  const { allowedNext, resolve } = useOrderStatuses();
+
+  const getAvailableStatusOptions = (currentStatus: string) =>
+    allowedNext(currentStatus).map((slug) => {
+      const config = resolve(slug);
+      return { value: config.slug, label: config.label };
+    });
+
   const handleStatusUpdate = () => {
     // Validate hold reason if status is "hold"
-    if (newStatus === "hold" && !holdReason.trim()) {
+    if (resolve(newStatus).actsAs === "hold" && !holdReason.trim()) {
       toast.error("Hold reason is required when putting order on hold");
       return;
     }
 
     // Validate cancel reason if status is "cancelled"
-    if (newStatus === "cancelled" && !selectedCancelReason) {
+    if (resolve(newStatus).actsAs === "cancelled" && !selectedCancelReason) {
       toast.error("Cancel reason is required when cancelling order");
       return;
     }
 
     // Prepare hold data if status is "hold"
     const holdData =
-      newStatus === "hold"
+      resolve(newStatus).actsAs === "hold"
         ? {
             followUpDate: followUpDate?.toISOString(),
             followUpNote,
             holdReason,
           }
-        : newStatus === "cancelled"
+        : resolve(newStatus).actsAs === "cancelled"
         ? {
             cancelReasonId: selectedCancelReason,
             cancelNote,
@@ -450,7 +452,7 @@ export function CODOrderSummarySidebar({
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium">Current Status:</span>
             <Badge className={getStatusColor(orderData.status)}>
-              {orderData.status}
+              {resolve(orderData.status).label}
             </Badge>
           </div>
 
@@ -479,7 +481,7 @@ export function CODOrderSummarySidebar({
               </div>
 
               {/* Hold-specific fields - only show when "hold" status is selected */}
-              {newStatus === "hold" && (
+              {resolve(newStatus).actsAs === "hold" && (
                 <div className="space-y-3 p-3 bg-amber-50 rounded-lg border border-amber-200">
                   <h4 className="text-sm font-medium text-amber-800">
                     Hold Order Details
@@ -543,7 +545,7 @@ export function CODOrderSummarySidebar({
               )}
 
               {/* Cancel-specific fields - only show when "cancelled" status is selected */}
-              {newStatus === "cancelled" && (
+              {resolve(newStatus).actsAs === "cancelled" && (
                 <div className="space-y-3 p-3 bg-red-50 rounded-lg border border-red-200">
                   <h4 className="text-sm font-medium text-red-800">
                     Cancel Order Details
@@ -591,8 +593,8 @@ export function CODOrderSummarySidebar({
                   className="flex-1"
                   disabled={
                     getAvailableStatusOptions(orderData.status).length === 0 ||
-                    (newStatus === "hold" && !holdReason.trim()) ||
-                    (newStatus === "cancelled" && !selectedCancelReason)
+                    (resolve(newStatus).actsAs === "hold" && !holdReason.trim()) ||
+                    (resolve(newStatus).actsAs === "cancelled" && !selectedCancelReason)
                   }
                 >
                   <Save className="h-4 w-4 mr-2" />

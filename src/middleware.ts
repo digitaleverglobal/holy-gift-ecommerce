@@ -41,11 +41,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(dashboardUrl);
   }
 
-  // If admin/superadmin logged in and trying to go to /admin/login → redirect to admin dashboard
+  // If admin/superadmin/masteradmin logged in and trying to go to /admin/login → redirect to admin dashboard
   if (
     isAdminLoginPage &&
     token &&
-    (userRole === "admin" || userRole === "superadmin")
+    (userRole === "admin" || userRole === "superadmin" || userRole === "masteradmin")
   ) {
     const dashboardUrl = request.nextUrl.clone();
     dashboardUrl.pathname = "/admin/dashboard";
@@ -83,11 +83,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(dashboardUrl);
   }
 
-  // If admin/superadmin trying to access customer login → redirect to admin dashboard
+  // If admin/superadmin/masteradmin trying to access customer login → redirect to admin dashboard
   if (
     isCustomerLoginPage &&
     token &&
-    (userRole === "admin" || userRole === "superadmin")
+    (userRole === "admin" || userRole === "superadmin" || userRole === "masteradmin")
   ) {
     const dashboardUrl = request.nextUrl.clone();
     dashboardUrl.pathname = "/admin/dashboard";
@@ -101,11 +101,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(dashboardUrl);
   }
 
-  // If admin/superadmin trying to access customer registration → redirect to admin dashboard
+  // If admin/superadmin/masteradmin trying to access customer registration → redirect to admin dashboard
   if (
     isCustomerRegistrationPage &&
     token &&
-    (userRole === "admin" || userRole === "superadmin")
+    (userRole === "admin" || userRole === "superadmin" || userRole === "masteradmin")
   ) {
     const dashboardUrl = request.nextUrl.clone();
     dashboardUrl.pathname = "/admin/dashboard";
@@ -120,10 +120,10 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // If admin/superadmin trying to access customer dashboard → block and redirect
+  // If admin/superadmin/masteradmin trying to access customer dashboard → block and redirect
   if (
     isCustomerDashboardRoute &&
-    (userRole === "admin" || userRole === "superadmin")
+    (userRole === "admin" || userRole === "superadmin" || userRole === "masteradmin")
   ) {
     const adminDashboard = request.nextUrl.clone();
     adminDashboard.pathname = "/admin/dashboard";

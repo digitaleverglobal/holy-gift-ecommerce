@@ -16,7 +16,11 @@ import {
 } from "@/features/admin/orders/schema/orderSchema";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
-import { STATUS_TRANSITIONS } from "@/features/admin/order-management/orders/utils/constant";
+import {
+  getOrderStatusSnapshot,
+  getActsAsFromSnapshot,
+  getEffectiveTransitionsFromSnapshot,
+} from "@/features/admin/generalSettings/orderStatus/lib/orderStatusRegistry";
 import { z } from "zod";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
@@ -61,6 +65,14 @@ export async function POST(request: NextRequest) {
       throw new BadRequestError("No orders found with the provided IDs");
     }
 
+    // ═══ REGISTRY-BACKED VALIDATION + BEHAVIOR RESOLUTION (plan §8/§10) ═══
+    // One snapshot per request; every order is validated against the same
+    // effective map (built-in matrix ∪ custom edges) that the single-update
+    // API and the UI dropdowns use. in_courier is never a manual target —
+    // Steadfast submission is its only setter (stock protection).
+    const statusSnapshot = await getOrderStatusSnapshot();
+    const newActsAs = getActsAsFromSnapshot(statusSnapshot, newStatus);
+
     // Validate status transitions for each order
     const invalidTransitions: string[] = [];
     const validOrderIds: string[] = [];
@@ -68,13 +80,19 @@ export async function POST(request: NextRequest) {
 
     orders.forEach((order) => {
       const currentStatus = order.order_status;
-      const allowedStatuses = STATUS_TRANSITIONS[currentStatus] || [];
+      const allowedStatuses = getEffectiveTransitionsFromSnapshot(
+        statusSnapshot,
+        currentStatus
+      );
 
       if (allowedStatuses.includes(newStatus)) {
         validOrderIds.push(order._id.toString());
 
-        // Track orders that need stock reduction (transitioning to in_courier for first time)
-        if (newStatus === "in_courier" && !order.courier_submitted_at) {
+        // Track orders that need stock reduction (first entry into an
+        // in_courier(-like) state — customs cannot act as in_courier, so in
+        // practice this only fires for the built-in in_courier which the
+        // Steadfast flow owns; kept acts_as-safe for v2).
+        if (newActsAs === "in_courier" && !order.courier_submitted_at) {
           ordersForStockReduction.push(order._id.toString());
         }
       } else {
@@ -199,8 +217,8 @@ export async function POST(request: NextRequest) {
       last_updated_at: new Date(),
     };
 
-    // Set courier_submitted_at for in_courier status
-    if (newStatus === "in_courier") {
+    // Set courier_submitted_at for in_courier(-like) status
+    if (newActsAs === "in_courier") {
       updateData.courier_submitted_at = new Date();
     }
 
@@ -209,9 +227,9 @@ export async function POST(request: NextRequest) {
       updateData
     );
 
-    // 🔹 SEND SMS TO CUSTOMERS FOR CONFIRMED ORDERS
+    // 🔹 SEND SMS TO CUSTOMERS FOR CONFIRMED(-LIKE) ORDERS
     const smsResults: any[] = [];
-    if (newStatus === "confirmed") {
+    if (newActsAs === "confirmed") {
       // Fetch orders with customer details
       const ordersWithCustomers = await OrderModel.find({
         _id: { $in: validOrderIds },
@@ -276,7 +294,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 🔹 SEND SMS FOR DELIVERED ORDERS
-    if (newStatus === "delivered") {
+    if (newActsAs === "delivered") {
       const ordersWithCustomers = await OrderModel.find({
         _id: { $in: validOrderIds },
       }).populate({ path: "customer", model: CustomerModel });
@@ -322,7 +340,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 🔹 SEND SMS FOR COMPLETED ORDERS
-    if (newStatus === "completed") {
+    if (newActsAs === "completed") {
       const ordersWithCustomers = await OrderModel.find({
         _id: { $in: validOrderIds },
       }).populate({ path: "customer", model: CustomerModel });
@@ -368,7 +386,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 🔹 SEND SMS FOR IN_COURIER ORDERS
-    if (newStatus === "in_courier") {
+    if (newActsAs === "in_courier") {
       const ordersWithCustomers = await OrderModel.find({
         _id: { $in: validOrderIds },
       }).populate({ path: "customer", model: CustomerModel });
@@ -415,7 +433,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 🔹 SEND SMS FOR RETURNED ORDERS
-    if (newStatus === "returned") {
+    if (newActsAs === "returned") {
       const ordersWithCustomers = await OrderModel.find({
         _id: { $in: validOrderIds },
       }).populate({ path: "customer", model: CustomerModel });
@@ -461,7 +479,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 🔹 SEND SMS FOR PROCESSING ORDERS
-    if (newStatus === "processing") {
+    if (newActsAs === "processing") {
       const ordersWithCustomers = await OrderModel.find({
         _id: { $in: validOrderIds },
       }).populate({ path: "customer", model: CustomerModel });
@@ -507,7 +525,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 🔹 SEND SMS FOR HOLD ORDERS
-    if (newStatus === "hold") {
+    if (newActsAs === "hold") {
       const ordersWithCustomers = await OrderModel.find({
         _id: { $in: validOrderIds },
       }).populate({ path: "customer", model: CustomerModel });
@@ -553,7 +571,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 🔹 SEND SMS & EMAIL TO CUSTOMERS FOR CANCELLED ORDERS
-    if (newStatus === "cancelled") {
+    if (newActsAs === "cancelled") {
       const ordersWithCustomers = await OrderModel.find({
         _id: { $in: validOrderIds },
       }).populate({ path: "customer", model: CustomerModel });
@@ -614,7 +632,7 @@ export async function POST(request: NextRequest) {
           description: `Bulk status update from ${
             order.order_status
           } to ${newStatus}${
-            newStatus === "in_courier" && !order.courier_submitted_at
+            newActsAs === "in_courier" && !order.courier_submitted_at
               ? " and reduced product stock"
               : ""
           }`,
@@ -623,7 +641,7 @@ export async function POST(request: NextRequest) {
             newStatus: newStatus,
             bulkUpdate: true,
             stockReduced:
-              newStatus === "in_courier" && !order.courier_submitted_at,
+              newActsAs === "in_courier" && !order.courier_submitted_at,
           },
         });
       }

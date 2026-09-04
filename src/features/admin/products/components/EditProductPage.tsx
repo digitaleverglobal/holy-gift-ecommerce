@@ -124,6 +124,7 @@ export default function EditProductPage({
       payment_option: "no-payment",
       partial_payment_amount: "",
       is_add_to_cart: false,
+      free_delivery_eligible: false,
       combo_items: [],
     },
   });
@@ -286,6 +287,7 @@ export default function EditProductPage({
             partial_payment_amount:
               foundProduct.partial_payment_amount?.toString() || "",
             is_add_to_cart: foundProduct.is_add_to_cart || false,
+            free_delivery_eligible: foundProduct.free_delivery_eligible || false,
             combo_items: fetchedComboItems,
           });
         } else {
@@ -375,7 +377,8 @@ export default function EditProductPage({
     // Check if trying to deactivate and product is used as offer product
     if (data.status === "inactive" && product?.status === "active") {
       try {
-        const checkResponse = await checkProductUsedInOffer(params.id);
+        const productId = Array.isArray(params.id) ? params.id[0] : params.id;
+        const checkResponse = await checkProductUsedInOffer(productId);
         if (
           checkResponse.success &&
           checkResponse.data.products.length > 0
@@ -427,6 +430,10 @@ export default function EditProductPage({
       )
         formData.append("partial_payment_amount", data.partial_payment_amount);
       formData.append("is_add_to_cart", data.is_add_to_cart ? "true" : "false");
+      formData.append(
+        "free_delivery_eligible",
+        data.free_delivery_eligible ? "true" : "false",
+      );
 
       // Add existing images to keep
       formData.append("keepExistingImages", JSON.stringify(existingImages));
@@ -1089,6 +1096,24 @@ export default function EditProductPage({
                           <FormDescription>
                             Show &quot;Add to Cart&quot; button on product cards
                             for this product
+                          </FormDescription>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="free_delivery_eligible"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                        <FormControl>
+                          <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>Free delivery eligible</FormLabel>
+                          <FormDescription>
+                            Buying this product waives the delivery charge for the whole order. This is separate from customer gift offers.
                           </FormDescription>
                         </div>
                       </FormItem>

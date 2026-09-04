@@ -1,6 +1,7 @@
 // app/api/order-management/incomplete-order/notes/route.ts
 import { OrderModel } from "@/database/models";
 import { IAdmin } from "@/features/admin/admins/types/admin.types";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { IncompleteOrderNoteModel } from "@/features/admin/orders/schema/IncompleteORderNoteSchema";
 import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
 import { getServerAuthSession } from "@/lib/authOptions";
@@ -19,6 +20,11 @@ export async function PUT(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Validate request body
@@ -74,6 +80,11 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     const url = new URL(request.url);

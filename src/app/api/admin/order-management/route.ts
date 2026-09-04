@@ -15,6 +15,7 @@ import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { Console } from "console";
 import { AdminModel } from "@/database/models";
 import { fetchFraudCheckServer } from "@/lib/fraud-check/serverFetchFraudCheck";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // ⚡ CRITICAL PERFORMANCE INDEXES - Ensure these exist in MongoDB:
 // Priority 1 (Most Important - Apply These First):
@@ -90,6 +91,11 @@ export async function GET(request: NextRequest) {
       throw new AuthorizationError("Unauthorized");
     }
 
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     const currentUser = token.user as any;
     console.log("👤 Current User:", {
       _id: currentUser._id,
@@ -99,8 +105,9 @@ export async function GET(request: NextRequest) {
     });
 
     // 🔹 ROLE-BASED ACCESS CONTROL
-    // Check if user is super_admin to determine access level
-    const isSuperAdmin = currentUser.role === "superadmin";
+    // Check if user is super_admin or master_admin to determine access level
+    const isSuperAdmin =
+      currentUser.role === "superadmin" || currentUser.role === "masteradmin";
 
     const url = new URL(request.url);
     const params = url.searchParams;
@@ -389,6 +396,48 @@ export async function GET(request: NextRequest) {
         );
     }
 
+    // 🔹 FACEBOOK AD TRACKING FILTERS
+    // Support filtering by Facebook ad tracking IDs
+    if (merged.fbAdAccountId) {
+      matchStage["facebook_tracking.ad_account_id"] = {
+        $regex: merged.fbAdAccountId,
+        $options: "i",
+      };
+    }
+    if (merged.fbCampaignId) {
+      matchStage["facebook_tracking.campaign_id"] = {
+        $regex: merged.fbCampaignId,
+        $options: "i",
+      };
+    }
+    if (merged.fbAdsetId) {
+      matchStage["facebook_tracking.adset_id"] = {
+        $regex: merged.fbAdsetId,
+        $options: "i",
+      };
+    }
+    if (merged.fbAdId) {
+      matchStage["facebook_tracking.ad_id"] = {
+        $regex: merged.fbAdId,
+        $options: "i",
+      };
+    }
+
+    // 🎯 SELL TYPE FILTER (Bump vs Cross-sell orders)
+    if (merged.sellType && merged.sellType !== "all") {
+      console.log("🎯 Applying sell type filter:", merged.sellType);
+      if (merged.sellType === "bump") {
+        // Filter for bump orders only
+        matchStage.is_bump_order = true;
+        console.log("✅ Bump filter applied: is_bump_order = true");
+      } else if (merged.sellType === "cross") {
+        // Filter for cross-sell orders only
+        matchStage.has_additional_products = true;
+        matchStage.sale_type = { $in: ["cs_sell", "ts_sell"] };
+        console.log("✅ Cross-sell filter applied: has_additional_products = true, sale_type in [cs_sell, ts_sell]");
+      }
+    }
+
     // Note: Search query filter will be applied after customer lookup in the pipeline
     // console.log("🚀 Merged Parameters:", merged);
     // console.log("🚀 Final Match Stage:", JSON.stringify(matchStage, null, 2));
@@ -444,6 +493,12 @@ export async function GET(request: NextRequest) {
     if (matchStage.courier_submitted_at)
       earlyMatchStage.courier_submitted_at = matchStage.courier_submitted_at;
     if (matchStage.$expr) earlyMatchStage.$expr = matchStage.$expr; // Progress status filter
+    // Sell type filters (early - before lookup)
+    if (matchStage.is_bump_order !== undefined)
+      earlyMatchStage.is_bump_order = matchStage.is_bump_order;
+    if (matchStage.has_additional_products !== undefined)
+      earlyMatchStage.has_additional_products = matchStage.has_additional_products;
+    if (matchStage.sale_type) earlyMatchStage.sale_type = matchStage.sale_type;
 
     // Order source filter (early - before lookup)
     if (merged.orderSource) {
@@ -455,6 +510,32 @@ export async function GET(request: NextRequest) {
             return id;
           }
         }),
+      };
+    }
+
+    // Facebook tracking filters (early - before lookup)
+    if (merged.fbAdAccountId) {
+      earlyMatchStage["facebook_tracking.ad_account_id"] = {
+        $regex: merged.fbAdAccountId,
+        $options: "i",
+      };
+    }
+    if (merged.fbCampaignId) {
+      earlyMatchStage["facebook_tracking.campaign_id"] = {
+        $regex: merged.fbCampaignId,
+        $options: "i",
+      };
+    }
+    if (merged.fbAdsetId) {
+      earlyMatchStage["facebook_tracking.adset_id"] = {
+        $regex: merged.fbAdsetId,
+        $options: "i",
+      };
+    }
+    if (merged.fbAdId) {
+      earlyMatchStage["facebook_tracking.ad_id"] = {
+        $regex: merged.fbAdId,
+        $options: "i",
       };
     }
 
@@ -896,6 +977,46 @@ export async function GET(request: NextRequest) {
                     as: "attributes",
                   },
                 },
+                // Woo/custom order items retain immutable snapshots even when
+                // no internal ProductVariant mapping exists. Adapt those
+                // snapshots to the table's existing populated-variant shape.
+                {
+                  $set: {
+                    product_variant_id: {
+                      $ifNull: [
+                        "$product_variant_id",
+                        {
+                          SKU: { $ifNull: ["$sku_snapshot", ""] },
+                          special_price: "$unit_price",
+                          regular_price: "$unit_price",
+                          stock: null,
+                          image_url: {
+                            $cond: [
+                              { $ifNull: ["$image_snapshot", false] },
+                              ["$image_snapshot"],
+                              [],
+                            ],
+                          },
+                          product_id: {
+                            title: {
+                              $ifNull: [
+                                "$product_title_snapshot",
+                                "External store item",
+                              ],
+                            },
+                            images: {
+                              $cond: [
+                                { $ifNull: ["$image_snapshot", false] },
+                                ["$image_snapshot"],
+                                [],
+                              ],
+                            },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                },
                 {
                   $project: {
                     quantity: 1,
@@ -904,6 +1025,11 @@ export async function GET(request: NextRequest) {
                     grand_total: 1,
                     product_variant_id: 1,
                     attributes: 1,
+                    product_title_snapshot: 1,
+                    sku_snapshot: 1,
+                    image_snapshot: 1,
+                    selected_attributes_snapshot: 1,
+                    mapping_status: 1,
                   },
                 },
                 { $limit: 5 }, // Limit items per order
@@ -1104,6 +1230,29 @@ export async function GET(request: NextRequest) {
               preserveNullAndEmptyArrays: true,
             },
           },
+          // Lookup parent order for bump orders
+          {
+            $lookup: {
+              from: "orders",
+              localField: "parent_order_id",
+              foreignField: "_id",
+              as: "parent_order",
+              pipeline: [
+                {
+                  $project: {
+                    _id: 1,
+                    invoice_id: 1,
+                  },
+                },
+              ],
+            },
+          },
+          {
+            $unwind: {
+              path: "$parent_order",
+              preserveNullAndEmptyArrays: true,
+            },
+          },
           // Lookup staff notes for each order
           {
             $lookup: {
@@ -1127,9 +1276,7 @@ export async function GET(request: NextRequest) {
                     localField: "created_by",
                     foreignField: "_id",
                     as: "created_by",
-                    pipeline: [
-                      { $project: { name: 1, email: 1 } },
-                    ],
+                    pipeline: [{ $project: { name: 1, email: 1 } }],
                   },
                 },
                 {
@@ -1151,10 +1298,47 @@ export async function GET(request: NextRequest) {
           {
             $addFields: {
               customer: {
-                $cond: [
-                  { $ifNull: ["$customer_full", false] },
+                $ifNull: [
                   "$customer_full",
-                  "$customer",
+                  {
+                    _id: {
+                      $ifNull: ["$customer_snapshot.external_customer_id", ""],
+                    },
+                    name: {
+                      $ifNull: ["$customer_snapshot.name", "Guest customer"],
+                    },
+                    phone: { $ifNull: ["$customer_snapshot.phone", ""] },
+                    email: { $ifNull: ["$customer_snapshot.email", ""] },
+                    completed_orders: 0,
+                    cancelled_orders: 0,
+                    total_completed_order: 0,
+                    total_order: 0,
+                    is_snapshot: true,
+                  },
+                ],
+              },
+              order_source: {
+                $ifNull: [
+                  "$order_source",
+                  {
+                    _id: "",
+                    name: {
+                      $switch: {
+                        branches: [
+                          {
+                            case: { $eq: ["$source_channel", "woocommerce"] },
+                            then: "WooCommerce",
+                          },
+                          {
+                            case: { $eq: ["$source_channel", "shopify"] },
+                            then: "Shopify",
+                          },
+                        ],
+                        default: "",
+                      },
+                    },
+                    is_active: true,
+                  },
                 ],
               },
             },
@@ -1200,10 +1384,102 @@ export async function GET(request: NextRequest) {
       limit,
     });
 
+    // 🎯 TRANSFORM ORDER DATA: Convert ObjectIds to strings for frontend
+    const transformedOrders = orders.map((order: any) => {
+      // Debug: Log bump order fields for first few orders
+      if (orders.indexOf(order) < 3) {
+        console.log("🔍 Order before transform:", {
+          id: order._id,
+          invoice_id: order.invoice_id,
+          is_bump_order: order.is_bump_order,
+          parent_order_id: order.parent_order_id,
+          parent_order_id_type: typeof order.parent_order_id,
+          parent_order: order.parent_order,
+        });
+      }
+
+      const transformed = {
+        ...order,
+        _id: order._id?.toString() || order._id,
+        // Convert ObjectIds to strings
+        customer: order.customer? {
+          ...order.customer,
+          _id: order.customer._id?.toString() || order.customer._id,
+          customer_tag: order.customer.customer_tag?.toString() || order.customer.customer_tag,
+        } : order.customer,
+        order_source: order.order_source? {
+          ...order.order_source,
+          _id: order.order_source._id?.toString() || order.order_source._id,
+        } : order.order_source,
+        order_tag: order.order_tag?.toString() || order.order_tag,
+        customer_tag: order.customer_tag?.toString() || order.customer_tag,
+        assigned_to: order.assigned_to? {
+          ...order.assigned_to,
+          _id: order.assigned_to._id?.toString() || order.assigned_to._id,
+        } : order.assigned_to,
+        created_by: order.created_by? {
+          ...order.created_by,
+          _id: order.created_by._id?.toString() || order.created_by._id,
+        } : order.created_by,
+        assign_by: order.assign_by? {
+          ...order.assign_by,
+          _id: order.assign_by._id?.toString() || order.assign_by._id,
+        } : order.assign_by,
+        printed_by: order.printed_by? {
+          ...order.printed_by,
+          _id: order.printed_by._id?.toString() || order.printed_by._id,
+        } : order.printed_by,
+        payment_method: order.payment_method?.toString() || order.payment_method,
+        payment_gateway: order.payment_gateway? {
+          ...order.payment_gateway,
+          _id: order.payment_gateway._id?.toString() || order.payment_gateway._id,
+        } : order.payment_gateway,
+        // Bump order fields - convert ObjectIds to strings
+        is_bump_order: Boolean(order.is_bump_order),
+        // Handle populated parent_order_id (it becomes an object after $lookup)
+        parent_order_id: (() => {
+          if (!order.parent_order_id) return null;
+          // If it's already a string, return it
+          if (typeof order.parent_order_id === 'string') return order.parent_order_id;
+          // If it's an ObjectId (has toString), use it
+          if (order.parent_order_id.toString && typeof order.parent_order_id.toString === 'function') {
+            const str = order.parent_order_id.toString();
+            // Check if it's the "[object Object]" string (means it's a plain object, not ObjectId)
+            if (str === '[object Object]' && order.parent_order_id._id) {
+              return order.parent_order_id._id.toString();
+            }
+            return str;
+          }
+          // Fallback for plain objects (after $lookup populate)
+          if (order.parent_order_id._id) {
+            return order.parent_order_id._id.toString();
+          }
+          return null;
+        })(),
+        parent_order: order.parent_order? {
+          _id: order.parent_order._id?.toString?.() || '',
+          invoice_id: order.parent_order.invoice_id || "",
+        } : null,
+      };
+
+      // Debug: Log bump order fields after transform for first few orders
+      if (orders.indexOf(order) < 3) {
+        console.log("✅ Order after transform:", {
+          invoice_id: transformed.invoice_id,
+          is_bump_order: transformed.is_bump_order,
+          parent_order_id: transformed.parent_order_id,
+          parent_order_id_type: typeof transformed.parent_order_id,
+          parent_order: transformed.parent_order,
+        });
+      }
+
+      return transformed;
+    });
+
     // 🎯 COURIER SUCCESS RATE FILTER (Only when filter is active)
     // This filter requires fetching courier history, so it's applied post-aggregation
     // to avoid slowing down queries that don't need it
-    let filteredOrders = orders;
+    let filteredOrders = transformedOrders;
 
     if (merged.courierSuccessRate && merged.courierSuccessRate !== "All") {
       console.log(
@@ -1214,7 +1490,7 @@ export async function GET(request: NextRequest) {
       // Step 1: Collect unique phone numbers from current page orders
       const uniquePhones = Array.from(
         new Set(
-          orders
+          transformedOrders
             .map((o: any) => o.customer?.phone || o.customer_full?.phone)
             .filter(Boolean) as string[],
         ),
@@ -1251,7 +1527,7 @@ export async function GET(request: NextRequest) {
       );
 
       // Step 4: Filter orders based on success rate
-      filteredOrders = orders.filter((order: any) => {
+      filteredOrders = transformedOrders.filter((order: any) => {
         const phone = order.customer?.phone || order.customer_full?.phone;
         if (!phone) return false;
 
@@ -1275,7 +1551,7 @@ export async function GET(request: NextRequest) {
       });
 
       console.log(
-        `✅ Filtered ${orders.length} orders to ${
+        `✅ Filtered ${transformedOrders.length} orders to ${
           filteredOrders.length
         } based on courier success rate ${
           isLowerThan ? "<" : ">="
@@ -1288,6 +1564,19 @@ export async function GET(request: NextRequest) {
       // So we show filtered results from current page only
       total = filteredOrders.length;
     }
+
+    // Debug: Log final data being returned
+    console.log("📤 Returning orders:", {
+      count: filteredOrders.length,
+      bumpOrders: filteredOrders.filter((o: any) => o.is_bump_order).length,
+      firstOrder: filteredOrders[0] ? {
+        invoice_id: filteredOrders[0].invoice_id,
+        is_bump_order: filteredOrders[0].is_bump_order,
+        parent_order_id: filteredOrders[0].parent_order_id,
+        parent_order_id_type: typeof filteredOrders[0].parent_order_id,
+        parent_order: filteredOrders[0].parent_order,
+      } : null,
+    });
 
     return createSuccessResponse({
       data: filteredOrders,

@@ -19,8 +19,9 @@ import {
   allCourierSuccessRate,
   allDistricts,
   allPaymentStatus,
-  allStatus,
 } from "../utils/constant";
+import { useOrderStatuses } from "@/hooks/useOrderStatuses";
+import { FacebookTrackingFilter } from "./FacebookTrackingFilter";
 import { thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
 import {
   getDefaultFilters,
@@ -103,6 +104,13 @@ const parseQueryParams = (params: URLSearchParams) => {
     customerLevel: params.get("customerLevel") || "",
     // Thana filter
     thana: params.get("thana") || "",
+    // Facebook Ad Tracking filters
+    fbAdAccountId: params.get("fbAdAccountId") || "",
+    fbCampaignId: params.get("fbCampaignId") || "",
+    fbAdsetId: params.get("fbAdsetId") || "",
+    fbAdId: params.get("fbAdId") || "",
+    // Sell type filter
+    sellType: params.get("sellType") || "",
   };
 };
 
@@ -155,6 +163,9 @@ const FilterComponent = ({
   const { query, setQuery, initializeQuery } = useOrderQueryStore();
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  // Registry-driven status dropdown (built-ins + custom statuses)
+  const { statuses: registryStatuses } = useOrderStatuses();
 
   console.log("data in filter component:", data);
 
@@ -425,7 +436,13 @@ const FilterComponent = ({
                 <div>
                   <h5 className="mb-1">Status</h5>
                   <ReusableSelect
-                    options={[{ label: "All", value: "all" }, ...allStatus]}
+                    options={[
+                      { label: "All", value: "all" },
+                      ...registryStatuses.map((s) => ({
+                        label: s.label,
+                        value: s.slug,
+                      })),
+                    ]}
                     value={query.ref}
                     className="w-full"
                     onChange={(data) => {
@@ -742,6 +759,29 @@ const FilterComponent = ({
                   value={query.progressStatus || "all"}
                   onChange={(data) =>
                     updateQuery({ progressStatus: data === "all" ? "" : data })
+                  }
+                  className="w-full"
+                />
+              </div>
+
+              {/* Facebook Ad Tracking */}
+              <div className="pt-4 border-t">
+                <FacebookTrackingFilter />
+              </div>
+
+              {/* Sell Type Filter */}
+              <div>
+                <h5 className="mb-1">Sell Type</h5>
+                <ReusableSelect
+                  options={[
+                    { label: "All", value: "all" },
+                    { label: "Bump", value: "bump" },
+                    { label: "Cross", value: "cross" },
+                  ]}
+                  placeholder="Select Sell Type"
+                  value={query.sellType || "all"}
+                  onChange={(data) =>
+                    updateQuery({ sellType: data === "all" ? "" : data })
                   }
                   className="w-full"
                 />

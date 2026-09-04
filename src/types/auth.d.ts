@@ -10,7 +10,7 @@ declare module "next-auth" {
     phone?: string;
     first_name?: string;
     last_name?: string;
-    role?: IRoleType | "admin" | "superadmin" | "customer" | string;
+    role?: IRoleType | "admin" | "superadmin" | "masteradmin" | "customer" | string;
     photo?: string;
     address?: string;
     district?: string;
@@ -33,7 +33,7 @@ declare module "next-auth" {
       phone?: string;
       first_name?: string;
       last_name?: string;
-      role?: string; // "admin" | "superadmin" | "customer"
+      role?: string; // "admin" | "superadmin" | "masteradmin" | "customer"
       photo?: string;
       address?: string;
       district?: string;
@@ -56,7 +56,7 @@ declare module "next-auth/jwt" {
     phone?: string;
     first_name?: string;
     last_name?: string;
-    role?: string; // "admin" | "superadmin" | "customer"
+    role?: string; // "admin" | "superadmin" | "masteradmin" | "customer"
     photo?: string;
     address?: string;
     district?: string;

@@ -17,6 +17,7 @@ import {
 import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
 import { StatusCodes } from "http-status-codes";
 import { ensureModelsRegistered } from "@/database/models";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,6 +25,11 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Connect to database and ensure models are registered

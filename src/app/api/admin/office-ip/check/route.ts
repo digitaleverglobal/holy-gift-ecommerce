@@ -6,9 +6,15 @@ import {
 import { connectToDatabase } from "@/database/db";
 import { OfficeIpModel } from "@/features/admin/ip-mobile-blocked/schema/officeIpModel";
 import { StatusCodes } from "http-status-codes";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     const { searchParams } = new URL(request.url);
     const ipAddress = searchParams.get("ip");
 

@@ -1,5 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { prettifyStatusSlug } from "@/features/admin/generalSettings/orderStatus/lib/orderStatusShared";
+import { BUILTIN_STATUS_TRANSITIONS } from "@/features/admin/orders/constants/order-constants";
 
 // Order status type based on the schema
 export type OrderStatus =
@@ -193,16 +195,36 @@ const STATUS_CONFIG: Record<OrderStatus, StatusConfig> = {
 };
 
 /**
- * Get formatted status configuration
+ * Neutral config for slugs the static registry doesn't know (custom statuses
+ * or legacy values). Label is the prettified slug — plan §8 graceful
+ * degradation — so an unknown status never renders as "Other" or blank.
  */
-export function getStatusConfig(status: OrderStatus): StatusConfig {
-  return STATUS_CONFIG[status] || STATUS_CONFIG.other;
+function getUnknownStatusConfig(status: string): StatusConfig {
+  return {
+    label: prettifyStatusSlug(status),
+    description: "Custom or unrecognized order status",
+    variant: "secondary",
+    color: "#6B7280",
+    bgColor: "#F3F4F6",
+    textColor: "#374151",
+    icon: "❓",
+    priority: 9999,
+  };
+}
+
+/**
+ * Get formatted status configuration. Accepts any slug: known built-ins get
+ * their full config, unknown/custom slugs get a prettified neutral badge.
+ */
+export function getStatusConfig(status: string): StatusConfig {
+  const config = STATUS_CONFIG[status as OrderStatus];
+  return config || getUnknownStatusConfig(status);
 }
 
 /**
  * Get formatted status label
  */
-export function formatOrderStatus(status: OrderStatus): string {
+export function formatOrderStatus(status: string): string {
   const config = getStatusConfig(status);
   return config.label;
 }
@@ -210,7 +232,7 @@ export function formatOrderStatus(status: OrderStatus): string {
 /**
  * Get status description
  */
-export function getStatusDescription(status: OrderStatus): string {
+export function getStatusDescription(status: string): string {
   const config = getStatusConfig(status);
   return config.description;
 }
@@ -218,7 +240,7 @@ export function getStatusDescription(status: OrderStatus): string {
 /**
  * Get status color
  */
-export function getStatusColor(status: OrderStatus): string {
+export function getStatusColor(status: string): string {
   const config = getStatusConfig(status);
   return config.color;
 }
@@ -226,7 +248,7 @@ export function getStatusColor(status: OrderStatus): string {
 /**
  * Get status background color
  */
-export function getStatusBgColor(status: OrderStatus): string {
+export function getStatusBgColor(status: string): string {
   const config = getStatusConfig(status);
   return config.bgColor;
 }
@@ -234,7 +256,7 @@ export function getStatusBgColor(status: OrderStatus): string {
 /**
  * Get status text color
  */
-export function getStatusTextColor(status: OrderStatus): string {
+export function getStatusTextColor(status: string): string {
   const config = getStatusConfig(status);
   return config.textColor;
 }
@@ -242,7 +264,7 @@ export function getStatusTextColor(status: OrderStatus): string {
 /**
  * Get status icon
  */
-export function getStatusIcon(status: OrderStatus): string {
+export function getStatusIcon(status: string): string {
   const config = getStatusConfig(status);
   return config.icon || "📋";
 }
@@ -250,7 +272,7 @@ export function getStatusIcon(status: OrderStatus): string {
 /**
  * Get status priority (for sorting)
  */
-export function getStatusPriority(status: OrderStatus): number {
+export function getStatusPriority(status: string): number {
   const config = getStatusConfig(status);
   return config.priority;
 }
@@ -258,7 +280,7 @@ export function getStatusPriority(status: OrderStatus): number {
 /**
  * Check if status is active (not completed, cancelled, or returned)
  */
-export function isActiveStatus(status: OrderStatus): boolean {
+export function isActiveStatus(status: string): boolean {
   const inactiveStatuses: OrderStatus[] = [
     "completed",
     "cancelled",
@@ -266,38 +288,38 @@ export function isActiveStatus(status: OrderStatus): boolean {
     "partially_returned",
     "damaged",
   ];
-  return !inactiveStatuses.includes(status);
+  return !inactiveStatuses.includes(status as OrderStatus);
 }
 
 /**
  * Check if status is completed
  */
-export function isCompletedStatus(status: OrderStatus): boolean {
+export function isCompletedStatus(status: string): boolean {
   const completedStatuses: OrderStatus[] = [
     "completed",
     "delivered",
     "hand_delivery_completed",
   ];
-  return completedStatuses.includes(status);
+  return completedStatuses.includes(status as OrderStatus);
 }
 
 /**
  * Check if status is in progress
  */
-export function isInProgressStatus(status: OrderStatus): boolean {
+export function isInProgressStatus(status: string): boolean {
   const inProgressStatuses: OrderStatus[] = [
     "processing",
     "confirmed",
     "in_courier",
     "hand_delivery",
   ];
-  return inProgressStatuses.includes(status);
+  return inProgressStatuses.includes(status as OrderStatus);
 }
 
 /**
  * Check if status is problematic
  */
-export function isProblematicStatus(status: OrderStatus): boolean {
+export function isProblematicStatus(status: string): boolean {
   const problematicStatuses: OrderStatus[] = [
     "cancelled",
     "returned",
@@ -306,7 +328,7 @@ export function isProblematicStatus(status: OrderStatus): boolean {
     "hold",
     "pending_return",
   ];
-  return problematicStatuses.includes(status);
+  return problematicStatuses.includes(status as OrderStatus);
 }
 
 /**
@@ -336,58 +358,33 @@ export function sortStatusesByPriority(statuses: OrderStatus[]): OrderStatus[] {
 }
 
 /**
- * Get next possible statuses based on current status
+ * Get next possible statuses based on current status. Sources the canonical
+ * built-in transition matrix (order-constants.ts) instead of a local copy, so
+ * demo/preview helpers can no longer drift from what the APIs enforce.
+ * (Live order flows use the registry: useOrderStatuses / orderUpdateService /
+ * assertTransitionAllowed server-side.)
  */
-export function getNextPossibleStatuses(
-  currentStatus: OrderStatus
-): OrderStatus[] {
-  const statusFlow: Record<OrderStatus, OrderStatus[]> = {
-    pending: ["processing", "confirmed", "cancelled"],
-    processing: [
-      "confirmed",
-      "in_courier",
-      "hand_delivery",
-      "hold",
-      "cancelled",
-    ],
-    confirmed: ["in_courier", "hand_delivery", "processing", "cancelled"],
-    in_courier: ["delivered", "returned", "damaged", "hold"],
-    hand_delivery: [
-      "hand_delivery_completed",
-      "delivered",
-      "returned",
-      "damaged",
-    ],
-    delivered: ["completed", "pending_return", "returned"],
-    hand_delivery_completed: ["completed", "pending_return", "returned"],
-    completed: [], // Final status
-    hold: ["processing", "confirmed", "cancelled"],
-    pending_return: ["returned", "partially_returned", "completed"],
-    partially_returned: ["returned", "completed"],
-    returned: [], // Final status
-    damaged: ["returned", "cancelled"],
-    cancelled: [], // Final status
-    other: ["pending", "processing", "confirmed"],
-  };
-
-  return statusFlow[currentStatus] || [];
+export function getNextPossibleStatuses(currentStatus: string): OrderStatus[] {
+  const allowed =
+    BUILTIN_STATUS_TRANSITIONS[currentStatus as OrderStatus] || [];
+  return [...allowed] as OrderStatus[];
 }
 
 /**
  * Validate if status transition is allowed
  */
 export function isStatusTransitionAllowed(
-  from: OrderStatus,
-  to: OrderStatus
+  from: string,
+  to: string
 ): boolean {
   const allowedTransitions = getNextPossibleStatuses(from);
-  return allowedTransitions.includes(to);
+  return allowedTransitions.includes(to as OrderStatus);
 }
 
 /**
  * Get status progress percentage (0-100)
  */
-export function getStatusProgress(status: OrderStatus): number {
+export function getStatusProgress(status: string): number {
   const progressMap: Record<OrderStatus, number> = {
     pending: 10,
     processing: 25,
@@ -406,13 +403,13 @@ export function getStatusProgress(status: OrderStatus): number {
     other: 20,
   };
 
-  return progressMap[status] || 0;
+  return progressMap[status as OrderStatus] || 0;
 }
 
 /**
  * Format status with icon and label
  */
-export function formatStatusWithIcon(status: OrderStatus): string {
+export function formatStatusWithIcon(status: string): string {
   const config = getStatusConfig(status);
   return `${config.icon} ${config.label}`;
 }
@@ -421,7 +418,7 @@ export function formatStatusWithIcon(status: OrderStatus): string {
  * Get status variant for Badge component
  */
 export function getStatusVariant(
-  status: OrderStatus
+  status: string
 ): "default" | "secondary" | "destructive" | "outline" {
   const config = getStatusConfig(status);
   // Map custom variants to available Badge variants
@@ -441,7 +438,7 @@ export function getStatusVariant(
  * Format order status for display in lists
  */
 export function formatOrderStatusForList(
-  status: OrderStatus,
+  status: string,
   showIcon: boolean = true
 ): string {
   if (showIcon) {
@@ -453,7 +450,7 @@ export function formatOrderStatusForList(
 /**
  * Get CSS classes for status styling
  */
-export function getStatusClasses(status: OrderStatus): string {
+export function getStatusClasses(status: string): string {
   const config = getStatusConfig(status);
 
   const baseClasses =

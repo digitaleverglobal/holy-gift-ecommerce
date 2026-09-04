@@ -4,6 +4,7 @@ import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { handleApiError } from "@/lib/errors/error-handler";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -11,6 +12,33 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized access");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      const { searchParams } = new URL(request.url);
+      const dateFromParam = searchParams.get("dateFrom");
+      const dateToParam = searchParams.get("dateTo");
+
+      const now = new Date();
+      const startDate = dateFromParam
+        ? new Date(dateFromParam)
+        : new Date(now.getFullYear(), now.getMonth(), 1);
+      const endDate = dateToParam ? new Date(dateToParam) : now;
+
+      return Response.json({
+        success: true,
+        message: "Order source values fetched successfully",
+        data: {
+          orderSourceValueDistribution: {},
+          totalAmount: 0,
+          totalOrders: 0,
+          period: {
+            start: startDate.toISOString(),
+            end: endDate.toISOString(),
+          },
+        },
+      });
     }
 
     // Connect to database

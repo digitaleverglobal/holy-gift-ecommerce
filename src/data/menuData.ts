@@ -58,6 +58,12 @@ export const menuData: MenuItem[] = [
         label: "Return Collection",
         href: "/admin/order-management/return-collection",
       },
+      {
+        permission: PERMISSIONS.ORDER.ALL,
+        id: "courier-payment-validate",
+        label: "Courier Payment Validate",
+        href: "/admin/order-management/courier-payment-validate",
+      },
     ],
   },
   {
@@ -73,6 +79,13 @@ export const menuData: MenuItem[] = [
     icon: "Calendar",
     href: "/admin/followups",
     permission: PERMISSIONS.FOLLOW_UPS.FOLLOW_UPS,
+  },
+  {
+    id: "appointments",
+    label: "Appointments",
+    icon: "CalendarDays",
+    href: "/admin/appointments",
+    permission: PERMISSIONS.APPOINTMENT.VIEW,
   },
   {
     id: "product-management",
@@ -198,12 +211,42 @@ export const menuData: MenuItem[] = [
         href: "/admin/user-management/admins",
         permission: PERMISSIONS.ADMIN.MANAGE,
       },
-
+      {
+        id: "employee-requests",
+        label: "Employee Requests",
+        href: "/admin/user-management/employee-requests",
+        permission: PERMISSIONS.EMPLOYEE_REQUEST.VIEW,
+      },
       {
         id: "roles-permissions",
         label: "Roles & Permissions",
         href: "/admin/user-management/roles-permissions",
         permission: PERMISSIONS.ROLE_PERMISSION.VIEW,
+      },
+    ],
+  },
+  {
+    id: "hr-management",
+    label: "Attendance Management",
+    icon: "Clock",
+    children: [
+      {
+        id: "my-attendance",
+        label: "My Attendance",
+        href: "/admin/hr/my-attendance",
+        permission: PERMISSIONS.HR.OWN_SESSION,
+      },
+      {
+        id: "hr-attendance",
+        label: "Attendance",
+        href: "/admin/hr/attendance",
+        permission: PERMISSIONS.HR.ATTENDANCE,
+      },
+      {
+        id: "hr-settings",
+        label: "HR Settings",
+        href: "/admin/hr/settings",
+        permission: PERMISSIONS.HR.SETTINGS,
       },
     ],
   },
@@ -315,6 +358,13 @@ export const menuData: MenuItem[] = [
     permission: PERMISSIONS.SUPPORT.MANAGE,
   },
   {
+    id: "complaint-management",
+    label: "Complaint Management",
+    icon: "AlertCircle",
+    href: "/admin/complaints",
+    permission: PERMISSIONS.SUPPORT.MANAGE,
+  },
+  {
     id: "fraud-checker",
     label: "Fraud Checker",
     icon: "CircleCheckBig",
@@ -404,6 +454,18 @@ export const menuData: MenuItem[] = [
         id: "ivr-settings",
         label: "IVR Settings",
         href: "/admin/settings/ivr",
+        permission: PERMISSIONS.SETTINGS.GENERAL,
+      },
+      {
+        id: "security-settings",
+        label: "Security Settings",
+        href: "/admin/settings/security",
+        permission: PERMISSIONS.SETTINGS.GENERAL, // Only accessible to masteradmin (checked in page)
+      },
+      {
+        id: "commerce-integrations",
+        label: "Commerce Stores",
+        href: "/admin/settings/commerce",
         permission: PERMISSIONS.SETTINGS.GENERAL,
       },
     ],

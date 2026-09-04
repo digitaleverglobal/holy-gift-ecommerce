@@ -13,6 +13,7 @@ import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // Helper function to normalize phone numbers
 function normalizePhone(phone: string): string {
@@ -41,6 +42,11 @@ export async function POST(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     const { phone_number, ip_address, reason, is_permanent } =

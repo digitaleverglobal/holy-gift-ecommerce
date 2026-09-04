@@ -8,6 +8,7 @@ import "@/database/models";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { NavbarItemModel } from "@/features/admin/content-management/schema/navbar.schema";
 import { revalidatePath } from "next/cache";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,6 +20,13 @@ export async function GET(request: NextRequest) {
     // }
 
     await connectToDatabase();
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(sendResponse(true, "Safe mode is active", []), {
+        status: 200,
+      });
+    }
 
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get("page") || "1");
@@ -92,6 +100,13 @@ export async function POST(request: NextRequest) {
     }
 
     await connectToDatabase();
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(sendResponse(true, "Safe mode is active", []), {
+        status: 200,
+      });
+    }
 
     const body = await request.json();
 

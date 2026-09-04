@@ -6,6 +6,7 @@ import {
   ProductModel,
 } from "@/database/models";
 import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { getServerAuthSession } from "@/lib/authOptions";
 import {
   AuthorizationError,
@@ -109,6 +110,11 @@ export async function POST(request: NextRequest) {
   const session = await getServerAuthSession();
   if (!session || !session.user) {
     throw new AuthorizationError("Unauthorized");
+  }
+
+  // Safe mode check - return empty data if active
+  if (await isSafeModeActive()) {
+    return createSuccessResponse([]);
   }
 
   try {

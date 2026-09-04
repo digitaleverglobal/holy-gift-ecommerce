@@ -62,6 +62,10 @@ export interface Customer {
     total: number;
     completed: number;
     cancelled: number;
+    returned?: number;
+    courier_total?: number;
+    successful_deliveries?: number;
+    failed_deliveries?: number;
     success_rate: string;
     success_rate_text: string;
   };
@@ -71,7 +75,10 @@ export interface Customer {
   status: string;
   joined: string;
   last_order_date?: string | null;
+  first_order_date?: string | null;
   total_order_amount: number;
+  average_order_value?: number;
+  status_counts?: Record<string, number>;
   created_at: string;
   updated_at: string;
 }
@@ -171,4 +178,18 @@ export interface CustomerQueryParams {
   district?: string;
   min_order_amount?: number;
   max_order_amount?: number;
+  status_counts?: string;
+  product_ids?: string;
+  product_match?: "any" | "all" | "none";
+  min_courier_orders?: number;
+  max_courier_orders?: number;
+  min_success_rate?: number;
+  max_success_rate?: number;
+  min_average_order_value?: number;
+  max_average_order_value?: number;
+  first_order_start_date?: string;
+  first_order_end_date?: string;
+  order_start_date?: string;
+  order_end_date?: string;
+  segment?: string;
 }

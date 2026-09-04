@@ -29,26 +29,30 @@ export async function POST() {
       smtpConfig: { inserted: 0, skipped: false },
       smsConfig: { inserted: 0, skipped: false },
       superAdmin: { inserted: 0, skipped: false },
+      masterAdmin: { inserted: 0, skipped: false },
       deliveryPartners: { inserted: 0, skipped: false },
       deliveryCharges: { inserted: 0, skipped: false },
       orderSource: { inserted: 0, skipped: false },
     };
 
     // Seed Permissions
-    const existingPermissions = await PermissionModel.countDocuments();
-    if (existingPermissions === 0) {
-      const permissions = await PermissionModel.insertMany(permissionsSeedData);
-      results.permissions.inserted = permissions.length;
-    } else {
-      results.permissions.skipped = true;
-    }
+    const permissionResult = await PermissionModel.bulkWrite(
+      permissionsSeedData.map((permission) => ({
+        updateOne: {
+          filter: { permission_code: permission.permission_code },
+          update: { $set: permission },
+          upsert: true,
+        },
+      })),
+    );
+    results.permissions.inserted = permissionResult.upsertedCount;
+    results.permissions.skipped = permissionResult.upsertedCount === 0;
 
     // Seed SMS Templates
     const existingSmsTemplates = await SmsTemplateModel.countDocuments();
     if (existingSmsTemplates === 0) {
-      const smsTemplates = await SmsTemplateModel.insertMany(
-        smsTemplatesSeedData
-      );
+      const smsTemplates =
+        await SmsTemplateModel.insertMany(smsTemplatesSeedData);
       results.smsTemplates.inserted = smsTemplates.length;
     } else {
       results.smsTemplates.skipped = true;
@@ -107,12 +111,37 @@ export async function POST() {
       results.superAdmin.skipped = true;
     }
 
+    // Seed Master Admin
+    const masterAdminEmail = process.env.MASTERADMIN_MAIL;
+    const masterAdminPassword = process.env.MASTERADMIN_PASSWORD;
+
+    if (masterAdminEmail && masterAdminPassword) {
+      const existingMasterAdmin = await AdminModel.findOne({
+        email: masterAdminEmail,
+      });
+
+      if (!existingMasterAdmin) {
+        await AdminModel.create({
+          email: masterAdminEmail,
+          password: masterAdminPassword,
+          role: "masteradmin",
+          isActive: true,
+          name: "Master Admin",
+        });
+        results.masterAdmin.inserted = 1;
+      } else {
+        results.masterAdmin.skipped = true;
+      }
+    } else {
+      results.masterAdmin.skipped = true;
+    }
+
     // Seed Delivery Partners
     const existingDeliveryPartners =
       await DeliveryPartnerModel.countDocuments();
     if (existingDeliveryPartners === 0) {
       const deliveryPartners = await DeliveryPartnerModel.insertMany(
-        deliveryPartnersSeedData
+        deliveryPartnersSeedData,
       );
       results.deliveryPartners.inserted = deliveryPartners.length;
     } else {
@@ -123,7 +152,7 @@ export async function POST() {
     const existingDeliveryCharges = await DeliveryChargeModel.countDocuments();
     if (existingDeliveryCharges === 0) {
       const deliveryCharges = await DeliveryChargeModel.insertMany(
-        deliveryChargesSeedData
+        deliveryChargesSeedData,
       );
       results.deliveryCharges.inserted = deliveryCharges.length;
     } else {
@@ -150,6 +179,7 @@ export async function POST() {
       results.smtpConfig.inserted +
       results.smsConfig.inserted +
       results.superAdmin.inserted +
+      results.masterAdmin.inserted +
       results.deliveryPartners.inserted +
       results.deliveryCharges.inserted +
       results.orderSource.inserted;
@@ -169,7 +199,7 @@ export async function POST() {
         message: "Failed to seed database",
         error: error.message,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

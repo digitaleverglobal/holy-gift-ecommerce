@@ -16,6 +16,7 @@ import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ensureModelsRegistered } from "@/database/models";
 import mongoose from "mongoose";
 import { uploadMultipleToSpaces, deleteFromSpaces } from "@/lib/uploadToCloud";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -56,6 +57,11 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Await params and extract ID
@@ -149,7 +155,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         } catch {
           updateData[key] = [];
         }
-      } else if (key === "is_add_to_cart") {
+      } else if (
+        key === "is_add_to_cart" ||
+        key === "free_delivery_eligible"
+      ) {
         updateData[key] = value === "true";
       } else {
         updateData[key] = value;
@@ -280,6 +289,11 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Await params and extract ID

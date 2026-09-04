@@ -19,11 +19,12 @@ export const formatCurrency = (amount: number): string => {
 
 export const formatSuccessRate = (rate: string): string => {
   const numericRate = parseFloat(rate.replace("%", ""));
-  return `${numericRate.toFixed(1)}%`;
+  return Number.isFinite(numericRate) ? `${numericRate.toFixed(1)}%` : "N/A";
 };
 
 export const getSuccessRateColor = (rate: string): string => {
   const numericRate = parseFloat(rate.replace("%", ""));
+  if (!Number.isFinite(numericRate)) return "text-gray-500";
   if (numericRate >= 80) return "text-green-600";
   if (numericRate >= 60) return "text-yellow-600";
   if (numericRate >= 40) return "text-orange-600";
@@ -31,7 +32,7 @@ export const getSuccessRateColor = (rate: string): string => {
 };
 
 export const getSuccessRateVariant = (
-  rate: string
+  rate: string,
 ): "default" | "secondary" | "destructive" => {
   const numericRate = parseFloat(rate.replace("%", ""));
   if (numericRate >= 80) return "default";
@@ -40,14 +41,14 @@ export const getSuccessRateVariant = (
 };
 
 export const getCustomerTypeVariant = (
-  customerType: string
+  customerType: string,
 ): "default" | "secondary" => {
   return customerType === "repeat" ? "default" : "secondary";
 };
 
 export const truncateText = (
   text: string | null | undefined,
-  maxLength: number
+  maxLength: number,
 ): string => {
   if (!text || typeof text !== "string") return "";
   if (text.length <= maxLength) return text;
@@ -69,7 +70,7 @@ export const formatOrderDate = (dateString: string): string => {
 // Customer level utility functions
 export const getCustomerLevel = (
   completedOrders: number,
-  cancelledOrders: number = 0
+  cancelledOrders: number = 0,
 ): number => {
   // Fraud detection - if customer has 0 completed and 3+ cancelled orders
   if (completedOrders === 0 && cancelledOrders >= 3) return -1; // Fraud

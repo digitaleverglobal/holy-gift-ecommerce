@@ -249,6 +249,9 @@ export function QuickOrderDialog({
         free_delivery: isFreeDeliveryOffer,
         notes: `Quick order from offer product. Offer: ${offer.title} (Source Order: ${sourceOrderId})`,
         device_id: result?.visitorId,
+        // Bump order fields
+        is_bump_order: true,
+        parent_order_id: sourceOrderId,
       };
 
       // Create order

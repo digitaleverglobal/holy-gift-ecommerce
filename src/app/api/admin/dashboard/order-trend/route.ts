@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import {
   subDays,
   startOfDay,
@@ -11,6 +12,46 @@ import {
 
 export async function GET(req: NextRequest) {
   try {
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      const { searchParams } = new URL(req.url);
+      const dateFromParam = searchParams.get("dateFrom");
+      const dateToParam = searchParams.get("dateTo");
+
+      let dateFrom: Date;
+      let dateTo: Date;
+
+      if (dateFromParam && dateToParam) {
+        dateFrom = new Date(dateFromParam);
+        dateTo = new Date(dateToParam);
+      } else {
+        dateTo = endOfDay(new Date());
+        dateFrom = startOfDay(subDays(dateTo, 30));
+      }
+
+      const daysInRange = eachDayOfInterval({
+        start: startOfDay(dateFrom),
+        end: endOfDay(dateTo),
+      });
+
+      const emptyTrendData = daysInRange.map((day) => ({
+        date: format(day, "yyyy-MM-dd"),
+        count: 0,
+      }));
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          trendData: emptyTrendData,
+          totalOrders: 0,
+          period: {
+            start: format(startOfDay(dateFrom), "yyyy-MM-dd"),
+            end: format(endOfDay(dateTo), "yyyy-MM-dd"),
+          },
+        },
+      });
+    }
+
     await connectToDatabase();
 
     // Get date parameters from URL

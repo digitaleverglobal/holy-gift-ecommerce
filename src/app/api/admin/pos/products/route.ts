@@ -7,6 +7,7 @@ import {
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { connectToDatabase } from "@/database/db";
 import { ProductModel, ProductVariantModel } from "@/database/models";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -14,6 +15,23 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      const { searchParams } = new URL(request.url);
+      const page = parseInt(searchParams.get("page") || "1");
+      const limit = parseInt(searchParams.get("limit") || "10");
+
+      return createSuccessResponse({
+        variants: [],
+        pagination: {
+          page,
+          limit,
+          total: 0,
+          totalPages: 0,
+        },
+      });
     }
 
     // Connect to database

@@ -9,6 +9,7 @@ import { CustomerResponse } from "../types/customer";
 import { CustomerTable } from "./customer-table";
 import { formatCurrency } from "../utils/customer";
 import { CustomerFilters } from "./customer-filter";
+import { CustomerAdvancedFilters } from "./customer-advanced-filters";
 import type { DateRange } from "react-day-picker";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "../../permission/lib/constants";
@@ -49,7 +50,7 @@ export default function CustomerPage({
 
       router.push(newUrl, { scroll: false });
     },
-    [searchParams, router]
+    [searchParams, router],
   );
 
   // Create filters object from search params for CustomerFilters component
@@ -90,7 +91,24 @@ export default function CustomerPage({
   // Handle filter changes from CustomerFilters component
   const handleFiltersChange = useCallback(
     (newFilters: typeof filters) => {
-      const params = new URLSearchParams();
+      // Preserve the independently managed advanced analytics query state.
+      const params = new URLSearchParams(searchParams.toString());
+      [
+        "search",
+        "courier_success_rate",
+        "tag",
+        "district",
+        "level",
+        "min_orders",
+        "max_orders",
+        "min_order_amount",
+        "max_order_amount",
+        "created_start_date",
+        "created_end_date",
+        "last_order_start_date",
+        "last_order_end_date",
+      ].forEach((key) => params.delete(key));
+      params.delete("page");
 
       // Add simple filters
       Object.entries(newFilters).forEach(([key, value]) => {
@@ -114,12 +132,12 @@ export default function CustomerPage({
       if (newFilters.createdDateRange?.from) {
         params.set(
           "created_start_date",
-          newFilters.createdDateRange.from.toISOString()
+          newFilters.createdDateRange.from.toISOString(),
         );
         if (newFilters.createdDateRange.to) {
           params.set(
             "created_end_date",
-            newFilters.createdDateRange.to.toISOString()
+            newFilters.createdDateRange.to.toISOString(),
           );
         }
       }
@@ -127,12 +145,12 @@ export default function CustomerPage({
       if (newFilters.lastOrderDateRange?.from) {
         params.set(
           "last_order_start_date",
-          newFilters.lastOrderDateRange.from.toISOString()
+          newFilters.lastOrderDateRange.from.toISOString(),
         );
         if (newFilters.lastOrderDateRange.to) {
           params.set(
             "last_order_end_date",
-            newFilters.lastOrderDateRange.to.toISOString()
+            newFilters.lastOrderDateRange.to.toISOString(),
           );
         }
       }
@@ -144,7 +162,7 @@ export default function CustomerPage({
 
       router.push(newUrl, { scroll: false });
     },
-    [router]
+    [router, searchParams],
   );
 
   const handleReset = useCallback(() => {
@@ -182,6 +200,7 @@ export default function CustomerPage({
           onReset={handleReset}
           customerTags={customerTags}
         />
+        <CustomerAdvancedFilters />
 
         {/* Customer Table */}
         <CustomerTable

@@ -3,6 +3,33 @@ import mongoose, { Schema, Document, Types } from "mongoose";
 export type CustomerStatus = "active" | "inactive" | "blocked" | "blacklisted";
 export type BlockStatus = "none" | "auto_blocked" | "manually_blocked" | "permanent" | "whitelisted";
 
+// ═══════════════════════════════════════════════════════════════
+// 🆕 NEW: Complaint Types
+// ═══════════════════════════════════════════════════════════════
+
+export interface ICustomerComplaintHistory {
+  ticket_number: string;
+  ticket_type: "fcr" | "complaint";
+  complaint_type?: string; // Category name
+  status: string;
+  created_at: Date;
+  resolved_at?: Date;
+  sla_met?: boolean;
+  escalation_level?: number;
+  customer_satisfied?: boolean;
+}
+
+export interface ICustomerComplaintStats {
+  total_complaints: number;
+  open_complaints: number;
+  resolved_complaints: number;
+  escalated_complaints: number;
+  fcr_count: number;
+  last_complaint_date?: Date;
+  avg_resolution_time_hours?: number;
+  sla_breach_count: number;
+}
+
 export interface IBlockInfo {
   status: BlockStatus;
   reason?: string;
@@ -51,6 +78,19 @@ export interface ICustomer {
 
   // Customer offers
   offers?: ICustomerOffer[];
+
+  // ═══════════════════════════════════════════════════════════════
+  // 🆕 NEW: Complaint Tracking
+  // ═══════════════════════════════════════════════════════════════
+  complaint_stats?: ICustomerComplaintStats;
+  complaint_history?: ICustomerComplaintHistory[];
+  risk_score?: number;
+  vip_customer?: boolean;
+
+  // ═══════════════════════════════════════════════════════════════
+  // 🆕 NEW: Birthday Tracking
+  // ═══════════════════════════════════════════════════════════════
+  date_of_birth?: Date;
 }
 
 export interface ICustomerDoc extends ICustomer, Document {

@@ -6,6 +6,8 @@ import {
   getManualIncentiveHistory,
   deleteManualIncentiveHistory,
 } from "@/features/admin/agent-incentive/services/manualIncentiveService";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import { createSuccessResponse } from "@/lib/errors/error-handler";
 
 /**
  * GET /api/admin/agent-incentive/manual-incentive
@@ -16,6 +18,11 @@ export async function GET(req: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     const { searchParams } = new URL(req.url);

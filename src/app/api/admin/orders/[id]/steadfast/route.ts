@@ -11,6 +11,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 /**
  * Helper function to update product variant stock for Steadfast orders
@@ -27,14 +28,17 @@ async function updateOrderItemsStock(
   const stockUpdateResults = [];
 
   for (const item of orderItems) {
+    const productVariantId = item.product_variant_id;
+    // Channel items may be deliberately unmapped; never mutate internal stock for them.
+    if (!productVariantId) continue;
     try {
       const productVariant = await ProductVariantModel.findById(
-        item.product_variant_id,
+        productVariantId,
       );
 
       if (!productVariant) {
         console.warn(
-          `Product variant ${item.product_variant_id} not found for order item ${item._id}`,
+          `Product variant ${productVariantId} not found for order item ${item._id}`,
         );
         continue;
       }
@@ -43,7 +47,7 @@ async function updateOrderItemsStock(
 
       if (!product) {
         console.warn(
-          `Product not found for variant ${item.product_variant_id}`,
+          `Product not found for variant ${productVariantId}`,
         );
         continue;
       }
@@ -208,11 +212,11 @@ async function updateOrderItemsStock(
       }
     } catch (error) {
       console.error(
-        `Error updating stock for product variant ${item.product_variant_id}:`,
+        `Error updating stock for product variant ${productVariantId}:`,
         error,
       );
       stockUpdateResults.push({
-        variantId: item.product_variant_id.toString(),
+        variantId: productVariantId.toString(),
         error: error instanceof Error ? error.message : "Unknown error",
         operation,
         reason,
@@ -225,9 +229,9 @@ async function updateOrderItemsStock(
         actionType: "update",
         entityType: "ProductVariant",
         entityId: orderId,
-        description: `Failed to ${operation} stock for product variant ${item.product_variant_id} - ${reason}`,
+        description: `Failed to ${operation} stock for product variant ${productVariantId} - ${reason}`,
         metadata: {
-          productVariantId: item.product_variant_id.toString(),
+          productVariantId: productVariantId.toString(),
           operation,
           quantity: item.quantity,
           error: error instanceof Error ? error.message : "Unknown error",
@@ -326,7 +330,10 @@ export async function POST(
     });
 
     const products = orderItems.map((item: any) => ({
-      name: item.product_variant_id?.product_id?.name || "Product",
+      name:
+        item.product_variant_id?.product_id?.name ||
+        item.product_title_snapshot ||
+        "Product",
       quantity: item.quantity,
     }));
 
@@ -335,18 +342,25 @@ export async function POST(
       invoiceId: order.invoice_id,
       shippingAddress: {
         // Since shipping_address is a string in the schema, we need to get customer data
-        name: (order.customer as any)?.name || "Customer Name",
-        mobile: (order.customer as any)?.phone || "",
+        name:
+          (order.customer as any)?.name ||
+          order.customer_snapshot?.name ||
+          "Customer Name",
+        mobile:
+          (order.customer as any)?.phone || order.customer_snapshot?.phone || "",
         alternativeNumber:
           (order.customer as any)?.alternative_phone || undefined,
-        email: (order.customer as any)?.email || undefined,
+        email:
+          (order.customer as any)?.email ||
+          order.customer_snapshot?.email ||
+          undefined,
         address: order.shipping_address,
         district: order.district,
       },
       customer: {
-        name: (order.customer as any)?.name,
-        phone: (order.customer as any)?.phone,
-        email: (order.customer as any)?.email,
+        name: (order.customer as any)?.name || order.customer_snapshot?.name,
+        phone: (order.customer as any)?.phone || order.customer_snapshot?.phone,
+        email: (order.customer as any)?.email || order.customer_snapshot?.email,
       },
       orderSummary: {
         grandTotal: order.grand_total,
@@ -522,6 +536,13 @@ export async function GET(
     if (!session?.user) {
       return NextResponse.json(sendResponse(false, "Unauthorized"), {
         status: 401,
+      });
+    }
+
+    // Safe mode check - return not found if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(sendResponse(false, "Order not found"), {
+        status: 404,
       });
     }
 

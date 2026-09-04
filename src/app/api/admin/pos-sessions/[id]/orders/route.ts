@@ -13,6 +13,7 @@ import {
 } from "@/features/admin/orders/schema/orderSchema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(
   request: NextRequest,
@@ -23,6 +24,16 @@ export async function GET(
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse({
+        session: null,
+        orders: [],
+        statistics: { totalOrders: 0, totalSales: 0, totalItems: 0 },
+        pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
+      });
     }
 
     // Connect to database

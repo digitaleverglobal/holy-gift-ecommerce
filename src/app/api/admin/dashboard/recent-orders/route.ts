@@ -1,9 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(req: NextRequest) {
   try {
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      const { searchParams } = new URL(req.url);
+      const limit = parseInt(searchParams.get("limit") || "5");
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          orders: [],
+          total: 0,
+        },
+      });
+    }
+
     await connectToDatabase();
 
     // Get query parameters

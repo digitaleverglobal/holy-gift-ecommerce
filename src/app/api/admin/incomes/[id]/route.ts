@@ -15,6 +15,7 @@ import { updateIncomeSchema } from "@/features/admin/incomes/income/validation/i
 import { IncomeModel } from "@/features/admin/incomes/income/schema/income.schema";
 import { IncomePurposeModel } from "@/features/admin/incomes/incomePurpose/schema/incomePurpose.schema";
 import mongoose from "mongoose";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 interface RouteParams {
   params: { id: string };
@@ -26,6 +27,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Validate ObjectId format

@@ -8,6 +8,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,6 +16,20 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session?.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return zero stats if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse(
+        {
+          total_orders: 0,
+          completed_orders: 0,
+          cancelled_orders: 0,
+          success_rate: 0,
+        },
+        200,
+        "Customer statistics retrieved successfully"
+      );
     }
 
     await connectToDatabase();

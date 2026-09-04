@@ -31,6 +31,7 @@ export interface IProduct extends Document {
   payment_option: "partial-payment" | "full-payment" | "no-payment";
   partial_payment_amount?: number;
   is_add_to_cart: boolean;
+  free_delivery_eligible: boolean;
   offer_products?: IOfferProduct;
   created_at: Date;
   updated_at: Date;
@@ -167,6 +168,12 @@ const productSchema = new Schema<IProduct>(
       type: Boolean,
       default: false,
     },
+    // Permanent checkout rule. This is intentionally separate from
+    // offer_products.free_delivery, which is an earned customer gift.
+    free_delivery_eligible: {
+      type: Boolean,
+      default: false,
+    },
     offer_products: {
       title: {
         type: String,
@@ -219,6 +226,7 @@ productSchema.index({ type: 1 });
 productSchema.index({ created_at: -1 });
 productSchema.index({ regular_price: 1 });
 productSchema.index({ is_campaigned_product: 1 });
+productSchema.index({ free_delivery_eligible: 1 });
 productSchema.index({
   title: "text",
   short_description: "text",

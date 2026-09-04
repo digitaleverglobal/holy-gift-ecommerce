@@ -16,7 +16,7 @@ import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { connectToDatabase } from "@/database/db";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
-import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/deliveryChargeSchema";
+import { calculateFreeDeliveryQuote } from "@/lib/delivery/freeDelivery";
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
 import { checkBlacklist } from "@/features/admin/ip-mobile-blocked/actions/checkBlackListed";
@@ -26,6 +26,10 @@ import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSet
 import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { fetchFraudCheckSystem } from "@/lib/fraud-check/systemFraudCheck";
+import {
+  createOrderAccessToken,
+  ORDER_ACCESS_COOKIE,
+} from "@/features/admin/order-confirmation/lib/orderConfirmation";
 
 // Helper function to generate invoice ID
 async function generateInvoiceId(): Promise<string> {
@@ -205,6 +209,21 @@ const orderValidationSchema = z.object({
   offer_discount_amount: z.number().min(0).optional(),
   // Free delivery flag (from free_delivery offer type)
   free_delivery: z.boolean().optional(),
+  // Facebook Ad Tracking fields
+  facebook_tracking: z
+    .object({
+      ad_account_id: z.string().optional(),
+      campaign_id: z.string().optional(),
+      adset_id: z.string().optional(),
+      ad_id: z.string().optional(),
+      click_id: z.string().optional(),
+      captured_at: z.union([z.string(), z.date()]).optional(),
+    })
+    .optional()
+    .nullable(),
+  // Bump order fields
+  is_bump_order: z.boolean().optional(),
+  parent_order_id: z.string().optional(),
 });
 
 export type IOrderType = z.infer<typeof orderValidationSchema>;
@@ -392,7 +411,23 @@ export async function POST(request: NextRequest) {
   try {
     await connectToDatabase();
 
+    // 🔍 Debug: Clone the request to read the body without consuming it
+    const requestClone = request.clone();
+    const rawBody = await requestClone.json();
+    console.log("🔍 Raw request body keys:", Object.keys(rawBody));
+    console.log(
+      "🔍 Raw facebook_tracking in request:",
+      rawBody.facebook_tracking,
+    );
+    console.log("🔍 Full body:", JSON.stringify(rawBody, null, 2));
+
     const payload = await validateRequestBody(request, orderValidationSchema);
+
+    // 🔍 Debug Facebook tracking data after validation
+    console.log(
+      "🔍 Facebook tracking data received after validation:",
+      payload.facebook_tracking,
+    );
 
     // Get client IP for blacklist checking
     const clientIp =
@@ -565,25 +600,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Resolve delivery charge by selected location
-    const delivery = await DeliveryChargeModel.findOne({
-      location: payload.delivery_location,
-      status: "active",
-    }).lean();
-    if (!delivery) {
-      return createSuccessResponse(
-        null,
-        StatusCodes.BAD_REQUEST,
-        "Selected delivery option is unavailable.",
-      );
-    }
-
-    // Compute totals from items
-    // If free_delivery flag is set, override shipping charge to 0
-    const shipping_charge = payload.free_delivery ? 0 : Number(delivery.amount || 0);
-    const computedSubtotal = payload.items.reduce((total, item) => {
-      return total + item.quantity * item.unit_price;
-    }, 0);
+    // The new permanent product/cart rules are evaluated from database data.
+    // payload.free_delivery remains only for the separate earned customer gift.
+    const deliveryQuote = await calculateFreeDeliveryQuote(
+      payload.items.map((item) => ({
+        product_variant_id: item.product_variant_id,
+        quantity: item.quantity,
+      })),
+      payload.delivery_location,
+      payload.subtotal,
+    );
+    const shipping_charge =
+      payload.free_delivery || deliveryQuote.is_free_delivery
+        ? 0
+        : deliveryQuote.base_delivery_charge;
+    const computedSubtotal = deliveryQuote.merchandise_subtotal;
     // Use the provided subtotal (which includes discounts) instead of computed subtotal
     const subtotal = Number(payload.subtotal || computedSubtotal);
     const grand_total = Math.max(0, subtotal + shipping_charge);
@@ -699,11 +730,16 @@ export async function POST(request: NextRequest) {
           );
           // Calculate percentage on product subtotal only, then add delivery
           const productSubtotal = Math.max(0, grand_total - shipping_charge);
-          advance_payment = Math.round((productSubtotal * p) / 100) + shipping_charge;
+          advance_payment =
+            Math.round((productSubtotal * p) / 100) + shipping_charge;
         } else if (opt === "fixed_amount") {
           // Apply fixed amount to product subtotal only, then add delivery
           const productSubtotal = Math.max(0, grand_total - shipping_charge);
-          advance_payment = Math.min(productSubtotal, Math.max(0, Number(gateway.fixed_amount || 0))) + shipping_charge;
+          advance_payment =
+            Math.min(
+              productSubtotal,
+              Math.max(0, Number(gateway.fixed_amount || 0)),
+            ) + shipping_charge;
         }
       }
     }
@@ -832,7 +868,8 @@ export async function POST(request: NextRequest) {
       customer_tag: payload.customer_tag,
 
       is_duplicate: isDuplicate,
-      order_status: payload.order_status,
+      // Storefront orders always start pending. Status changes are server-authorized flows.
+      order_status: "pending",
       payment_method: gateway._id,
       payment_status: payload.payment_status || "unpaid",
 
@@ -855,6 +892,13 @@ export async function POST(request: NextRequest) {
       coupon_discount_type: couponData?.coupon_discount_type,
       coupon_discount_amount: couponData?.coupon_discount_amount,
       coupon_amount: couponData?.coupon_amount,
+
+      // Facebook Ad Tracking
+      facebook_tracking: payload.facebook_tracking || undefined,
+
+      // Bump order fields
+      is_bump_order: payload.is_bump_order || false,
+      parent_order_id: payload.parent_order_id || null,
     });
 
     // Create order items
@@ -900,9 +944,13 @@ export async function POST(request: NextRequest) {
           _id: variant.product_id,
         }).lean()) as any;
 
-        console.log(`🔍 Order API - Checking offers for variant: ${item.product_variant_id}`);
+        console.log(
+          `🔍 Order API - Checking offers for variant: ${item.product_variant_id}`,
+        );
         console.log(`🔍 Variant product_id: ${variant.product_id}`);
-        console.log(`🔍 Product found: ${product ? product._id : null} (${product ? product.title : 'N/A'})`);
+        console.log(
+          `🔍 Product found: ${product ? product._id : null} (${product ? product.title : "N/A"})`,
+        );
         console.log(`🔍 Product offer_products:`, product?.offer_products);
 
         // Check if offer_products exists AND has valid required fields
@@ -950,8 +998,13 @@ export async function POST(request: NextRequest) {
           );
         } else {
           console.log(
-            `ℹ️ No valid offer_products found for product: ${variant.product_id} (${product?.title || 'Unknown'}). Offer data:`,
-            { offer, hasTitle: !!offer?.title, hasType: !!offer?.offer_type, hasProducts: !!offer?.products?.length }
+            `ℹ️ No valid offer_products found for product: ${variant.product_id} (${product?.title || "Unknown"}). Offer data:`,
+            {
+              offer,
+              hasTitle: !!offer?.title,
+              hasType: !!offer?.offer_type,
+              hasProducts: !!offer?.products?.length,
+            },
           );
         }
       } catch (error) {
@@ -982,7 +1035,9 @@ export async function POST(request: NextRequest) {
           .select("_id title slug images regular_price special_price")
           .lean();
 
-        console.log(`🔍 Found ${products.length} products for offer (status: active)`);
+        console.log(
+          `🔍 Found ${products.length} products for offer (status: active)`,
+        );
 
         const offerWithProducts = {
           title: offer.title,
@@ -998,7 +1053,10 @@ export async function POST(request: NextRequest) {
         offersResponse.push(offerWithProducts);
       }
 
-      console.log(`✅ Final offersResponse:`, JSON.stringify(offersResponse, null, 2));
+      console.log(
+        `✅ Final offersResponse:`,
+        JSON.stringify(offersResponse, null, 2),
+      );
 
       // Store earned offers in the order for retrieval on success page
       await OrderModel.findByIdAndUpdate(order._id, {
@@ -1044,7 +1102,9 @@ export async function POST(request: NextRequest) {
     });
 
     // Send IVR call to customer (best-effort, non-blocking)
-    const { sendIVRCallAfterOrder } = await import("@/features/admin/ivr/lib/ivrTrigger");
+    const { sendIVRCallAfterOrder } = await import(
+      "@/features/admin/ivr/lib/ivrTrigger"
+    );
     await sendIVRCallAfterOrder({
       orderId: order._id,
       customerId: customer._id,
@@ -1079,7 +1139,19 @@ export async function POST(request: NextRequest) {
           { $set: { transaction_id: result.tran_id } },
         );
       }
-      return createSuccessResponse(result);
+      const response = createSuccessResponse(result);
+      response.cookies.set(
+        ORDER_ACCESS_COOKIE,
+        createOrderAccessToken(order._id.toString(), customer._id.toString()),
+        {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+          maxAge: 86400,
+          path: "/",
+        },
+      );
+      return response;
     }
 
     // If bKash payment with advance, initiate bKash payment
@@ -1124,11 +1196,26 @@ export async function POST(request: NextRequest) {
             },
           );
 
-          return createSuccessResponse({
+          const response = createSuccessResponse({
             order_id: order._id,
             bkashURL: bkashResult.data.bkashURL,
             paymentID: bkashResult.data.paymentID,
           });
+          response.cookies.set(
+            ORDER_ACCESS_COOKIE,
+            createOrderAccessToken(
+              order._id.toString(),
+              customer._id.toString(),
+            ),
+            {
+              httpOnly: true,
+              sameSite: "lax",
+              secure: process.env.NODE_ENV === "production",
+              maxAge: 86400,
+              path: "/",
+            },
+          );
+          return response;
         } else {
           throw new Error(
             bkashResult.message || "Failed to initialize bKash payment",
@@ -1145,11 +1232,26 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    console.log(`🔍 Final API response - order_id: ${order._id}, offers:`, offersResponse);
-    return createSuccessResponse({
+    console.log(
+      `🔍 Final API response - order_id: ${order._id}, offers:`,
+      offersResponse,
+    );
+    const response = createSuccessResponse({
       order_id: order._id,
       offers: offersResponse.length > 0 ? offersResponse : undefined,
     });
+    response.cookies.set(
+      ORDER_ACCESS_COOKIE,
+      createOrderAccessToken(order._id.toString(), customer._id.toString()),
+      {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 86400,
+        path: "/",
+      },
+    );
+    return response;
   } catch (error) {
     return handleApiError(error);
   }

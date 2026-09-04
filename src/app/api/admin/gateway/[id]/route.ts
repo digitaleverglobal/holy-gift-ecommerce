@@ -9,6 +9,7 @@ import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGate
 import { StatusCodes } from "http-status-codes";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(
   request: NextRequest,
@@ -19,6 +20,12 @@ export async function GET(
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     await connectToDatabase();
     const { id } = await params;
     const gateway = await PaymentGatewayModel.findById(id).lean();
@@ -43,6 +50,11 @@ export async function PUT(
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     await connectToDatabase();
@@ -89,6 +101,12 @@ export async function DELETE(
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     await connectToDatabase();
     const { id } = await params;
     const gateway = await PaymentGatewayModel.findByIdAndDelete(id);

@@ -6,9 +6,14 @@ const toast = {
   },
   error: (message: string, options?: { duration?: number }) => {
     console.error("❌ ERROR:", message);
-    // You can replace this with your actual toast library
   },
 };
+
+import {
+  fallbackExitsFor,
+  resolveStatusFromList,
+} from "@/features/admin/generalSettings/orderStatus/lib/orderStatusShared";
+import { useOrderStatusStore } from "@/store/order-status-store";
 
 // Types for the service
 export interface OrderUpdateData {
@@ -508,130 +513,29 @@ export class OrderUpdateService {
   }
 
   /**
-   * Get allowed status transitions for current status
+   * Get allowed status transitions for current status - reads the client
+   * order-status registry store (Phase 3 cutover). Same resolution as the
+   * useOrderStatuses hook, so the UI can never disagree with what the update
+   * APIs enforce server-side.
    */
   static getAllowedStatusTransitions(currentStatus: string): string[] {
-    const transitions: Record<string, string[]> = {
-      pending: [
-        "pending",
-        "not_responding",
-        "processing",
-        "confirmed",
-        "hold",
-        "cancelled",
-        "delivered",
-        "completed",
-        "returned",
-        "pending_return",
-        "damaged",
-        "hand_delivery",
-        "hand_delivery_completed",
-        "other",
-      ],
-      not_responding: [
-        "pending",
-        "processing",
-        "confirmed",
-        "hold",
-        "cancelled",
-        "delivered",
-        "completed",
-        "returned",
-        "pending_return",
-        "damaged",
-        "hand_delivery",
-        "hand_delivery_completed",
-        "other",
-      ],
-      confirmed: [
-        "processing",
-        "hold",
-        "cancelled",
-        "delivered",
-        "completed",
-        "returned",
-        "pending_return",
-        "damaged",
-        "hand_delivery",
-        "hand_delivery_completed",
-        "other",
-      ],
-      hold: [
-        "pending",
-        "not_responding",
-        "processing",
-        "confirmed",
-        "cancelled",
-        "delivered",
-        "completed",
-        "returned",
-        "pending_return",
-        "damaged",
-        "hand_delivery",
-        "hand_delivery_completed",
-        "other",
-      ],
-      processing: [
-        "confirmed",
-        "hold",
-        "cancelled",
-        "delivered",
-        "completed",
-        "returned",
-        "pending_return",
-        "damaged",
-        "hand_delivery",
-        "hand_delivery_completed",
-        "other",
-      ],
-      in_courier: [
-        "hold",
-        "cod_changed",
-        "delivered",
-        "completed",
-        "pending_return",
-        "returned",
-        "damaged",
-      ],
-      cod_changed: [
-        "delivered",
-        "completed",
-        "pending_return",
-        "returned",
-        "damaged",
-      ],
-      delivered: ["cod_changed", "completed"],
-      completed: [], // No updates allowed
-      cancelled: ["pending", "not_responding", "processing"],
-      pending_return: ["delivered", "completed", "returned", "damaged"],
-      returned: ["completed", "damaged"],
-      hand_delivery: [
-        "hand_delivery_completed",
-        "delivered",
-        "completed",
-        "cancelled",
-        "returned",
-        "damaged",
-      ],
-      hand_delivery_completed: [], // No updates allowed
-      other: [
-        "pending",
-        "not_responding",
-        "processing",
-        "confirmed",
-        "hold",
-        "cancelled",
-        "delivered",
-        "completed",
-        "returned",
-        "pending_return",
-        "damaged",
-        "hand_delivery",
-        "hand_delivery_completed",
-      ],
-    };
+    const slug = (currentStatus || "").toLowerCase().trim();
+    if (!slug) return [];
 
-    return transitions[currentStatus.toLowerCase()] || [];
+    const { transitions, fallbacks, statuses, loadedAt, fetchRegistry } =
+      useOrderStatusStore.getState();
+
+    // Cold store: kick off the registry fetch (fire-and-forget) so the first
+    // validation is not judged against an empty map. Components using
+    // useOrderStatuses normally have the cache warm already.
+    if (loadedAt === null) void fetchRegistry();
+
+    // Direct entry in the effective map; inactive/unknown slugs fall back to
+    // their acts_as category exits (plan section 8 never-stuck rule).
+    const direct = transitions[slug];
+    if (direct) return [...direct];
+    const config = resolveStatusFromList(statuses, slug);
+    return fallbackExitsFor(fallbacks, config.actsAs);
   }
 
   /**

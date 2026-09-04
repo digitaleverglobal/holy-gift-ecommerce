@@ -4,6 +4,7 @@ import { connectToDatabase } from "@/database/db";
 import { getServerAuthSession } from "@/lib/authOptions";
 
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import {
   createSuccessResponse,
@@ -51,6 +52,11 @@ export async function POST(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session?.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
     }
 
     // Parse and validate request body

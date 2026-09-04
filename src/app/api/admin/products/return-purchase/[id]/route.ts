@@ -11,6 +11,7 @@ import { ReturnPurchaseModel } from "@/features/admin/purchase/schema/return-pur
 import { ProductVariantModel } from "@/database/models";
 import { SupplierModel } from "@/features/admin/supplier/schema/supplier.schema";
 import { z } from "zod";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // Validation schema for status update
 const updateReturnPurchaseStatusSchema = z.object({
@@ -34,6 +35,11 @@ export async function GET(
         const session = await getServerAuthSession();
         if (!session || !session.user) {
             throw new AuthorizationError("Unauthorized");
+        }
+
+        // Safe mode check - return empty data if active
+        if (await isSafeModeActive()) {
+            return createSuccessResponse([]);
         }
 
         // Connect to database
@@ -118,6 +124,11 @@ export async function PATCH(
         // Check permissions
         if (!session.user.role.includes('admin') && !session.user.role.includes('manager')) {
             throw new AuthorizationError("Insufficient permissions");
+        }
+
+        // Safe mode check - return empty data if active
+        if (await isSafeModeActive()) {
+            return createSuccessResponse([]);
         }
 
         // Validate request body
@@ -273,6 +284,11 @@ export async function DELETE(
         // Check permissions
         if (!session.user.role.includes('admin') && !session.user.role.includes('manager')) {
             throw new AuthorizationError("Insufficient permissions");
+        }
+
+        // Safe mode check - return empty data if active
+        if (await isSafeModeActive()) {
+            return createSuccessResponse([]);
         }
 
         // Connect to database

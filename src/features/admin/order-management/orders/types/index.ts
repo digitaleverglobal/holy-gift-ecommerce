@@ -2,6 +2,14 @@ export type OrderDetailsProps = {
   _id: string;
   order_status: string;
   invoice_id: string;
+  source_channel?: "internal" | "woocommerce" | "shopify" | "custom" | "pos";
+  source_store_name_snapshot?: string;
+  external_order_number?: string;
+  woo_status?: string;
+  shopify_status?: string;
+  shopify_financial_status?: string;
+  shopify_fulfillment_status?: string;
+  sync_status?: "synced" | "pending" | "needs_review" | "error";
   name?: string;
   phone?: string;
   is_duplicate: boolean;
@@ -175,6 +183,26 @@ export type OrderDetailsProps = {
     role?: string;
   };
   last_updated_at?: Date | string;
+  // 🔹 Facebook Ad Tracking
+  facebook_tracking?: {
+    ad_account_id?: string;
+    campaign_id?: string;
+    adset_id?: string;
+    ad_id?: string;
+    click_id?: string;
+    captured_at?: Date | string;
+  } | null;
+  // 🔹 Cross-sell tracking
+  has_additional_products?: boolean;
+  sale_type?: "normal" | "cs_sell" | "ts_sell";
+  additional_products_amount?: number;
+  // 🔹 Bump order tracking
+  is_bump_order?: boolean;
+  parent_order_id?: string | null;
+  parent_order?: {
+    _id: string;
+    invoice_id: string;
+  };
   __v?: number;
 };
 

@@ -7,6 +7,7 @@ import {
   handleApiError,
 } from "@/lib/errors/error-handler";
 import { NextRequest } from "next/server";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 export async function GET(request: NextRequest) {
   try {
@@ -16,6 +17,11 @@ export async function GET(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse({ categories: [] });
     }
 
     // Connect to database

@@ -10,6 +10,7 @@ import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { z } from "zod";
 import { ProductVariantModel } from "@/database/models";
 import { OrderNoteModel } from "@/features/admin/orders/schema/noteSchema";
@@ -27,6 +28,14 @@ export async function GET(
       return NextResponse.json(
         { status: false, message: "Unauthorized" },
         { status: 401 }
+      );
+    }
+
+    // Safe mode check - return not found if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(
+        { succcess: false, message: "Order not found" },
+        { status: 404 }
       );
     }
 
@@ -149,10 +158,12 @@ export async function GET(
           }
         : null,
       shippingAddress: {
-        mobile: (order.customer as any)?.phone || "",
+        mobile:
+          (order.customer as any)?.phone || order.customer_snapshot?.phone || "",
         alternativeNumber: (order.customer as any)?.alternative_phone || "",
-        name: (order.customer as any)?.name || "",
-        email: (order.customer as any)?.email || "",
+        name: (order.customer as any)?.name || order.customer_snapshot?.name || "",
+        email:
+          (order.customer as any)?.email || order.customer_snapshot?.email || "",
         address:
           order.shipping_address || (order.customer as any)?.address || "",
         district: order.district || (order.customer as any)?.district || "",
@@ -162,7 +173,10 @@ export async function GET(
 
       products: orderItems.map((item: any) => ({
         id: item._id.toString(),
-        name: item.product_variant_id?.product_id?.title || "Unknown Product",
+        name:
+          item.product_variant_id?.product_id?.title ||
+          item.product_title_snapshot ||
+          "Unknown Product",
         image:
           item.product_variant_id?.product_id?.images?.[0] ||
           item.product_variant_id?.image_url?.[0] ||
@@ -211,6 +225,14 @@ export async function GET(
       steadfast_tracking_code: order.steadfast_tracking_code || null,
       courier_submitted_at: order.courier_submitted_at?.toISOString() || null,
       steadfast_consignment_id: order.steadfast_consignment_id || null,
+
+      // Facebook Ad Tracking information
+      facebookTracking: (order as any).facebook_tracking || null,
+
+      // Cross-sell tracking
+      has_additional_products: order.has_additional_products || false,
+      sale_type: order.sale_type || "normal",
+      additional_products_amount: order.additional_products_amount || 0,
 
       // All notes grouped by type for component access
       notes: {
@@ -267,6 +289,17 @@ const updateOrderSchema = z.object({
   coupon_amount: z.number().optional(),
   grand_total: z.number().optional(),
   due_amount: z.number().optional(),
+  // Facebook Ad Tracking fields
+  facebook_tracking: z
+    .object({
+      ad_account_id: z.string().optional(),
+      campaign_id: z.string().optional(),
+      adset_id: z.string().optional(),
+      ad_id: z.string().optional(),
+      click_id: z.string().optional(),
+    })
+    .optional()
+    .nullable(),
 });
 
 export async function PATCH(
@@ -355,6 +388,21 @@ export async function PATCH(
     // Track who updated the order
     updateData.last_updated_by = session.user._id;
     updateData.last_updated_at = new Date();
+
+    // Handle Facebook tracking updates
+    if (validatedData.facebook_tracking !== undefined) {
+      if (validatedData.facebook_tracking === null) {
+        // Clear Facebook tracking
+        updateData.facebook_tracking = undefined;
+      } else {
+        // Update Facebook tracking fields
+        updateData.facebook_tracking = {
+          ...(existingOrder.facebook_tracking as any || {}),
+          ...validatedData.facebook_tracking,
+          captured_at: (existingOrder.facebook_tracking as any)?.captured_at || new Date(),
+        };
+      }
+    }
 
     const updatedOrder = await OrderModel.findByIdAndUpdate(id, updateData, {
       new: true,

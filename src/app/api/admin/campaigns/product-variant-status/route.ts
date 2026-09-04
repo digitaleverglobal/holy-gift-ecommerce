@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { sendResponse } from "@/utils/sendResponse";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import {
   isProductVariantCampaigned,
   isProductCampaigned,
@@ -16,6 +17,13 @@ export async function GET(request: NextRequest) {
     if (!session?.user) {
       return NextResponse.json(sendResponse(false, "Unauthorized", null), {
         status: 401,
+      });
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(sendResponse(true, "Safe mode active", []), {
+        status: 200,
       });
     }
 

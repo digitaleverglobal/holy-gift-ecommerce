@@ -53,6 +53,7 @@ export const orderManagementFiltersSchema = z.object({
   courierSuccessRate: z.string().optional(),
   product: z.string().optional(),
   paymentStatus: z.string().optional(),
+  sellType: z.string().optional(),
 
   // Boolean filters
   courierCharged: z
@@ -99,23 +100,39 @@ export interface OrderTableData {
   status: string;
   notes: string;
 
+  // Commerce channel provenance
+  source_channel?: "internal" | "woocommerce" | "shopify" | "custom" | "pos";
+  source_store_name_snapshot?: string;
+  external_order_number?: string;
+  woo_status?: string;
+  shopify_status?: string;
+  shopify_financial_status?: string;
+  shopify_fulfillment_status?: string;
+  sync_status?: "synced" | "pending" | "needs_review" | "error";
+
   // Customer info
   customer: {
     _id: string;
     name: string;
     phone: string;
+    email?: string;
+    is_snapshot?: boolean;
   };
 
   // Products
   items: Array<{
     _id: string;
-    product_variant_id: {
+    product_variant_id?: {
       product_id: {
         name: string;
-      };
+      } | null;
       color?: string;
       size?: string;
-    };
+    } | null;
+    product_title_snapshot?: string;
+    variant_title_snapshot?: string;
+    sku_snapshot?: string;
+    mapping_status?: "mapped" | "unmapped" | "conflict" | "ignored";
     quantity: number;
     unit_price: number;
     subtotal: number;
@@ -159,6 +176,19 @@ export interface OrderTableData {
 
   // Payment status
   payment_status: string;
+
+  // Cross-sell tracking
+  has_additional_products?: boolean;
+  sale_type?: "normal" | "cs_sell" | "ts_sell";
+  additional_products_amount?: number;
+
+  // Bump order tracking
+  is_bump_order?: boolean;
+  parent_order_id?: string | null;
+  parent_order?: {
+    _id: string;
+    invoice_id: string;
+  };
 }
 
 // ==================== COURIER TRACKING MODAL TYPES ====================
@@ -236,6 +266,12 @@ export const DUPLICATE_ORDER_OPTIONS = [
   { value: "all", label: "All" },
   { value: "true", label: "Yes" },
   { value: "false", label: "No" },
+] as const;
+
+export const SELL_TYPE_OPTIONS = [
+  { value: "all", label: "All" },
+  { value: "bump", label: "Bump" },
+  { value: "cross", label: "Cross" },
 ] as const;
 
 // ==================== API RESPONSE TYPES ====================

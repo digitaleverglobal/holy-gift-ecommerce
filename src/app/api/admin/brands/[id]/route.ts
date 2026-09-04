@@ -15,6 +15,7 @@ import { updateBrandSchema } from "@/features/admin/brands/validation/brand.vali
 import { BrandModel } from "@/features/admin/brands/schema/brand.schema";
 import mongoose from "mongoose";
 import { uploadToSpaces, deleteFromSpaces } from "@/lib/uploadToCloud";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 interface RouteParams {
   params: { id: string };
@@ -26,6 +27,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse(null);
     }
 
     // Await params and extract ID

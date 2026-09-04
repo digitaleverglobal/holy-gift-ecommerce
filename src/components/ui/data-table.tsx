@@ -38,6 +38,14 @@ interface DataTableProps<TData, TValue> {
   searchKey?: string;
   searchPlaceholder?: string;
   customFilter?: React.ReactNode;
+  // API-based pagination
+  pagination?: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  onPageChange?: (page: number) => void;
 }
 
 export function DataTable<TData, TValue>({
@@ -46,6 +54,8 @@ export function DataTable<TData, TValue>({
   searchKey,
   searchPlaceholder = "Search...",
   customFilter,
+  pagination,
+  onPageChange,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -70,16 +80,19 @@ export function DataTable<TData, TValue>({
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
-    initialState: {
-      pagination: {
-        pageSize: 10,
+    // Only use client-side pagination if API pagination is not provided
+    ...(pagination ? {} : {
+      getPaginationRowModel: getPaginationRowModel(),
+      initialState: {
+        pagination: {
+          pageSize: 10,
+        },
       },
-    },
+    }),
     state: {
       sorting,
       columnFilters,
@@ -89,21 +102,23 @@ export function DataTable<TData, TValue>({
   });
 
   return (
-    <div className="w-full bg-white">
-      <div className="flex items-center py-4 gap-4">
+    <div className="w-full min-w-0 bg-white">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center py-3 sm:py-4 gap-3 sm:gap-4 px-2 sm:px-0">
         {searchKey && (
           <Input
             placeholder={searchPlaceholder}
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
-            className="max-w-sm"
+            className="max-w-xs w-full text-sm h-8 sm:h-9"
           />
         )}
-        {customFilter && <div className="flex-shrink-0">{customFilter}</div>}
+        {customFilter && <div className="flex-shrink-0 w-full sm:w-auto">{customFilter}</div>}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="ml-auto">
-              Columns <ChevronDown className="ml-2 h-4 w-4" />
+            <Button variant="outline" className="ml-auto w-full sm:w-auto h-8 sm:h-9 text-xs sm:text-sm">
+              <span className="hidden xs:inline">Columns</span>
+              <span className="xs:hidden">Cols</span>
+              <ChevronDown className="ml-1 sm:ml-2 h-3 w-3 sm:h-4 sm:w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -127,14 +142,14 @@ export function DataTable<TData, TValue>({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div className="rounded-md border">
-        <Table>
+      <div className="w-full max-w-full overflow-x-auto rounded-md border [-webkit-overflow-scrolling:touch]">
+        <Table className="min-w-[720px] border-collapse">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   return (
-                    <TableHead key={header.id}>
+                    <TableHead key={header.id} className="px-2 sm:px-3 py-2 text-xs whitespace-nowrap">
                       {header.isPlaceholder
                         ? null
                         : flexRender(
@@ -156,7 +171,7 @@ export function DataTable<TData, TValue>({
                   className={index % 2 !== 0 ? "bg-amber-50" : ""}
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell key={cell.id} className="px-2 sm:px-3 py-2 text-xs whitespace-nowrap">
                       {flexRender(
                         cell.column.columnDef.cell,
                         cell.getContext()
@@ -177,6 +192,72 @@ export function DataTable<TData, TValue>({
             )}
           </TableBody>
         </Table>
+      </div>
+      <div className="flex flex-col sm:flex-row items-center justify-between py-3 sm:py-4 gap-3 sm:gap-4 px-2 sm:px-0">
+        <div className="flex-1 text-xs sm:text-sm text-muted-foreground text-center sm:text-left">
+          {pagination
+            ? `${pagination.total} row(s) total.`
+            : `${table.getFilteredRowModel().rows.length} row(s) total.`}
+        </div>
+        <div className="flex items-center gap-1 sm:gap-2 flex-wrap justify-center sm:justify-end">
+          {pagination ? (
+            // API-based pagination
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onPageChange?.(pagination.page - 1)}
+                disabled={pagination.page <= 1}
+                className="h-7 sm:h-8 px-2 sm:px-3 text-xs sm:text-sm"
+              >
+                <span className="hidden xs:inline">Previous</span>
+                <span className="xs:hidden">Prev</span>
+              </Button>
+              <div className="flex items-center gap-1 text-xs sm:text-sm">
+                <span className="font-medium">
+                  {pagination.page}/{pagination.totalPages}
+                </span>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onPageChange?.(pagination.page + 1)}
+                disabled={pagination.page >= pagination.totalPages}
+                className="h-7 sm:h-8 px-2 sm:px-3 text-xs sm:text-sm"
+              >
+                Next
+              </Button>
+            </>
+          ) : (
+            // Client-side pagination
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.previousPage()}
+                disabled={!table.getCanPreviousPage()}
+                className="h-7 sm:h-8 px-2 sm:px-3 text-xs sm:text-sm"
+              >
+                <span className="hidden xs:inline">Previous</span>
+                <span className="xs:hidden">Prev</span>
+              </Button>
+              <div className="flex items-center gap-1 text-xs sm:text-sm">
+                <span className="font-medium">
+                  {table.getState().pagination.pageIndex + 1}/{table.getPageCount()}
+                </span>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.nextPage()}
+                disabled={!table.getCanNextPage()}
+                className="h-7 sm:h-8 px-2 sm:px-3 text-xs sm:text-sm"
+              >
+                Next
+              </Button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

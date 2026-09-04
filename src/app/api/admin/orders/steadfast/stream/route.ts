@@ -9,6 +9,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // In-memory job storage (in production, use Redis or similar)
 const jobs = new Map<string, {
@@ -60,6 +61,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
 
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json({
+        success: true,
+        jobId: `safe_mode_${Date.now()}`,
+      });
+    }
+
     const body = await request.json();
     const { orderIds, account_id } = body;
 
@@ -107,6 +116,11 @@ export async function POST(request: NextRequest) {
  * GET - SSE stream for job progress
  */
 export async function GET(request: NextRequest) {
+  // Safe mode check - return empty data if active
+  if (await isSafeModeActive()) {
+    return NextResponse.json({ success: false, message: "Safe mode is active" }, { status: 403 });
+  }
+
   const jobId = request.nextUrl.searchParams.get("jobId");
 
   if (!jobId) {
@@ -271,7 +285,10 @@ async function processBulkSteadfastOrders(
       });
 
       const products = orderItems.map((item: any) => ({
-        name: item.product_variant_id?.product_id?.name || "Product",
+        name:
+          item.product_variant_id?.product_id?.name ||
+          item.product_title_snapshot ||
+          "Product",
         quantity: item.quantity,
       }));
 
@@ -280,17 +297,24 @@ async function processBulkSteadfastOrders(
         invoiceId: order.invoice_id,
         steadfastInvoiceId: (order as any).steadfast_invoice_id,
         shippingAddress: {
-          name: (order.customer as any)?.name || "Customer Name",
-          mobile: (order.customer as any)?.phone || "",
+          name:
+            (order.customer as any)?.name ||
+            order.customer_snapshot?.name ||
+            "Customer Name",
+          mobile:
+            (order.customer as any)?.phone || order.customer_snapshot?.phone || "",
           alternativeNumber: (order.customer as any)?.alternative_phone || undefined,
-          email: (order.customer as any)?.email || undefined,
+          email:
+            (order.customer as any)?.email ||
+            order.customer_snapshot?.email ||
+            undefined,
           address: order.shipping_address,
           district: order.district,
         },
         customer: {
-          name: (order.customer as any)?.name,
-          phone: (order.customer as any)?.phone,
-          email: (order.customer as any)?.email,
+          name: (order.customer as any)?.name || order.customer_snapshot?.name,
+          phone: (order.customer as any)?.phone || order.customer_snapshot?.phone,
+          email: (order.customer as any)?.email || order.customer_snapshot?.email,
         },
         orderSummary: {
           grandTotal: order.grand_total,

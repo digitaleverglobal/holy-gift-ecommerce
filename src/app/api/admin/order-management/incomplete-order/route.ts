@@ -19,6 +19,7 @@ import z from "zod";
 import { getToken } from "next-auth/jwt";
 import { env } from "@/config";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // ---------------- Validation Schema ----------------
 const orderValidationSchema = z.object({
@@ -212,9 +213,15 @@ export async function GET(req: NextRequest) {
       console.log("getToken final: null -> throwing AuthorizationError");
       throw new AuthorizationError("Unauthorized");
     }
+
+    // Safe mode check - return empty data if active
+    if (await isSafeModeActive()) {
+      return createSuccessResponse([]);
+    }
+
     const currentUser = token.user as any;
     console.log("Current User:", currentUser);
-    const isSuperAdmin = currentUser.role === "superadmin";
+    const isSuperAdmin = currentUser.role === "superadmin" || currentUser.role === "masteradmin";
     console.log("Is Super Admin:", isSuperAdmin);
     const url = new URL(req.url);
     const params = url.searchParams;

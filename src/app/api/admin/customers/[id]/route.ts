@@ -5,6 +5,7 @@ import { CustomerTagModel } from "@/features/admin/generalSettings/customerTag/s
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import handleZodError from "@/utils/handleZodError";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 
 // Validation schema for customer update
 const updateCustomerSchema = z.object({
@@ -29,6 +30,14 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json(
         { status: false, message: "Unauthorized" },
         { status: 401 }
+      );
+    }
+
+    // Safe mode check - return not found if active
+    if (await isSafeModeActive()) {
+      return NextResponse.json(
+        { status: false, message: "Customer not found" },
+        { status: 404 }
       );
     }
 

@@ -17,6 +17,27 @@ export interface IFollowUp {
   assigned_at?: Date;
   created_at: Date;
   updated_at: Date;
+
+  // ═══════════════════════════════════════════════════════════════
+  // 🆕 NEW: Skip Follow-up Feature
+  // ═══════════════════════════════════════════════════════════════
+  skip_followup?: boolean;
+  skip_reason?: string;
+  skip_date?: Date;
+  skip_created_by?: Types.ObjectId; // Admin who skipped
+
+  // ═══════════════════════════════════════════════════════════════
+  // 🆕 NEW: Birthday Follow-up Tracking
+  // ═══════════════════════════════════════════════════════════════
+  is_birthday_followup?: boolean;
+  birthday_alert_sent?: boolean;
+  birthday_alert_date?: Date;
+  birthday_for_year?: number;
+
+  // ═══════════════════════════════════════════════════════════════
+  // 🆕 NEW: Order Reference
+  // ═══════════════════════════════════════════════════════════════
+  order_id?: Types.ObjectId; // Link to original order
 }
 
 const FollowUpSchema = new Schema<IFollowUp>(
@@ -83,11 +104,78 @@ const FollowUpSchema = new Schema<IFollowUp>(
     assigned_at: {
       type: Date,
     },
+
+    // ═══════════════════════════════════════════════════════════════
+    // 🆕 NEW: Skip Follow-up Feature
+    // ═══════════════════════════════════════════════════════════════
+    skip_followup: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    skip_reason: {
+      type: String,
+    },
+    skip_date: {
+      type: Date,
+    },
+    skip_created_by: {
+      type: Schema.Types.ObjectId,
+      ref: "Admins",
+    },
+
+    // ═══════════════════════════════════════════════════════════════
+    // 🆕 NEW: Birthday Follow-up Tracking
+    // ═══════════════════════════════════════════════════════════════
+    is_birthday_followup: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    birthday_alert_sent: {
+      type: Boolean,
+      default: false,
+    },
+    birthday_alert_date: {
+      type: Date,
+    },
+    // Identifies the birthday occurrence, independently of when the reminder runs.
+    birthday_for_year: {
+      type: Number,
+    },
+
+    // ═══════════════════════════════════════════════════════════════
+    // 🆕 NEW: Order Reference
+    // ═══════════════════════════════════════════════════════════════
+    order_id: {
+      type: Schema.Types.ObjectId,
+      ref: "Order",
+      index: true,
+    },
   },
   {
     timestamps: true,
-  }
+  },
 );
+
+// ═══════════════════════════════════════════════════════════════
+// 🆕 NEW: Indexes for Performance Optimization
+// ═══════════════════════════════════════════════════════════════
+
+// Birthday query optimization
+FollowUpSchema.index({ schedule_date: 1, is_birthday_followup: 1 });
+
+// Skip filter optimization
+FollowUpSchema.index({ skip_followup: 1, schedule_date: 1 });
+
+// Customer-based queries
+FollowUpSchema.index({ customer_id: 1, skip_followup: 1 });
+
+// Assignment filtering
+FollowUpSchema.index({ assigned_to: 1, status: 1, skip_followup: 1 });
+
+// Order-based queries
+FollowUpSchema.index({ order_id: 1 });
 
 export const FollowUpModel =
   models.FollowUp || model<IFollowUp>("FollowUp", FollowUpSchema);
