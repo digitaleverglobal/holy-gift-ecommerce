@@ -26,6 +26,10 @@ import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSet
 import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { fetchFraudCheckSystem } from "@/lib/fraud-check/systemFraudCheck";
+import {
+  createOrderAccessToken,
+  ORDER_ACCESS_COOKIE,
+} from "@/features/admin/order-confirmation/lib/orderConfirmation";
 
 // Helper function to generate invoice ID
 async function generateInvoiceId(): Promise<string> {
@@ -864,7 +868,8 @@ export async function POST(request: NextRequest) {
       customer_tag: payload.customer_tag,
 
       is_duplicate: isDuplicate,
-      order_status: payload.order_status,
+      // Storefront orders always start pending. Status changes are server-authorized flows.
+      order_status: "pending",
       payment_method: gateway._id,
       payment_status: payload.payment_status || "unpaid",
 
@@ -1134,7 +1139,19 @@ export async function POST(request: NextRequest) {
           { $set: { transaction_id: result.tran_id } },
         );
       }
-      return createSuccessResponse(result);
+      const response = createSuccessResponse(result);
+      response.cookies.set(
+        ORDER_ACCESS_COOKIE,
+        createOrderAccessToken(order._id.toString(), customer._id.toString()),
+        {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+          maxAge: 86400,
+          path: "/",
+        },
+      );
+      return response;
     }
 
     // If bKash payment with advance, initiate bKash payment
@@ -1179,11 +1196,26 @@ export async function POST(request: NextRequest) {
             },
           );
 
-          return createSuccessResponse({
+          const response = createSuccessResponse({
             order_id: order._id,
             bkashURL: bkashResult.data.bkashURL,
             paymentID: bkashResult.data.paymentID,
           });
+          response.cookies.set(
+            ORDER_ACCESS_COOKIE,
+            createOrderAccessToken(
+              order._id.toString(),
+              customer._id.toString(),
+            ),
+            {
+              httpOnly: true,
+              sameSite: "lax",
+              secure: process.env.NODE_ENV === "production",
+              maxAge: 86400,
+              path: "/",
+            },
+          );
+          return response;
         } else {
           throw new Error(
             bkashResult.message || "Failed to initialize bKash payment",
@@ -1204,10 +1236,22 @@ export async function POST(request: NextRequest) {
       `🔍 Final API response - order_id: ${order._id}, offers:`,
       offersResponse,
     );
-    return createSuccessResponse({
+    const response = createSuccessResponse({
       order_id: order._id,
       offers: offersResponse.length > 0 ? offersResponse : undefined,
     });
+    response.cookies.set(
+      ORDER_ACCESS_COOKIE,
+      createOrderAccessToken(order._id.toString(), customer._id.toString()),
+      {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 86400,
+        path: "/",
+      },
+    );
+    return response;
   } catch (error) {
     return handleApiError(error);
   }
