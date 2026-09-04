@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
-import { auth } from "@/auth";
+import { getServerAuthSession } from "@/lib/authOptions";
 import type { NextRequest } from "next/server";
 
 /**
@@ -11,7 +11,7 @@ import type { NextRequest } from "next/server";
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await auth();
+    const session = await getServerAuthSession();
 
     if (!session?.user) {
       return NextResponse.json(
@@ -106,7 +106,7 @@ export async function POST(request: NextRequest) {
  */
 export async function GET(request: NextRequest) {
   try {
-    const session = await auth();
+    const session = await getServerAuthSession();
 
     if (!session?.user) {
       return NextResponse.json(
