@@ -8,7 +8,7 @@ import {
 } from "../../types/customer";
 
 export const getCustomers = async (
-  params?: CustomerQueryParams
+  params?: CustomerQueryParams,
 ): Promise<CustomerResponse> => {
   const queryString = params
     ? "?" +
@@ -16,7 +16,7 @@ export const getCustomers = async (
         .filter(([_, v]) => v !== undefined && v !== null && v !== "")
         .map(
           ([k, v]) =>
-            `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`
+            `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`,
         )
         .join("&")
     : "";
@@ -30,7 +30,7 @@ export const getCustomers = async (
 
   try {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/customers${queryString}`,
+      `${process.env.NEXT_PUBLIC_API_URL}/customers/analytics${queryString}`,
 
       {
         method: "GET",
@@ -40,7 +40,7 @@ export const getCustomers = async (
         },
         cache: "no-store",
         signal: controller.signal,
-      }
+      },
     );
 
     clearTimeout(timeoutId);
@@ -52,8 +52,10 @@ export const getCustomers = async (
     return response.json();
   } catch (error) {
     clearTimeout(timeoutId);
-    if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error('Request timeout: Failed to fetch customers within 30 seconds');
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error(
+        "Request timeout: Failed to fetch customers within 30 seconds",
+      );
     }
     throw error;
   }
@@ -79,22 +81,24 @@ export const getCustomersSummary =
           method: "GET",
           cache: "no-store",
           signal: controller.signal,
-        }
+        },
       );
 
       clearTimeout(timeoutId);
 
       if (!response.ok) {
         throw new Error(
-          `Failed to fetch customer summary: ${response.statusText}`
+          `Failed to fetch customer summary: ${response.statusText}`,
         );
       }
 
       return response.json();
     } catch (error) {
       clearTimeout(timeoutId);
-      if (error instanceof Error && error.name === 'AbortError') {
-        throw new Error('Request timeout: Failed to fetch customer summary within 30 seconds');
+      if (error instanceof Error && error.name === "AbortError") {
+        throw new Error(
+          "Request timeout: Failed to fetch customer summary within 30 seconds",
+        );
       }
       throw error;
     }
@@ -120,7 +124,7 @@ export const getCustomerTagsServer = async () => {
         },
         cache: "no-store",
         signal: controller.signal,
-      }
+      },
     );
 
     clearTimeout(timeoutId);
@@ -132,8 +136,10 @@ export const getCustomerTagsServer = async () => {
     return response.json();
   } catch (error) {
     clearTimeout(timeoutId);
-    if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error('Request timeout: Failed to fetch customer tags within 30 seconds');
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error(
+        "Request timeout: Failed to fetch customer tags within 30 seconds",
+      );
     }
     throw error;
   }
@@ -159,7 +165,7 @@ export const getCustomerByIdServer = async (customerId: string) => {
         },
         cache: "no-store",
         signal: controller.signal,
-      }
+      },
     );
 
     clearTimeout(timeoutId);
@@ -172,8 +178,10 @@ export const getCustomerByIdServer = async (customerId: string) => {
     return response.json();
   } catch (error) {
     clearTimeout(timeoutId);
-    if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error('Request timeout: Failed to fetch customer within 30 seconds');
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error(
+        "Request timeout: Failed to fetch customer within 30 seconds",
+      );
     }
     throw error;
   }

@@ -23,6 +23,11 @@ export default async function Page({
   }
 
   try {
+    const numericParam = (value: string | string[] | undefined) => {
+      if (typeof value !== "string" || value === "") return undefined;
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : undefined;
+    };
     const [customersResponse, customerTagsResponse] = await Promise.all([
       getCustomers({
         page: Number(params.page) || 1,
@@ -34,8 +39,8 @@ export default async function Page({
         created_end_date: params.created_end_date as string,
         last_order_start_date: params.last_order_start_date as string,
         last_order_end_date: params.last_order_end_date as string,
-        min_orders: Number(params.min_orders) || undefined,
-        max_orders: Number(params.max_orders) || undefined,
+        min_orders: numericParam(params.min_orders),
+        max_orders: numericParam(params.max_orders),
         order_statuses: params.order_statuses as string,
         product: params.product as string,
         courier_success_rate: (params.courier_success_rate as string) || "all",
@@ -43,8 +48,22 @@ export default async function Page({
         tag: params.tag as string,
         level: params.level as string,
         district: params.district as string,
-        min_order_amount: Number(params.min_order_amount) || undefined,
-        max_order_amount: Number(params.max_order_amount) || undefined,
+        min_order_amount: numericParam(params.min_order_amount),
+        max_order_amount: numericParam(params.max_order_amount),
+        status_counts: params.status_counts as string,
+        product_ids: params.product_ids as string,
+        product_match: params.product_match as "any" | "all" | "none",
+        min_courier_orders: numericParam(params.min_courier_orders),
+        max_courier_orders: numericParam(params.max_courier_orders),
+        min_success_rate: numericParam(params.min_success_rate),
+        max_success_rate: numericParam(params.max_success_rate),
+        min_average_order_value: numericParam(params.min_average_order_value),
+        max_average_order_value: numericParam(params.max_average_order_value),
+        first_order_start_date: params.first_order_start_date as string,
+        first_order_end_date: params.first_order_end_date as string,
+        order_start_date: params.order_start_date as string,
+        order_end_date: params.order_end_date as string,
+        segment: params.segment as string,
       }),
       getCustomerTagsServer(),
     ]);
