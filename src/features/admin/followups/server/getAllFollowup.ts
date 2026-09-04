@@ -8,6 +8,8 @@ import { getServerAuthSession } from "@/lib/authOptions";
 
 // Import models from centralized models file to ensure they're registered
 import { CustomerModel, FollowUpModel } from "@/database/models";
+import { reconcileNextBirthdayFollowUps } from "./birthdayFollowupService";
+import { verifyAndCreateMissingFollowUps } from "./autoCreateFollowup";
 
 interface IGetAllFollowupsResponse {
   success: boolean;
@@ -25,13 +27,38 @@ interface IGetAllFollowupsResponse {
   error?: string;
 }
 
+let lastReconciliationAt = 0;
+let reconciliationPromise: Promise<void> | null = null;
+
+async function reconcileFollowUpsIfNeeded(): Promise<void> {
+  const fifteenMinutes = 15 * 60 * 1000;
+  if (Date.now() - lastReconciliationAt < fifteenMinutes) return;
+  if (!reconciliationPromise) {
+    reconciliationPromise = Promise.allSettled([
+      reconcileNextBirthdayFollowUps(),
+      verifyAndCreateMissingFollowUps(),
+    ])
+      .then((results) => {
+        for (const result of results) {
+          if (result.status === "rejected")
+            console.error("Follow-up reconciliation failed:", result.reason);
+        }
+        lastReconciliationAt = Date.now();
+      })
+      .finally(() => {
+        reconciliationPromise = null;
+      });
+  }
+  await reconciliationPromise;
+}
+
 /**
  * Get all follow-ups with filtering and pagination
  * @param filters - Filter and pagination parameters
  * @returns Follow-up records with pagination info
  */
 export async function getAllFollowup(
-  filters: IFollowUpFilters = {}
+  filters: IFollowUpFilters = {},
 ): Promise<IGetAllFollowupsResponse> {
   try {
     const {
@@ -58,8 +85,15 @@ export async function getAllFollowup(
       throw new Error("Unauthorized: Please log in to continue");
     }
 
+    // No deployment cron is required. Every authenticated visit repairs missing
+    // birthday reminders and pre-creates the next occurrence.
+    // Also backfill status changes that came through legacy imports/webhooks.
+    // A bounded batch and short in-process cache keep page latency predictable.
+    await reconcileFollowUpsIfNeeded();
+
     const currentUser = session.user as any;
-    const isSuperAdmin = currentUser.role === "superadmin" || currentUser.role === "masteradmin";
+    const isSuperAdmin =
+      currentUser.role === "superadmin" || currentUser.role === "masteradmin";
 
     // Build query object
     const query: any = {};
@@ -350,7 +384,7 @@ export async function getAllFollowup(
 
         // Find position after order_id lookup
         const searchIndex = pipeline.findIndex(
-          (p) => p.$unwind?.path === "$order_id"
+          (p) => p.$unwind?.path === "$order_id",
         );
         if (searchIndex !== -1) {
           const cleanSearch = search.replace(/[^\w\s]/g, ""); // Remove special chars
@@ -390,15 +424,22 @@ export async function getAllFollowup(
 
         // 1. Search by phone number (directly in follow-ups) - clean the search term
         const cleanSearch = search.replace(/[^\w\s]/g, ""); // Remove special chars for better matching
-        searchConditions.push({ phone: { $regex: cleanSearch, $options: "i" } });
+        searchConditions.push({
+          phone: { $regex: cleanSearch, $options: "i" },
+        });
 
         // 2. Search by customer name (via customer_id lookup)
         const customers = await CustomerModel.find({
-          name: { $regex: search, $options: "i" } },
-        ).select("_id");
+          name: { $regex: search, $options: "i" },
+        }).select("_id");
         const customerIds = customers.map((c: any) => c._id);
-        console.log(`👤 Found ${customerIds.length} customers matching name "${search}"`);
-        console.log(`   Customer IDs:`, customerIds.map((id: any) => id.toString()));
+        console.log(
+          `👤 Found ${customerIds.length} customers matching name "${search}"`,
+        );
+        console.log(
+          `   Customer IDs:`,
+          customerIds.map((id: any) => id.toString()),
+        );
         if (customerIds.length > 0) {
           searchConditions.push({ customer_id: { $in: customerIds } });
           console.log(`   ✅ Added customer_id condition to search`);
@@ -406,15 +447,26 @@ export async function getAllFollowup(
 
         // 3. Search by order number/invoice (via order_id lookup) - use mongoose connection directly
         try {
-          const orders = await mongoose.connection.db.collection("orders").find({
-            $or: [
-              { invoice_id: { $regex: search, $options: "i" } },
-              { order_number: { $regex: search, $options: "i" } },
-            ],
-          }).project({ _id: 1 }).toArray();
+          const database = mongoose.connection.db;
+          if (!database) throw new Error("Database connection is not ready");
+          const orders = await database
+            .collection("orders")
+            .find({
+              $or: [
+                { invoice_id: { $regex: search, $options: "i" } },
+                { order_number: { $regex: search, $options: "i" } },
+              ],
+            })
+            .project({ _id: 1 })
+            .toArray();
           const orderIds = orders.map((o: any) => o._id);
-          console.log(`📦 Found ${orderIds.length} orders matching invoice/order number "${search}"`);
-          console.log(`   Order IDs:`, orderIds.map((id: any) => id.toString()));
+          console.log(
+            `📦 Found ${orderIds.length} orders matching invoice/order number "${search}"`,
+          );
+          console.log(
+            `   Order IDs:`,
+            orderIds.map((id: any) => id.toString()),
+          );
           if (orderIds.length > 0) {
             searchConditions.push({ order_id: { $in: orderIds } });
             console.log(`   ✅ Added order_id condition to search`);
@@ -426,7 +478,11 @@ export async function getAllFollowup(
         // Apply OR condition with all search possibilities
         if (searchConditions.length > 0) {
           query.$or = searchConditions;
-          console.log("✅ Search query constructed with", searchConditions.length, "conditions");
+          console.log(
+            "✅ Search query constructed with",
+            searchConditions.length,
+            "conditions",
+          );
           console.log("   Query:", JSON.stringify(query, null, 2));
         } else {
           console.warn("⚠️  No search conditions were constructed!");
@@ -436,7 +492,9 @@ export async function getAllFollowup(
       // Get total count with logging
       console.log("🔍 Counting documents with query...");
       totalItems = await FollowUpModel.countDocuments(query);
-      console.log(`   Found ${totalItems} total follow-ups matching query (with search and all filters)`);
+      console.log(
+        `   Found ${totalItems} total follow-ups matching query (with search and all filters)`,
+      );
 
       // Build query with population
       const queryBuilder = FollowUpModel.find(query)

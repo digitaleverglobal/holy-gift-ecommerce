@@ -638,8 +638,8 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - `GET /api/admin/followups/auto-create/verify` - Verify orders needing follow-ups
 - `GET /api/admin/followups/birthday-check` - Get upcoming birthdays
 - `POST /api/admin/followups/birthday-check` - Manual birthday follow-up creation
-- `GET /api/admin/followups/birthday-cron` - Birthday cron job status
-- `POST /api/admin/followups/birthday-cron` - Birthday cron job trigger
+- `GET /api/admin/followups/birthday-cron` - Optional authenticated birthday diagnostics (not required by production automation)
+- `POST /api/admin/followups/birthday-cron` - Optional authenticated manual fallback (no scheduled caller required)
 - `POST /api/admin/followups/bulk` - Bulk operations
 - `GET /api/admin/followups/bulk` - Get bulk operations info
 - `GET /api/admin/followups/[id]` - Get follow-up details
@@ -746,25 +746,26 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - **SMS Integration** - Send SMS notifications for follow-ups
 - **Details Modal** - Comprehensive follow-up information view
 - **Skip/Restore** - Mark follow-ups as skipped with reasons
-- **Birthday Cron Jobs** - Scheduled birthday follow-up creation
+- **Cron-free Birthday Automation** - The next annual reminder is persisted on DOB update and repaired from the authenticated follow-up read path
 - **Alert Management** - Track all notifications with delivery status
 
 **Follow-up Features:**
 - Automatic creation on order delivery/completion (3-day default schedule)
-- Birthday follow-ups created 3 days before customer's birthday
-- Duplicate detection to prevent multiple follow-ups
+- Birthday follow-ups are persisted with a schedule exactly 3 days before the customer's next birthday
+- Deterministic IDs and atomic upserts prevent duplicates across webhook retries and multiple app replicas
 - Employee assignment with round-robin option
 - Comprehensive search with MongoDB $or queries
 - Pagination reset on filter changes
 - No assigned_to requirement (follow-ups for all delivered orders)
-- Manual trigger API for birthday follow-ups
-- Cron job support for automatic birthday checks
+- DOB updates immediately create/recreate the next reminder for the editing admin/agent
+- Authenticated, throttled reconciliation repairs legacy/missed order and birthday follow-ups
+- No DigitalOcean cron, `CRON_API_KEY`, `BIRTHDAY_CRON_ENABLED`, `BIRTHDAY_CRON_DAYS_AHEAD`, or `BIRTHDAY_CRON_TIMEZONE` configuration is required
 - Debug scripts for troubleshooting
 
 **API Endpoints:**
 - `POST /api/admin/followups/auto-create` - Manual/bulk follow-up creation
 - `GET /api/admin/followups/birthday-check` - Get upcoming birthdays
-- `POST /api/admin/followups/birthday-cron` - Birthday cron job trigger
+- `POST /api/admin/followups/birthday-cron` - Optional authenticated manual/diagnostic fallback
 - `POST /api/admin/followups/bulk` - Bulk operations (create, transfer, update-status, add-tags, remove, export)
 - `POST /api/admin/followups/[id]/skip` - Skip follow-up
 - `DELETE /api/admin/followups/[id]/skip` - Restore skipped follow-up
@@ -774,6 +775,7 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 **Documentation:**
 - [Follow-up System Upgrade](./FOLLOW_UP_SYSTEM_UPGRADE.md) - Complete feature documentation
 - [Follow-up Testing Guide](./FOLLOW_UP_TESTING_GUIDE.md) - Testing procedures and scripts
+- [Cron-free Follow-up Automation](./docs/FOLLOW_UP_AUTOMATION.md) - Runtime behavior and production setup
 
 ### 7. **Employee Management**
 - **Admins**: Admin user management
@@ -1285,12 +1287,10 @@ The checkout supports two permanent free-delivery qualification rules:
   - Customer update API integration
 
 - **Phase 4:** Birthday Follow-up Service
-  - Upcoming birthday detection (configurable days ahead)
-  - Birthday follow-up creation with flags
-  - Duplicate prevention
-  - Round-robin employee assignment
-  - Dry-run mode for testing
-  - Statistics dashboard
+  - Next annual birthday occurrence is created when DOB is saved
+  - Reminder schedule is exactly three days before the birthday
+  - Existing incorrect birthday-day reminders are upgraded during reconciliation
+  - Deterministic occurrence identity prevents duplicate yearly reminders
 
 - **Phase 5:** Enhanced Follow-up Features
   - Skip/restore follow-up functionality
@@ -1306,13 +1306,14 @@ The checkout supports two permanent free-delivery qualification rules:
   - Order reference column
   - Enhanced table layout
 
-- **Phase 7:** Scheduled Jobs & Notifications
-  - Birthday cron job service
+- **Phase 7:** Cron-free Reconciliation & Notifications
+  - Authenticated Follow-ups reads run throttled, idempotent reconciliation
+  - Legacy/missed delivered and completed orders are repaired in bounded batches
+  - Birthday reminders are pre-created for the next occurrence, so no daily scheduler is needed
   - Notification system (in-app, email, SMS)
   - Alert management schema
   - Delivery status tracking
-  - API key authentication
-  - Daily birthday summaries
+  - The legacy cron endpoint remains only as an optional authenticated diagnostic/manual fallback
 
 - **Phase 8:** API Endpoints
   - Bulk operations endpoint
@@ -1390,4 +1391,4 @@ The checkout supports two permanent free-delivery qualification rules:
 ---
 
 *Documentation generated on August 15, 2026*
-*Last updated: January 22, 2025 - Added Enhanced Follow-up Management System documentation*
+*Last updated: September 4, 2026 - Follow-up automation no longer requires cron jobs or cron environment variables*

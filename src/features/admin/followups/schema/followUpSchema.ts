@@ -32,6 +32,7 @@ export interface IFollowUp {
   is_birthday_followup?: boolean;
   birthday_alert_sent?: boolean;
   birthday_alert_date?: Date;
+  birthday_for_year?: number;
 
   // ═══════════════════════════════════════════════════════════════
   // 🆕 NEW: Order Reference
@@ -138,6 +139,10 @@ const FollowUpSchema = new Schema<IFollowUp>(
     birthday_alert_date: {
       type: Date,
     },
+    // Identifies the birthday occurrence, independently of when the reminder runs.
+    birthday_for_year: {
+      type: Number,
+    },
 
     // ═══════════════════════════════════════════════════════════════
     // 🆕 NEW: Order Reference
@@ -150,7 +155,7 @@ const FollowUpSchema = new Schema<IFollowUp>(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 // ═══════════════════════════════════════════════════════════════
