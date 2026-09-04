@@ -81,8 +81,8 @@ export function CreateTeamDialog({
         },
       };
 
-      await createComplaintTeam(teamData);
-      toast.success("Team created successfully");
+      const result = await createComplaintTeam(teamData);
+      toast.success(result.message);
       onSuccess?.();
       onOpenChange(false);
       // Reset form
@@ -108,7 +108,7 @@ export function CreateTeamDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Users className="h-5 w-5 text-blue-600" />
@@ -242,7 +242,7 @@ export function CreateTeamDialog({
                 className="w-full"
               />
             </div>
-            <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 xs:grid-cols-2 sm:grid-cols-4">
               <div className="space-y-2">
                 <Label htmlFor="res_low" className="text-xs whitespace-nowrap">Normal (Hours)</Label>
                 <Input

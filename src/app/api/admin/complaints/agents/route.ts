@@ -28,10 +28,11 @@ export async function GET(request: NextRequest) {
 
     const { AdminModel } = await import("@/database/models");
 
-    // Fetch all active admins
+    // Admin accounts use `isActive`; there is no `status` field on this model.
+    // Keep every active admin role assignable, including custom permission roles
+    // stored in `admin_role`.
     const agents = await AdminModel.find({
-      status: "active",
-      role: { $in: ["admin", "masteradmin", "superadmin"] },
+      isActive: true,
     })
       .select("_id name email role")
       .sort({ name: 1 })

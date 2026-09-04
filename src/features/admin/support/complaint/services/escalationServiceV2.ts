@@ -91,12 +91,13 @@ export async function escalateComplaintV2(
     }
 
     // Get escalation chain for the team
-    const escalationChain = await EscalationChainModel.findOne({
+    const escalationChainResult = await EscalationChainModel.findOne({
       team: complaint.complaint_team?._id,
       is_active: true,
     })
       .populate("levels.assigned_to", "name email role")
       .lean();
+    const escalationChain = escalationChainResult as any;
 
     if (!escalationChain) {
       return {
@@ -312,7 +313,7 @@ export async function getEscalationHistory(
   }>;
 } | null> {
   try {
-    const complaint = await SupportModel.findById(complaint_id)
+    const complaint = await SupportModel.findById(complaintId)
       .populate("escalation_history.escalated_by", "name email role")
       .populate("escalation_history.escalated_to", "name email role")
       .lean() as any;

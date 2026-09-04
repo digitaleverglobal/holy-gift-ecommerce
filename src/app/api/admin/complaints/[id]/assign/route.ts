@@ -190,6 +190,9 @@ export async function POST(
       if (!assignee) {
         throw new NotFoundError("Agent not found");
       }
+      if (!assignee.isActive) {
+        throw new BadRequestError("Inactive admins cannot be assigned complaints");
+      }
 
       // Track reassignment history if this is a reassignment
       if (isReassignment) {

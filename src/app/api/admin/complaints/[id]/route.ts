@@ -8,7 +8,7 @@ import { connectToDatabase } from "@/database/db";
 import { SupportModel } from "@/features/admin/support/support/schema/support.schema";
 import { StatusCodes } from "http-status-codes";
 import { getServerAuthSession } from "@/lib/authOptions";
-import { AuthorizationError, NotFoundError } from "@/lib/errors/custom-errors";
+import { AuthorizationError, BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
 import { requireEditComplaint, requireDeleteComplaint } from "@/features/admin/support/complaint/lib/permissions/complaintPermissions";
 import { sendEscalationNotification, getNotificationRecipient } from "@/features/admin/support/complaint/services/notificationService";
 import { EscalationChainModel } from "@/features/admin/support/complaint/escalationChain/schema/escalationChain.schema";
@@ -161,6 +161,17 @@ export async function PUT(
 
     const body = await request.json();
 
+    if (body.status && !["pending", "inprogress"].includes(body.status)) {
+      throw new BadRequestError(
+        "Use the resolve or close action to complete a complaint"
+      );
+    }
+    if (body.escalation_level !== undefined) {
+      throw new BadRequestError(
+        "Use the escalation action so the reason and audit history are recorded"
+      );
+    }
+
     await connectToDatabase();
 
     const complaint = await SupportModel.findOne({
@@ -185,17 +196,21 @@ export async function PUT(
       "customer_satisfied",
       "customer_feedback",
       "notes",
-      "escalation_level",
       "status",
     ];
 
     // If complaint_team is being updated, recalculate SLA
-    if (body.complaint_team && body.complaint_team !== complaint.complaint_team?.toString()) {
+    const targetTeamId = body.complaint_team || complaint.complaint_team?.toString();
+    if (
+      targetTeamId &&
+      (targetTeamId !== complaint.complaint_team?.toString() ||
+        (body.sla_priority && body.sla_priority !== complaint.sla_priority))
+    ) {
       const { ComplaintTeamModel } = await import(
         "@/features/admin/support/complaintTeam/schema/complaintTeam.schema"
       );
       const team = await ComplaintTeamModel.findOne({
-        _id: body.complaint_team,
+        _id: targetTeamId,
         status: "active",
       });
 
@@ -208,7 +223,7 @@ export async function PUT(
           `${body.sla_priority || complaint.sla_priority}_hours` as keyof typeof team.sla_config
         ] || 72;
       complaint.sla_deadline = new Date(Date.now() + slaHours * 60 * 60 * 1000);
-      complaint.complaint_team = body.complaint_team;
+      complaint.complaint_team = targetTeamId;
     }
 
     // Apply updates
@@ -258,7 +273,7 @@ export async function PUT(
               escalation_reason: "Manual escalation by admin",
               from_level: previousEscalationLevel,
               to_level: newEscalationLevel,
-              escalated_by: session.user.name,
+              escalated_by: session.user.name || "Unknown admin",
               escalated_to: escalatedToRecipient || {
                 user_id: assignedTo._id.toString(),
                 user_name: assignedTo.name,

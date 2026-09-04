@@ -234,22 +234,27 @@ export async function POST(request: NextRequest) {
       throw new NotFoundError("Team leader not found");
     }
 
-    // Check if team code already exists
+    // Codes remain unique after soft deletion so historical references remain valid.
+    // Reusing an inactive code restores that team rather than inserting a duplicate.
+    let inactiveTeamToRestore: any = null;
     if (teamData.team_code) {
       const existingTeam = await ComplaintTeamModel.findOne({
         team_code: teamData.team_code.toUpperCase(),
       });
 
       if (existingTeam) {
-        throw new BadRequestError("Team code already exists");
+        if (existingTeam.status === "active") {
+          throw new BadRequestError("An active team with this code already exists");
+        }
+        inactiveTeamToRestore = existingTeam;
       }
     }
 
-    // Create team
-    const team = new ComplaintTeamModel({
+    const team = inactiveTeamToRestore || new ComplaintTeamModel({ team_members: [] });
+    team.set({
       ...teamData,
+      status: inactiveTeamToRestore ? "active" : (teamData.status || "active"),
       team_code: teamData.team_code?.toUpperCase(),
-      team_members: [], // Start with empty members, add via members endpoint
     });
 
     await team.save();
@@ -295,10 +300,10 @@ export async function POST(request: NextRequest) {
     await ActivityLogModel.create({
       user_id: session.user._id,
       role: session.user.role,
-      action_type: "create",
+      action_type: inactiveTeamToRestore ? "update" : "create",
       entity_type: "support-ticket",
       entity_id: team._id.toString(),
-      description: `${session.user.name} created complaint team ${team.team_name} (${team.team_code})`,
+      description: `${session.user.name} ${inactiveTeamToRestore ? "restored" : "created"} complaint team ${team.team_name} (${team.team_code})`,
       ip_address,
       user_agent: userAgent,
       device_info,
@@ -314,7 +319,10 @@ export async function POST(request: NextRequest) {
     revalidatePath("/admin/complaint-teams");
 
     return createSuccessResponse({
-      message: "Complaint team created successfully",
+      message: inactiveTeamToRestore
+        ? "Complaint team restored successfully"
+        : "Complaint team created successfully",
+      restored: Boolean(inactiveTeamToRestore),
       team: team.toJSON(),
     }, StatusCodes.CREATED);
   } catch (error) {
