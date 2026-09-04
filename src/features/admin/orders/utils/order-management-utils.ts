@@ -28,6 +28,7 @@ interface OrderManagementFiltersParams {
   product?: string;
   page?: number;
   limit?: number;
+  sellType?: string;
 }
 
 /**
@@ -83,12 +84,12 @@ export function buildMatchConditions(
 
   // Status filters
   if (filters.orderStatus && filters.orderStatus !== "all") {
-    matchConditions.status = filters.orderStatus;
+    matchConditions.order_status = filters.orderStatus;
   }
 
   // Tab-based status filter (takes precedence over orderStatus filter)
   if (filters.tab && filters.tab !== "all") {
-    matchConditions.status = filters.tab;
+    matchConditions.order_status = filters.tab;
   }
 
   // Employee filter
@@ -139,6 +140,16 @@ export function buildMatchConditions(
   // Duplicate order filter (phone number appears multiple times)
   if (filters.duplicateOrder === true) {
     // This will be handled separately in the pipeline
+  }
+
+  // Sell type filter (bump or cross-sell)
+  if (filters.sellType && filters.sellType !== "all") {
+    if (filters.sellType === "bump") {
+      matchConditions.is_bump_order = true;
+    } else if (filters.sellType === "cross") {
+      matchConditions.has_additional_products = true;
+      matchConditions.sale_type = { $in: ["cs_sell", "ts_sell"] };
+    }
   }
 
   return matchConditions;
@@ -377,6 +388,42 @@ export function buildExtendedOrdersPipeline(
     } as PipelineStage);
   }
 
+  // Add addFields stage to ensure cross-sell fields are explicitly included
+  basicPipeline.push({
+    $addFields: {
+      has_additional_products: { $ifNull: ["$has_additional_products", false] },
+      sale_type: { $ifNull: ["$sale_type", "normal"] },
+      additional_products_amount: { $ifNull: ["$additional_products_amount", 0] },
+      is_bump_order: { $ifNull: ["$is_bump_order", false] },
+      parent_order_id: { $ifNull: ["$parent_order_id", null] },
+    },
+  } as PipelineStage);
+
+  // Populate parent order if exists
+  basicPipeline.push({
+    $lookup: {
+      from: "orders",
+      localField: "parent_order_id",
+      foreignField: "_id",
+      as: "parent_order",
+      pipeline: [
+        {
+          $project: {
+            _id: 1,
+            invoice_id: 1,
+          },
+        },
+      ],
+    },
+  } as PipelineStage);
+
+  basicPipeline.push({
+    $unwind: {
+      path: "$parent_order",
+      preserveNullAndEmptyArrays: true,
+    },
+  } as PipelineStage);
+
   return basicPipeline;
 }
 
@@ -400,7 +447,7 @@ export async function getTabCounts(
     const matchConditions = { ...baseMatchConditions };
 
     if (tab.value !== "all") {
-      matchConditions.status = tab.value;
+      matchConditions.order_status = tab.value;
     }
 
     const count = await OrderModel.countDocuments(matchConditions);
@@ -448,6 +495,11 @@ export function transformOrderData(orders: any[]): any[] {
   return orders.map((order) => ({
     ...order,
     _id: order._id.toString(),
+    // Rename database fields to match interface
+    invoice_id: order.invoice_id || "",
+    status: order.order_status || order.status || "pending",
+    address: order.shipping_address || order.address || "",
+    payment_status: order.payment_status || "unpaid",
     customer: order.customer
       ? {
           ...order.customer,
@@ -464,6 +516,19 @@ export function transformOrderData(orders: any[]): any[] {
       ? {
           ...order.order_source,
           _id: order.order_source._id.toString(),
+        }
+      : null,
+    // Include cross-sell fields
+    has_additional_products: order.has_additional_products || false,
+    sale_type: order.sale_type || "normal",
+    additional_products_amount: order.additional_products_amount || 0,
+    // Include bump order fields
+    is_bump_order: order.is_bump_order || false,
+    parent_order_id: order.parent_order_id?.toString() || null,
+    parent_order: order.parent_order
+      ? {
+          _id: order.parent_order._id.toString(),
+          invoice_id: order.parent_order.invoice_id || "",
         }
       : null,
     items:

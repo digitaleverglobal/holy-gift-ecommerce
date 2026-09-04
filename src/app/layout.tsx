@@ -5,6 +5,7 @@ import GlobalToaster from "@/components/ToastContainer/ToastContainer";
 import AuthProvider from "@/context/AuthProvider";
 import SiteGoogleTagManager from "@/features/admin/SiteSettings/components/SiteGoogleTagManager";
 import { PermissionInitializer } from "@/components/PermissionInitializer";
+import { FacebookTrackingInitializer } from "@/components/FacebookTrackingInitializer";
 import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
 import { getFullUrl } from "@/lib/uploadToCloud";
 
@@ -32,9 +33,9 @@ export async function generateMetadata(): Promise<Metadata> {
         siteConfig?.site_name || "Holy Gift"
       } - Your One-Stop Shop for All Your Needs`,
       icons: {
-        icon: getFullUrl(siteConfig?.favicon || "/favicon.ico"),
-        shortcut: getFullUrl(siteConfig?.favicon || "/favicon.ico"),
-        apple: getFullUrl(siteConfig?.favicon || "/apple-touch-icon.png"),
+        icon: siteConfig?.favicon ? getFullUrl(siteConfig.favicon) : "/favicon.ico",
+        shortcut: siteConfig?.favicon ? getFullUrl(siteConfig.favicon) : "/favicon.ico",
+        apple: "/apple-touch-icon.png",
       },
     };
   } catch (error) {
@@ -59,6 +60,7 @@ export default async function RootLayout({
       <body className={`${poppins.className} no-scrollbar antialiased`}>
         <AuthProvider>
           <PermissionInitializer />
+          <FacebookTrackingInitializer />
           {children}
         </AuthProvider>
 

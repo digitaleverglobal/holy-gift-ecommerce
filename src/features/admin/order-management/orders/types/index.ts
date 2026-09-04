@@ -175,6 +175,26 @@ export type OrderDetailsProps = {
     role?: string;
   };
   last_updated_at?: Date | string;
+  // 🔹 Facebook Ad Tracking
+  facebook_tracking?: {
+    ad_account_id?: string;
+    campaign_id?: string;
+    adset_id?: string;
+    ad_id?: string;
+    click_id?: string;
+    captured_at?: Date | string;
+  } | null;
+  // 🔹 Cross-sell tracking
+  has_additional_products?: boolean;
+  sale_type?: "normal" | "cs_sell" | "ts_sell";
+  additional_products_amount?: number;
+  // 🔹 Bump order tracking
+  is_bump_order?: boolean;
+  parent_order_id?: string | null;
+  parent_order?: {
+    _id: string;
+    invoice_id: string;
+  };
   __v?: number;
 };
 

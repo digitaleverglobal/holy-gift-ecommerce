@@ -44,7 +44,6 @@ import {
   Mail,
   MapPin,
   Package,
-  TrendingUp,
   MoreHorizontal,
   Edit,
   Trash2,
@@ -57,7 +56,6 @@ import {
   formatDate,
   formatCurrency,
   formatSuccessRate,
-  getSuccessRateColor,
   truncateText,
   formatOrderDate,
   getCustomerLevel,
@@ -235,11 +233,6 @@ export function CustomerTable({
     }
   };
 
-  const getSuccessRateProgress = (successRate: string) => {
-    const rate = parseFloat(successRate.replace("%", ""));
-    return Math.min(Math.max(rate, 0), 100);
-  };
-
   if (customers.length === 0) {
     return (
       <Card>
@@ -272,7 +265,7 @@ export function CustomerTable({
                   Level
                 </TableHead>
                 <TableHead className=" text-gray-800  min-w-[180px]">
-                  Success Rate
+                  Courier Success
                 </TableHead>
                 <TableHead className=" text-gray-800  min-w-[100px]">
                   Total
@@ -371,7 +364,7 @@ export function CustomerTable({
                             >
                               {truncateText(
                                 customer.customer_info.email || "",
-                                20
+                                20,
                               )}
                             </Button>
                           </div>
@@ -400,7 +393,7 @@ export function CustomerTable({
                     {(() => {
                       const level = getCustomerLevel(
                         customer.orders.completed,
-                        customer.orders.cancelled
+                        customer.orders.cancelled,
                       );
                       const levelTitle = getCustomerLevelTitle(level);
                       const levelIcon = getCustomerLevelIcon(level);
@@ -408,7 +401,7 @@ export function CustomerTable({
                         <Badge
                           variant="outline"
                           className={`text-xs ${getCustomerLevelBadgeClass(
-                            level
+                            level,
                           )}`}
                         >
                           {levelIcon && (
@@ -420,43 +413,53 @@ export function CustomerTable({
                     })()}
                   </TableCell>
 
-                  {/* Success Rate */}
+                  {/* Courier success, matching the Order Management table */}
                   <TableCell className="py-4 px-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">
-                          {formatSuccessRate(customer.orders.success_rate)}
-                        </span>
-                        <TrendingUp
-                          className={`h-4 w-4 ${getSuccessRateColor(
-                            customer.orders.success_rate
-                          )}`}
-                        />
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div
-                          className={`h-2 rounded-full transition-all duration-300 ${
-                            getSuccessRateProgress(
-                              customer.orders.success_rate
-                            ) >= 80
-                              ? "bg-green-500"
-                              : getSuccessRateProgress(
-                                  customer.orders.success_rate
-                                ) >= 60
-                              ? "bg-yellow-500"
-                              : "bg-red-500"
-                          }`}
-                          style={{
-                            width: `${getSuccessRateProgress(
-                              customer.orders.success_rate
-                            )}%`,
-                          }}
-                        />
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        {customer.orders.success_rate_text}
-                      </div>
-                    </div>
+                    {(() => {
+                      const total = customer.orders.courier_total || 0;
+                      const success =
+                        customer.orders.successful_deliveries || 0;
+                      const failed = customer.orders.failed_deliveries || 0;
+                      const successPercent =
+                        total > 0 ? (success / total) * 100 : 0;
+                      const failedPercent =
+                        total > 0 ? (failed / total) * 100 : 0;
+                      return (
+                        <div className="flex min-w-[200px] flex-col gap-2">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-medium">
+                              {formatSuccessRate(customer.orders.success_rate)}
+                            </span>
+                            {total === 0 && (
+                              <span className="text-gray-400">
+                                No courier data
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex h-2 w-full overflow-hidden rounded-lg bg-gray-200">
+                            {total > 0 && (
+                              <>
+                                <div
+                                  className="h-full bg-emerald-600"
+                                  style={{ width: `${successPercent}%` }}
+                                />
+                                <div
+                                  className="h-full bg-red-600"
+                                  style={{ width: `${failedPercent}%` }}
+                                />
+                              </>
+                            )}
+                          </div>
+                          <div className="flex justify-between gap-2 text-xs font-semibold">
+                            <span>To: {total}</span>
+                            <span className="text-emerald-600">
+                              Su: {success}
+                            </span>
+                            <span className="text-red-600">Fa: {failed}</span>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </TableCell>
 
                   {/* Total Amount */}
@@ -468,7 +471,7 @@ export function CustomerTable({
                       Avg:{" "}
                       {formatCurrency(
                         customer.total_order_amount /
-                          (customer.orders.total || 1)
+                          (customer.orders.total || 1),
                       )}
                     </div>
                   </TableCell>
@@ -484,7 +487,8 @@ export function CustomerTable({
                               product.order_status === "confirmed" ||
                               product.order_status === "delivered" ||
                               product.order_status === "completed" ||
-                              product.order_status === "hand_delivery_completed"
+                              product.order_status ===
+                                "hand_delivery_completed",
                           );
 
                         if (completedOrders.length === 0) {
@@ -502,7 +506,7 @@ export function CustomerTable({
                                 key={index}
                                 className="text-xs text-gray-700 leading-tight"
                                 title={`${formatOrderDate(
-                                  product.order_date
+                                  product.order_date,
                                 )} - ${product.product_name} (Qty: ${
                                   product.quantity
                                 })`}
@@ -548,7 +552,7 @@ export function CustomerTable({
                           <span className="text-sm text-gray-700">
                             {truncateText(
                               customer.customer_info.address || "",
-                              30
+                              30,
                             )}
                           </span>
                         </div>
@@ -579,7 +583,7 @@ export function CustomerTable({
                         onValueChange={(value) =>
                           handleTagUpdate(
                             customer.customer_id,
-                            value === "no_tag" ? null : value
+                            value === "no_tag" ? null : value,
                           )
                         }
                         disabled={isLoading[`tag-${customer.customer_id}`]}
@@ -652,7 +656,7 @@ export function CustomerTable({
                           onClick={() =>
                             handleNotesEdit(
                               customer.customer_id,
-                              customer.notes || ""
+                              customer.notes || "",
                             )
                           }
                         >

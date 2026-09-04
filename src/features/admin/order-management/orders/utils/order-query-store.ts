@@ -39,6 +39,13 @@ export interface OrderQueryState {
   orderStatusAddedAtTo?: string | Date;
   // Customer level filter
   customerLevel?: string;
+  // 🔹 Facebook Ad Tracking filters
+  fbAdAccountId?: string;
+  fbCampaignId?: string;
+  fbAdsetId?: string;
+  fbAdId?: string;
+  // Sell type filter
+  sellType?: string;
 }
 interface OrderQueryStore {
   query: OrderQueryState;
@@ -87,6 +94,12 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     orderStatusAddedAtTo: "",
     // Customer level filter
     customerLevel: "",
+    // Facebook Ad Tracking filters
+    fbAdAccountId: "",
+    fbCampaignId: "",
+    fbAdsetId: "",
+    fbAdId: "",
+    sellType: "",
   },
   setQuery: (updates) => {
     set((state) => ({ query: { ...state.query, ...updates } }));
@@ -161,5 +174,12 @@ export const getDefaultFilters = (
     orderStatusAddedAtTo: "",
     // Customer level filter
     customerLevel: "",
+    // Facebook Ad Tracking filters
+    fbAdAccountId: "",
+    fbCampaignId: "",
+    fbAdsetId: "",
+    fbAdId: "",
+    // Sell type filter
+    sellType: "",
   };
 };

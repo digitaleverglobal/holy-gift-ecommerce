@@ -58,7 +58,7 @@ export const useIncompleteOrderFilterStore = create<FilterState>((set, get) => {
   return {
     from: defaults.from,
     to: defaults.to,
-    status: "all",
+    status: "new",
     limit: 10,
     page: 1,
     query: "",
@@ -74,7 +74,7 @@ export const useIncompleteOrderFilterStore = create<FilterState>((set, get) => {
     setEmployee: (employee) => set({ employee, page: 1 }),
     setFilters: (filters) => set({ ...filters }),
     resetFilters: () =>
-      set({ ...defaults, status: "all", limit: 10, page: 1, employee: "all" }),
+      set({ ...defaults, status: "new", limit: 10, page: 1, employee: "all" }),
     getDefaultDates: getDefaultDates,
     selectedEmployeeId: "",
     setSelectedEmployeeId: (id) => set({ selectedEmployeeId: id }),

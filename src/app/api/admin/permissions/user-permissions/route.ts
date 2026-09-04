@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
     if (!session?.user) {
       return NextResponse.json(
         { success: false, message: "Unauthorized" },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -33,9 +33,8 @@ export async function GET(request: NextRequest) {
     // If user is superadmin or masteradmin, return all permissions
     if (user.role === "superadmin" || user.role === "masteradmin") {
       // Import all permissions dynamically to get the full list
-      const { PERMISSIONS } = await import(
-        "@/features/admin/permission/lib/constants"
-      );
+      const { PERMISSIONS } =
+        await import("@/features/admin/permission/lib/constants");
 
       const allPermissions: PermissionCode[] = [];
       Object.values(PERMISSIONS).forEach((featurePermissions) => {
@@ -49,6 +48,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({
         success: true,
         data: allPermissions,
+        isSuper: true,
         message: "Superadmin/Masteradmin has all permissions",
       });
     }
@@ -68,6 +68,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: rolePermissions,
+      isSuper: false,
       message: "User permissions fetched successfully",
     });
   } catch (error) {
@@ -77,8 +78,9 @@ export async function GET(request: NextRequest) {
         success: false,
         message: "Internal server error",
         data: [],
+        isSuper: false,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -86,7 +88,7 @@ export async function GET(request: NextRequest) {
 // Function to get role permissions from database
 async function getUserRolePermissions(
   userEmail: string,
-  userRole: string
+  userRole: string,
 ): Promise<PermissionCode[]> {
   try {
     // Find the admin user to get their admin_role reference
@@ -107,7 +109,7 @@ async function getUserRolePermissions(
     const adminRole = adminUser.admin_role as any;
     const permissions = adminRole.permissions || [];
     return permissions.map(
-      (permission: any) => permission.permission_code as PermissionCode
+      (permission: any) => permission.permission_code as PermissionCode,
     );
   } catch (error) {
     console.error("Error fetching role permissions from database:", error);

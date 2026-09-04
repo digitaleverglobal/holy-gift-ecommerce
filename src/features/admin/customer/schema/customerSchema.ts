@@ -1,5 +1,11 @@
 import mongoose, { Schema } from "mongoose";
-import { IBlockInfo, ICustomerDoc, ICustomerOffer } from "../types/customerType";
+import {
+  IBlockInfo,
+  ICustomerDoc,
+  ICustomerOffer,
+  ICustomerComplaintHistory,
+  ICustomerComplaintStats,
+} from "../types/customerType";
 import { OrderModel } from "@/database/models";
 import { OrderLimiterSettingsModel } from "../../order-limit/schema/orderLimitSchema";
 
@@ -55,6 +61,47 @@ const CustomerOfferSchema = new Schema<ICustomerOffer>(
   { _id: false }
 );
 
+// ═══════════════════════════════════════════════════════════════
+// 🆕 NEW: Complaint History Schema
+// ═══════════════════════════════════════════════════════════════
+
+const CustomerComplaintHistorySchema = new Schema<ICustomerComplaintHistory>(
+  {
+    ticket_number: { type: String, required: true },
+    ticket_type: {
+      type: String,
+      enum: ["fcr", "complaint"],
+      required: true,
+    },
+    complaint_type: { type: String }, // Category name
+    status: { type: String, required: true },
+    created_at: { type: Date, required: true },
+    resolved_at: { type: Date },
+    sla_met: { type: Boolean },
+    escalation_level: { type: Number },
+    customer_satisfied: { type: Boolean },
+  },
+  { _id: false }
+);
+
+// ═══════════════════════════════════════════════════════════════
+// 🆕 NEW: Complaint Statistics Schema
+// ═══════════════════════════════════════════════════════════════
+
+const CustomerComplaintStatsSchema = new Schema<ICustomerComplaintStats>(
+  {
+    total_complaints: { type: Number, default: 0, min: 0 },
+    open_complaints: { type: Number, default: 0, min: 0 },
+    resolved_complaints: { type: Number, default: 0, min: 0 },
+    escalated_complaints: { type: Number, default: 0, min: 0 },
+    fcr_count: { type: Number, default: 0, min: 0 },
+    last_complaint_date: { type: Date },
+    avg_resolution_time_hours: { type: Number, min: 0 },
+    sla_breach_count: { type: Number, default: 0, min: 0 },
+  },
+  { _id: false }
+);
+
 const CustomerSchema = new Schema<ICustomerDoc>(
   {
     name: { type: String },
@@ -76,6 +123,23 @@ const CustomerSchema = new Schema<ICustomerDoc>(
 
     block_info: { type: BlockInfoSchema, default: () => ({}) },
     offers: { type: [CustomerOfferSchema], default: [] },
+
+    // ═══════════════════════════════════════════════════════════════
+    // 🆕 NEW: Complaint Tracking Fields
+    // ═══════════════════════════════════════════════════════════════
+    complaint_stats: { type: CustomerComplaintStatsSchema, default: () => ({}) },
+    complaint_history: { type: [CustomerComplaintHistorySchema], default: [] },
+
+    // Risk score based on complaint history (0-100)
+    // Higher score = more problematic customer
+    risk_score: { type: Number, default: 0, min: 0, max: 100, index: true },
+
+    // VIP customer flag for priority handling
+    vip_customer: { type: Boolean, default: false, index: true },
+    // ═══════════════════════════════════════════════════════════════
+    // 🆕 NEW: Birthday Tracking
+    // ═══════════════════════════════════════════════════════════════
+    date_of_birth: { type: Date, required: false, index: true },
   },
   { timestamps: true }
 );
@@ -175,6 +239,12 @@ CustomerSchema.methods.evaluateBlockStatus = async function (options: {
 
   return false;
 };
+
+// ═══════════════════════════════════════════════════════════════
+// 🆕 NEW: Indexes for Birthday Follow-up Optimization
+// ═══════════════════════════════════════════════════════════════
+CustomerSchema.index({ date_of_birth: 1, status: 1 });
+CustomerSchema.index({ phone: 1, date_of_birth: 1 });
 
 export const CustomerModel =
   mongoose.models.Customer ||

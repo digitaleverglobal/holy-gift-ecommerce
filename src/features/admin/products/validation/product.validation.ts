@@ -35,6 +35,7 @@ const productValidationSchema = z
     payment_option: z.enum(["partial-payment", "full-payment", "no-payment"]),
     partial_payment_amount: z.string().optional(),
     is_add_to_cart: z.boolean().optional(),
+    free_delivery_eligible: z.boolean().optional(),
     combo_items: z
       .array(
         z.object({
@@ -124,6 +125,7 @@ export const createProductSchema = z
       .min(0, "Partial payment amount must be at least 0")
       .optional(),
     is_add_to_cart: z.boolean().optional().default(false),
+    free_delivery_eligible: z.boolean().optional().default(false),
   })
   .refine(
     (data) => {
@@ -210,6 +212,7 @@ const baseUpdateSchema = z
       .min(0, "Partial payment amount must be at least 0")
       .optional(),
     is_add_to_cart: z.boolean().optional(),
+    free_delivery_eligible: z.boolean().optional(),
   })
   .refine(
     (data) => {

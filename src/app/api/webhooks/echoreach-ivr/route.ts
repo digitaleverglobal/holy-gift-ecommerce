@@ -6,7 +6,7 @@ import { OrderNoteModel } from "@/features/admin/orders/schema/noteSchema";
 import { CustomerModel } from "@/database/models";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
-import { STATUS_TRANSITIONS } from "@/features/admin/order-management/orders/utils/constant";
+import { getEffectiveTransitions } from "@/features/admin/generalSettings/orderStatus/lib/orderStatusRegistry";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import "@/database/models"; // ensure all models registered
 
@@ -48,8 +48,12 @@ export async function POST(request: NextRequest) {
     }
 
     const transIdNum = parseInt(String(trans_id), 10);
-    console.log(`[EchoReach Webhook] response_code → type: ${typeof response_code}, value: ${JSON.stringify(response_code)}, as string: "${String(response_code)}"`);
-    console.log(`[EchoReach Webhook] Looking up IVR call: trans_id=${transIdNum}, response_code=${response_code}`);
+    console.log(
+      `[EchoReach Webhook] response_code → type: ${typeof response_code}, value: ${JSON.stringify(response_code)}, as string: "${String(response_code)}"`,
+    );
+    console.log(
+      `[EchoReach Webhook] Looking up IVR call: trans_id=${transIdNum}, response_code=${response_code}`,
+    );
 
     const ivrCall = await EchoReachIVRCallModel.findOne({
       client_trans_id: transIdNum,
@@ -57,7 +61,9 @@ export async function POST(request: NextRequest) {
     });
 
     if (!ivrCall) {
-      console.log(`[EchoReach Webhook] trans_id=${transIdNum} — already processed or not found, skipping.`);
+      console.log(
+        `[EchoReach Webhook] trans_id=${transIdNum} — already processed or not found, skipping.`,
+      );
       // Already processed or not found — respond 200 to prevent EchoReach retries
       return Response.json({
         success: true,
@@ -65,7 +71,9 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    console.log(`[EchoReach Webhook] Found IVR call: order_id=${ivrCall.order_id}, msisdn=${ivrCall.msisdn}`);
+    console.log(
+      `[EchoReach Webhook] Found IVR call: order_id=${ivrCall.order_id}, msisdn=${ivrCall.msisdn}`,
+    );
 
     // Update IVR call record with webhook data
     ivrCall.status = status ?? null;
@@ -82,7 +90,9 @@ export async function POST(request: NextRequest) {
     });
 
     if (!order) {
-      console.log(`[EchoReach Webhook] Order not found for order_id=${ivrCall.order_id}, marking processed.`);
+      console.log(
+        `[EchoReach Webhook] Order not found for order_id=${ivrCall.order_id}, marking processed.`,
+      );
       ivrCall.processed = true;
       await ivrCall.save();
       return Response.json({
@@ -92,7 +102,9 @@ export async function POST(request: NextRequest) {
     }
 
     const currentStatus = order.order_status;
-    console.log(`[EchoReach Webhook] Order found: order_id=${order._id}, current_status=${currentStatus}`);
+    console.log(
+      `[EchoReach Webhook] Order found: order_id=${order._id}, current_status=${currentStatus}`,
+    );
 
     // Resolve a system actor for automated notes (find any superadmin)
     const systemAdmin = await AdminModel.findOne({ role: "superadmin" })
@@ -107,7 +119,9 @@ export async function POST(request: NextRequest) {
         : ivrCall._id; // fallback to IVR call id
 
     if (response_code === null || response_code === undefined) {
-      console.log(`[EchoReach Webhook] response_code=null for trans_id=${transIdNum} — adding staff note, not marking processed.`);
+      console.log(
+        `[EchoReach Webhook] response_code=null for trans_id=${transIdNum} — adding staff note, not marking processed.`,
+      );
       await OrderNoteModel.create({
         order_id: order._id,
         note_type: "staff_note",
@@ -117,7 +131,10 @@ export async function POST(request: NextRequest) {
       });
       // Save the updated IVR call record with null response_code
       await ivrCall.save();
-      return Response.json({ success: true, message: "Note added, waiting for keypress." });
+      return Response.json({
+        success: true,
+        message: "Note added, waiting for keypress.",
+      });
     }
 
     // Normalize to string so both "1"/1 and "0"/0 match correctly
@@ -125,8 +142,10 @@ export async function POST(request: NextRequest) {
 
     if (responseCodeStr === "1") {
       // Confirm order
-      const allowedStatuses = STATUS_TRANSITIONS[currentStatus] || [];
-      console.log(`[EchoReach Webhook] response_code=1 (confirm). Allowed transitions from "${currentStatus}": [${allowedStatuses.join(", ")}]`);
+      const allowedStatuses = await getEffectiveTransitions(currentStatus);
+      console.log(
+        `[EchoReach Webhook] response_code=1 (confirm). Allowed transitions from "${currentStatus}": [${allowedStatuses.join(", ")}]`,
+      );
       if (allowedStatuses.includes("confirmed")) {
         console.log(`[EchoReach Webhook] Confirming order ${order._id}`);
         order.order_status = "confirmed";
@@ -142,8 +161,7 @@ export async function POST(request: NextRequest) {
               variables: {
                 customer_name: customer.name || "",
                 invoice_id: order.invoice_id || order._id.toString(),
-                invoice_due:
-                  order.grand_total?.toFixed(2).toString() || "0.00",
+                invoice_due: order.grand_total?.toFixed(2).toString() || "0.00",
               },
             });
           } catch (smsErr) {
@@ -158,21 +176,31 @@ export async function POST(request: NextRequest) {
           status: "active",
           created_by: systemActorId,
         });
-        console.log(`[EchoReach Webhook] Order ${order._id} confirmed successfully.`);
+        console.log(
+          `[EchoReach Webhook] Order ${order._id} confirmed successfully.`,
+        );
       } else {
-        console.log(`[EchoReach Webhook] Cannot confirm order ${order._id} — "confirmed" not in allowed transitions from "${currentStatus}".`);
+        console.log(
+          `[EchoReach Webhook] Cannot confirm order ${order._id} — "confirmed" not in allowed transitions from "${currentStatus}".`,
+        );
       }
     } else {
       // Any response other than "1" → cancel order
-      const allowedStatuses = STATUS_TRANSITIONS[currentStatus] || [];
-      console.log(`[EchoReach Webhook] response_code=${responseCodeStr} (not 1 → cancel). Allowed transitions from "${currentStatus}": [${allowedStatuses.join(", ")}]`);
+      const allowedStatuses = await getEffectiveTransitions(currentStatus);
+      console.log(
+        `[EchoReach Webhook] response_code=${responseCodeStr} (not 1 → cancel). Allowed transitions from "${currentStatus}": [${allowedStatuses.join(", ")}]`,
+      );
       if (allowedStatuses.includes("cancelled")) {
         try {
-          console.log(`[EchoReach Webhook] ✅ Cancelling order ${order._id} from status "${currentStatus}" to "cancelled"`);
+          console.log(
+            `[EchoReach Webhook] ✅ Cancelling order ${order._id} from status "${currentStatus}" to "cancelled"`,
+          );
           order.order_status = "cancelled";
           order.order_status_added_at = new Date();
           await order.save();
-          console.log(`[EchoReach Webhook] ✅ Order ${order._id} saved successfully with status "cancelled"`);
+          console.log(
+            `[EchoReach Webhook] ✅ Order ${order._id} saved successfully with status "cancelled"`,
+          );
 
           const customer = order.customer as any;
           if (customer?.phone) {
@@ -187,7 +215,9 @@ export async function POST(request: NextRequest) {
                     order.grand_total?.toFixed(2).toString() || "0.00",
                 },
               });
-              console.log(`[EchoReach Webhook] ✅ Cancellation SMS sent to ${customer.phone}`);
+              console.log(
+                `[EchoReach Webhook] ✅ Cancellation SMS sent to ${customer.phone}`,
+              );
             } catch (smsErr) {
               console.error("EchoReach webhook: SMS error on cancel:", smsErr);
             }
@@ -200,19 +230,28 @@ export async function POST(request: NextRequest) {
             status: "active",
             created_by: systemActorId,
           });
-          console.log(`[EchoReach Webhook] ✅ Order ${order._id} cancellation complete - note created`);
+          console.log(
+            `[EchoReach Webhook] ✅ Order ${order._id} cancellation complete - note created`,
+          );
         } catch (saveError) {
-          console.error(`[EchoReach Webhook] ❌ ERROR cancelling order ${order._id}:`, saveError);
+          console.error(
+            `[EchoReach Webhook] ❌ ERROR cancelling order ${order._id}:`,
+            saveError,
+          );
         }
       } else {
-        console.error(`[EchoReach Webhook] ❌ CANNOT cancel order ${order._id} — "cancelled" not in allowed transitions from "${currentStatus}".`);
+        console.error(
+          `[EchoReach Webhook] ❌ CANNOT cancel order ${order._id} — "cancelled" not in allowed transitions from "${currentStatus}".`,
+        );
       }
     }
 
     ivrCall.processed = true;
     await ivrCall.save();
 
-    console.log(`[EchoReach Webhook] Done — trans_id=${transIdNum} marked processed.`);
+    console.log(
+      `[EchoReach Webhook] Done — trans_id=${transIdNum} marked processed.`,
+    );
     return Response.json({ success: true, message: "Webhook processed." });
   } catch (error) {
     console.error("EchoReach IVR webhook error:", error);

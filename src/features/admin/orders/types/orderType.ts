@@ -49,6 +49,16 @@ export const COURIERS = [
 ] as const;
 export type Courier = (typeof COURIERS)[number];
 
+// ----- FACEBOOK AD TRACKING -----
+export interface IFacebookAdTracking {
+  ad_account_id?: string; // Facebook Ad Account ID (from utm_id or custom parameter)
+  campaign_id?: string; // Facebook Campaign ID (from utm_campaign)
+  adset_id?: string; // Facebook Ad Set ID (from utm_content)
+  ad_id?: string; // Facebook Ad ID (from utm_term)
+  click_id?: string; // Facebook Click ID (fbclid)
+  captured_at?: Date; // When the tracking data was captured
+}
+
 // ----- ORDER ITEM -----
 export interface IOrderItem {
   _id?: ObjectId;
@@ -90,6 +100,8 @@ export interface IOrder {
   is_duplicate?: boolean;
   order_status: string; // free text now
   order_status_added_at?: Date; // timestamp when status was last updated
+  customer_confirmed_at?: Date;
+  confirmation_method?: "admin" | "customer_otp" | "ivr";
   payment_method: ObjectId; // ref paymentMethod._id
   payment_status?: PaymentStatus;
 
@@ -203,6 +215,10 @@ export interface IOrder {
   has_additional_products?: boolean;
   additional_products_amount?: number;
 
+  // Bump order tracking
+  is_bump_order?: boolean;
+  parent_order_id?: ObjectId | null;
+
   // Earned offers from this order (to show on success page)
   earned_offers?: Array<{
     title: string;
@@ -222,6 +238,9 @@ export interface IOrder {
       special_price?: number;
     }>;
   }>;
+
+  // 🔹 Facebook Ad Tracking
+  facebook_tracking?: IFacebookAdTracking;
 
   createdAt?: Date;
   updatedAt?: Date;

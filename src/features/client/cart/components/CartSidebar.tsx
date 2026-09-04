@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -11,7 +11,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Minus, Plus, X, ShoppingCart, Package, Loader2 } from "lucide-react";
+import {
+  Minus,
+  Plus,
+  X,
+  ShoppingCart,
+  Package,
+  Loader2,
+  Truck,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCartStore } from "@/store/cart-store";
@@ -30,6 +38,13 @@ export function CartSidebar() {
   } = useCartStore();
 
   const { items, loading, error, getTotal } = useCartWithDetails();
+  const [freeDeliveryQuote, setFreeDeliveryQuote] = useState<{
+    is_free_delivery: boolean;
+    free_delivery_reason: "product" | "cart_total" | null;
+    threshold_amount: number;
+    amount_remaining: number;
+    merchandise_subtotal: number;
+  } | null>(null);
 
   // Generate session ID for non-logged-in users
   useEffect(() => {
@@ -38,6 +53,43 @@ export function CartSidebar() {
       setSessionId(newSessionId);
     }
   }, [sessionId, setSessionId]);
+
+  useEffect(() => {
+    if (!isOpen || items.length === 0) {
+      setFreeDeliveryQuote(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch("/api/checkout/quote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: items.map((item) => ({
+              product_id: item.product_id._id,
+              product_variant_id: item.product_variant_id,
+              quantity: item.quantity,
+            })),
+            delivery_location: "outside_dhaka",
+          }),
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (result.success) setFreeDeliveryQuote(result.data);
+      } catch (quoteError) {
+        if (!(quoteError instanceof DOMException && quoteError.name === "AbortError")) {
+          setFreeDeliveryQuote(null);
+        }
+      }
+    }, 200);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [isOpen, items]);
 
   const handleRemoveItem = async (variantId: string) => {
     try {
@@ -256,6 +308,47 @@ export function CartSidebar() {
 
             {/* Cart Footer */}
             <div className="border-t pt-4 space-y-4">
+              {freeDeliveryQuote && (
+                <div
+                  className={`rounded-xl border px-4 py-3 shadow-sm ${
+                    freeDeliveryQuote.is_free_delivery
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                      : "border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 text-amber-900"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="rounded-full bg-white/70 p-2">
+                      <Truck className="h-5 w-5" />
+                    </div>
+                    <p className="text-sm font-semibold">
+                      {freeDeliveryQuote.is_free_delivery
+                        ? freeDeliveryQuote.free_delivery_reason === "product"
+                          ? "Your cart contains a free-delivery product!"
+                          : "Your cart qualifies for free delivery!"
+                        : `Add BDT ${freeDeliveryQuote.amount_remaining.toLocaleString(
+                            "en-BD",
+                            { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+                          )} more for free delivery!`}
+                    </p>
+                  </div>
+                  {!freeDeliveryQuote.is_free_delivery &&
+                    freeDeliveryQuote.threshold_amount > 0 && (
+                      <div className="mt-3 h-2 overflow-hidden rounded-full bg-amber-200">
+                        <div
+                          className="h-full rounded-full bg-amber-600 transition-all duration-300"
+                          style={{
+                            width: `${Math.min(
+                              100,
+                              (freeDeliveryQuote.merchandise_subtotal /
+                                freeDeliveryQuote.threshold_amount) *
+                                100,
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                    )}
+                </div>
+              )}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-gray-600">Subtotal</span>

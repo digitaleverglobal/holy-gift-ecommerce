@@ -53,6 +53,20 @@ export interface IFollowUp {
       };
     };
   };
+  // Phase 5: Skip follow-up fields
+  skip_followup?: boolean;
+  skip_reason?: string;
+  skip_date?: string;
+  skip_created_by?: {
+    _id: string;
+    name: string;
+  };
+  // Phase 4: Birthday follow-up fields
+  is_birthday_followup?: boolean;
+  birthday_alert_sent?: boolean;
+  birthday_alert_date?: string;
+  // Phase 1: Order reference
+  order_id?: string;
 }
 
 export interface IFollowUpFilters {
@@ -66,6 +80,9 @@ export interface IFollowUpFilters {
   search?: string;
   page?: number;
   limit?: number;
+  // Phase 6: Additional filters
+  skip_followup?: string; // "all", "skipped", "active"
+  is_birthday_followup?: string; // "all", "birthday", "regular"
 }
 
 export interface IPaginationData {

@@ -6,8 +6,10 @@ import {
   IOrderItem,
   PAYMENT_STATUSES,
   SALE_TYPES,
+  IFacebookAdTracking,
 } from "../types/orderType";
 import { ICustomerDoc } from "../../customer/types/customerType";
+import { validateOrderStatus } from "@/features/admin/generalSettings/orderStatus/lib/validateOrderStatus";
 
 export interface IOrderDoc extends Omit<IOrder, "items">, Document {
   _id: mongoose.Types.ObjectId;
@@ -88,29 +90,19 @@ const OrderSchema = new Schema<IOrderDoc>(
     is_duplicate: { type: Boolean, default: false },
     order_status: {
       type: String,
-      enum: [
-        "pending",
-        "not_responding",
-        "processing",
-        "delivered",
-        "completed",
-        "in_courier",
-        "cancelled",
-        "returned",
-        "partially_returned",
-        "confirmed",
-        "hold",
-        "pending_return",
-        "damaged",
-        "hand_delivery",
-        "hand_delivery_completed",
-        "other",
-        "in_complete",
-      ],
       required: true,
       index: true,
-    }, // now free text
+      validate: {
+        validator: validateOrderStatus,
+        message: "Invalid order status",
+      },
+    },
     order_status_added_at: { type: Date, default: Date.now, index: true },
+    customer_confirmed_at: { type: Date },
+    confirmation_method: {
+      type: String,
+      enum: ["admin", "customer_otp", "ivr"],
+    },
     payment_method: {
       type: Schema.Types.ObjectId,
       ref: "PaymentMethod",
@@ -190,7 +182,7 @@ const OrderSchema = new Schema<IOrderDoc>(
 
     // Steadfast delivery fields
     steadfast_consignment_id: { type: Number },
-    steadfast_invoice_id: { type: String },  // Invoice ID sent to Steadfast (for retry consistency)
+    steadfast_invoice_id: { type: String }, // Invoice ID sent to Steadfast (for retry consistency)
     steadfast_tracking_code: { type: String },
     steadfast_status: { type: String },
     steadfast_sent_at: { type: Date },
@@ -248,12 +240,27 @@ const OrderSchema = new Schema<IOrderDoc>(
       min: [0, "Additional products amount cannot be negative"],
     },
 
+    // Bump order tracking
+    is_bump_order: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    parent_order_id: {
+      type: Schema.Types.ObjectId,
+      ref: "Order",
+      index: true,
+    },
+
     // Earned offers from this order (to show on success page)
     earned_offers: [
       {
         title: { type: String },
         description: { type: String },
-        offer_type: { type: String, enum: ["percentage", "value", "free_delivery"] },
+        offer_type: {
+          type: String,
+          enum: ["percentage", "value", "free_delivery"],
+        },
         value: { type: Number },
         validity: { type: Number },
         expires_at: { type: Date },
@@ -270,6 +277,16 @@ const OrderSchema = new Schema<IOrderDoc>(
         ],
       },
     ],
+
+    // Facebook Ad Tracking
+    facebook_tracking: {
+      ad_account_id: { type: String, index: true },
+      campaign_id: { type: String, index: true },
+      adset_id: { type: String, index: true },
+      ad_id: { type: String, index: true },
+      click_id: { type: String }, // fbclid
+      captured_at: { type: Date, default: Date.now },
+    },
   },
   {
     timestamps: true,
@@ -316,6 +333,17 @@ OrderSchema.index({ follow_up_date: 1 }); // For hold follow-up queries
 // Agent incentive indexes
 OrderSchema.index({ sale_type: 1 });
 OrderSchema.index({ assigned_to: 1, sale_type: 1, createdAt: -1 }); // For agent reports
+
+// Bump order indexes
+OrderSchema.index({ is_bump_order: 1 });
+OrderSchema.index({ parent_order_id: 1 });
+
+// Facebook Ad Tracking indexes
+OrderSchema.index({ "facebook_tracking.ad_account_id": 1 });
+OrderSchema.index({ "facebook_tracking.campaign_id": 1 });
+OrderSchema.index({ "facebook_tracking.adset_id": 1 });
+OrderSchema.index({ "facebook_tracking.ad_id": 1 });
+OrderSchema.index({ "facebook_tracking.click_id": 1 });
 
 export const OrderModel: Model<IOrderDoc> =
   mongoose.models.Order || mongoose.model<IOrderDoc>("Order", OrderSchema);

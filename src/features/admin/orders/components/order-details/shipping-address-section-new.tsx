@@ -359,16 +359,16 @@ export function ShippingAddressSection({
             </label>
             {isEditing ? (
               <Select
-                value={editData.orderSource}
+                value={editData.orderSource || "none"}
                 onValueChange={(value) =>
-                  setEditData((prev) => ({ ...prev, orderSource: value }))
+                  setEditData((prev) => ({ ...prev, orderSource: value === "none" ? "" : value }))
                 }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select order source" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No source</SelectItem>
+                  <SelectItem value="none">No source</SelectItem>
                   {orderSources.map((source) => (
                     <SelectItem key={source._id} value={source._id}>
                       {source.name}
@@ -399,16 +399,16 @@ export function ShippingAddressSection({
             </label>
             {isEditing ? (
               <Select
-                value={editData.orderTag}
+                value={editData.orderTag || "none"}
                 onValueChange={(value) =>
-                  setEditData((prev) => ({ ...prev, orderTag: value }))
+                  setEditData((prev) => ({ ...prev, orderTag: value === "none" ? "" : value }))
                 }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select order tag" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No tag</SelectItem>
+                  <SelectItem value="none">No tag</SelectItem>
                   {orderTags.map((tag) => (
                     <SelectItem key={tag._id} value={tag._id}>
                       {tag.name}
@@ -439,16 +439,16 @@ export function ShippingAddressSection({
             </label>
             {isEditing ? (
               <Select
-                value={editData.customerTag}
+                value={editData.customerTag || "none"}
                 onValueChange={(value) =>
-                  setEditData((prev) => ({ ...prev, customerTag: value }))
+                  setEditData((prev) => ({ ...prev, customerTag: value === "none" ? "" : value }))
                 }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select customer tag" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No tag</SelectItem>
+                  <SelectItem value="none">No tag</SelectItem>
                   {customerTags.map((tag) => (
                     <SelectItem key={tag._id} value={tag._id}>
                       {tag.name}

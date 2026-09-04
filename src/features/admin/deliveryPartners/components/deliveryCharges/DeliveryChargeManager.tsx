@@ -42,6 +42,45 @@ export function DeliveryChargeManager({
     refundable: false,
     status: "active" as "active" | "inactive",
   });
+  const [freeDeliverySettings, setFreeDeliverySettings] = useState({
+    cart_total_free_delivery_enabled: false,
+    cart_total_free_delivery_minimum: 0,
+  });
+  const [savingFreeDelivery, setSavingFreeDelivery] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/admin/delivery-settings", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((result) => {
+        if (result.success && result.data) {
+          setFreeDeliverySettings({
+            cart_total_free_delivery_enabled:
+              result.data.cart_total_free_delivery_enabled === true,
+            cart_total_free_delivery_minimum: Number(
+              result.data.cart_total_free_delivery_minimum || 0,
+            ),
+          });
+        }
+      })
+      .catch(() => toast.error("Failed to load free delivery settings"));
+  }, []);
+
+  const saveFreeDeliverySettings = async () => {
+    setSavingFreeDelivery(true);
+    try {
+      const response = await fetch("/api/admin/delivery-settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(freeDeliverySettings),
+      });
+      if (!response.ok) throw new Error("Save failed");
+      toast.success("Free delivery settings updated");
+    } catch {
+      toast.error("Failed to update free delivery settings");
+    } finally {
+      setSavingFreeDelivery(false);
+    }
+  };
 
   const handleStatusToggle = async (charge: DeliveryCharge) => {
     try {
@@ -279,6 +318,50 @@ export function DeliveryChargeManager({
           </Card>
         ))}
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Cart-total free delivery</CardTitle>
+          <CardDescription>
+            Waive the delivery charge when the cart merchandise total reaches the configured amount.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between rounded-md border p-4">
+            <Label htmlFor="cart-total-free-delivery">Enable cart-total rule</Label>
+            <Switch
+              id="cart-total-free-delivery"
+              checked={freeDeliverySettings.cart_total_free_delivery_enabled}
+              onCheckedChange={(checked) =>
+                setFreeDeliverySettings((current) => ({
+                  ...current,
+                  cart_total_free_delivery_enabled: checked,
+                }))
+              }
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="free-delivery-minimum">Minimum cart total (৳)</Label>
+            <Input
+              id="free-delivery-minimum"
+              type="number"
+              min="0"
+              value={freeDeliverySettings.cart_total_free_delivery_minimum}
+              onChange={(event) =>
+                setFreeDeliverySettings((current) => ({
+                  ...current,
+                  cart_total_free_delivery_minimum:
+                    Number.parseFloat(event.target.value) || 0,
+                }))
+              }
+            />
+          </div>
+          <Button onClick={saveFreeDeliverySettings} disabled={savingFreeDelivery}>
+            {savingFreeDelivery && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save free delivery settings
+          </Button>
+        </CardContent>
+      </Card>
 
       {charges.length === 0 && (
         <Card>

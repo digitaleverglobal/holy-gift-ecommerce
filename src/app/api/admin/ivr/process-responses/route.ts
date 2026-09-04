@@ -13,7 +13,7 @@ import { CustomerModel } from "@/database/models";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
-import { STATUS_TRANSITIONS } from "@/features/admin/order-management/orders/utils/constant";
+import { getEffectiveTransitions } from "@/features/admin/generalSettings/orderStatus/lib/orderStatusRegistry";
 import type { IVRProcessResponsesResponse } from "@/features/admin/ivr/types/ivr.types";
 
 /**
@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
 
           // Check if status transition is valid
           const currentStatus = order.order_status;
-          const allowedStatuses = STATUS_TRANSITIONS[currentStatus] || [];
+          const allowedStatuses = await getEffectiveTransitions(currentStatus);
 
           if (allowedStatuses.includes("confirmed")) {
             confirmedOrderIds.push(call.order_id);
@@ -133,7 +133,7 @@ export async function POST(request: NextRequest) {
           {
             order_status: "confirmed",
             order_status_added_at: new Date(),
-          }
+          },
         );
 
         // Send SMS and log for each confirmed order
@@ -151,7 +151,8 @@ export async function POST(request: NextRequest) {
                   variables: {
                     customer_name: customer.name,
                     invoice_id: order.invoice_id || order._id.toString(),
-                    invoice_due: order.grand_total?.toFixed(2).toString() || "0.00",
+                    invoice_due:
+                      order.grand_total?.toFixed(2).toString() || "0.00",
                   },
                 });
 
@@ -172,7 +173,10 @@ export async function POST(request: NextRequest) {
               }
             }
           } catch (smsError: any) {
-            console.error(`Error sending SMS for order ${order._id}:`, smsError);
+            console.error(
+              `Error sending SMS for order ${order._id}:`,
+              smsError,
+            );
           }
 
           // Mark IVR call as processed
@@ -230,7 +234,7 @@ export async function POST(request: NextRequest) {
           }
 
           const currentStatus = order.order_status;
-          const allowedStatuses = STATUS_TRANSITIONS[currentStatus] || [];
+          const allowedStatuses = await getEffectiveTransitions(currentStatus);
 
           if (allowedStatuses.includes("cancelled")) {
             cancelledOrderIds.push(call.order_id);
@@ -271,7 +275,7 @@ export async function POST(request: NextRequest) {
           {
             order_status: "cancelled",
             order_status_added_at: new Date(),
-          }
+          },
         );
 
         for (const order of ordersWithCustomers) {
@@ -287,7 +291,8 @@ export async function POST(request: NextRequest) {
                   variables: {
                     customer_name: customer.name || "",
                     invoice_id: order.invoice_id || order._id.toString(),
-                    total_amount: order.grand_total?.toFixed(2).toString() || "0.00",
+                    total_amount:
+                      order.grand_total?.toFixed(2).toString() || "0.00",
                   },
                 });
 
@@ -307,7 +312,10 @@ export async function POST(request: NextRequest) {
               }
             }
           } catch (smsError: any) {
-            console.error(`Error sending SMS for order ${order._id}:`, smsError);
+            console.error(
+              `Error sending SMS for order ${order._id}:`,
+              smsError,
+            );
           }
 
           const relatedCalls = await IVRCallModel.find({
@@ -344,7 +352,7 @@ export async function POST(request: NextRequest) {
 
     // Mark other digit presses as processed (no action)
     const otherDigits = ["1", "0", "unknown"].filter(
-      (d) => !callsByDigit.has(d)
+      (d) => !callsByDigit.has(d),
     );
     for (const digit of otherDigits) {
       const calls = callsByDigit.get(digit) || [];

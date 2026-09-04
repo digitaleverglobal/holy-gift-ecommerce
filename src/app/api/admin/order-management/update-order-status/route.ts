@@ -9,156 +9,22 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
 import mongoose from "mongoose";
-import {
-  AuthenticationError,
-  BadRequestError,
-  NotFoundError,
-} from "@/lib/errors/custom-errors";
+import { AuthenticationError, NotFoundError } from "@/lib/errors/custom-errors";
 import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
-
-// Status transition mapping for validation
-const STATUS_TRANSITIONS: Record<string, string[]> = {
-  pending: [
-    "pending",
-    "not_responding",
-    "processing",
-    "confirmed",
-    "hold",
-    "cancelled",
-    "in_courier",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-  not_responding: [
-    "pending",
-    "processing",
-    "confirmed",
-    "hold",
-    "cancelled",
-    "in_courier",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-  confirmed: [
-    "confirmed",
-    "processing",
-    "hold",
-    "cancelled",
-    "in_courier",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-  hold: [
-    "hold",
-    "pending",
-    "not_responding",
-    "processing",
-    "confirmed",
-    "cancelled",
-    "in_courier",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-  processing: [
-    "processing",
-    "confirmed",
-    "hold",
-    "cancelled",
-    "in_courier",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-  in_courier: [
-    "in_courier",
-    "hold",
-    "delivered",
-    "completed",
-    "pending_return",
-    "returned",
-    "damaged",
-  ],
-  cod_changed: [
-    "in_courier",
-    "delivered",
-    "completed",
-    "pending_return",
-    "returned",
-    "damaged",
-  ],
-  delivered: ["delivered", "completed"],
-  completed: [], // No updates allowed
-  cancelled: ["pending", "not_responding", "processing", "cancelled"],
-  pending_return: [
-    "pending_return",
-    "delivered",
-    "completed",
-    "returned",
-    "damaged",
-  ],
-  returned: ["completed", "returned", "damaged"],
-  hand_delivery: [
-    "hand_delivery",
-    "hand_delivery_completed",
-    "delivered",
-    "completed",
-    "cancelled",
-    "returned",
-    "damaged",
-  ],
-  hand_delivery_completed: [], // No updates allowed
-  other: [
-    "pending",
-    "not_responding",
-    "processing",
-    "confirmed",
-    "hold",
-    "cancelled",
-    "in_courier",
-    "delivered",
-    "completed",
-    "returned",
-    "pending_return",
-    "damaged",
-    "hand_delivery",
-    "hand_delivery_completed",
-    "other",
-  ],
-};
+// ═══════════════════════════════════════════════════════════════
+// 🆕 NEW: Auto Follow-up Service
+// ═══════════════════════════════════════════════════════════════
+import { createFollowUpForDeliveredOrder } from "@/features/admin/followups/server/autoCreateFollowup";
+import {
+  getOrderStatusSnapshot,
+  getActsAsFromSnapshot,
+  assertTransitionAllowedFromSnapshot,
+} from "@/features/admin/generalSettings/orderStatus/lib/orderStatusRegistry";
 
 /**
  * Helper function to update product variant stock with user activity logging
@@ -174,7 +40,7 @@ async function updateOrderItemsStock(
   session: any,
   orderId: string,
   operation: "restore" | "reduce",
-  reason: string
+  reason: string,
 ) {
   const orderItems = await OrderItemModel.find({ order_id: orderId });
   const stockUpdateResults = [];
@@ -182,12 +48,12 @@ async function updateOrderItemsStock(
   for (const item of orderItems) {
     try {
       const productVariant = await ProductVariantModel.findById(
-        item.product_variant_id
+        item.product_variant_id,
       ).populate("product_id");
 
       if (!productVariant) {
         console.warn(
-          `Product variant ${item.product_variant_id} not found for order item ${item._id}`
+          `Product variant ${item.product_variant_id} not found for order item ${item._id}`,
         );
         continue;
       }
@@ -196,7 +62,7 @@ async function updateOrderItemsStock(
       console.log(product);
       if (!product) {
         console.warn(
-          `Product not found for variant ${item.product_variant_id}`
+          `Product not found for variant ${item.product_variant_id}`,
         );
         continue;
       }
@@ -209,7 +75,7 @@ async function updateOrderItemsStock(
         });
 
         console.log(
-          `Processing combo product: ${product.title} with ${comboItems.length} items (${operation})`
+          `Processing combo product: ${product.title} with ${comboItems.length} items (${operation})`,
         );
 
         // Update stock for each product in the combo
@@ -220,7 +86,7 @@ async function updateOrderItemsStock(
             // If combo has specific variant_id, use that variant
             if (comboItem.variant_id) {
               targetVariant = await ProductVariantModel.findById(
-                comboItem.variant_id
+                comboItem.variant_id,
               );
             } else {
               // If no specific variant, find the base variant of the product
@@ -232,7 +98,7 @@ async function updateOrderItemsStock(
 
             if (!targetVariant) {
               console.warn(
-                `Target variant not found for combo item in product ${product.title}`
+                `Target variant not found for combo item in product ${product.title}`,
               );
               continue;
             }
@@ -262,7 +128,7 @@ async function updateOrderItemsStock(
 
             stockUpdateResults.push(comboResult);
             console.log(
-              `Stock ${operation} for combo item: ${targetVariant.SKU} - ${oldStock} → ${targetVariant.stock} (${reason})`
+              `Stock ${operation} for combo item: ${targetVariant.SKU} - ${oldStock} → ${targetVariant.stock} (${reason})`,
             );
 
             // Log stock update activity for combo item
@@ -294,7 +160,7 @@ async function updateOrderItemsStock(
           } catch (comboError) {
             console.error(
               `Error updating stock for combo item in ${product.title}:`,
-              comboError
+              comboError,
             );
             stockUpdateResults.push({
               comboProductId: product._id.toString(),
@@ -334,7 +200,7 @@ async function updateOrderItemsStock(
 
         stockUpdateResults.push(result);
         console.log(
-          `Stock ${operation}: ${productVariant.SKU} - ${oldStock} → ${productVariant.stock} (${reason})`
+          `Stock ${operation}: ${productVariant.SKU} - ${oldStock} → ${productVariant.stock} (${reason})`,
         );
 
         // Log stock update activity for regular product
@@ -365,7 +231,7 @@ async function updateOrderItemsStock(
     } catch (error) {
       console.error(
         `Error updating stock for product variant ${item.product_variant_id}:`,
-        error
+        error,
       );
       stockUpdateResults.push({
         variantId: item.product_variant_id.toString(),
@@ -447,28 +313,38 @@ export async function PUT(req: Request) {
 
     const oldStatus = order.order_status;
 
-    // Validate status transition
-    const allowedStatuses = STATUS_TRANSITIONS[order.order_status];
-    if (!allowedStatuses.includes(status)) {
-      throw new BadRequestError(
-        `Invalid status transition from ${order.order_status} to ${status}`
-      );
-    }
+    // ═══ REGISTRY-BACKED VALIDATION + BEHAVIOR RESOLUTION (plan §8/§10) ═══
+    // One snapshot per request (60s cached) validates the transition and
+    // resolves both statuses to their acts_as categories. Every business
+    // branch below keys off newActsAs/oldActsAs — custom statuses therefore
+    // trigger the same automation as the built-in status they act as.
+    // NOTE: in_courier is intentionally NOT in any target list — it must only
+    // be set by the Steadfast submission flow (stock double-reduction guard).
+    const statusSnapshot = await getOrderStatusSnapshot();
+    const newActsAs = getActsAsFromSnapshot(statusSnapshot, status);
+    const oldActsAs = getActsAsFromSnapshot(statusSnapshot, oldStatus);
+    assertTransitionAllowedFromSnapshot(statusSnapshot, oldStatus, status);
 
     // 🔹 BUSINESS LOGIC FOR STATUS UPDATES 🔹
 
-    // 🔹 1. AUTO-PAY DUE AMOUNT when order is COMPLETED
-    // When an order is marked as completed, automatically mark the due amount as paid
-    if (status === "completed" && (order.due_amount || 0) > 0) {
+    // 🔹 1. AUTO-PAY DUE AMOUNT when order acts as COMPLETED
+    // When an order is marked as completed(-like), automatically mark the due amount as paid
+    if (newActsAs === "completed" && oldActsAs !== "completed") {
+      order.completed_at ||= new Date();
+    }
+    if (
+      newActsAs === "completed" &&
+      oldActsAs !== "completed" &&
+      (order.due_amount || 0) > 0
+    ) {
       const dueAmountBeforePayment = order.due_amount || 0;
 
       order.paid_amount = order.grand_total;
       order.due_amount = 0;
       order.payment_status = "paid";
-      order.completed_at = new Date();
 
       console.log(
-        `Order ${orderId} completed - auto-paid due amount of ${dueAmountBeforePayment}`
+        `Order ${orderId} completed - auto-paid due amount of ${dueAmountBeforePayment}`,
       );
 
       // 🔹 LOG AUTO-PAYMENT ACTIVITY
@@ -490,8 +366,67 @@ export async function PUT(req: Request) {
       });
     }
 
-    // 🔹 SEND COMPLETED SMS when order is COMPLETED (whether due was paid or not)
-    if (status === "completed") {
+    // ═══════════════════════════════════════════════════════════════
+    // 🆕 NEW: Auto Create Follow-up for Completed Orders
+    // ═══════════════════════════════════════════════════════════════
+    // Create follow-up when order is marked as completed(-like) directly
+    // Only if it wasn't previously delivered (to avoid duplicates)
+    if (
+      newActsAs === "completed" &&
+      oldActsAs !== "completed" &&
+      !order.delivered_at &&
+      oldActsAs !== "delivered"
+    ) {
+      try {
+        // Use completed_at as the delivery timestamp for follow-up calculation
+        const completionDate = order.completed_at || new Date();
+
+        const followUpResult = await createFollowUpForDeliveredOrder(
+          orderId,
+          completionDate,
+          3, // 3 days after completion
+        );
+
+        if (followUpResult.success) {
+          console.log(
+            `✅ Auto follow-up created for completed order ${orderId}: ${followUpResult.followUp._id}`,
+          );
+
+          // 🔹 LOG AUTO FOLLOW-UP CREATION ACTIVITY
+          await logUserActivity(req, {
+            userId: session.user._id,
+            role: session.user.role,
+            actionType: "create",
+            entityType: "FollowUp",
+            entityId: followUpResult.followUp._id.toString(),
+            description: `Automatically created follow-up for completed order ${orderId}`,
+            metadata: {
+              orderId: orderId,
+              followUpId: followUpResult.followUp._id.toString(),
+              customerId: followUpResult.followUp.customer_id.toString(),
+              assignedTo: followUpResult.followUp.assigned_to?.toString(),
+              scheduleDate: followUpResult.followUp.schedule_date,
+              completionDate: completionDate,
+              autoCreated: true,
+              trigger: "order_completed_direct",
+            },
+          });
+        } else {
+          console.log(
+            `ℹ️ Auto follow-up not created for completed order ${orderId}: ${followUpResult.message}`,
+          );
+        }
+      } catch (followUpError) {
+        console.error(
+          `❌ Error creating auto follow-up for completed order ${orderId}:`,
+          followUpError,
+        );
+        // Don't fail the order update if follow-up creation fails
+      }
+    }
+
+    // 🔹 SEND COMPLETED SMS when order is COMPLETED(-like) (whether due was paid or not)
+    if (newActsAs === "completed" && oldActsAs !== "completed") {
       try {
         const populatedOrder = await OrderModel.findById(orderId).populate({
           path: "customer",
@@ -520,11 +455,11 @@ export async function PUT(req: Request) {
 
               if (smsResult.success) {
                 console.log(
-                  `✅ Order completed SMS sent successfully to ${formattedPhone}`
+                  `✅ Order completed SMS sent successfully to ${formattedPhone}`,
                 );
               } else {
                 console.warn(
-                  `⚠️ Failed to send order completed SMS: ${smsResult.message}`
+                  `⚠️ Failed to send order completed SMS: ${smsResult.message}`,
                 );
               }
             }
@@ -533,25 +468,25 @@ export async function PUT(req: Request) {
       } catch (smsError) {
         console.error(
           `❌ Error sending order completed SMS for order ${orderId}:`,
-          smsError
+          smsError,
         );
       }
     }
 
     // 🔹 1x. HAND DELIVERY COMPLETED LOGIC
-    // When order is hand_delivery_completed: reduce stock and mark due amount as paid
-    if (status === "hand_delivery_completed") {
+    // When order is hand_delivery_completed(-like): reduce stock and mark due amount as paid
+    if (newActsAs === "hand_delivery_completed") {
       // Reduce product stock
       await updateOrderItemsStock(
         req,
         session,
         orderId,
         "reduce",
-        `Order hand delivery completed - reducing stock (negative stock allowed)`
+        `Order hand delivery completed - reducing stock (negative stock allowed)`,
       );
 
       console.log(
-        `Order ${orderId} hand_delivery_completed - stock reduced (negative values allowed)`
+        `Order ${orderId} hand_delivery_completed - stock reduced (negative values allowed)`,
       );
 
       // Auto-pay due amount if any
@@ -565,7 +500,7 @@ export async function PUT(req: Request) {
           order.paid_amount >= order.grand_total ? "paid" : "partial";
 
         console.log(
-          `Order ${orderId} hand_delivery_completed - auto-paid due amount of ${dueAmountBeforePayment}`
+          `Order ${orderId} hand_delivery_completed - auto-paid due amount of ${dueAmountBeforePayment}`,
         );
 
         // 🔹 LOG AUTO-PAYMENT ACTIVITY
@@ -589,31 +524,33 @@ export async function PUT(req: Request) {
       }
     }
 
-    // 🔹 1a. REDUCE STOCK when order is IN_COURIER
-    // Reduce product variant stock when order is marked as in_courier
-    if (status === "in_courier" && oldStatus !== "in_courier") {
+    // 🔹 1a. REDUCE STOCK when order acts as IN_COURIER
+    // Reduce product variant stock when order enters an in_courier(-like) state
+    if (newActsAs === "in_courier" && oldActsAs !== "in_courier") {
       await updateOrderItemsStock(
         req,
         session,
         orderId,
         "reduce",
-        `Order ${status} - reducing stock (negative stock allowed)`
+        `Order ${status} - reducing stock (negative stock allowed)`,
       );
 
       console.log(
-        `Order ${orderId} ${status} - stock reduced (negative values allowed)`
+        `Order ${orderId} ${status} - stock reduced (negative values allowed)`,
       );
     }
 
     // 🔹 1b. UPDATE CUSTOMER TOTAL COMPLETED ORDERS
-    // Increment total_completed_order on customer when order is marked as completed, delivered, or hand_delivery_completed
+    // Increment total_completed_order on customer when order enters a
+    // completed/delivered/hand_delivery_completed(-like) state
+    const COMPLETED_COUNTER_CATEGORIES = [
+      "completed",
+      "delivered",
+      "hand_delivery_completed",
+    ] as const;
     if (
-      (status === "completed" ||
-        status === "delivered" ||
-        status === "hand_delivery_completed") &&
-      oldStatus !== "completed" &&
-      oldStatus !== "delivered" &&
-      oldStatus !== "hand_delivery_completed"
+      (COMPLETED_COUNTER_CATEGORIES as readonly string[]).includes(newActsAs) &&
+      !(COMPLETED_COUNTER_CATEGORIES as readonly string[]).includes(oldActsAs)
     ) {
       try {
         const customer = await CustomerModel.findById(order.customer);
@@ -623,7 +560,7 @@ export async function PUT(req: Request) {
           await customer.save();
 
           console.log(
-            `Customer ${customer._id} total_completed_order updated: ${oldCompletedOrders} → ${customer.total_completed_order}`
+            `Customer ${customer._id} total_completed_order updated: ${oldCompletedOrders} → ${customer.total_completed_order}`,
           );
 
           // 🔹 LOG CUSTOMER COMPLETED ORDER UPDATE
@@ -655,16 +592,16 @@ export async function PUT(req: Request) {
 
     // 🔹 2. PENDING RETURN - DO NOT UPDATE STOCK YET
     // For pending returns, stock remains unchanged until return is actually confirmed
-    if (status === "pending_return" && oldStatus !== "pending_return") {
+    if (newActsAs === "pending_return" && oldActsAs !== "pending_return") {
       console.log(
-        `Order ${orderId} set to pending_return - stock will NOT be updated until return is confirmed`
+        `Order ${orderId} set to pending_return - stock will NOT be updated until return is confirmed`,
       );
       // We intentionally do NOT update stock here - stock will only be restored when status becomes "returned"
     }
 
     // 🔹 3. CONFIRMED RETURN - RESTORE STOCK
-    // Only when return is actually confirmed (status = "returned"), restore the stock
-    if (status === "returned") {
+    // Only when return is actually confirmed (a returned(-like) status), restore the stock
+    if (newActsAs === "returned") {
       // Only restore stock if coming from pending_return or if not already processed
       if (oldStatus === "pending_return" || !order.return_processed_at) {
         await updateOrderItemsStock(
@@ -672,13 +609,13 @@ export async function PUT(req: Request) {
           session,
           orderId,
           "restore",
-          "Order returned - restoring stock"
+          "Order returned - restoring stock",
         );
         order.return_processed_at = new Date();
         order.return_processed_by = session.user._id;
       } else {
         console.log(
-          `Order ${orderId} already processed for return - skipping stock restoration`
+          `Order ${orderId} already processed for return - skipping stock restoration`,
         );
       }
 
@@ -711,11 +648,11 @@ export async function PUT(req: Request) {
 
               if (smsResult.success) {
                 console.log(
-                  `✅ Order returned SMS sent successfully to ${formattedPhone}`
+                  `✅ Order returned SMS sent successfully to ${formattedPhone}`,
                 );
               } else {
                 console.warn(
-                  `⚠️ Failed to send order returned SMS: ${smsResult.message}`
+                  `⚠️ Failed to send order returned SMS: ${smsResult.message}`,
                 );
               }
             }
@@ -724,7 +661,7 @@ export async function PUT(req: Request) {
       } catch (smsError) {
         console.error(
           `❌ Error sending order returned SMS for order ${orderId}:`,
-          smsError
+          smsError,
         );
       }
     }
@@ -736,8 +673,8 @@ export async function PUT(req: Request) {
 
     // 🔹 5. OTHER STATUS-SPECIFIC LOGIC
 
-    // Handle processing status
-    if (status === "processing") {
+    // Handle processing(-like) status
+    if (newActsAs === "processing") {
       // 🔹 SEND PROCESSING SMS TO CUSTOMER
       try {
         const populatedOrder = await OrderModel.findById(orderId).populate({
@@ -767,11 +704,11 @@ export async function PUT(req: Request) {
 
               if (smsResult.success) {
                 console.log(
-                  `✅ Order processing SMS sent successfully to ${formattedPhone}`
+                  `✅ Order processing SMS sent successfully to ${formattedPhone}`,
                 );
               } else {
                 console.warn(
-                  `⚠️ Failed to send order processing SMS: ${smsResult.message}`
+                  `⚠️ Failed to send order processing SMS: ${smsResult.message}`,
                 );
               }
             }
@@ -780,13 +717,13 @@ export async function PUT(req: Request) {
       } catch (smsError) {
         console.error(
           `❌ Error sending order processing SMS for order ${orderId}:`,
-          smsError
+          smsError,
         );
       }
     }
 
-    // Handle hold status with follow-up date
-    if (status === "hold") {
+    // Handle hold(-like) status with follow-up date
+    if (newActsAs === "hold") {
       if (followUpDate) {
         order.follow_up_date = new Date(followUpDate);
       }
@@ -800,7 +737,7 @@ export async function PUT(req: Request) {
       order.hold_set_at = new Date();
 
       console.log(
-        `Order ${orderId} put on hold with follow-up date: ${followUpDate}`
+        `Order ${orderId} put on hold with follow-up date: ${followUpDate}`,
       );
 
       // 🔹 SEND HOLD SMS TO CUSTOMER
@@ -832,11 +769,11 @@ export async function PUT(req: Request) {
 
               if (smsResult.success) {
                 console.log(
-                  `✅ Order hold SMS sent successfully to ${formattedPhone}`
+                  `✅ Order hold SMS sent successfully to ${formattedPhone}`,
                 );
               } else {
                 console.warn(
-                  `⚠️ Failed to send order hold SMS: ${smsResult.message}`
+                  `⚠️ Failed to send order hold SMS: ${smsResult.message}`,
                 );
               }
             }
@@ -845,13 +782,13 @@ export async function PUT(req: Request) {
       } catch (smsError) {
         console.error(
           `❌ Error sending order hold SMS for order ${orderId}:`,
-          smsError
+          smsError,
         );
       }
     }
 
     // Mark delivery timestamp
-    if (status === "delivered" && !order.delivered_at) {
+    if (newActsAs === "delivered" && !order.delivered_at) {
       order.delivered_at = new Date();
 
       // 🔹 SEND ORDER DELIVERED SMS TO CUSTOMER
@@ -883,11 +820,11 @@ export async function PUT(req: Request) {
 
               if (smsResult.success) {
                 console.log(
-                  `✅ Order delivered SMS sent successfully to ${formattedPhone}`
+                  `✅ Order delivered SMS sent successfully to ${formattedPhone}`,
                 );
               } else {
                 console.warn(
-                  `⚠️ Failed to send order delivered SMS: ${smsResult.message}`
+                  `⚠️ Failed to send order delivered SMS: ${smsResult.message}`,
                 );
               }
             }
@@ -896,13 +833,64 @@ export async function PUT(req: Request) {
       } catch (smsError) {
         console.error(
           `❌ Error sending order delivered SMS for order ${orderId}:`,
-          smsError
+          smsError,
         );
+      }
+
+      // ═══════════════════════════════════════════════════════════════
+      // 🆕 NEW: Auto Create Follow-up for Delivered Orders
+      // ═══════════════════════════════════════════════════════════════
+      // Automatically create a follow-up when order is delivered
+      // Follow-up is assigned to the employee who confirmed the order
+      // Schedule date is set to delivery date + 3 days
+      try {
+        const followUpResult = await createFollowUpForDeliveredOrder(
+          orderId,
+          order.delivered_at,
+          3, // 3 days after delivery
+        );
+
+        if (followUpResult.success) {
+          console.log(
+            `✅ Auto follow-up created for delivered order ${orderId}: ${followUpResult.followUp._id}`,
+          );
+
+          // 🔹 LOG AUTO FOLLOW-UP CREATION ACTIVITY
+          await logUserActivity(req, {
+            userId: session.user._id,
+            role: session.user.role,
+            actionType: "create",
+            entityType: "FollowUp",
+            entityId: followUpResult.followUp._id.toString(),
+            description: `Automatically created follow-up for delivered order ${orderId}`,
+            metadata: {
+              orderId: orderId,
+              followUpId: followUpResult.followUp._id.toString(),
+              customerId: followUpResult.followUp.customer_id.toString(),
+              assignedTo: followUpResult.followUp.assigned_to?.toString(),
+              scheduleDate: followUpResult.followUp.schedule_date,
+              deliveryDate: order.delivered_at,
+              autoCreated: true,
+              trigger: "order_delivered",
+            },
+          });
+        } else {
+          console.log(
+            `ℹ️ Auto follow-up not created for order ${orderId}: ${followUpResult.message}`,
+          );
+          // Don't fail the order update if follow-up creation fails
+        }
+      } catch (followUpError) {
+        console.error(
+          `❌ Error creating auto follow-up for delivered order ${orderId}:`,
+          followUpError,
+        );
+        // Don't fail the order update if follow-up creation fails
       }
     }
 
-    // Handle cancellation - restore stock and mark timestamp
-    if (status === "cancelled") {
+    // Handle cancellation(-like) - save reason/note and mark timestamp
+    if (newActsAs === "cancelled") {
       console.log("🔴 Cancellation Data Received:", {
         cancelReasonId,
         cancelNote,
@@ -967,22 +955,21 @@ export async function PUT(req: Request) {
         // );
       } else {
         console.log(
-          `Order ${orderId} already cancelled - skipping stock restoration`
+          `Order ${orderId} already cancelled - skipping stock restoration`,
         );
       }
     }
 
     // Handle confirmed orders
-    if (status === "confirmed") {
+    if (newActsAs === "confirmed") {
       // You could add inventory reservation logic here if needed
       console.log(`Order ${orderId} confirmed - inventory reserved`);
 
       // 🔹 SEND ORDER CONFIRMED SMS TO CUSTOMER
       try {
         // Populate customer information if not already populated
-        const populatedOrder = await OrderModel.findById(orderId).populate(
-          "customer"
-        );
+        const populatedOrder =
+          await OrderModel.findById(orderId).populate("customer");
 
         if (populatedOrder && populatedOrder.customer) {
           const customer =
@@ -1012,11 +999,11 @@ export async function PUT(req: Request) {
 
             if (smsResult.success) {
               console.log(
-                `✅ Order confirmed SMS sent successfully to ${formattedPhone}`
+                `✅ Order confirmed SMS sent successfully to ${formattedPhone}`,
               );
             } else {
               console.warn(
-                `⚠️ Failed to send order confirmed SMS: ${smsResult.message}`
+                `⚠️ Failed to send order confirmed SMS: ${smsResult.message}`,
               );
             }
           }
@@ -1024,14 +1011,14 @@ export async function PUT(req: Request) {
       } catch (smsError) {
         console.error(
           `❌ Error sending order confirmed SMS for order ${orderId}:`,
-          smsError
+          smsError,
         );
         // Don't throw - allow order update to succeed even if SMS fails
       }
     }
 
-    // Handle in_courier status
-    if (status === "in_courier" && !order.courier_submitted_at) {
+    // Handle in_courier(-like) status
+    if (newActsAs === "in_courier" && !order.courier_submitted_at) {
       order.courier_submitted_at = new Date();
 
       // 🔹 SEND IN COURIER SMS TO CUSTOMER
@@ -1065,11 +1052,11 @@ export async function PUT(req: Request) {
 
               if (smsResult.success) {
                 console.log(
-                  `✅ Order in courier SMS sent successfully to ${formattedPhone}`
+                  `✅ Order in courier SMS sent successfully to ${formattedPhone}`,
                 );
               } else {
                 console.warn(
-                  `⚠️ Failed to send order in courier SMS: ${smsResult.message}`
+                  `⚠️ Failed to send order in courier SMS: ${smsResult.message}`,
                 );
               }
             }
@@ -1078,7 +1065,7 @@ export async function PUT(req: Request) {
       } catch (smsError) {
         console.error(
           `❌ Error sending order in courier SMS for order ${orderId}:`,
-          smsError
+          smsError,
         );
       }
     }
@@ -1086,7 +1073,7 @@ export async function PUT(req: Request) {
     // 🔹 MAIN ORDER STATUS UPDATE ACTIVITY LOG
     // Fetch cancel reason name if provided
     let cancelReasonName = null;
-    if (status === "cancelled" && cancelReasonId) {
+    if (newActsAs === "cancelled" && cancelReasonId) {
       const cancelReason = await CancelReasonModel.findById(cancelReasonId);
       cancelReasonName = cancelReason?.name || null;
     }
@@ -1098,41 +1085,39 @@ export async function PUT(req: Request) {
       entityType: "Order",
       entityId: order._id.toString(),
       description: `Updated order status from ${oldStatus} to ${status}${
-        status === "completed" && (order.due_amount || 0) > 0
+        newActsAs === "completed" && (order.due_amount || 0) > 0
           ? " and auto-paid due amount"
           : ""
       }${
-        status === "in_courier" && oldStatus !== "in_courier"
+        newActsAs === "in_courier" && oldActsAs !== "in_courier"
           ? " and reduced product stock (negative allowed)"
           : ""
       }${
-        (status === "completed" ||
-          status === "delivered" ||
-          status === "hand_delivery_completed") &&
-        oldStatus !== "completed" &&
-        oldStatus !== "delivered" &&
-        oldStatus !== "hand_delivery_completed"
+        (COMPLETED_COUNTER_CATEGORIES as readonly string[]).includes(
+          newActsAs,
+        ) &&
+        !(COMPLETED_COUNTER_CATEGORIES as readonly string[]).includes(oldActsAs)
           ? " and incremented customer completed orders"
           : ""
       }${
-        (status === "returned" || status === "cancelled") &&
+        (newActsAs === "returned" || newActsAs === "cancelled") &&
         (oldStatus === "pending_return" ||
           !order.return_processed_at ||
           !order.cancelled_at)
           ? " and restored inventory stock"
           : ""
       }${
-        status === "hold"
+        newActsAs === "hold"
           ? ` with ${
               followUpDate
                 ? `follow-up date: ${new Date(
-                    followUpDate
+                    followUpDate,
                   ).toLocaleDateString()}`
                 : "no follow-up date"
             }${holdReason ? ` (Reason: ${holdReason})` : ""}`
           : ""
       }${
-        status === "cancelled" && cancelReasonName
+        newActsAs === "cancelled" && cancelReasonName
           ? ` (Cancel Reason: ${cancelReasonName}${
               cancelNote ? `, Note: ${cancelNote}` : ""
             })`
@@ -1141,22 +1126,24 @@ export async function PUT(req: Request) {
       metadata: {
         newStatus: status,
         oldStatus: oldStatus,
-        autoPaidDue: status === "completed" && (order.due_amount || 0) > 0,
-        stockReduced: status === "in_courier" && oldStatus !== "in_courier",
+        newActsAs,
+        oldActsAs,
+        autoPaidDue: newActsAs === "completed" && (order.due_amount || 0) > 0,
+        stockReduced: newActsAs === "in_courier" && oldActsAs !== "in_courier",
         customerCompletedOrderUpdated:
-          (status === "completed" ||
-            status === "delivered" ||
-            status === "hand_delivery_completed") &&
-          oldStatus !== "completed" &&
-          oldStatus !== "delivered" &&
-          oldStatus !== "hand_delivery_completed",
+          (COMPLETED_COUNTER_CATEGORIES as readonly string[]).includes(
+            newActsAs,
+          ) &&
+          !(COMPLETED_COUNTER_CATEGORIES as readonly string[]).includes(
+            oldActsAs,
+          ),
         stockRestored:
-          (status === "returned" &&
+          (newActsAs === "returned" &&
             (oldStatus === "pending_return" || !order.return_processed_at)) ||
-          (status === "cancelled" && !order.cancelled_at),
-        dueAmountCleared: status === "completed" ? order.due_amount || 0 : 0,
+          (newActsAs === "cancelled" && !order.cancelled_at),
+        dueAmountCleared: newActsAs === "completed" ? order.due_amount || 0 : 0,
         holdInformation:
-          status === "hold"
+          newActsAs === "hold"
             ? {
                 followUpDate: followUpDate || null,
                 followUpNote: followUpNote || null,
@@ -1166,7 +1153,7 @@ export async function PUT(req: Request) {
               }
             : null,
         cancelInformation:
-          status === "cancelled"
+          newActsAs === "cancelled"
             ? {
                 cancelReasonId: cancelReasonId || null,
                 cancelReasonName: cancelReasonName || null,
@@ -1174,14 +1161,14 @@ export async function PUT(req: Request) {
               }
             : null,
         timestampsUpdated: {
-          completed_at: status === "completed",
-          delivered_at: status === "delivered" && !order.delivered_at,
-          cancelled_at: status === "cancelled" && !order.cancelled_at,
+          completed_at: newActsAs === "completed",
+          delivered_at: newActsAs === "delivered" && !order.delivered_at,
+          cancelled_at: newActsAs === "cancelled" && !order.cancelled_at,
           return_processed_at:
-            status === "returned" && !order.return_processed_at,
+            newActsAs === "returned" && !order.return_processed_at,
           courier_submitted_at:
-            status === "in_courier" && !order.courier_submitted_at,
-          hold_set_at: status === "hold",
+            newActsAs === "in_courier" && !order.courier_submitted_at,
+          hold_set_at: newActsAs === "hold",
         },
       },
     });
@@ -1194,7 +1181,7 @@ export async function PUT(req: Request) {
     return createSuccessResponse(
       order,
       200,
-      "Order status updated successfully"
+      "Order status updated successfully",
     );
   } catch (error) {
     console.error("Error updating order status:", error);

@@ -58,6 +58,12 @@ export const menuData: MenuItem[] = [
         label: "Return Collection",
         href: "/admin/order-management/return-collection",
       },
+      {
+        permission: PERMISSIONS.ORDER.ALL,
+        id: "courier-payment-validate",
+        label: "Courier Payment Validate",
+        href: "/admin/order-management/courier-payment-validate",
+      },
     ],
   },
   {
@@ -73,6 +79,13 @@ export const menuData: MenuItem[] = [
     icon: "Calendar",
     href: "/admin/followups",
     permission: PERMISSIONS.FOLLOW_UPS.FOLLOW_UPS,
+  },
+  {
+    id: "appointments",
+    label: "Appointments",
+    icon: "CalendarDays",
+    href: "/admin/appointments",
+    permission: PERMISSIONS.APPOINTMENT.VIEW,
   },
   {
     id: "product-management",
@@ -342,6 +355,13 @@ export const menuData: MenuItem[] = [
     label: "Support",
     icon: "Headphones",
     href: "/admin/support",
+    permission: PERMISSIONS.SUPPORT.MANAGE,
+  },
+  {
+    id: "complaint-management",
+    label: "Complaint Management",
+    icon: "AlertCircle",
+    href: "/admin/complaints",
     permission: PERMISSIONS.SUPPORT.MANAGE,
   },
   {
