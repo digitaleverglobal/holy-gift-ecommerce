@@ -23,6 +23,46 @@ import {
   markWarningSent,
   getAllSLAMonitoring,
 } from "./slaService";
+import {
+  sendBreachNotification,
+  sendCriticalWarningNotification,
+  sendFirstWarningNotification,
+  sendSecondWarningNotification,
+  type NotificationRecipient,
+} from "./notificationService";
+
+function toRecipient(admin: any): NotificationRecipient | undefined {
+  if (!admin) return undefined;
+  const userId = admin._id?.toString() || admin.toString?.();
+  if (!userId) return undefined;
+  return {
+    user_id: userId,
+    user_name: admin.name || "Unknown",
+    email: admin.email || undefined,
+    phone: admin.phone || undefined,
+    role: admin.role || "admin",
+  };
+}
+
+function warningData(
+  complaint: any,
+  status: any,
+  warningLevel: "first" | "second" | "critical",
+) {
+  return {
+    complaint_id: complaint._id.toString(),
+    ticket_number: complaint.ticket_number || "Unknown",
+    customer_name: complaint.customer_name || "Unknown",
+    priority: complaint.priority || status.priority || "medium",
+    category: status.category || "Unknown",
+    warning_level: warningLevel,
+    sla_deadline: status.deadline,
+    hours_remaining: status.remaining_hours || 0,
+    percentage_elapsed: status.percentage_elapsed || 0,
+    assigned_agent: toRecipient(complaint.assign_to),
+    team_lead: toRecipient(complaint.complaint_team?.team_leader),
+  };
+}
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -124,21 +164,31 @@ export async function runSLAMonitoringJob(): Promise<MonitoringJobResult> {
 
     // Process first warnings (50% threshold)
     for (const complaintId of complaintsNeedingWarnings.firstWarnings) {
-      const complaint = await SupportModel.findById(complaintId)
+      const complaint = (await SupportModel.findById(complaintId)
         .populate("assign_to")
         .populate("complaint_team")
-        .lean() as any;
+        .lean()) as any;
 
       if (!complaint) continue;
 
       const status = await getComplaintSLAStatus(complaintId);
       if (!status) continue;
 
-      // Mark warning as sent
+      const notificationResults = await sendFirstWarningNotification(
+        warningData(complaint, status, "first"),
+      );
+      if (
+        !notificationResults.some(
+          (notification) =>
+            notification.channel === "in-app" && notification.success,
+        )
+      ) {
+        result.errors.push(
+          `No recipient received the first SLA warning for ${complaint.ticket_number}`,
+        );
+        continue;
+      }
       await markWarningSent(complaintId, "first");
-
-      // TODO: Send notification to agent
-      // await sendFirstWarningNotification(complaint, status);
 
       result.details.first_warnings.push({
         complaint_id: complaintId,
@@ -152,22 +202,32 @@ export async function runSLAMonitoringJob(): Promise<MonitoringJobResult> {
 
     // Process second warnings (75% threshold)
     for (const complaintId of complaintsNeedingWarnings.secondWarnings) {
-      const complaint = await SupportModel.findById(complaintId)
+      const complaint = (await SupportModel.findById(complaintId)
         .populate("assign_to")
         .populate("complaint_team")
         .populate("complaint_team.team_leader")
-        .lean() as any;
+        .lean()) as any;
 
       if (!complaint) continue;
 
       const status = await getComplaintSLAStatus(complaintId);
       if (!status) continue;
 
-      // Mark warning as sent
+      const notificationResults = await sendSecondWarningNotification(
+        warningData(complaint, status, "second"),
+      );
+      if (
+        !notificationResults.some(
+          (notification) =>
+            notification.channel === "in-app" && notification.success,
+        )
+      ) {
+        result.errors.push(
+          `No recipient received the second SLA warning for ${complaint.ticket_number}`,
+        );
+        continue;
+      }
       await markWarningSent(complaintId, "second");
-
-      // TODO: Send notification to agent AND team lead
-      // await sendSecondWarningNotification(complaint, status);
 
       result.details.second_warnings.push({
         complaint_id: complaintId,
@@ -182,22 +242,32 @@ export async function runSLAMonitoringJob(): Promise<MonitoringJobResult> {
 
     // Process critical warnings (90% threshold)
     for (const complaintId of complaintsNeedingWarnings.criticalWarnings) {
-      const complaint = await SupportModel.findById(complaintId)
+      const complaint = (await SupportModel.findById(complaintId)
         .populate("assign_to")
         .populate("complaint_team")
         .populate("complaint_team.team_leader")
-        .lean() as any;
+        .lean()) as any;
 
       if (!complaint) continue;
 
       const status = await getComplaintSLAStatus(complaintId);
       if (!status) continue;
 
-      // Mark warning as sent
+      const notificationResults = await sendCriticalWarningNotification(
+        warningData(complaint, status, "critical"),
+      );
+      if (
+        !notificationResults.some(
+          (notification) =>
+            notification.channel === "in-app" && notification.success,
+        )
+      ) {
+        result.errors.push(
+          `No recipient received the critical SLA warning for ${complaint.ticket_number}`,
+        );
+        continue;
+      }
       await markWarningSent(complaintId, "critical");
-
-      // TODO: Send critical alert to agent, team lead, and manager
-      // await sendCriticalWarningNotification(complaint, status);
 
       result.details.critical_warnings.push({
         complaint_id: complaintId,
@@ -213,25 +283,21 @@ export async function runSLAMonitoringJob(): Promise<MonitoringJobResult> {
 
     // Process breaches
     for (const complaintId of complaintsNeedingWarnings.breached) {
-      const complaint = await SupportModel.findById(complaintId)
+      const complaint = (await SupportModel.findById(complaintId)
         .populate("assign_to")
         .populate("complaint_team")
-        .lean() as any;
+        .populate("complaint_team.team_leader")
+        .lean()) as any;
 
       if (!complaint) continue;
 
       const status = await getComplaintSLAStatus(complaintId);
       if (!status) continue;
 
-      // Mark as breached
-      await SupportModel.findByIdAndUpdate(complaintId, {
-        sla_breach_at: status.current_time,
-        sla_breach_notified: true,
-      });
-
       // Calculate hours overdue
       const hoursOverdue = status.elapsed_hours
-        ? Math.round((status.elapsed_hours - (status.total_hours || 0)) * 10) / 10
+        ? Math.round((status.elapsed_hours - (status.total_hours || 0)) * 10) /
+          10
         : 0;
 
       result.details.breaches.push({
@@ -260,14 +326,41 @@ export async function runSLAMonitoringJob(): Promise<MonitoringJobResult> {
         }
       }
 
-      // TODO: Send breach notification
-      // await sendBreachNotification(complaint, status);
+      const notificationResults = await sendBreachNotification({
+        complaint_id: complaintId,
+        ticket_number: complaint.ticket_number || "Unknown",
+        customer_name: complaint.customer_name || "Unknown",
+        priority: complaint.priority || status.priority || "medium",
+        category: status.category || "Unknown",
+        sla_deadline: status.deadline,
+        breach_time: status.current_time,
+        hours_overdue: hoursOverdue,
+        assigned_agent: toRecipient(complaint.assign_to),
+        team_lead: toRecipient(complaint.complaint_team?.team_leader),
+      });
+      if (
+        notificationResults.some(
+          (notification) =>
+            notification.channel === "in-app" && notification.success,
+        )
+      ) {
+        await SupportModel.findByIdAndUpdate(complaintId, {
+          sla_breach_at: status.current_time,
+          sla_breach_notified: true,
+        });
+      } else {
+        result.errors.push(
+          `No recipient received the SLA breach alert for ${complaint.ticket_number}`,
+        );
+      }
     }
 
     result.success = true;
   } catch (error) {
     result.errors.push(
-      error instanceof Error ? error.message : "Unknown error in SLA monitoring job"
+      error instanceof Error
+        ? error.message
+        : "Unknown error in SLA monitoring job",
     );
   }
 
@@ -280,7 +373,7 @@ export async function runSLAMonitoringJob(): Promise<MonitoringJobResult> {
  */
 async function checkAutoEscalation(complaintId: string): Promise<boolean> {
   try {
-    const complaint = await SupportModel.findById(complaintId).lean() as any;
+    const complaint = (await SupportModel.findById(complaintId).lean()) as any;
 
     if (!complaint || complaint.ticket_type !== "complaint") {
       return false;
@@ -288,10 +381,17 @@ async function checkAutoEscalation(complaintId: string): Promise<boolean> {
 
     // Get SLA configuration for this complaint
     const categoryId = complaint.support_category?.toString();
-    const priority = complaint.priority === "high" ? "critical" :
-                    complaint.priority === "medium" ? "urgent" : "normal";
+    const priority =
+      complaint.priority === "high"
+        ? "critical"
+        : complaint.priority === "medium"
+          ? "urgent"
+          : "normal";
 
-    const config = await (SLAConfigurationModel as any).findByCategory(categoryId, priority);
+    const config = await (SLAConfigurationModel as any).findByCategory(
+      categoryId,
+      priority,
+    );
 
     if (!config) {
       return false;
@@ -299,7 +399,7 @@ async function checkAutoEscalation(complaintId: string): Promise<boolean> {
 
     // Check if there's an auto-escalation rule for overdue
     const autoEscalateRule = config.escalation_rules.find(
-      (rule:any) => rule.condition === "overdue" && rule.auto_escalate
+      (rule: any) => rule.condition === "overdue" && rule.auto_escalate,
     );
 
     return !!autoEscalateRule;
@@ -319,9 +419,9 @@ async function triggerAutoEscalation(complaintId: string): Promise<{
   escalated_to_id?: string;
 }> {
   try {
-    const complaint = await SupportModel.findById(complaintId)
+    const complaint = (await SupportModel.findById(complaintId)
       .populate("complaint_team")
-      .lean() as any;
+      .lean()) as any;
 
     if (!complaint || complaint.ticket_type !== "complaint") {
       return { success: false };
@@ -398,7 +498,11 @@ export async function getSLAMonitoringSummary(): Promise<{
       warning: report.first_warning + report.second_warning,
       critical: report.critical_warning,
       breached: report.breached,
-      needs_attention: report.first_warning + report.second_warning + report.critical_warning + report.breached,
+      needs_attention:
+        report.first_warning +
+        report.second_warning +
+        report.critical_warning +
+        report.breached,
     };
   } catch (error) {
     console.error("Error getting SLA monitoring summary:", error);

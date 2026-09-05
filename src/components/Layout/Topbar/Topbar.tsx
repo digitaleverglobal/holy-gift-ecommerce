@@ -20,6 +20,7 @@ import { Sidebar } from "../Sidebar/Sidebar";
 import { getFullUrl } from "@/lib/uploadToCloud";
 import { useDebounce } from "@/hook/useDebounce";
 import { ISiteConfig } from "@/features/admin/content-management/types/navbar.types";
+import { NotificationBell } from "@/features/admin/notifications/components/NotificationBell";
 
 interface TopbarProps {
   className?: string;
@@ -88,7 +89,7 @@ export const Topbar: React.FC<TopbarProps> = ({
       try {
         const q = encodeURIComponent(debouncedQuery.trim());
         const res = await fetch(
-          `/api/admin/order-management?query=${q}&page=${page}&limit=${limit}`
+          `/api/admin/order-management?query=${q}&page=${page}&limit=${limit}`,
         );
         const json = await res.json();
         // API wraps payload in `data` property
@@ -143,7 +144,7 @@ export const Topbar: React.FC<TopbarProps> = ({
     <header
       className={cn(
         "border-b border-border px-4 sm:px-6 py-[14px] flex items-center justify-between bg-[#212222]/90 text-white",
-        className
+        className,
       )}
     >
       {/* Left Section */}
@@ -268,7 +269,7 @@ export const Topbar: React.FC<TopbarProps> = ({
                   .split("T")[0]
               }+00%3A00%3A00&to=${
                 new Date().toISOString().split("T")[0]
-              }+23%3A59%3A59&page=1`
+              }+23%3A59%3A59&page=1`,
             )
           }
           className="hidden sm:flex h-9 px-3 text-white/80 hover:text-white bg-white/10 hover:bg-white/20 transition-colors duration-200"
@@ -288,6 +289,8 @@ export const Topbar: React.FC<TopbarProps> = ({
         <Button variant="ghost" size="icon" className="h-9 w-9 md:hidden">
           <Search className="h-4 w-4" />
         </Button>
+
+        <NotificationBell />
 
         {/* User Profile */}
         <DropdownMenu>

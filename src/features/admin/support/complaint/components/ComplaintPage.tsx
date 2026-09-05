@@ -9,21 +9,62 @@ import { ComplaintTicketsTab } from "./ComplaintTicketsTab";
 import { FCRTab } from "./FCRTab";
 import { ComplaintTeamsTab } from "./ComplaintTeamsTab";
 import { ComplaintDashboardTab } from "./ComplaintDashboardTab";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { useUserPermissionsStore } from "@/store/user-permission-store";
+import { useSession } from "next-auth/react";
 
-import type { ComplaintFilters, ComplaintListResponse } from "../types/complaint.types";
+import type {
+  ComplaintFilters,
+  ComplaintListResponse,
+} from "../types/complaint.types";
 
 interface ComplaintPageProps {
   initialParams: ComplaintFilters;
 }
 
-export default function ComplaintPage({
-  initialParams,
-}: ComplaintPageProps) {
+export default function ComplaintPage({ initialParams }: ComplaintPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { data: session } = useSession();
+  const { permissionsMap } = useUserPermissionsStore();
+
+  const canSeeAll =
+    session?.user?.role === "superadmin" ||
+    session?.user?.role === "masteradmin";
+  const hasAnyPermission = (permissions: string[]) =>
+    canSeeAll || permissions.some((permission) => permissionsMap[permission]);
+
+  const visibleTabs = [
+    {
+      value: "complaints",
+      visible: hasAnyPermission([
+        PERMISSIONS.COMPLAINT.VIEW,
+        PERMISSIONS.COMPLAINT.VIEW_OWN,
+        PERMISSIONS.COMPLAINT.VIEW_ALL,
+      ]),
+    },
+    {
+      value: "fcr",
+      visible: hasAnyPermission(Object.values(PERMISSIONS.FCR)),
+    },
+    {
+      value: "teams",
+      visible: hasAnyPermission(Object.values(PERMISSIONS.COMPLAINT_TEAM)),
+    },
+    {
+      value: "dashboard",
+      visible: hasAnyPermission([
+        PERMISSIONS.COMPLAINT.VIEW_REPORTS,
+        PERMISSIONS.COMPLAINT_DASHBOARD.VIEW,
+      ]),
+    },
+  ].filter((tab) => tab.visible);
 
   // Get active tab from URL or default to "complaints"
-  const activeTab = searchParams.get("tab") || "complaints";
+  const requestedTab = searchParams.get("tab") || "complaints";
+  const activeTab = visibleTabs.some((tab) => tab.value === requestedTab)
+    ? requestedTab
+    : visibleTabs[0]?.value || "complaints";
 
   // Handle tab change with filter clearing
   const handleTabChange = (newTab: string) => {
@@ -55,7 +96,8 @@ export default function ComplaintPage({
               Complaint Management System
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Manage customer complaints, FCR tickets, teams, and monitor SLA compliance.
+              Manage customer complaints, FCR tickets, teams, and monitor SLA
+              compliance.
             </p>
           </div>
         </div>
@@ -68,61 +110,77 @@ export default function ComplaintPage({
               onValueChange={handleTabChange}
               className="w-full"
             >
-              <TabsList className="grid h-auto min-h-10 w-full grid-cols-2 gap-1 p-1 sm:grid-cols-4">
-                <TabsTrigger
-                  value="complaints"
-                  className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 cursor-pointer py-2 sm:py-1 text-xs sm:text-sm"
-                >
-                  <AlertTriangle className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-                  <span>Complaints</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="fcr"
-                  className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 cursor-pointer py-2 sm:py-1 text-xs sm:text-sm"
-                >
-                  <MessageSquare className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-                  <span>FCR</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="teams"
-                  className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 cursor-pointer py-2 sm:py-1 text-xs sm:text-sm"
-                >
-                  <Users className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-                  <span>Teams</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="dashboard"
-                  className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 cursor-pointer py-2 sm:py-1 text-xs sm:text-sm"
-                >
-                  <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-                  <span>Dashboard</span>
-                </TabsTrigger>
+              <TabsList className="grid h-auto min-h-10 w-full grid-flow-col auto-cols-fr gap-1 p-1">
+                {visibleTabs.some((tab) => tab.value === "complaints") && (
+                  <TabsTrigger
+                    value="complaints"
+                    className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 cursor-pointer py-2 sm:py-1 text-xs sm:text-sm"
+                  >
+                    <AlertTriangle className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                    <span>Complaints</span>
+                  </TabsTrigger>
+                )}
+                {visibleTabs.some((tab) => tab.value === "fcr") && (
+                  <TabsTrigger
+                    value="fcr"
+                    className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 cursor-pointer py-2 sm:py-1 text-xs sm:text-sm"
+                  >
+                    <MessageSquare className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                    <span>FCR</span>
+                  </TabsTrigger>
+                )}
+                {visibleTabs.some((tab) => tab.value === "teams") && (
+                  <TabsTrigger
+                    value="teams"
+                    className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 cursor-pointer py-2 sm:py-1 text-xs sm:text-sm"
+                  >
+                    <Users className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                    <span>Teams</span>
+                  </TabsTrigger>
+                )}
+                {visibleTabs.some((tab) => tab.value === "dashboard") && (
+                  <TabsTrigger
+                    value="dashboard"
+                    className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 cursor-pointer py-2 sm:py-1 text-xs sm:text-sm"
+                  >
+                    <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                    <span>Dashboard</span>
+                  </TabsTrigger>
+                )}
               </TabsList>
 
               <div className="mt-4 min-w-0 sm:mt-6">
-                <TabsContent value="complaints" className="space-y-0">
-                  <Suspense fallback={<div>Loading complaints...</div>}>
-                    <ComplaintTicketsTab initialParams={initialParams} />
-                  </Suspense>
-                </TabsContent>
+                {visibleTabs.some((tab) => tab.value === "complaints") && (
+                  <TabsContent value="complaints" className="space-y-0">
+                    <Suspense fallback={<div>Loading complaints...</div>}>
+                      <ComplaintTicketsTab initialParams={initialParams} />
+                    </Suspense>
+                  </TabsContent>
+                )}
 
-                <TabsContent value="fcr" className="space-y-0">
-                  <Suspense fallback={<div>Loading FCR tickets...</div>}>
-                    <FCRTab initialParams={initialParams} />
-                  </Suspense>
-                </TabsContent>
+                {visibleTabs.some((tab) => tab.value === "fcr") && (
+                  <TabsContent value="fcr" className="space-y-0">
+                    <Suspense fallback={<div>Loading FCR tickets...</div>}>
+                      <FCRTab initialParams={initialParams} />
+                    </Suspense>
+                  </TabsContent>
+                )}
 
-                <TabsContent value="teams" className="space-y-0">
-                  <Suspense fallback={<div>Loading teams...</div>}>
-                    <ComplaintTeamsTab />
-                  </Suspense>
-                </TabsContent>
+                {visibleTabs.some((tab) => tab.value === "teams") && (
+                  <TabsContent value="teams" className="space-y-0">
+                    <Suspense fallback={<div>Loading teams...</div>}>
+                      <ComplaintTeamsTab />
+                    </Suspense>
+                  </TabsContent>
+                )}
 
-                <TabsContent value="dashboard" className="space-y-0">
-                  <Suspense fallback={<div>Loading dashboard...</div>}>
-                    <ComplaintDashboardTab />
-                  </Suspense>
-                </TabsContent>
+                {visibleTabs.some((tab) => tab.value === "dashboard") && (
+                  <TabsContent value="dashboard" className="space-y-0">
+                    <Suspense fallback={<div>Loading dashboard...</div>}>
+                      <ComplaintDashboardTab />
+                    </Suspense>
+                  </TabsContent>
+                )}
               </div>
             </Tabs>
           </CardContent>

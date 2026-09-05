@@ -54,7 +54,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const filterMenuByPermissions = useCallback(
     (items: MenuItemType[]): MenuItemType[] => {
       // Superadmin and masteradmin see everything
-      if (session?.user?.role === "superadmin" || session?.user?.role === "masteradmin") {
+      if (
+        session?.user?.role === "superadmin" ||
+        session?.user?.role === "masteradmin"
+      ) {
         return items;
       }
 
@@ -80,7 +83,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           // For items without children, check permission
           if (item.permission) {
             // If user doesn't have permission, hide item
-            if (!permissionsMap[item.permission]) {
+            const requiredPermissions = Array.isArray(item.permission)
+              ? item.permission
+              : [item.permission];
+            if (
+              !requiredPermissions.some(
+                (permission) => permissionsMap[permission],
+              )
+            ) {
               return null;
             }
           }
@@ -89,7 +99,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })
         .filter((item): item is MenuItemType => item !== null);
     },
-    [permissionsMap, session?.user?.role]
+    [permissionsMap, session?.user?.role],
   );
 
   // Apply permission filtering first, then search filtering
@@ -126,7 +136,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }
       }
     },
-    [router, onMobileClose]
+    [router, onMobileClose],
   );
 
   const filterMenuItems = useCallback(
@@ -160,12 +170,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       return filtered;
     },
-    []
+    [],
   );
 
   const filteredMenuItems = filterMenuItems(
     permissionFilteredMenu,
-    searchQuery
+    searchQuery,
   );
 
   const mobileOverlay = isMobileOpen && (
@@ -183,7 +193,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           "flex flex-col h-screen bg-card border-r border-border transition-all duration-300 ease-in-out",
           isCollapsed ? "lg:w-16" : "lg:w-72",
           "fixed lg:relative left-0 top-0 z-50 w-96 lg:w-auto",
-          isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         )}
       >
         {/* Top Section */}

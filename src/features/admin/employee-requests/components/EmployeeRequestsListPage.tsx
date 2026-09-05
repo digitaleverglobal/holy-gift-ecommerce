@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import {
   UserCheck,
   Clock,
   CheckCircle,
+  Copy,
   XCircle,
   Users,
 } from "lucide-react";
@@ -25,7 +26,10 @@ import {
 } from "@/components/ui/select";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
-import { employeeRequestService, EmployeeRequest } from "../service/employeeRequestService";
+import {
+  employeeRequestService,
+  EmployeeRequest,
+} from "../service/employeeRequestService";
 import { RequestStatusBadge } from "./RequestStatusBadge";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -54,7 +58,7 @@ export default function EmployeeRequestsListPage({
   const [isPending, startTransition] = useTransition();
 
   const [requests, setRequests] = useState<EmployeeRequest[]>(
-    initialData?.requests || []
+    initialData?.requests || [],
   );
   const [pagination, setPagination] = useState(
     initialData?.pagination || {
@@ -64,7 +68,7 @@ export default function EmployeeRequestsListPage({
       totalPages: 0,
       hasNext: false,
       hasPrev: false,
-    }
+    },
   );
   const [isLoading, setIsLoading] = useState(false);
 
@@ -96,6 +100,24 @@ export default function EmployeeRequestsListPage({
     }
   };
 
+  // The topbar SSE client forwards domain events inside this browser tab.
+  // If this page is already open, refresh the table without a manual reload.
+  useEffect(() => {
+    const handleNotification = (event: Event) => {
+      const notification = (event as CustomEvent<{ type?: string }>).detail;
+      if (notification?.type === "employee_request.created") {
+        void fetchData({
+          search: searchParams.get("search") || "",
+          status: searchParams.get("status") || "all",
+        });
+      }
+    };
+
+    window.addEventListener("admin-notification", handleNotification);
+    return () =>
+      window.removeEventListener("admin-notification", handleNotification);
+  }, [searchParams]);
+
   // Update URL with new search params
   const updateQuery = useCallback(
     (key: string, value: string | null | undefined) => {
@@ -118,7 +140,7 @@ export default function EmployeeRequestsListPage({
 
       router.push(newUrl, { scroll: false });
     },
-    [searchParams, router]
+    [searchParams, router],
   );
 
   // Handle filter changes
@@ -127,7 +149,12 @@ export default function EmployeeRequestsListPage({
       const params = new URLSearchParams();
 
       Object.entries(newFilters).forEach(([key, value]) => {
-        if (typeof value === "string" && value && value !== "all" && value !== "") {
+        if (
+          typeof value === "string" &&
+          value &&
+          value !== "all" &&
+          value !== ""
+        ) {
           params.set(key, value);
         }
       });
@@ -139,11 +166,39 @@ export default function EmployeeRequestsListPage({
         router.push(newUrl, { scroll: false });
       });
     },
-    [router]
+    [router],
   );
 
   const handleReset = () => {
     router.push("/admin/user-management/employee-requests", { scroll: false });
+  };
+
+  const handleCopyFormLink = async () => {
+    const baseUrl = (
+      process.env.NEXT_PUBLIC_BASE_URL || window.location.origin
+    ).replace(/\/$/, "");
+    const formUrl = `${baseUrl}/employee-registration`;
+
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(formUrl);
+      } else {
+        const textArea = document.createElement("textarea");
+        textArea.value = formUrl;
+        textArea.style.position = "fixed";
+        textArea.style.opacity = "0";
+        document.body.appendChild(textArea);
+        textArea.select();
+        const copied = document.execCommand("copy");
+        textArea.remove();
+
+        if (!copied) throw new Error("Copy command failed");
+      }
+
+      toast.success("Employee registration form link copied");
+    } catch {
+      toast.error("Failed to copy the form link");
+    }
   };
 
   // Status counts
@@ -152,7 +207,7 @@ export default function EmployeeRequestsListPage({
       acc[req.status] = (acc[req.status] || 0) + 1;
       return acc;
     },
-    { pending: 0, approved: 0, rejected: 0 }
+    { pending: 0, approved: 0, rejected: 0 },
   );
 
   // Handle empty state
@@ -161,7 +216,7 @@ export default function EmployeeRequestsListPage({
       <div className="min-h-screen">
         <div className="w-full mx-auto space-y-6">
           {/* Header */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold text-gray-900">
                 Employee Requests
@@ -170,6 +225,14 @@ export default function EmployeeRequestsListPage({
                 Manage employee registration requests
               </p>
             </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleCopyFormLink}
+            >
+              <Copy className="mr-2 h-4 w-4" />
+              Copy form link
+            </Button>
           </div>
 
           {/* Filters */}
@@ -234,7 +297,7 @@ export default function EmployeeRequestsListPage({
     <div className="min-h-screen">
       <div className="w-full mx-auto space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">
               Employee Requests
@@ -243,6 +306,10 @@ export default function EmployeeRequestsListPage({
               Manage employee registration requests
             </p>
           </div>
+          <Button type="button" variant="outline" onClick={handleCopyFormLink}>
+            <Copy className="mr-2 h-4 w-4" />
+            Copy form link
+          </Button>
         </div>
 
         {/* Status Summary Cards */}
@@ -353,7 +420,10 @@ export default function EmployeeRequestsListPage({
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-start gap-4 flex-1">
                       <Avatar className="h-12 w-12 border-2 border-gray-200">
-                        <AvatarImage src={request.image} alt={request.fullName} />
+                        <AvatarImage
+                          src={request.image}
+                          alt={request.fullName}
+                        />
                         <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white">
                           {request.fullName
                             .split(" ")
@@ -382,7 +452,11 @@ export default function EmployeeRequestsListPage({
                             🏢 {request.department}
                           </span>
                           <span className="text-xs text-gray-500">
-                            📅 {format(new Date(request.createdAt), "MMM dd, yyyy")}
+                            📅{" "}
+                            {format(
+                              new Date(request.createdAt),
+                              "MMM dd, yyyy",
+                            )}
                           </span>
                         </div>
                       </div>

@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 
 interface UserPermissionsWrapperProps {
   children: React.ReactNode;
-  permission: string;
+  permission: string | string[];
   loader?: React.ReactNode;
   fallback?: React.ReactNode;
   showLoader?: boolean;
@@ -18,7 +18,6 @@ export function UserPermissionsWrapper({
   fallback,
   showLoader = true,
 }: UserPermissionsWrapperProps) {
-  console.log("Rendering UserPermissionsWrapper for permission:", permission);
   const { permissionsMap } = useUserPermissionsStore();
 
   // Show loader while permissions are being loaded (empty object initially)
@@ -27,7 +26,12 @@ export function UserPermissionsWrapper({
   }
 
   // O(1) lookup instead of O(n)
-  const hasPermission = permissionsMap[permission] === true;
+  const requiredPermissions = Array.isArray(permission)
+    ? permission
+    : [permission];
+  const hasPermission = requiredPermissions.some(
+    (permissionCode) => permissionsMap[permissionCode] === true,
+  );
 
   if (hasPermission) {
     return <>{children}</>;
@@ -42,7 +46,7 @@ export function UserPermissionsWrapper({
 
 interface StrictUserPermissionsWrapperProps {
   children: React.ReactNode;
-  permission: string;
+  permission: string | string[];
   fallback?: React.ReactNode;
 }
 
@@ -56,12 +60,20 @@ export function StrictUserPermissionsWrapper({
   const { permissionsMap } = useUserPermissionsStore();
 
   // Handle superadmin and masteradmin - they have access to everything
-  if (session?.user?.role === "superadmin" || session?.user?.role === "masteradmin") {
+  if (
+    session?.user?.role === "superadmin" ||
+    session?.user?.role === "masteradmin"
+  ) {
     return <>{children}</>;
   }
 
   // O(1) lookup
-  const hasPermission = permissionsMap[permission] === true;
+  const requiredPermissions = Array.isArray(permission)
+    ? permission
+    : [permission];
+  const hasPermission = requiredPermissions.some(
+    (permissionCode) => permissionsMap[permissionCode] === true,
+  );
 
   if (hasPermission) {
     return <>{children}</>;

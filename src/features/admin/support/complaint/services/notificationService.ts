@@ -20,6 +20,7 @@
 import { AdminModel } from "@/database/models";
 import { ComplaintTeamModel } from "../../complaintTeam/schema/complaintTeam.schema";
 import { sendEmail as sendEmailService } from "@/lib/email/emailService";
+import { createNotification } from "@/features/admin/notifications/server/notification-service";
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -107,19 +108,33 @@ export interface NotificationResult {
 async function sendInAppNotification(
   recipientId: string,
   title: string,
-  _message: string,
-  _actionUrl?: string,
-  _metadata?: any
+  message: string,
+  actionUrl?: string,
+  metadata?: Record<string, unknown>,
 ): Promise<NotificationResult> {
   try {
-    // TODO: Create NotificationModel and save notification
-    // For now, this is a placeholder that would integrate with
-    // an existing notification system in the project
-
-    console.log(`[In-App Notification] To: ${recipientId}, Title: ${title}`);
+    const event = metadata?.event
+      ? String(metadata.event)
+      : metadata?.warning_level
+        ? `sla_warning.${String(metadata.warning_level)}`
+        : "updated";
+    const notification = await createNotification({
+      type: `complaint.${event}`,
+      title,
+      message,
+      link: actionUrl,
+      recipientUserIds: [recipientId],
+      entityType: "complaint",
+      entityId:
+        typeof metadata?.complaint_id === "string"
+          ? metadata.complaint_id
+          : undefined,
+      metadata,
+    });
 
     return {
       success: true,
+      notification_id: notification._id,
       channel: "in-app",
       recipients_sent: 1,
     };
@@ -142,7 +157,7 @@ async function sendEmailNotification(
   _recipientName: string,
   subject: string,
   htmlBody: string,
-  textBody?: string
+  textBody?: string,
 ): Promise<NotificationResult> {
   try {
     const result = await sendEmailService({
@@ -174,13 +189,15 @@ async function sendEmailNotification(
  */
 async function sendSMSNotification(
   recipientPhone: string,
-  message: string
+  message: string,
 ): Promise<NotificationResult> {
   try {
     // TODO: Integrate with SMS service
     // This is a placeholder for SMS integration
 
-    console.log(`[SMS Notification] To: ${recipientPhone}, Message: ${message}`);
+    console.log(
+      `[SMS Notification] To: ${recipientPhone}, Message: ${message}`,
+    );
 
     return {
       success: true,
@@ -206,17 +223,19 @@ async function sendSMSNotification(
  * Sent to the assigned agent
  */
 export async function sendFirstWarningNotification(
-  data: SLAWarningNotificationData
+  data: SLAWarningNotificationData,
 ): Promise<NotificationResult[]> {
   const results: NotificationResult[] = [];
 
   if (!data.assigned_agent) {
-    return [{
-      success: false,
-      channel: "all",
-      recipients_sent: 0,
-      errors: ["No assigned agent found"],
-    }];
+    return [
+      {
+        success: false,
+        channel: "all",
+        recipients_sent: 0,
+        errors: ["No assigned agent found"],
+      },
+    ];
   }
 
   const title = `SLA Warning: ${data.ticket_number}`;
@@ -224,13 +243,15 @@ export async function sendFirstWarningNotification(
   const actionUrl = `/admin/complaints/${data.complaint_id}`;
 
   // Send in-app notification
-  results.push(await sendInAppNotification(
-    data.assigned_agent.user_id,
-    title,
-    message,
-    actionUrl,
-    { complaint_id: data.complaint_id, warning_level: "first" }
-  ));
+  results.push(
+    await sendInAppNotification(
+      data.assigned_agent.user_id,
+      title,
+      message,
+      actionUrl,
+      { complaint_id: data.complaint_id, warning_level: "first" },
+    ),
+  );
 
   // Send email notification
   if (data.assigned_agent.email) {
@@ -247,12 +268,14 @@ export async function sendFirstWarningNotification(
       <p>Please attend to this complaint promptly to avoid SLA breach.</p>
       <p><a href="${process.env.NEXT_PUBLIC_APP_URL}${actionUrl}">View Complaint</a></p>
     `;
-    results.push(await sendEmailNotification(
-      data.assigned_agent.email,
-      data.assigned_agent.user_name,
-      subject,
-      htmlBody
-    ));
+    results.push(
+      await sendEmailNotification(
+        data.assigned_agent.email,
+        data.assigned_agent.user_name,
+        subject,
+        htmlBody,
+      ),
+    );
   }
 
   return results;
@@ -263,24 +286,28 @@ export async function sendFirstWarningNotification(
  * Sent to the assigned agent AND team lead
  */
 export async function sendSecondWarningNotification(
-  data: SLAWarningNotificationData
+  data: SLAWarningNotificationData,
 ): Promise<NotificationResult[]> {
   const results: NotificationResult[] = [];
 
-  const recipients = [data.assigned_agent, data.team_lead].filter(Boolean) as NotificationRecipient[];
+  const recipients = [data.assigned_agent, data.team_lead].filter(
+    Boolean,
+  ) as NotificationRecipient[];
   const title = `SLA Warning: ${data.ticket_number} - URGENT`;
   const message = `Complaint ${data.ticket_number} for ${data.customer_name} is at 75% of SLA time. Only ${data.hours_remaining.toFixed(1)} hours remaining. Immediate attention required.`;
   const actionUrl = `/admin/complaints/${data.complaint_id}`;
 
   for (const recipient of recipients) {
     // Send in-app notification
-    results.push(await sendInAppNotification(
-      recipient.user_id,
-      title,
-      message,
-      actionUrl,
-      { complaint_id: data.complaint_id, warning_level: "second" }
-    ));
+    results.push(
+      await sendInAppNotification(
+        recipient.user_id,
+        title,
+        message,
+        actionUrl,
+        { complaint_id: data.complaint_id, warning_level: "second" },
+      ),
+    );
 
     // Send email notification
     if (recipient.email) {
@@ -296,12 +323,14 @@ export async function sendSecondWarningNotification(
         <p style="color: #c00;">This complaint requires immediate attention to avoid SLA breach.</p>
         <p><a href="${process.env.NEXT_PUBLIC_APP_URL}${actionUrl}">View Complaint</a></p>
       `;
-      results.push(await sendEmailNotification(
-        recipient.email,
-        recipient.user_name,
-        subject,
-        htmlBody
-      ));
+      results.push(
+        await sendEmailNotification(
+          recipient.email,
+          recipient.user_name,
+          subject,
+          htmlBody,
+        ),
+      );
     }
   }
 
@@ -313,24 +342,28 @@ export async function sendSecondWarningNotification(
  * Sent to the assigned agent, team lead, AND manager
  */
 export async function sendCriticalWarningNotification(
-  data: SLAWarningNotificationData
+  data: SLAWarningNotificationData,
 ): Promise<NotificationResult[]> {
   const results: NotificationResult[] = [];
 
-  const recipients = [data.assigned_agent, data.team_lead, data.manager].filter(Boolean) as NotificationRecipient[];
+  const recipients = [data.assigned_agent, data.team_lead, data.manager].filter(
+    Boolean,
+  ) as NotificationRecipient[];
   const title = `CRITICAL: SLA Warning - ${data.ticket_number}`;
   const message = `Complaint ${data.ticket_number} for ${data.customer_name} is at 90% of SLA time. Only ${data.hours_remaining.toFixed(1)} hours remaining. CRITICAL - Immediate action required.`;
   const actionUrl = `/admin/complaints/${data.complaint_id}`;
 
   for (const recipient of recipients) {
     // Send in-app notification
-    results.push(await sendInAppNotification(
-      recipient.user_id,
-      title,
-      message,
-      actionUrl,
-      { complaint_id: data.complaint_id, warning_level: "critical" }
-    ));
+    results.push(
+      await sendInAppNotification(
+        recipient.user_id,
+        title,
+        message,
+        actionUrl,
+        { complaint_id: data.complaint_id, warning_level: "critical" },
+      ),
+    );
 
     // Send email notification
     if (recipient.email) {
@@ -347,12 +380,14 @@ export async function sendCriticalWarningNotification(
         <p>Immediate intervention is required. Please review and take action now.</p>
         <p><a href="${process.env.NEXT_PUBLIC_APP_URL}${actionUrl}">View Complaint</a></p>
       `;
-      results.push(await sendEmailNotification(
-        recipient.email,
-        recipient.user_name,
-        subject,
-        htmlBody
-      ));
+      results.push(
+        await sendEmailNotification(
+          recipient.email,
+          recipient.user_name,
+          subject,
+          htmlBody,
+        ),
+      );
     }
 
     // Send SMS notification for critical warnings
@@ -370,24 +405,28 @@ export async function sendCriticalWarningNotification(
  * Sent when SLA has been breached
  */
 export async function sendBreachNotification(
-  data: BreachNotificationData
+  data: BreachNotificationData,
 ): Promise<NotificationResult[]> {
   const results: NotificationResult[] = [];
 
-  const recipients = [data.assigned_agent, data.team_lead].filter(Boolean) as NotificationRecipient[];
+  const recipients = [data.assigned_agent, data.team_lead].filter(
+    Boolean,
+  ) as NotificationRecipient[];
   const title = `SLA BREACH: ${data.ticket_number}`;
   const message = `Complaint ${data.ticket_number} for ${data.customer_name} has breached SLA by ${data.hours_overdue.toFixed(1)} hours.`;
   const actionUrl = `/admin/complaints/${data.complaint_id}`;
 
   for (const recipient of recipients) {
     // Send in-app notification
-    results.push(await sendInAppNotification(
-      recipient.user_id,
-      title,
-      message,
-      actionUrl,
-      { complaint_id: data.complaint_id, event: "sla_breach" }
-    ));
+    results.push(
+      await sendInAppNotification(
+        recipient.user_id,
+        title,
+        message,
+        actionUrl,
+        { complaint_id: data.complaint_id, event: "sla_breach" },
+      ),
+    );
 
     // Send email notification
     if (recipient.email) {
@@ -404,12 +443,14 @@ export async function sendBreachNotification(
         <p>Please review and provide an escalation plan.</p>
         <p><a href="${process.env.NEXT_PUBLIC_APP_URL}${actionUrl}">View Complaint</a></p>
       `;
-      results.push(await sendEmailNotification(
-        recipient.email,
-        recipient.user_name,
-        subject,
-        htmlBody
-      ));
+      results.push(
+        await sendEmailNotification(
+          recipient.email,
+          recipient.user_name,
+          subject,
+          htmlBody,
+        ),
+      );
     }
 
     // Send SMS notification for breaches
@@ -431,7 +472,7 @@ export async function sendBreachNotification(
  * Sent when a complaint is escalated to a higher level
  */
 export async function sendEscalationNotification(
-  data: EscalationNotificationData
+  data: EscalationNotificationData,
 ): Promise<NotificationResult[]> {
   const results: NotificationResult[] = [];
 
@@ -441,13 +482,19 @@ export async function sendEscalationNotification(
   const actionUrl = `/admin/complaints/${data.complaint_id}`;
 
   // Notify the new assignee (escalated to)
-  results.push(await sendInAppNotification(
-    data.escalated_to.user_id,
-    title,
-    message,
-    actionUrl,
-    { complaint_id: data.complaint_id, event: "escalation", to_level: data.to_level }
-  ));
+  results.push(
+    await sendInAppNotification(
+      data.escalated_to.user_id,
+      title,
+      message,
+      actionUrl,
+      {
+        complaint_id: data.complaint_id,
+        event: "escalation",
+        to_level: data.to_level,
+      },
+    ),
+  );
 
   if (data.escalated_to.email) {
     const subject = `Escalation: ${data.ticket_number} - Assigned to You`;
@@ -462,23 +509,30 @@ export async function sendEscalationNotification(
       <p><strong>Reason:</strong> ${data.escalation_reason}</p>
       <p>This complaint has been escalated to you. Please review and take appropriate action.</p>
     `;
-    results.push(await sendEmailNotification(
-      data.escalated_to.email,
-      data.escalated_to.user_name,
-      subject,
-      htmlBody
-    ));
+    results.push(
+      await sendEmailNotification(
+        data.escalated_to.email,
+        data.escalated_to.user_name,
+        subject,
+        htmlBody,
+      ),
+    );
   }
 
   // Notify the previous assignee if different from new assignee
-  if (data.previous_assignee && data.previous_assignee.user_id !== data.escalated_to.user_id) {
-    results.push(await sendInAppNotification(
-      data.previous_assignee.user_id,
-      `Escalation: ${data.ticket_number} - Reassigned`,
-      `Complaint ${data.ticket_number} has been escalated to ${levelNames[data.to_level]}. It is no longer in your queue.`,
-      actionUrl,
-      { complaint_id: data.complaint_id, event: "escalation_reassigned" }
-    ));
+  if (
+    data.previous_assignee &&
+    data.previous_assignee.user_id !== data.escalated_to.user_id
+  ) {
+    results.push(
+      await sendInAppNotification(
+        data.previous_assignee.user_id,
+        `Escalation: ${data.ticket_number} - Reassigned`,
+        `Complaint ${data.ticket_number} has been escalated to ${levelNames[data.to_level]}. It is no longer in your queue.`,
+        actionUrl,
+        { complaint_id: data.complaint_id, event: "escalation_reassigned" },
+      ),
+    );
 
     if (data.previous_assignee.email) {
       const subject = `Escalation: ${data.ticket_number} - Reassigned`;
@@ -489,12 +543,14 @@ export async function sendEscalationNotification(
         <p>This complaint has been escalated to ${levelNames[data.to_level]} and is no longer in your queue.</p>
         <p><strong>Reason:</strong> ${data.escalation_reason}</p>
       `;
-      results.push(await sendEmailNotification(
-        data.previous_assignee.email,
-        data.previous_assignee.user_name,
-        subject,
-        htmlBody
-      ));
+      results.push(
+        await sendEmailNotification(
+          data.previous_assignee.email,
+          data.previous_assignee.user_name,
+          subject,
+          htmlBody,
+        ),
+      );
     }
   }
 
@@ -510,7 +566,7 @@ export async function sendEscalationNotification(
  * Sent when a complaint is assigned to an agent
  */
 export async function sendAssignmentNotification(
-  data: AssignmentNotificationData
+  data: AssignmentNotificationData,
 ): Promise<NotificationResult[]> {
   const results: NotificationResult[] = [];
 
@@ -519,13 +575,15 @@ export async function sendAssignmentNotification(
   const actionUrl = `/admin/complaints/${data.complaint_id}`;
 
   // Send in-app notification
-  results.push(await sendInAppNotification(
-    data.assigned_to.user_id,
-    title,
-    message,
-    actionUrl,
-    { complaint_id: data.complaint_id, event: "assignment" }
-  ));
+  results.push(
+    await sendInAppNotification(
+      data.assigned_to.user_id,
+      title,
+      message,
+      actionUrl,
+      { complaint_id: data.complaint_id, event: "assignment" },
+    ),
+  );
 
   // Send email notification
   if (data.assigned_to.email) {
@@ -544,12 +602,14 @@ export async function sendAssignmentNotification(
       <p>You have been assigned to this complaint. Please review and take appropriate action.</p>
       <p><a href="${process.env.NEXT_PUBLIC_APP_URL}${actionUrl}">View Complaint</a></p>
     `;
-    results.push(await sendEmailNotification(
-      data.assigned_to.email,
-      data.assigned_to.user_name,
-      subject,
-      htmlBody
-    ));
+    results.push(
+      await sendEmailNotification(
+        data.assigned_to.email,
+        data.assigned_to.user_name,
+        subject,
+        htmlBody,
+      ),
+    );
   }
 
   return results;
@@ -563,10 +623,10 @@ export async function sendAssignmentNotification(
  * Get notification recipient from admin user ID
  */
 export async function getNotificationRecipient(
-  userId: string
+  userId: string,
 ): Promise<NotificationRecipient | null> {
   try {
-    const admin = await AdminModel.findById(userId).lean() as any;
+    const admin = (await AdminModel.findById(userId).lean()) as any;
 
     if (!admin) {
       return null;
@@ -590,13 +650,13 @@ export async function getNotificationRecipient(
  */
 export async function getTeamRecipients(
   teamId: string,
-  roles?: ("team_leader" | "senior_agent" | "agent")[]
+  roles?: ("team_leader" | "senior_agent" | "agent")[],
 ): Promise<NotificationRecipient[]> {
   try {
-    const team = await ComplaintTeamModel.findById(teamId)
+    const team = (await ComplaintTeamModel.findById(teamId)
       .populate("team_leader")
       .populate("team_members.agent")
-      .lean() as any;
+      .lean()) as any;
 
     if (!team) {
       return [];
