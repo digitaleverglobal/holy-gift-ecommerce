@@ -15,6 +15,7 @@ interface CreateNotificationInput {
   message: string;
   link?: string;
   requiredPermission?: string;
+  recipientUserIds?: Array<string | mongoose.Types.ObjectId>;
   entityType?: string;
   entityId?: string | mongoose.Types.ObjectId;
   metadata?: Record<string, unknown>;
@@ -32,6 +33,7 @@ function serializeNotification(
     message: notification.message,
     link: notification.link,
     requiredPermission: notification.requiredPermission,
+    recipientUserIds: notification.recipientUserIds?.map(String),
     entityType: notification.entityType,
     entityId: notification.entityId ? String(notification.entityId) : undefined,
     metadata: notification.metadata,
@@ -41,12 +43,25 @@ function serializeNotification(
 }
 
 function visibilityFilter(viewer: NotificationViewer) {
-  if (viewer.canSeeAll) return {};
-  return {
+  const audienceFilter = {
     $or: [
-      { requiredPermission: { $exists: false } },
-      { requiredPermission: null },
-      { requiredPermission: { $in: viewer.permissions } },
+      { recipientUserIds: { $exists: false } },
+      { recipientUserIds: { $size: 0 } },
+      { recipientUserIds: viewer.userId },
+    ],
+  };
+
+  if (viewer.canSeeAll) return audienceFilter;
+  return {
+    $and: [
+      audienceFilter,
+      {
+        $or: [
+          { requiredPermission: { $exists: false } },
+          { requiredPermission: null },
+          { requiredPermission: { $in: viewer.permissions } },
+        ],
+      },
     ],
   };
 }
@@ -69,8 +84,8 @@ export async function listNotifications(
 ): Promise<NotificationListPayload> {
   await connectToDatabase();
   const filter = {
-    ...visibilityFilter(viewer),
     $and: [
+      visibilityFilter(viewer),
       {
         $or: [
           { expiresAt: { $exists: false } },

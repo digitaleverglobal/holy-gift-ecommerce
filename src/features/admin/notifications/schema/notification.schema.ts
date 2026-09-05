@@ -6,6 +6,7 @@ export interface INotification extends Document {
   message: string;
   link?: string;
   requiredPermission?: string;
+  recipientUserIds?: mongoose.Types.ObjectId[];
   entityType?: string;
   entityId?: mongoose.Types.ObjectId;
   metadata?: Record<string, unknown>;
@@ -21,6 +22,7 @@ const notificationSchema = new Schema<INotification>(
     message: { type: String, required: true, trim: true, maxlength: 500 },
     link: { type: String, trim: true },
     requiredPermission: { type: String, trim: true, index: true },
+    recipientUserIds: [{ type: Schema.Types.ObjectId, ref: "Admin" }],
     entityType: { type: String, trim: true },
     entityId: { type: Schema.Types.ObjectId },
     metadata: { type: Schema.Types.Mixed },
@@ -30,6 +32,7 @@ const notificationSchema = new Schema<INotification>(
 );
 
 notificationSchema.index({ createdAt: -1 });
+notificationSchema.index({ recipientUserIds: 1, createdAt: -1 });
 notificationSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export const NotificationModel: Model<INotification> =

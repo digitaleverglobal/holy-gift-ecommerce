@@ -47,7 +47,11 @@ export async function getNotificationViewer(): Promise<NotificationViewer | null
 export function canViewNotification(
   viewer: NotificationViewer,
   requiredPermission?: string,
+  recipientUserIds?: string[],
 ) {
+  if (recipientUserIds?.length && !recipientUserIds.includes(viewer.userId)) {
+    return false;
+  }
   return (
     viewer.canSeeAll ||
     !requiredPermission ||

@@ -659,6 +659,51 @@ notificationreads
 The first collection contains durable notification content. The second contains
 per-user read receipts.
 
+## Complaint notification workflow
+
+Complaint notifications use two audience styles:
+
+- A new unassigned complaint is visible to users with
+  `COMPLAINT_VIEW_ALL` and to super/master administrators.
+- Assignments, team assignments, escalations, SLA warnings, and SLA breaches
+  use `recipientUserIds`, so only the selected agents or team members receive
+  them. Even a super administrator does not receive a user-targeted alert unless
+  that administrator is included in its recipient list.
+
+The currently supported events are:
+
+```text
+complaint.created
+complaint.assigned
+complaint.reassigned
+complaint.team_assigned
+complaint.escalation
+complaint.escalation_reassigned
+complaint.sla_warning.first
+complaint.sla_warning.second
+complaint.sla_warning.critical
+complaint.sla_breach
+```
+
+For example, an agent assignment follows this path:
+
+```text
+POST /api/admin/complaints/{id}/assign
+    -> complaint and activity log are saved
+    -> createNotification({ recipientUserIds: [agentId] })
+    -> MongoDB notification is saved
+    -> Redis publishes it
+    -> every SSE connection receives the Redis message server-side
+    -> canViewNotification checks recipientUserIds
+    -> only the assigned agent's SSE stream sends it to the browser
+```
+
+SLA alerts are produced when `/api/admin/complaints/sla/monitoring` runs. The
+monitoring service finds threshold crossings, creates alerts for the relevant
+agent/team lead, and then records that the warning was sent. Therefore, a
+production scheduler must call the monitoring endpoint periodically if SLA
+warnings are expected without a manual trigger.
+
 ## Environment
 
 MongoDB uses the existing `MONGODB_URI`. Set `REDIS_URL` in each production

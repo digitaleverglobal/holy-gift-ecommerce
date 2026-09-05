@@ -11,15 +11,29 @@ import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { SupportTicketCategoryModel } from "@/features/admin/support/supportTicketCategory/schema/supportTicketCategory.schema";
 import { StatusCodes } from "http-status-codes";
 import { getServerAuthSession } from "@/lib/authOptions";
-import { AuthorizationError, NotFoundError, BadRequestError } from "@/lib/errors/custom-errors";
+import {
+  AuthorizationError,
+  NotFoundError,
+  BadRequestError,
+} from "@/lib/errors/custom-errors";
 import { revalidatePath } from "next/cache";
 import { ActivityLogModel } from "@/features/admin/activityLog/schema/activityLogSchema";
 import { UAParser } from "ua-parser-js";
 import axios from "axios";
 import { uploadMultipleToSpaces } from "@/lib/uploadToCloud";
-import { createComplaintSchema, type CreateComplaintInput } from "@/features/admin/support/complaint/validation/complaint.validation";
+import {
+  createComplaintSchema,
+  type CreateComplaintInput,
+} from "@/features/admin/support/complaint/validation/complaint.validation";
 import { autoAssignComplaint } from "@/features/admin/support/complaint/services/assignmentService";
-import { requireCreateComplaint, requireViewComplaints } from "@/features/admin/support/complaint/lib/permissions/complaintPermissions";
+import {
+  requireCreateComplaint,
+  requireViewComplaints,
+  canViewAllComplaints,
+} from "@/features/admin/support/complaint/lib/permissions/complaintPermissions";
+import { createNotification } from "@/features/admin/notifications/server/notification-service";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { getTeamRecipients } from "@/features/admin/support/complaint/services/notificationService";
 
 // ═══════════════════════════════════════════════════════════════
 // 🆕 COMPLAINT SYSTEM API ROUTE
@@ -52,8 +66,11 @@ export async function POST(request: NextRequest) {
     // Safe mode check
     if (await isSafeModeActive()) {
       return createSuccessResponse(
-        { message: "System is in safe mode. Cannot create complaints at this time." },
-        StatusCodes.SERVICE_UNAVAILABLE
+        {
+          message:
+            "System is in safe mode. Cannot create complaints at this time.",
+        },
+        StatusCodes.SERVICE_UNAVAILABLE,
       );
     }
 
@@ -91,18 +108,22 @@ export async function POST(request: NextRequest) {
           uploadResults = await uploadMultipleToSpaces(files, "complaints");
         } catch (uploadError) {
           console.error("Upload service error:", uploadError);
-          throw new Error(`File upload failed: ${uploadError instanceof Error ? uploadError.message : 'Unknown error'}`);
+          throw new Error(
+            `File upload failed: ${uploadError instanceof Error ? uploadError.message : "Unknown error"}`,
+          );
         }
         if (!uploadResults || !Array.isArray(uploadResults)) {
           console.error("Upload results invalid:", uploadResults);
-          throw new Error("File upload failed - no response from upload service");
+          throw new Error(
+            "File upload failed - no response from upload service",
+          );
         }
         const failedUploads = uploadResults.filter((result) => !result.success);
         if (failedUploads.length > 0) {
           throw new Error(
             `Failed to upload ${failedUploads.length} file(s): ${failedUploads
               .map((r) => r.error)
-              .join(", ")}`
+              .join(", ")}`,
           );
         }
         attachmentPaths = uploadResults
@@ -125,21 +146,31 @@ export async function POST(request: NextRequest) {
     // ═══════════════════════════════════════════════════════════════
 
     // If support_category is not a valid ObjectId, try to find category by name
-    if (complaintData.support_category && !complaintData.support_category.match(/^[0-9a-fA-F]{24}$/)) {
+    if (
+      complaintData.support_category &&
+      !complaintData.support_category.match(/^[0-9a-fA-F]{24}$/)
+    ) {
       const category = await SupportTicketCategoryModel.findOne({
-        category_name: { $regex: `^${complaintData.support_category.trim()}$`, $options: "i" },
-        status: "active"
+        category_name: {
+          $regex: `^${complaintData.support_category.trim()}$`,
+          $options: "i",
+        },
+        status: "active",
       });
       if (category) {
         (complaintData as any).support_category = category._id.toString();
       } else {
         // Get all active categories for better error message
-        const allCategories = await SupportTicketCategoryModel.find({ status: "active" })
-          .select('category_name')
+        const allCategories = await SupportTicketCategoryModel.find({
+          status: "active",
+        })
+          .select("category_name")
           .lean();
-        const availableCategories = allCategories.map((c: any) => c.category_name).join(", ");
+        const availableCategories = allCategories
+          .map((c: any) => c.category_name)
+          .join(", ");
         throw new BadRequestError(
-          `Category "${complaintData.support_category}" not found. Available categories: ${availableCategories || "None"}`
+          `Category "${complaintData.support_category}" not found. Available categories: ${availableCategories || "None"}`,
         );
       }
     }
@@ -164,7 +195,8 @@ export async function POST(request: NextRequest) {
 
       if (!autoAssignResult.success || !autoAssignResult.team_id) {
         throw new NotFoundError(
-          autoAssignResult.reason || "No suitable team found for this complaint"
+          autoAssignResult.reason ||
+            "No suitable team found for this complaint",
         );
       }
 
@@ -182,7 +214,10 @@ export async function POST(request: NextRequest) {
     // STEP 5: Calculate SLA Deadline
     // ═══════════════════════════════════════════════════════════════
 
-    const slaHours = team.sla_config[`${complaintData.sla_priority}_hours` as keyof typeof team.sla_config] || 72;
+    const slaHours =
+      team.sla_config[
+        `${complaintData.sla_priority}_hours` as keyof typeof team.sla_config
+      ] || 72;
     const slaDeadline = new Date(Date.now() + slaHours * 60 * 60 * 1000);
 
     // ═══════════════════════════════════════════════════════════════
@@ -242,17 +277,21 @@ export async function POST(request: NextRequest) {
         created_at: new Date(),
       });
 
-      const escalationRate = stats.total_complaints > 0
-        ? (stats.escalated_complaints / stats.total_complaints) * 100
-        : 0;
-      const breachRate = stats.total_complaints > 0
-        ? (stats.sla_breach_count / stats.total_complaints) * 100
-        : 0;
+      const escalationRate =
+        stats.total_complaints > 0
+          ? (stats.escalated_complaints / stats.total_complaints) * 100
+          : 0;
+      const breachRate =
+        stats.total_complaints > 0
+          ? (stats.sla_breach_count / stats.total_complaints) * 100
+          : 0;
       const repeatFactor = Math.min(stats.total_complaints * 5, 50);
 
       const riskScore = Math.min(
-        Math.round((escalationRate * 0.4 + breachRate * 0.3 + repeatFactor) / 0.8),
-        100
+        Math.round(
+          (escalationRate * 0.4 + breachRate * 0.3 + repeatFactor) / 0.8,
+        ),
+        100,
       );
 
       await CustomerModel.updateOne(
@@ -269,7 +308,7 @@ export async function POST(request: NextRequest) {
             phone: complaintData.customer_number,
             status: "active",
           },
-        }
+        },
       );
     } else {
       await CustomerModel.create({
@@ -285,12 +324,14 @@ export async function POST(request: NextRequest) {
           fcr_count: 0,
           sla_breach_count: 0,
         },
-        complaint_history: [{
-          ticket_number: ticketNumber,
-          ticket_type: "complaint",
-          status: "pending",
-          created_at: new Date(),
-        }],
+        complaint_history: [
+          {
+            ticket_number: ticketNumber,
+            ticket_type: "complaint",
+            status: "pending",
+            created_at: new Date(),
+          },
+        ],
         risk_score: 10,
         vip_customer: false,
       });
@@ -332,7 +373,7 @@ export async function POST(request: NextRequest) {
       try {
         const response = await axios.get(
           `http://ip-api.com/json/${ip_address}`,
-          { timeout: 5000 }
+          { timeout: 5000 },
         );
         if (response.data.status === "success") {
           location_info = {
@@ -369,6 +410,34 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    const teamRecipients = complaintData.assign_to
+      ? []
+      : await getTeamRecipients(team._id.toString());
+    const recipientUserIds = complaintData.assign_to
+      ? [complaintData.assign_to]
+      : [...new Set(teamRecipients.map((recipient) => recipient.user_id))];
+
+    // Notification delivery is best-effort; complaint creation must still succeed.
+    await createNotification({
+      type: "complaint.created",
+      title: `New complaint: ${ticketNumber}`,
+      message: `${complaintData.customer_name} submitted a ${complaintData.priority || "medium"} priority complaint.`,
+      link: `/admin/complaints?search=${encodeURIComponent(ticketNumber)}`,
+      requiredPermission: recipientUserIds.length
+        ? undefined
+        : PERMISSIONS.COMPLAINT.VIEW_ALL,
+      recipientUserIds: recipientUserIds.length ? recipientUserIds : undefined,
+      entityType: "complaint",
+      entityId: complaint._id,
+      metadata: {
+        ticket_number: ticketNumber,
+        event: "created",
+        priority: complaintData.priority || "medium",
+      },
+    }).catch((error) =>
+      console.error("Failed to create complaint notification:", error),
+    );
+
     // ═══════════════════════════════════════════════════════════════
     // STEP 11: Return Response
     // ═══════════════════════════════════════════════════════════════
@@ -383,7 +452,7 @@ export async function POST(request: NextRequest) {
         sla_deadline: slaDeadline.toISOString(),
         ticket_number: ticketNumber,
       },
-      StatusCodes.CREATED
+      StatusCodes.CREATED,
     );
   } catch (error) {
     return handleApiError(error);
@@ -430,8 +499,34 @@ export async function GET(request: NextRequest) {
       ticket_type: ticketType,
     };
 
-    if (session.user.role === "admin") {
-      filter.assign_to = session.user._id;
+    const isPrivilegedAdmin =
+      session.user.role === "superadmin" || session.user.role === "masteradmin";
+    const canViewAll = isPrivilegedAdmin || (await canViewAllComplaints());
+
+    if (!canViewAll) {
+      const memberTeamIds = await ComplaintTeamModel.find({
+        status: "active",
+        $or: [
+          { team_leader: session.user._id },
+          {
+            team_members: {
+              $elemMatch: {
+                agent: session.user._id,
+                active: true,
+              },
+            },
+          },
+        ],
+      }).distinct("_id");
+
+      filter.$and = [
+        {
+          $or: [
+            { assign_to: session.user._id },
+            { complaint_team: { $in: memberTeamIds } },
+          ],
+        },
+      ];
     }
 
     if (status) filter.status = status;
@@ -475,8 +570,21 @@ export async function GET(request: NextRequest) {
       [sort]: order === "asc" ? 1 : -1,
     };
 
-    const activeFilter = { ...filter, status: { $in: ["pending", "inprogress"] } };
-    const [complaints, total, pending, inprogress, resolved, closed, escalated, breached, warnings] = await Promise.all([
+    const activeFilter = {
+      ...filter,
+      status: { $in: ["pending", "inprogress"] },
+    };
+    const [
+      complaints,
+      total,
+      pending,
+      inprogress,
+      resolved,
+      closed,
+      escalated,
+      breached,
+      warnings,
+    ] = await Promise.all([
       SupportModel.find(filter)
         .populate("support_category", "category_name")
         .populate("complaint_team", "_id team_name team_code")
@@ -505,7 +613,10 @@ export async function GET(request: NextRequest) {
       SupportModel.countDocuments({ ...filter, status: "resolved" }),
       SupportModel.countDocuments({ ...filter, status: "closed" }),
       SupportModel.countDocuments({ ...filter, escalation_level: { $gt: 0 } }),
-      SupportModel.countDocuments({ ...activeFilter, sla_deadline: { $lt: new Date() } }),
+      SupportModel.countDocuments({
+        ...activeFilter,
+        sla_deadline: { $lt: new Date() },
+      }),
       SupportModel.countDocuments({
         ...activeFilter,
         sla_warning_level: { $gt: 0 },

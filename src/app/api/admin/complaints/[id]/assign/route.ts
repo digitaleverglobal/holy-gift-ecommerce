@@ -8,13 +8,22 @@ import { connectToDatabase } from "@/database/db";
 import { SupportModel } from "@/features/admin/support/support/schema/support.schema";
 import { StatusCodes } from "http-status-codes";
 import { getServerAuthSession } from "@/lib/authOptions";
-import { AuthorizationError, NotFoundError, BadRequestError } from "@/lib/errors/custom-errors";
+import {
+  AuthorizationError,
+  NotFoundError,
+  BadRequestError,
+} from "@/lib/errors/custom-errors";
 import { revalidatePath } from "next/cache";
 import { ActivityLogModel } from "@/features/admin/activityLog/schema/activityLogSchema";
 import { UAParser } from "ua-parser-js";
 import axios from "axios";
-import { assignComplaintSchema, type AssignComplaintInput } from "@/features/admin/support/complaint/validation/complaint.validation";
+import {
+  assignComplaintSchema,
+  type AssignComplaintInput,
+} from "@/features/admin/support/complaint/validation/complaint.validation";
 import { requireAssignComplaint } from "@/features/admin/support/complaint/lib/permissions/complaintPermissions";
+import { createNotification } from "@/features/admin/notifications/server/notification-service";
+import { getTeamRecipients } from "@/features/admin/support/complaint/services/notificationService";
 
 // ═══════════════════════════════════════════════════════════════
 // ASSIGN/REASSIGN COMPLAINT API ROUTE
@@ -26,7 +35,7 @@ import { requireAssignComplaint } from "@/features/admin/support/complaint/lib/p
  */
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
     const session = await getServerAuthSession();
@@ -41,7 +50,7 @@ export async function POST(
       return createSuccessResponse(
         { complaint: null },
         StatusCodes.SERVICE_UNAVAILABLE,
-        "System is in safe mode. Cannot assign complaints at this time."
+        "System is in safe mode. Cannot assign complaints at this time.",
       );
     }
 
@@ -70,16 +79,20 @@ export async function POST(
     // Check if complaint can be assigned
     if (complaint.status === "resolved" || complaint.status === "closed") {
       throw new BadRequestError(
-        `Cannot assign a complaint that is ${complaint.status}`
+        `Cannot assign a complaint that is ${complaint.status}`,
       );
     }
 
     const { AdminModel } = await import("@/database/models");
-    const { ComplaintTeamModel } = await import("@/features/admin/support/complaintTeam/schema/complaintTeam.schema");
+    const { ComplaintTeamModel } = await import(
+      "@/features/admin/support/complaintTeam/schema/complaintTeam.schema"
+    );
 
     const previousAssignee = complaint.assign_to;
     const previousTeam = complaint.complaint_team;
-    const isReassignment = previousAssignee !== null && previousAssignee !== undefined || previousTeam !== null && previousTeam !== undefined;
+    const isReassignment =
+      (previousAssignee !== null && previousAssignee !== undefined) ||
+      (previousTeam !== null && previousTeam !== undefined);
 
     // Handle team assignment
     if (assignData.assign_to_team) {
@@ -129,7 +142,8 @@ export async function POST(
       };
 
       const ip_address =
-        request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+        request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+        "unknown";
       let location_info: { city?: string; country?: string } = {};
 
       if (
@@ -140,7 +154,7 @@ export async function POST(
         try {
           const response = await axios.get(
             `http://ip-api.com/json/${ip_address}`,
-            { timeout: 5000 }
+            { timeout: 5000 },
           );
           if (response.data.status === "success") {
             location_info = {
@@ -174,6 +188,32 @@ export async function POST(
         },
       });
 
+      const teamRecipients = await getTeamRecipients(assignData.assign_to_team);
+      const teamRecipientIds = [
+        ...new Set(teamRecipients.map((recipient) => recipient.user_id)),
+      ];
+      if (teamRecipientIds.length) {
+        await createNotification({
+          type: "complaint.team_assigned",
+          title: `Complaint assigned to ${team.team_name}: ${complaint.ticket_number}`,
+          message: `${session.user.name} assigned this ${complaint.priority || "medium"} priority complaint to your team.`,
+          link: `/admin/complaints?search=${encodeURIComponent(complaint.ticket_number || id)}`,
+          recipientUserIds: teamRecipientIds,
+          entityType: "complaint",
+          entityId: complaint._id,
+          metadata: {
+            ticket_number: complaint.ticket_number,
+            event: "team_assigned",
+            team_id: assignData.assign_to_team,
+          },
+        }).catch((error) =>
+          console.error(
+            "Failed to create complaint team assignment notification:",
+            error,
+          ),
+        );
+      }
+
       revalidatePath("/admin/complaints");
       revalidatePath("/admin/support");
 
@@ -191,7 +231,9 @@ export async function POST(
         throw new NotFoundError("Agent not found");
       }
       if (!assignee.isActive) {
-        throw new BadRequestError("Inactive admins cannot be assigned complaints");
+        throw new BadRequestError(
+          "Inactive admins cannot be assigned complaints",
+        );
       }
 
       // Track reassignment history if this is a reassignment
@@ -253,7 +295,8 @@ export async function POST(
       };
 
       const ip_address =
-        request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+        request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+        "unknown";
       let location_info: { city?: string; country?: string } = {};
 
       if (
@@ -264,7 +307,7 @@ export async function POST(
         try {
           const response = await axios.get(
             `http://ip-api.com/json/${ip_address}`,
-            { timeout: 5000 }
+            { timeout: 5000 },
           );
           if (response.data.status === "success") {
             location_info = {
@@ -303,6 +346,26 @@ export async function POST(
         },
       });
 
+      await createNotification({
+        type: isReassignment ? "complaint.reassigned" : "complaint.assigned",
+        title: `${isReassignment ? "Complaint reassigned" : "New complaint assignment"}: ${complaint.ticket_number}`,
+        message: `${session.user.name} ${isReassignment ? "reassigned" : "assigned"} this ${complaint.priority || "medium"} priority complaint to you.`,
+        link: `/admin/complaints?search=${encodeURIComponent(complaint.ticket_number || id)}`,
+        recipientUserIds: [assignData.assign_to_agent],
+        entityType: "complaint",
+        entityId: complaint._id,
+        metadata: {
+          ticket_number: complaint.ticket_number,
+          event: isReassignment ? "reassigned" : "assigned",
+          assigned_by: session.user._id.toString(),
+        },
+      }).catch((error) =>
+        console.error(
+          "Failed to create complaint assignment notification:",
+          error,
+        ),
+      );
+
       revalidatePath("/admin/complaints");
       revalidatePath("/admin/support");
 
@@ -313,7 +376,9 @@ export async function POST(
         complaint: complaint.toJSON(),
       });
     } else {
-      throw new BadRequestError("Either assign_to_agent or assign_to_team must be provided");
+      throw new BadRequestError(
+        "Either assign_to_agent or assign_to_team must be provided",
+      );
     }
   } catch (error) {
     return handleApiError(error);

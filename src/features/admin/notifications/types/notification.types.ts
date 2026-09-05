@@ -7,6 +7,7 @@ export interface AdminNotification {
   message: string;
   link?: string;
   requiredPermission?: string;
+  recipientUserIds?: string[];
   entityType?: string;
   entityId?: string;
   metadata?: Record<string, unknown>;

@@ -362,7 +362,11 @@ export const menuData: MenuItem[] = [
     label: "Complaint Management",
     icon: "AlertCircle",
     href: "/admin/complaints",
-    permission: PERMISSIONS.SUPPORT.MANAGE,
+    permission: [
+      PERMISSIONS.COMPLAINT.VIEW,
+      PERMISSIONS.COMPLAINT.VIEW_OWN,
+      PERMISSIONS.COMPLAINT.VIEW_ALL,
+    ],
   },
   {
     id: "fraud-checker",

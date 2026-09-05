@@ -26,7 +26,13 @@ export async function GET(request: Request) {
       send("connected", { connectedAt: new Date().toISOString() });
 
       const unsubscribe = await subscribeToNotifications((notification) => {
-        if (canViewNotification(viewer, notification.requiredPermission)) {
+        if (
+          canViewNotification(
+            viewer,
+            notification.requiredPermission,
+            notification.recipientUserIds,
+          )
+        ) {
           send("notification", notification);
         }
       });
