@@ -4,7 +4,11 @@ export const SHOPIFY_API_VERSION = "2026-07";
 export const SHOPIFY_SCOPES = [
   "read_orders",
   "read_customers",
-  "write_products",
+  "read_products",
+  "read_merchant_managed_fulfillment_orders",
+  "write_merchant_managed_fulfillment_orders",
+  "read_third_party_fulfillment_orders",
+  "write_third_party_fulfillment_orders",
 ] as const;
 
 export function shopifyAppConfig() {

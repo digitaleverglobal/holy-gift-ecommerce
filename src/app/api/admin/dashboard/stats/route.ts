@@ -365,7 +365,9 @@ export async function GET(request: Request) {
 
     // Calculate conversion rate (unique customers vs total orders)
     const uniqueCustomers = new Set(
-      recentOrders.map((order) => order.customer.toString())
+      recentOrders
+        .map((order) => order.customer?.toString())
+        .filter((customerId): customerId is string => Boolean(customerId)),
     ).size;
     const conversionRate =
       currentOrderStats.totalOrders > 0
