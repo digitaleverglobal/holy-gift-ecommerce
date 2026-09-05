@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -99,6 +99,24 @@ export default function EmployeeRequestsListPage({
       setIsLoading(false);
     }
   };
+
+  // The topbar SSE client forwards domain events inside this browser tab.
+  // If this page is already open, refresh the table without a manual reload.
+  useEffect(() => {
+    const handleNotification = (event: Event) => {
+      const notification = (event as CustomEvent<{ type?: string }>).detail;
+      if (notification?.type === "employee_request.created") {
+        void fetchData({
+          search: searchParams.get("search") || "",
+          status: searchParams.get("status") || "all",
+        });
+      }
+    };
+
+    window.addEventListener("admin-notification", handleNotification);
+    return () =>
+      window.removeEventListener("admin-notification", handleNotification);
+  }, [searchParams]);
 
   // Update URL with new search params
   const updateQuery = useCallback(

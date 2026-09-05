@@ -49,7 +49,10 @@ export async function subscribeToNotifications(listener: Listener) {
     await ensureSubscriber();
   } catch (error) {
     // The local listener still provides real-time updates on a single instance.
-    console.error("Notification subscriber unavailable; using local delivery", error);
+    console.error(
+      "Notification subscriber unavailable; using local delivery",
+      error,
+    );
   }
   return () => listeners().delete(listener);
 }

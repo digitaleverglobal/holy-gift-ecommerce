@@ -31,7 +31,4 @@ notificationReadSchema.index({ userId: 1, readAt: -1 });
 
 export const NotificationReadModel: Model<INotificationRead> =
   (mongoose.models.NotificationRead as Model<INotificationRead>) ||
-  mongoose.model<INotificationRead>(
-    "NotificationRead",
-    notificationReadSchema,
-  );
+  mongoose.model<INotificationRead>("NotificationRead", notificationReadSchema);
