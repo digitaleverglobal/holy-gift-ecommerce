@@ -30,8 +30,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { uploadToCloudinary } from "@/lib/cloudinary";
-import { employeeRequestService, CreateRequestData } from "../service/employeeRequestService";
+import {
+  employeeRequestService,
+  CreateRequestData,
+} from "../service/employeeRequestService";
 import { cn } from "@/lib/utils";
 
 // Form validation schema
@@ -46,47 +48,38 @@ const employeeRegistrationSchema = z
       .string()
       .min(11, "Phone number must be at least 11 characters")
       .max(15, "Phone number cannot exceed 15 characters"),
-    dateOfBirth: z.string().refine(
-      (val) => {
-        const date = new Date(val);
-        const today = new Date();
-        const minDate = new Date(
-          today.getFullYear() - 70,
-          today.getMonth(),
-          today.getDate()
-        );
-        const maxDate = new Date(
-          today.getFullYear() - 16,
-          today.getMonth(),
-          today.getDate()
-        );
-        return (
-          !isNaN(date.getTime()) && date >= minDate && date <= maxDate
-        );
-      },
-      "Please enter a valid date of birth (must be between 16 and 70 years old)"
-    ),
+    dateOfBirth: z.string().refine((val) => {
+      const date = new Date(val);
+      const today = new Date();
+      const minDate = new Date(
+        today.getFullYear() - 70,
+        today.getMonth(),
+        today.getDate(),
+      );
+      const maxDate = new Date(
+        today.getFullYear() - 16,
+        today.getMonth(),
+        today.getDate(),
+      );
+      return !isNaN(date.getTime()) && date >= minDate && date <= maxDate;
+    }, "Please enter a valid date of birth (must be between 16 and 70 years old)"),
     nationalId: z.string().optional(),
     address: z
       .string()
       .min(10, "Address must be at least 10 characters")
       .max(500, "Address cannot exceed 500 characters"),
-    positionApplied: z
-      .string()
-      .min(1, "Position applied is required"),
+    positionApplied: z.string().min(1, "Position applied is required"),
     department: z.string().min(1, "Department is required"),
     expectedJoiningDate: z.string().optional(),
     username: z
       .string()
       .regex(
         /^[a-zA-Z0-9_]{3,30}$/,
-        "Username must be 3-30 characters (letters, numbers, underscore only)"
+        "Username must be 3-30 characters (letters, numbers, underscore only)",
       )
       .optional()
       .or(z.literal("")),
-    password: z
-      .string()
-      .min(8, "Password must be at least 8 characters"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
     confirmPassword: z.string(),
     image: z.string().optional(),
     cvUrl: z.string().optional(),
@@ -96,9 +89,7 @@ const employeeRegistrationSchema = z
     path: ["confirmPassword"],
   });
 
-type EmployeeRegistrationFormData = z.infer<
-  typeof employeeRegistrationSchema
->;
+type EmployeeRegistrationFormData = z.infer<typeof employeeRegistrationSchema>;
 
 export default function EmployeeRegistrationForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -139,7 +130,7 @@ export default function EmployeeRegistrationForm() {
   });
 
   const handleImageUpload = async (
-    event: React.ChangeEvent<HTMLInputElement>
+    event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -158,14 +149,27 @@ export default function EmployeeRegistrationForm() {
 
     try {
       setUploadingImage(true);
-      const cloudinaryRes = await uploadToCloudinary(file);
+      const formData = new FormData();
+      formData.append("file", file);
 
-      if (cloudinaryRes) {
-        setProfileImage(cloudinaryRes);
-        setValue("image", cloudinaryRes);
+      const response = await fetch("/api/employee-registration/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.url) {
+        throw new Error(result.message || "Failed to upload image");
       }
+
+      setProfileImage(result.url);
+      setValue("image", result.url, { shouldValidate: true });
+      toast.success("Photo uploaded successfully");
     } catch (err: any) {
-      toast.error("Image upload failed");
+      setImageFile(null);
+      event.target.value = "";
+      toast.error(err.message || "Image upload failed");
     } finally {
       setUploadingImage(false);
     }
@@ -177,9 +181,7 @@ export default function EmployeeRegistrationForm() {
     setValue("image", "");
   };
 
-  const handleCvUpload = async (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleCvUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -205,31 +207,24 @@ export default function EmployeeRegistrationForm() {
       setUploadingCv(true);
       const formData = new FormData();
       formData.append("file", file);
-      formData.append(
-        "upload_preset",
-        process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "your_upload_preset"
-      );
-      formData.append("resource_type", "raw");
+      formData.append("kind", "cv");
 
-      const response = await fetch(
-        `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/raw/upload`,
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
+      const response = await fetch("/api/employee-registration/upload", {
+        method: "POST",
+        body: formData,
+      });
 
-      if (!response.ok) {
-        throw new Error("Failed to upload CV");
+      const result = await response.json();
+
+      if (!response.ok || !result.url) {
+        throw new Error(result.message || "Failed to upload CV");
       }
 
-      const data = await response.json();
-      const cvUrl = data.secure_url;
-
-      setValue("cvUrl", cvUrl);
+      setValue("cvUrl", result.url, { shouldValidate: true });
       toast.success("CV uploaded successfully");
     } catch (err: any) {
-      toast.error("CV upload failed");
+      event.target.value = "";
+      toast.error(err.message || "CV upload failed");
       setCvFile(null);
       setCvFileName("");
     } finally {
@@ -263,12 +258,12 @@ export default function EmployeeRegistrationForm() {
         cvUrl: data.cvUrl || undefined,
       };
 
-      const response = await employeeRequestService.createRequest(
-        submitData
-      );
+      const response = await employeeRequestService.createRequest(submitData);
 
       if (response.success) {
-        toast.success(response.message || "Application submitted successfully!");
+        toast.success(
+          response.message || "Application submitted successfully!",
+        );
         // Reset form and all states
         reset();
         setProfileImage(null);
@@ -367,7 +362,7 @@ export default function EmployeeRegistrationForm() {
                     {...register("fullName")}
                     className={cn(
                       "bg-white",
-                      errors.fullName && "border-red-500"
+                      errors.fullName && "border-red-500",
                     )}
                     placeholder="Enter your full name"
                     disabled={isLoading}
@@ -391,10 +386,7 @@ export default function EmployeeRegistrationForm() {
                     id="email"
                     type="email"
                     {...register("email")}
-                    className={cn(
-                      "bg-white",
-                      errors.email && "border-red-500"
-                    )}
+                    className={cn("bg-white", errors.email && "border-red-500")}
                     placeholder="your.email@example.com"
                     disabled={isLoading}
                   />
@@ -416,10 +408,7 @@ export default function EmployeeRegistrationForm() {
                   <Input
                     id="phone"
                     {...register("phone")}
-                    className={cn(
-                      "bg-white",
-                      errors.phone && "border-red-500"
-                    )}
+                    className={cn("bg-white", errors.phone && "border-red-500")}
                     placeholder="01XXXXXXXXX"
                     disabled={isLoading}
                   />
@@ -444,7 +433,7 @@ export default function EmployeeRegistrationForm() {
                     {...register("dateOfBirth")}
                     className={cn(
                       "bg-white",
-                      errors.dateOfBirth && "border-red-500"
+                      errors.dateOfBirth && "border-red-500",
                     )}
                     disabled={isLoading}
                   />
@@ -469,7 +458,7 @@ export default function EmployeeRegistrationForm() {
                     {...register("nationalId")}
                     className={cn(
                       "bg-white",
-                      errors.nationalId && "border-red-500"
+                      errors.nationalId && "border-red-500",
                     )}
                     placeholder="Enter your National ID or Passport number"
                     disabled={isLoading}
@@ -494,7 +483,7 @@ export default function EmployeeRegistrationForm() {
                     {...register("address")}
                     className={cn(
                       "min-h-[80px] bg-white resize-none",
-                      errors.address && "border-red-500"
+                      errors.address && "border-red-500",
                     )}
                     placeholder="Enter your complete address"
                     disabled={isLoading}
@@ -529,7 +518,7 @@ export default function EmployeeRegistrationForm() {
                     {...register("positionApplied")}
                     className={cn(
                       "bg-white",
-                      errors.positionApplied && "border-red-500"
+                      errors.positionApplied && "border-red-500",
                     )}
                     placeholder="e.g., Sales Executive"
                     disabled={isLoading}
@@ -554,7 +543,7 @@ export default function EmployeeRegistrationForm() {
                     {...register("department")}
                     className={cn(
                       "bg-white",
-                      errors.department && "border-red-500"
+                      errors.department && "border-red-500",
                     )}
                     placeholder="e.g., Sales"
                     disabled={isLoading}
@@ -581,7 +570,7 @@ export default function EmployeeRegistrationForm() {
                     {...register("expectedJoiningDate")}
                     className={cn(
                       "bg-white",
-                      errors.expectedJoiningDate && "border-red-500"
+                      errors.expectedJoiningDate && "border-red-500",
                     )}
                     disabled={isLoading}
                   />
@@ -605,7 +594,7 @@ export default function EmployeeRegistrationForm() {
                     {...register("username")}
                     className={cn(
                       "bg-white",
-                      errors.username && "border-red-500"
+                      errors.username && "border-red-500",
                     )}
                     placeholder="Choose a username (3-30 characters)"
                     disabled={isLoading}
@@ -642,7 +631,7 @@ export default function EmployeeRegistrationForm() {
                       {...register("password")}
                       className={cn(
                         "pr-10 bg-white",
-                        errors.password && "border-red-500"
+                        errors.password && "border-red-500",
                       )}
                       placeholder="At least 8 characters"
                       disabled={isLoading}
@@ -678,13 +667,11 @@ export default function EmployeeRegistrationForm() {
                   <div className="relative">
                     <Input
                       id="confirmPassword"
-                      type={
-                        showConfirmPassword ? "text" : "password"
-                      }
+                      type={showConfirmPassword ? "text" : "password"}
                       {...register("confirmPassword")}
                       className={cn(
                         "pr-10 bg-white",
-                        errors.confirmPassword && "border-red-500"
+                        errors.confirmPassword && "border-red-500",
                       )}
                       placeholder="Confirm your password"
                       disabled={isLoading}
@@ -730,16 +717,13 @@ export default function EmployeeRegistrationForm() {
                   <span className="text-gray-400">(Optional)</span>
                 </Label>
                 <div className="flex items-center gap-3">
-                  <Label
-                    htmlFor="cv-file"
-                    className="cursor-pointer flex-1"
-                  >
+                  <Label htmlFor="cv-file" className="cursor-pointer flex-1">
                     <div
                       className={cn(
                         "flex items-center gap-2 px-4 py-2 border-2 border-dashed rounded-md transition-colors",
                         uploadingCv || isLoading
                           ? "bg-gray-100 border-gray-300 cursor-not-allowed"
-                          : "bg-white border-gray-300 hover:border-emerald-500 hover:bg-emerald-50"
+                          : "bg-white border-gray-300 hover:border-emerald-500 hover:bg-emerald-50",
                       )}
                     >
                       <Upload className="h-4 w-4 text-gray-500" />

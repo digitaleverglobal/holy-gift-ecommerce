@@ -1,5 +1,3 @@
-import { Cal_Sans } from "next/font/google";
-
 // lib/permissions/constants.ts
 export const PERMISSIONS = {
   DASHBOARD: {

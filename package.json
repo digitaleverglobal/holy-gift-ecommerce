@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "build-indexes": "node scripts/build-indexes.js",
+    "sync:permissions": "node scripts/sync-permissions.js",
     "migrate:sms-config": "ts-node scripts/migrate-sms-config.ts",
     "verify:attendance": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/verify-attendance.mjs",
     "migrate:complaint-system": "ts-node src/scripts/migrate-complaint-system.ts",
