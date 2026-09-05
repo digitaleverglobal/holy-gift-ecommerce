@@ -47,7 +47,7 @@ export async function getComplaints(
   if (filters.priority) params.set("priority", filters.priority);
   if (filters.sla_priority) params.set("sla_priority", filters.sla_priority);
   if (filters.ticket_type) params.set("ticket_type", filters.ticket_type);
-  if (filters.team) params.set("team", filters.team);
+  if (filters.team) params.set("complaint_team", filters.team);
   if (filters.escalation_level !== undefined)
     params.set("escalation_level", filters.escalation_level.toString());
   if (filters.sla_breached !== undefined)
@@ -63,7 +63,6 @@ export async function getComplaints(
     const error = await response.json();
     throw new Error(error.message || "Failed to fetch complaints");
   }
-
   return response.json();
 }
 
@@ -168,6 +167,20 @@ export async function deleteComplaint(id: string): Promise<void> {
   }
 }
 
+export async function bulkDeleteComplaints(ids: string[]): Promise<number> {
+  const response = await fetch(`${API_BASE}/complaints/bulk-delete`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+  });
+
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result.error?.message || result.message || "Failed to delete complaints");
+  }
+  return result.data?.deleted_count || 0;
+}
+
 // ============================================================================
 // COMPLAINT ACTIONS API
 // ============================================================================
@@ -232,22 +245,16 @@ export async function assignComplaint(
 // ============================================================================
 
 export async function getAllAdmins(): Promise<Array<{ _id: string; name: string; email: string; role: string }>> {
-  try {
-    const response = await fetch(`${API_BASE}/complaints/agents`);
+  const response = await fetch(`${API_BASE}/complaints/agents`);
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || "Failed to fetch agents");
-    }
-
-    const result = await response.json() as any;
-    // Handle nested response structure: { success: true, data: { message: "...", data: { agents: [...] } } }
-    const agents = result?.data?.data?.agents || result?.data?.agents || result?.data || result || [];
-    return Array.isArray(agents) ? agents : [];
-  } catch (error) {
-    console.error("getAllAdmins error:", error);
-    return [];
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || error.message || "Failed to fetch admins");
   }
+
+  const result = await response.json() as any;
+  const agents = result?.data?.data?.agents || result?.data?.agents || result?.agents || [];
+  return Array.isArray(agents) ? agents : [];
 }
 
 export async function escalateComplaint(
@@ -390,7 +397,8 @@ export async function getFCRStatistics(
     throw new Error(error.message || "Failed to fetch FCR statistics");
   }
 
-  return response.json();
+  const result = await response.json();
+  return result.data?.statistics || result.statistics || result.data || result;
 }
 
 export async function getFCRPerformance(
@@ -484,7 +492,7 @@ export async function getComplaintTeam(id: string): Promise<ComplaintTeam> {
 
 export async function createComplaintTeam(
   data: any
-): Promise<ComplaintTeam> {
+): Promise<{ team: ComplaintTeam; restored: boolean; message: string }> {
   const response = await fetch(`${API_BASE}/complaint-teams`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -497,7 +505,11 @@ export async function createComplaintTeam(
   }
 
   const result = await response.json();
-  return result.data;
+  return {
+    team: result.data?.team || result.data,
+    restored: Boolean(result.data?.restored),
+    message: result.data?.message || "Complaint team created successfully",
+  };
 }
 
 export async function updateComplaintTeam(
@@ -570,7 +582,7 @@ export async function removeTeamMember(
   userId: string
 ): Promise<ComplaintTeam> {
   const response = await fetch(
-    `${API_BASE}/complaint-teams/${teamId}/members/${userId}`,
+    `${API_BASE}/complaint-teams/${teamId}/members?agent_id=${encodeURIComponent(userId)}`,
     { method: "DELETE" }
   );
 

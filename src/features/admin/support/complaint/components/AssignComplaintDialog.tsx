@@ -60,14 +60,12 @@ export function AssignComplaintDialog({
     setIsLoadingAgents(true);
     try {
       const data = await getAllAdmins();
-      console.log("Loaded agents:", data);
       setAgents(data);
       if (data.length === 0) {
-        console.warn("No agents returned from API");
+        toast.info("No active admin accounts are available");
       }
     } catch (error) {
-      console.error("loadAgents error:", error);
-      toast.error("Failed to load agents");
+      toast.error(error instanceof Error ? error.message : "Failed to load admins");
     } finally {
       setIsLoadingAgents(false);
     }
@@ -77,7 +75,6 @@ export function AssignComplaintDialog({
     setIsLoadingTeams(true);
     try {
       const data = await getComplaintTeams();
-      console.log("Loaded teams:", data);
       setTeams(data);
       if (data.length === 0) {
         console.warn("No teams returned from API");
@@ -123,7 +120,7 @@ export function AssignComplaintDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-md overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>Assign Complaint #{ticket?.ticket_number}</DialogTitle>
         </DialogHeader>
@@ -160,7 +157,7 @@ export function AssignComplaintDialog({
           {/* Agent Selection */}
           {assignType === "agent" && (
             <div className="space-y-2">
-              <Label htmlFor="assign_to_agent">Select Agent *</Label>
+              <Label htmlFor="assign_to_agent">Select Admin *</Label>
               {isLoadingAgents ? (
                 <div className="text-sm text-muted-foreground">Loading agents...</div>
               ) : (
@@ -171,7 +168,7 @@ export function AssignComplaintDialog({
                   }
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select an agent" />
+                    <SelectValue placeholder="Select an admin" />
                   </SelectTrigger>
                   <SelectContent>
                     {Array.isArray(agents) && agents.map((agent) => (
@@ -181,7 +178,7 @@ export function AssignComplaintDialog({
                     ))}
                     {agents.length === 0 && (
                       <div className="px-2 py-1 text-sm text-muted-foreground">
-                        No agents available
+                        No active admins available
                       </div>
                     )}
                   </SelectContent>

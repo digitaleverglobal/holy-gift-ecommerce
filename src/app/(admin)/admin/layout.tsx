@@ -2,6 +2,7 @@
 import React from "react";
 import { Sidebar } from "@/components/Layout/Sidebar/Sidebar";
 import { Topbar } from "@/components/Layout/Topbar/Topbar";
+import { EmployeeTimeTracker } from "@/features/admin/hr/components/EmployeeTimeTracker";
 import "../../globals.css";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { getUserPermissions } from "@/features/admin/dashboard/actions/userPermissions";
@@ -24,7 +25,7 @@ export default async function AdminLayout({
     return <div className="p-4">Unauthorized</div>;
   }
   const userPermissions: string[] = await getUserPermissions(
-    session.user.email
+    session.user.email,
   ).then((permission) => {
     if (permission.length > 0) {
       return permission.map((p) => p.permission_code);
@@ -54,13 +55,21 @@ export default async function AdminLayout({
     <div className="flex h-screen bg-background no-scrollbar overflow-hidden">
       <UserPermissionsSetter permissions={userPermissions} />
       <div className="hidden md:flex flex-shrink-0">
-        <Sidebar user={session.user} siteConfig={siteConfig} hideIVRDashboard={hideIVRDashboard} />
+        <Sidebar
+          user={session.user}
+          siteConfig={siteConfig}
+          hideIVRDashboard={hideIVRDashboard}
+        />
       </div>
 
       {/* Main Content */}
       {/* <div className="flex-1 flex flex-col overflow-hidden bg-[url('https://res.cloudinary.com/dlhp1vm7x/image/upload/v1756536635/pattern_jjaesp.jpg')] bg-cover"> */}
       <div className="flex-1 flex flex-col overflow-hidden bg-[#F1F3E0]  bg-cover">
-        <Topbar user={session.user} siteConfig={siteConfig} hideIVRDashboard={hideIVRDashboard} />
+        <Topbar
+          user={session.user}
+          siteConfig={siteConfig}
+          hideIVRDashboard={hideIVRDashboard}
+        />
 
         {/* Main Content Area */}
         <main className="flex-1 overflow-y-auto admin-main-content px-3 py-4 sm:px-6 sm:py-6 bg-white/80">
@@ -69,6 +78,9 @@ export default async function AdminLayout({
           </div>
         </main>
       </div>
+
+      {/* Employee Time Tracker Widget */}
+      <EmployeeTimeTracker />
     </div>
   );
 }

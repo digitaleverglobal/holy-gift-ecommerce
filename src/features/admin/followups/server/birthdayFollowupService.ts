@@ -3,6 +3,7 @@ import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { FollowUpModel } from "../schema/followUpSchema";
 import { AdminModel } from "@/database/models";
 import { Types } from "mongoose";
+import { createHash } from "crypto";
 
 // ═══════════════════════════════════════════════════════════════
 // 🎂 Birthday Follow-up Service
@@ -17,6 +18,18 @@ const BIRTHDAY_CONFIG = {
   // Maximum number of birthday follow-ups to process in one batch
   BATCH_SIZE: 100,
 } as const;
+
+function stableBirthdayFollowUpId(
+  customerId: string,
+  year: number,
+): Types.ObjectId {
+  return new Types.ObjectId(
+    createHash("sha256")
+      .update(`birthday:${customerId}:${year}`)
+      .digest("hex")
+      .slice(0, 24),
+  );
+}
 
 /**
  * Result interface for birthday check operations
@@ -42,7 +55,9 @@ export interface BirthdayCheckResult {
  * @param daysAhead - Number of days to look ahead (default: BIRTHDAY_CONFIG.DAYS_BEFORE)
  * @returns Array of customers with upcoming birthdays
  */
-export async function getUpcomingBirthdays(daysAhead: number = BIRTHDAY_CONFIG.DAYS_BEFORE) {
+export async function getUpcomingBirthdays(
+  daysAhead: number = BIRTHDAY_CONFIG.DAYS_BEFORE,
+) {
   try {
     await connectToDatabase();
 
@@ -67,12 +82,20 @@ export async function getUpcomingBirthdays(daysAhead: number = BIRTHDAY_CONFIG.D
       const currentYear = today.getFullYear();
 
       // Create birthday for current year
-      let birthdayThisYear = new Date(currentYear, dob.getMonth(), dob.getDate());
+      let birthdayThisYear = new Date(
+        currentYear,
+        dob.getMonth(),
+        dob.getDate(),
+      );
       birthdayThisYear.setHours(0, 0, 0, 0);
 
       // If birthday has passed this year, check next year
       if (birthdayThisYear < today) {
-        birthdayThisYear = new Date(currentYear + 1, dob.getMonth(), dob.getDate());
+        birthdayThisYear = new Date(
+          currentYear + 1,
+          dob.getMonth(),
+          dob.getDate(),
+        );
         birthdayThisYear.setHours(0, 0, 0, 0);
       }
 
@@ -85,20 +108,28 @@ export async function getUpcomingBirthdays(daysAhead: number = BIRTHDAY_CONFIG.D
       const dob = new Date(customer.date_of_birth!);
       const currentYear = today.getFullYear();
 
-      let birthdayThisYear = new Date(currentYear, dob.getMonth(), dob.getDate());
+      let birthdayThisYear = new Date(
+        currentYear,
+        dob.getMonth(),
+        dob.getDate(),
+      );
       birthdayThisYear.setHours(0, 0, 0, 0);
 
       if (birthdayThisYear < today) {
-        birthdayThisYear = new Date(currentYear + 1, dob.getMonth(), dob.getDate());
+        birthdayThisYear = new Date(
+          currentYear + 1,
+          dob.getMonth(),
+          dob.getDate(),
+        );
         birthdayThisYear.setHours(0, 0, 0, 0);
       }
 
       const daysUntil = Math.ceil(
-        (birthdayThisYear.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+        (birthdayThisYear.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
       );
 
       return {
-        customerId: customer._id.toString(),
+        customerId: (customer._id as Types.ObjectId).toString(),
         customerName: customer.name || "Unknown",
         phone: customer.phone,
         birthday: birthdayThisYear,
@@ -124,7 +155,7 @@ export async function getUpcomingBirthdays(daysAhead: number = BIRTHDAY_CONFIG.D
  */
 export async function hasExistingBirthdayFollowUp(
   customerId: string,
-  scheduleDate: Date
+  scheduleDate: Date,
 ): Promise<boolean> {
   try {
     await connectToDatabase();
@@ -159,23 +190,54 @@ export async function createBirthdayFollowUp(
     birthday: Date;
     daysUntil: number;
   },
-  assignedTo?: Types.ObjectId
+  assignedTo?: Types.ObjectId,
 ) {
   try {
     await connectToDatabase();
 
-    // Schedule the follow-up for the birthday (or a few days before based on config)
-    // We schedule it for the actual birthday date for now
-    const scheduleDate = new Date(customer.birthday);
+    // The task must appear three days before the birthday. Noon UTC avoids the
+    // calendar date moving backwards in either UTC production or Bangladesh UI.
+    const birthdayDate = new Date(customer.birthday);
+    const birthdayYear = birthdayDate.getFullYear();
+    const scheduleDate = new Date(
+      Date.UTC(
+        birthdayYear,
+        birthdayDate.getMonth(),
+        birthdayDate.getDate() - BIRTHDAY_CONFIG.DAYS_BEFORE,
+        12,
+      ),
+    );
 
-    // Check if follow-up already exists
-    const exists = await hasExistingBirthdayFollowUp(customer.customerId, scheduleDate);
-    if (exists) {
-      return { success: false, reason: "Follow-up already exists" };
-    }
+    // Upgrade a record produced by the previous cron implementation instead of
+    // showing both its birthday-day task and the corrected three-days-before task.
+    const yearStart = new Date(Date.UTC(birthdayYear, 0, 1));
+    const nextYearStart = new Date(Date.UTC(birthdayYear + 1, 0, 1));
+    const legacy = await FollowUpModel.findOneAndUpdate(
+      {
+        customer_id: new Types.ObjectId(customer.customerId),
+        is_birthday_followup: true,
+        birthday_for_year: { $exists: false },
+        schedule_date: { $gte: yearStart, $lt: nextYearStart },
+      },
+      {
+        $set: {
+          schedule_date: scheduleDate,
+          birthday_alert_date: scheduleDate,
+          birthday_for_year: birthdayYear,
+        },
+      },
+      { new: true },
+    );
+    if (legacy)
+      return {
+        success: false,
+        reason: "Follow-up already exists",
+        followUp: legacy,
+      };
 
     // Create the follow-up
-    const followUp = await FollowUpModel.create({
+    const followUpData = {
+      _id: stableBirthdayFollowUpId(customer.customerId, birthdayYear),
       customer_id: new Types.ObjectId(customer.customerId),
       phone: customer.phone,
       schedule_date: scheduleDate,
@@ -183,6 +245,7 @@ export async function createBirthdayFollowUp(
       is_birthday_followup: true,
       birthday_alert_sent: false,
       birthday_alert_date: scheduleDate,
+      birthday_for_year: birthdayYear,
       assigned_to: assignedTo || null,
       assigned_at: assignedTo ? new Date() : undefined,
       notes: [
@@ -192,9 +255,26 @@ export async function createBirthdayFollowUp(
           added_at: new Date(),
         },
       ],
+    };
+
+    const writeResult = await FollowUpModel.updateOne(
+      {
+        customer_id: new Types.ObjectId(customer.customerId),
+        is_birthday_followup: true,
+        birthday_for_year: birthdayYear,
+      },
+      { $setOnInsert: followUpData },
+      { upsert: true },
+    );
+    const followUp = await FollowUpModel.findOne({
+      customer_id: new Types.ObjectId(customer.customerId),
+      is_birthday_followup: true,
+      birthday_for_year: birthdayYear,
     });
 
-    return { success: true, followUp };
+    return writeResult.upsertedCount
+      ? { success: true, followUp }
+      : { success: false, reason: "Follow-up already exists", followUp };
   } catch (error) {
     console.error("Error creating birthday follow-up:", error);
     return { success: false, error };
@@ -202,17 +282,154 @@ export async function createBirthdayFollowUp(
 }
 
 /**
+ * Materialize the next birthday reminder for every eligible customer. This is
+ * intentionally called from the authenticated follow-up read path, so the app
+ * heals missed records without an OS cron job or a public endpoint.
+ */
+export async function reconcileNextBirthdayFollowUps(): Promise<void> {
+  await connectToDatabase();
+  const customers = await CustomerModel.find({
+    date_of_birth: { $exists: true, $ne: null },
+    status: { $in: ["active", "inactive"] },
+  })
+    .select("_id name phone date_of_birth")
+    .lean();
+
+  const today = new Date();
+  const todayKey = Date.UTC(
+    today.getUTCFullYear(),
+    today.getUTCMonth(),
+    today.getUTCDate(),
+  );
+
+  const operations = customers.map((customer: any) => {
+    const dob = new Date(customer.date_of_birth);
+    let year = today.getUTCFullYear();
+    let birthday = new Date(
+      Date.UTC(year, dob.getUTCMonth(), dob.getUTCDate(), 12),
+    );
+    const reminderKey = Date.UTC(
+      year,
+      dob.getUTCMonth(),
+      dob.getUTCDate() - BIRTHDAY_CONFIG.DAYS_BEFORE,
+    );
+    if (reminderKey < todayKey) {
+      year += 1;
+      birthday = new Date(
+        Date.UTC(year, dob.getUTCMonth(), dob.getUTCDate(), 12),
+      );
+    }
+    const scheduleDate = new Date(
+      Date.UTC(
+        year,
+        birthday.getUTCMonth(),
+        birthday.getUTCDate() - BIRTHDAY_CONFIG.DAYS_BEFORE,
+        12,
+      ),
+    );
+    return {
+      updateOne: {
+        filter: {
+          customer_id: customer._id,
+          is_birthday_followup: true,
+          birthday_for_year: year,
+        },
+        update: {
+          $setOnInsert: {
+            _id: stableBirthdayFollowUpId(customer._id.toString(), year),
+            customer_id: customer._id,
+            phone: customer.phone,
+            schedule_date: scheduleDate,
+            status: "listed",
+            is_birthday_followup: true,
+            birthday_alert_sent: false,
+            birthday_alert_date: scheduleDate,
+            birthday_for_year: year,
+            sms_status: "pending",
+            notes: [
+              {
+                text: `Birthday follow-up: ${customer.name || "Unknown"}'s birthday is in ${Math.ceil((birthday.getTime() - today.getTime()) / 86_400_000)} day(s).`,
+                added_at: new Date(),
+              },
+            ],
+          },
+        },
+        upsert: true,
+      },
+    };
+  });
+
+  if (operations.length) {
+    await FollowUpModel.bulkWrite(operations as any[], { ordered: false });
+  }
+}
+
+/** Create/update the next occurrence immediately after a customer's DOB changes. */
+export async function ensureNextBirthdayFollowUpForCustomer(
+  customerId: string,
+  assignedTo?: string,
+): Promise<void> {
+  await connectToDatabase();
+  const customer: any = await CustomerModel.findById(customerId)
+    .select("_id name phone date_of_birth status")
+    .lean();
+  const now = new Date();
+  await FollowUpModel.deleteMany({
+    customer_id: new Types.ObjectId(customerId),
+    is_birthday_followup: true,
+    status: "listed",
+    birthday_for_year: { $gte: now.getUTCFullYear() },
+  });
+  if (
+    !customer?.date_of_birth ||
+    !["active", "inactive"].includes(customer.status)
+  )
+    return;
+
+  const dob = new Date(customer.date_of_birth);
+  let year = now.getUTCFullYear();
+  let birthday = new Date(
+    Date.UTC(year, dob.getUTCMonth(), dob.getUTCDate(), 12),
+  );
+  const todayKey = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+  const reminderKey = Date.UTC(
+    year,
+    dob.getUTCMonth(),
+    dob.getUTCDate() - BIRTHDAY_CONFIG.DAYS_BEFORE,
+  );
+  if (reminderKey < todayKey) {
+    year += 1;
+    birthday = new Date(
+      Date.UTC(year, dob.getUTCMonth(), dob.getUTCDate(), 12),
+    );
+  }
+
+  await createBirthdayFollowUp(
+    {
+      customerId: customer._id.toString(),
+      customerName: customer.name || "Unknown",
+      phone: customer.phone,
+      birthday,
+      daysUntil: Math.ceil((birthday.getTime() - now.getTime()) / 86_400_000),
+    },
+    assignedTo ? new Types.ObjectId(assignedTo) : undefined,
+  );
+}
+
+/**
  * Main function to check birthdays and generate follow-ups
  * This should be called by a scheduled job (cron) daily
  * @returns Birthday check results
  */
-export async function checkAndCreateBirthdayFollowUps(
-  options?: {
-    daysAhead?: number;
-    createFollowUps?: boolean;
-    assignToAllEmployees?: boolean;
-  }
-): Promise<BirthdayCheckResult> {
+export async function checkAndCreateBirthdayFollowUps(options?: {
+  daysAhead?: number;
+  createFollowUps?: boolean;
+  assignToAllEmployees?: boolean;
+}): Promise<BirthdayCheckResult> {
   const result: BirthdayCheckResult = {
     success: false,
     processed: 0,
@@ -235,7 +452,7 @@ export async function checkAndCreateBirthdayFollowUps(
     result.processed = upcomingBirthdays.length;
 
     result.details.push(
-      `Found ${upcomingBirthdays.length} upcoming birthdays in the next ${daysAhead} day(s)`
+      `Found ${upcomingBirthdays.length} upcoming birthdays in the next ${daysAhead} day(s)`,
     );
 
     if (upcomingBirthdays.length === 0) {
@@ -252,7 +469,9 @@ export async function checkAndCreateBirthdayFollowUps(
         status: "active",
       }).select("_id");
       employeeIds = employees.map((e) => e._id);
-      result.details.push(`Found ${employeeIds.length} active employees for assignment`);
+      result.details.push(
+        `Found ${employeeIds.length} active employees for assignment`,
+      );
     }
 
     // Create follow-ups for each birthday
@@ -260,7 +479,9 @@ export async function checkAndCreateBirthdayFollowUps(
       try {
         if (!shouldCreate) {
           result.skipped++;
-          result.details.push(`Skipped creating follow-up for ${birthday.customerName} (dry run)`);
+          result.details.push(
+            `Skipped creating follow-up for ${birthday.customerName} (dry run)`,
+          );
           continue;
         }
 
@@ -275,30 +496,30 @@ export async function checkAndCreateBirthdayFollowUps(
         if (createResult.success) {
           result.created++;
           result.details.push(
-            `Created birthday follow-up for ${birthday.customerName} (${birthday.daysUntil} days until birthday)`
+            `Created birthday follow-up for ${birthday.customerName} (${birthday.daysUntil} days until birthday)`,
           );
         } else if (createResult.reason === "Follow-up already exists") {
           result.skipped++;
           result.details.push(
-            `Follow-up already exists for ${birthday.customerName}`
+            `Follow-up already exists for ${birthday.customerName}`,
           );
         } else {
           result.errors++;
           result.details.push(
-            `Failed to create follow-up for ${birthday.customerName}: ${createResult.error || "Unknown error"}`
+            `Failed to create follow-up for ${birthday.customerName}: ${createResult.error || "Unknown error"}`,
           );
         }
       } catch (error) {
         result.errors++;
         result.details.push(
-          `Error processing ${birthday.customerName}: ${error}`
+          `Error processing ${birthday.customerName}: ${error}`,
         );
       }
     }
 
     result.success = true;
     result.details.push(
-      `Birthday follow-up check complete: ${result.created} created, ${result.skipped} skipped, ${result.errors} errors`
+      `Birthday follow-up check complete: ${result.created} created, ${result.skipped} skipped, ${result.errors} errors`,
     );
 
     return result;
@@ -337,14 +558,18 @@ export async function getTodaysBirthdays() {
       const dob = new Date(customer.date_of_birth);
       const currentYear = today.getFullYear();
 
-      const birthdayThisYear = new Date(currentYear, dob.getMonth(), dob.getDate());
+      const birthdayThisYear = new Date(
+        currentYear,
+        dob.getMonth(),
+        dob.getDate(),
+      );
       birthdayThisYear.setHours(0, 0, 0, 0);
 
       return birthdayThisYear.getTime() === today.getTime();
     });
 
     return todaysBirthdays.map((customer) => ({
-      customerId: customer._id.toString(),
+      customerId: (customer._id as Types.ObjectId).toString(),
       customerName: customer.name || "Unknown",
       phone: customer.phone,
       email: customer.email,
@@ -368,7 +593,7 @@ export async function sendBirthdayNotifications(
     phone: string;
     birthday: Date;
     daysUntil: number;
-  }>
+  }>,
 ) {
   try {
     // TODO: Implement actual notification system
@@ -378,18 +603,21 @@ export async function sendBirthdayNotifications(
     // - SMS notifications
     // - Slack/Teams notifications
 
-    console.log(`🎂 Birthday Notifications: ${birthdays.length} upcoming birthdays`);
+    console.log(
+      `🎂 Birthday Notifications: ${birthdays.length} upcoming birthdays`,
+    );
 
     for (const birthday of birthdays) {
       console.log(
-        `- ${birthday.customerName} (${birthday.phone}): Birthday in ${birthday.daysUntil} day(s)`
+        `- ${birthday.customerName} (${birthday.phone}): Birthday in ${birthday.daysUntil} day(s)`,
       );
     }
 
     return {
       success: true,
       notified: birthdays.length,
-      message: "Birthday notifications logged to console (replace with actual notification system)",
+      message:
+        "Birthday notifications logged to console (replace with actual notification system)",
     };
   } catch (error) {
     console.error("Error sending birthday notifications:", error);

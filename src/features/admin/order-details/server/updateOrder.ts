@@ -7,6 +7,7 @@ import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { headers } from "next/headers";
 import mongoose from "mongoose";
 import { CustomerModel } from "../../customer/schema/customerSchema";
+import { ensureNextBirthdayFollowUpForCustomer } from "../../followups/server/birthdayFollowupService";
 
 // Helper: which order-status values we treat as "completed"
 const COMPLETED_STATUSES = new Set([
@@ -24,7 +25,7 @@ interface ICustomerUpdate {
   district?: string;
   total_order?: number;
   total_completed_order?: number;
-  date_of_birth?: Date;
+  date_of_birth?: Date | null;
 }
 
 interface IOrderUpdate {
@@ -398,6 +399,22 @@ export const updateOrder = async (
           updatedFields: Object.keys(payload),
         },
       });
+
+      // Persist the next birthday task immediately; no cron or environment key
+      // is needed. The follow-up read path remains a safety net for old data.
+      if (
+        payload.customer &&
+        Object.prototype.hasOwnProperty.call(
+          payload.customer,
+          "date_of_birth",
+        ) &&
+        resultOrder?.customer?._id
+      ) {
+        await ensureNextBirthdayFollowUpForCustomer(
+          resultOrder.customer._id.toString(),
+          session.user._id,
+        );
+      }
 
       return {
         success: true,

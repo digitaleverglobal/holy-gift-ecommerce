@@ -638,5 +638,20 @@
     "feature_name": "Product",
     "permission_code": "PRODUCT_DELETE",
     "permission": "Product Delete"
+  },
+  {
+    "feature_name": "Employee Attendance",
+    "permission_code": "HR_OWN_SESSION",
+    "permission": "Track Own Attendance"
+  },
+  {
+    "feature_name": "Employee Attendance",
+    "permission_code": "HR_ATTENDANCE",
+    "permission": "View Attendance Reports"
+  },
+  {
+    "feature_name": "Employee Attendance",
+    "permission_code": "HR_SETTINGS",
+    "permission": "Manage Attendance Settings"
   }
 ]

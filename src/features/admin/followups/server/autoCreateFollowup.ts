@@ -16,10 +16,17 @@
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { FollowUpModel } from "../schema/followUpSchema";
-import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
+import { createHash } from "crypto";
+import { Types } from "mongoose";
 
 // Configuration
 const FOLLOW_UP_DAYS_AFTER_DELIVERY = 3; // Default days after delivery for follow-up
+
+function stableFollowUpId(key: string): Types.ObjectId {
+  return new Types.ObjectId(
+    createHash("sha256").update(key).digest("hex").slice(0, 24),
+  );
+}
 
 /**
  * Check if an order already has a follow-up created
@@ -34,7 +41,10 @@ async function hasExistingFollowUp(orderId: string): Promise<boolean> {
     });
     return !!existingFollowUp;
   } catch (error) {
-    console.error(`Error checking existing follow-up for order ${orderId}:`, error);
+    console.error(
+      `Error checking existing follow-up for order ${orderId}:`,
+      error,
+    );
     return false;
   }
 }
@@ -50,7 +60,7 @@ async function hasExistingFollowUp(orderId: string): Promise<boolean> {
 export async function createFollowUpForDeliveredOrder(
   orderId: string,
   deliveredAt?: Date,
-  daysAfterDelivery: number = FOLLOW_UP_DAYS_AFTER_DELIVERY
+  daysAfterDelivery: number = FOLLOW_UP_DAYS_AFTER_DELIVERY,
 ): Promise<{
   success: boolean;
   followUp?: any;
@@ -85,17 +95,7 @@ export async function createFollowUpForDeliveredOrder(
 
     // Note: assigned_to is now optional - follow-ups can be created without assignment
 
-    // 3. Check if follow-up already exists for this order
-    const hasExisting = await hasExistingFollowUp(orderId);
-    if (hasExisting) {
-      return {
-        success: false,
-        error: "Follow-up already exists",
-        message: `Follow-up already exists for order ${orderId}. Skipping duplicate creation.`,
-      };
-    }
-
-    // 4. Get order items
+    // 3. Get order items
     const orderItems = await OrderItemModel.find({ order_id: orderId }).lean();
     if (orderItems.length === 0) {
       return {
@@ -106,17 +106,24 @@ export async function createFollowUpForDeliveredOrder(
     }
 
     // 5. Calculate schedule date (delivery date + configured days)
-    const deliveryTimestamp = deliveredAt ? new Date(deliveredAt) : new Date();
+    const orderEventDate =
+      (order as any).delivered_at || (order as any).completed_at;
+    const deliveryTimestamp = deliveredAt
+      ? new Date(deliveredAt)
+      : orderEventDate
+        ? new Date(orderEventDate)
+        : new Date();
     const scheduleDate = new Date(deliveryTimestamp);
     scheduleDate.setDate(scheduleDate.getDate() + daysAfterDelivery);
 
     // 6. Extract customer data
     const customer = order.customer as any;
-    const customerPhone = customer.phone || order.phone || "";
+    const customerPhone = customer.phone || (order as any).phone || "";
     const customerId = customer._id;
 
     // 7. Create the follow-up
     const followUpData: any = {
+      _id: stableFollowUpId(`delivery:${orderId}`),
       customer_id: customerId,
       phone: customerPhone,
       schedule_date: scheduleDate,
@@ -142,7 +149,26 @@ export async function createFollowUpForDeliveredOrder(
       followUpData.assigned_at = new Date();
     }
 
-    const followUp = await FollowUpModel.create(followUpData);
+    // Atomic upsert: status webhooks can be delivered more than once and multiple
+    // app replicas may process the same transition at the same time.
+    const writeResult = await FollowUpModel.updateOne(
+      { order_id: orderId, is_birthday_followup: false },
+      { $setOnInsert: followUpData },
+      { upsert: true },
+    );
+    const followUp = await FollowUpModel.findOne({
+      order_id: orderId,
+      is_birthday_followup: false,
+    });
+
+    if (!writeResult.upsertedCount) {
+      return {
+        success: false,
+        followUp,
+        error: "Follow-up already exists",
+        message: `Follow-up already exists for order ${orderId}. Skipping duplicate creation.`,
+      };
+    }
 
     console.log(`✅ Auto follow-up created successfully:`, {
       followUpId: followUp._id,
@@ -158,7 +184,10 @@ export async function createFollowUpForDeliveredOrder(
       message: `Follow-up created successfully for order ${orderId}`,
     };
   } catch (error) {
-    console.error(`❌ Error creating auto follow-up for order ${orderId}:`, error);
+    console.error(
+      `❌ Error creating auto follow-up for order ${orderId}:`,
+      error,
+    );
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -175,7 +204,7 @@ export async function createFollowUpForDeliveredOrder(
  * @returns Summary of batch operation
  */
 export async function batchCreateFollowUpsForOrders(
-  orderIds: string[]
+  orderIds: string[],
 ): Promise<{
   total: number;
   successful: number;
@@ -217,28 +246,34 @@ export async function batchCreateFollowUpsForOrders(
  * @returns Array of orders that need follow-ups
  */
 export async function findOrdersWithoutFollowUps(
-  limit: number = 100
+  limit: number = 100,
 ): Promise<any[]> {
   try {
-    // Find orders that are delivered or completed (no longer require assigned_to)
-    const orders = await OrderModel.find({
-      order_status: { $in: ["delivered", "completed"] },
-    })
-      .populate("customer")
-      .populate("assigned_to")
-      .limit(limit)
-      .lean();
-
-    // Filter out orders that already have follow-ups
-    const ordersWithoutFollowUps = [];
-    for (const order of orders) {
-      const hasFollowUp = await hasExistingFollowUp(order._id.toString());
-      if (!hasFollowUp) {
-        ordersWithoutFollowUps.push(order);
-      }
-    }
-
-    return ordersWithoutFollowUps;
+    // Lookup first, then limit. Limiting before filtering could permanently hide
+    // missing old orders behind the first N orders that already had follow-ups.
+    return await OrderModel.aggregate([
+      { $match: { order_status: { $in: ["delivered", "completed"] } } },
+      {
+        $lookup: {
+          from: FollowUpModel.collection.name,
+          let: { orderId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$order_id", "$$orderId"] },
+                is_birthday_followup: { $ne: true },
+              },
+            },
+            { $limit: 1 },
+          ],
+          as: "existingFollowUp",
+        },
+      },
+      { $match: { existingFollowUp: { $size: 0 } } },
+      { $sort: { delivered_at: 1, completed_at: 1, _id: 1 } },
+      { $limit: limit },
+      { $project: { existingFollowUp: 0 } },
+    ]);
   } catch (error) {
     console.error("Error finding orders without follow-ups:", error);
     return [];
@@ -269,7 +304,9 @@ export async function verifyAndCreateMissingFollowUps(): Promise<{
       };
     }
 
-    const orderIds = ordersNeedingFollowUps.map((order) => order._id.toString());
+    const orderIds = ordersNeedingFollowUps.map((order) =>
+      order._id.toString(),
+    );
     const result = await batchCreateFollowUpsForOrders(orderIds);
 
     return {

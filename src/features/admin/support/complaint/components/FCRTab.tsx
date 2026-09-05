@@ -8,7 +8,7 @@ import { FCRTicketsTable } from "./FCRTicketsTable";
 import { FCRQuickResolveDialog } from "./FCRQuickResolveDialog";
 import { CreateFCRDialog } from "./CreateFCRDialog";
 import type { ComplaintFilters as ComplaintFiltersType, FCRTicket } from "../types/complaint.types";
-import { getFCRTickets, convertToComplaint } from "../lib/api/complaintApi";
+import { getFCRTickets, getFCRStatistics, convertToComplaint } from "../lib/api/complaintApi";
 import { toast } from "sonner";
 
 interface FCRTabProps {
@@ -18,6 +18,9 @@ interface FCRTabProps {
 export function FCRTab({ initialParams }: FCRTabProps) {
   const [data, setData] = useState<FCRTicket[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [page, setPage] = useState(initialParams?.page || 1);
+  const [pagination, setPagination] = useState({ page: 1, limit: initialParams?.limit || 10, total: 0, totalPages: 0 });
+  const [summaryStats, setSummaryStats] = useState({ total_fcr: 0, pending_fcr: 0, resolved_fcr: 0, converted_to_complaint: 0 });
   const [quickResolveTicket, setQuickResolveTicket] = useState<FCRTicket | null>(null);
   const [convertTicket, setConvertTicket] = useState<FCRTicket | null>(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -25,20 +28,20 @@ export function FCRTab({ initialParams }: FCRTabProps) {
   // Load FCR tickets on mount
   useEffect(() => {
     loadFCRTickets();
-  }, []);
+  }, [page]);
 
   const loadFCRTickets = async () => {
     setIsLoading(true);
     try {
-      const response = await getFCRTickets({
+      const [response, statistics] = await Promise.all([getFCRTickets({
         ticket_type: "fcr",
-        page: initialParams?.page || 1,
+        page,
         limit: initialParams?.limit || 10,
         sort: initialParams?.sort,
         order: initialParams?.order,
         status: initialParams?.status,
         priority: initialParams?.priority,
-      }) as any;
+      }), getFCRStatistics("all_time")]) as any;
 
       // Handle various response structures by checking all possible paths
       // IMPORTANT: Check deeper paths before shallow ones to avoid returning objects instead of arrays
@@ -48,21 +51,22 @@ export function FCRTab({ initialParams }: FCRTabProps) {
       const ticketsArray = Array.isArray(tickets) ? tickets : [];
 
       setData(ticketsArray);
+      setPagination(response?.data?.pagination || response?.pagination || pagination);
+      const summary = statistics?.summary;
+      if (summary) {
+        setSummaryStats({
+          total_fcr: summary.total_fcr_tickets || 0,
+          pending_fcr: summary.pending_fcr || 0,
+          resolved_fcr: summary.resolved_fcr || 0,
+          converted_to_complaint: summary.converted_to_complaint || 0,
+        });
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to load FCR tickets");
       setData([]);
     } finally {
       setIsLoading(false);
     }
-  };
-
-  // Calculate summary stats from current data
-  const summaryStats = {
-    total_fcr: data.length,
-    pending_fcr: data.filter((t) => t.status === "pending").length,
-    resolved_fcr: data.filter((t) => t.status === "resolved").length,
-    // Note: Converted tracking would require a separate field or API
-    converted_to_complaint: 0,
   };
 
   const handleQuickResolve = (ticket: FCRTicket) => {
@@ -98,9 +102,9 @@ export function FCRTab({ initialParams }: FCRTabProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="border-2 border-blue-200 rounded-lg p-4 bg-blue-50">
           <div className="flex items-center justify-between">
             <div>
@@ -140,14 +144,14 @@ export function FCRTab({ initialParams }: FCRTabProps) {
       </div>
 
       {/* Actions Bar */}
-      <div className="flex justify-between items-center">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h3 className="text-lg font-semibold">FCR Tickets</h3>
           <Badge variant="outline" className="text-sm">
             First Call Resolution
           </Badge>
         </div>
-        <Button onClick={() => setShowCreateDialog(true)}>
+        <Button onClick={() => setShowCreateDialog(true)} className="w-full sm:w-auto">
           <Plus className="h-4 w-4 mr-2" />
           New FCR Ticket
         </Button>
@@ -159,6 +163,8 @@ export function FCRTab({ initialParams }: FCRTabProps) {
         onQuickResolve={handleQuickResolve}
         onConvertToComplaint={handleConvertToComplaint}
         onRefresh={handleRefresh}
+        pagination={pagination}
+        onPageChange={setPage}
       />
 
       {/* Quick Resolve Dialog */}
@@ -241,7 +247,7 @@ function ConvertToComplaintDialog({
 
   return (
     <div className={`fixed inset-0 z-50 ${open ? "flex" : "hidden"} items-center justify-center bg-black/50`}>
-      <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+      <div className="mx-3 max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-lg bg-white p-4 sm:mx-4 sm:p-6">
         <h3 className="text-lg font-semibold mb-2">Convert FCR to Complaint</h3>
         <p className="text-sm text-muted-foreground mb-4">
           Convert FCR ticket #{ticket?.ticket_number} to a complaint for further investigation.
@@ -261,7 +267,7 @@ function ConvertToComplaintDialog({
           />
         </div>
 
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
             Cancel
           </Button>

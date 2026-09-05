@@ -4,7 +4,8 @@
  * ═══════════════════════════════════════════════════════════════
  */
 
-import type { SupportStatus, SupportPriority, TicketType, SLAPriority, ReassignmentHistory, SupportCommunication } from "../../../support/types/support.types";
+import type { SupportStatus, SupportPriority, TicketType, SLAPriority, ReassignmentHistory, SupportCommunication } from "../../support/types/support.types";
+export type { SupportStatus, SupportPriority, TicketType, SLAPriority } from "../../support/types/support.types";
 
 // ============================================================================
 // COMPLAINT TYPES
@@ -12,6 +13,7 @@ import type { SupportStatus, SupportPriority, TicketType, SLAPriority, Reassignm
 
 export interface Complaint {
   _id: string;
+  id: string;
   ticket_number: string;
   support_category: {
     _id: string;
@@ -105,13 +107,25 @@ export interface ComplaintFilters {
 }
 
 export interface ComplaintListResponse {
-  data: Complaint[];
+  data: Complaint[] | { complaints: Complaint[]; pagination: ComplaintListResponse["pagination"]; summary?: ComplaintSummaryStats };
   pagination: {
     page: number;
     limit: number;
     total: number;
     totalPages: number;
   };
+}
+
+export interface ComplaintSummaryStats {
+  total_complaints: number;
+  open_complaints: number;
+  inprogress_complaints: number;
+  resolved_complaints: number;
+  closed_complaints: number;
+  escalated_complaints: number;
+  sla_breached: number;
+  sla_warnings: number;
+  fcr_converted_to_complaint: number;
 }
 
 // ============================================================================
@@ -121,6 +135,7 @@ export interface ComplaintListResponse {
 export interface ComplaintTeam {
   _id: string;
   team_name: string;
+  name?: string;
   team_code: string;
   team_description?: string;
   team_specialization?: string;
@@ -392,6 +407,8 @@ export interface FCRTicket extends Complaint {
     name: string;
   };
   fcr_resolution_notes?: string;
+  resolution_time_minutes?: number;
+  notes?: string;
 }
 
 export interface FCRStatistics {
@@ -399,12 +416,14 @@ export interface FCRStatistics {
     start: string;
     end: string;
   };
-  overall: {
+  summary: {
     total_fcr_tickets: number;
     resolved_fcr: number;
     fcr_rate: number;
     converted_to_complaint: number;
+    pending_fcr: number;
     avg_resolution_time_minutes: number;
+    customer_satisfaction_rate: number;
   };
   by_date: Array<{
     date: string;

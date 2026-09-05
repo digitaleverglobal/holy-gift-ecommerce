@@ -241,7 +241,7 @@ export async function convertToComplaint(input: FCRConvertInput): Promise<any> {
     if (!assignedTeamId) {
       // Auto-assign based on category and availability
       const autoAssign = await autoAssignComplaint(null, {
-        priority: "medium",
+        priority: sla_priority || "normal",
         category_id: (ticket as any).support_category,
         preferred_agent_id: undefined,
         skip_workload_balance: false,
@@ -341,22 +341,38 @@ export async function getFCRStatistics(
       baseFilter.assign_to = filters.agent_id;
       previousFilter.assign_to = filters.agent_id;
     }
+    if (filters?.team_id) {
+      baseFilter.complaint_team = filters.team_id;
+      previousFilter.complaint_team = filters.team_id;
+    }
+    if (filters?.category_id) {
+      baseFilter.support_category = filters.category_id;
+      previousFilter.support_category = filters.category_id;
+    }
 
     // Get FCR tickets for current and previous period
-    const currentFCR = await SupportModel.find(baseFilter)
-      .populate("support_category", "category_name")
-      .populate("assign_to")
-      .lean();
+    const conversionFilter: any = {
+      ticket_type: "complaint",
+      updated_at: { $gte: start, $lte: end },
+      "communications.message": /converted from FCR/i,
+    };
+    if (filters?.agent_id) conversionFilter.assign_to = filters.agent_id;
+    if (filters?.team_id) conversionFilter.complaint_team = filters.team_id;
+    if (filters?.category_id) conversionFilter.support_category = filters.category_id;
 
-    const previousFCR = await SupportModel.find(previousFilter).lean();
+    const [currentFCR, previousFCR, convertedToComplaint] = await Promise.all([
+      SupportModel.find(baseFilter)
+        .populate("support_category", "category_name")
+        .populate("assign_to")
+        .lean(),
+      SupportModel.find(previousFilter).lean(),
+      SupportModel.countDocuments(conversionFilter),
+    ]);
 
     // Calculate summary metrics
-    const totalFCRTickets = currentFCR.length;
+    const totalFCRTickets = currentFCR.length + convertedToComplaint;
     const resolvedFCR = currentFCR.filter((t: any) =>
       t.status === "resolved" && t.fcr_resolved_at
-    ).length;
-    const convertedToComplaint = currentFCR.filter((t: any) =>
-      (t as any).ticket_type === "complaint" // Was converted
     ).length;
     const pendingFCR = currentFCR.filter((t: any) =>
       ["pending", "inprogress"].includes(t.status)
@@ -483,8 +499,8 @@ export async function getFCRStatistics(
     }>();
 
     for (const ticket of currentFCR as any[]) {
-      const categoryId = (ticket.category as any)?._id?.toString() || "unknown";
-      const categoryName = (ticket.category as any)?.category_name || "Unknown";
+      const categoryId = (ticket.support_category as any)?._id?.toString() || "unknown";
+      const categoryName = (ticket.support_category as any)?.category_name || "Unknown";
       const existing = categoryMap.get(categoryId);
 
       if (!existing) {
@@ -542,7 +558,7 @@ export async function getFCRStatistics(
       return {
         ticket_number: t.ticket_number,
         customer_name: t.customer_name || "Unknown",
-        category: (t.category as any)?.category_name || "Unknown",
+        category: (t.support_category as any)?.category_name || "Unknown",
         resolved_at: t.fcr_resolved_at,
         resolved_by: (t.assign_to as any)?.name || "Unknown",
         resolution_time_minutes: Math.round(resolutionMinutes),
@@ -570,7 +586,7 @@ export async function getFCRStatistics(
       return {
         ticket_number: t.ticket_number,
         customer_name: t.customer_name || "Unknown",
-        category: (t.category as any)?.category_name || "Unknown",
+        category: (t.support_category as any)?.category_name || "Unknown",
         converted_at: t.updated_at,
         converted_by: (t.assign_to as any)?.name || "Unknown",
         reason: conversionComm?.message?.replace("Ticket converted from FCR to Complaint. Reason: ", "") || "N/A",
@@ -598,7 +614,13 @@ export async function getFCRStatistics(
       },
       by_agent: byAgent,
       by_category: byCategory,
-      top_resolvers: topResolvers,
+      top_resolvers: topResolvers.map((agent) => ({
+        agent_id: agent.agent_id,
+        agent_name: agent.agent_name,
+        resolved_count: agent.resolved_fcr,
+        avg_time_minutes: agent.avg_time_minutes,
+        satisfaction_rate: agent.satisfaction_rate,
+      })),
       recent_resolutions: recentResolutionsFormatted,
       recent_conversions: recentConversionsFormatted,
     };
@@ -763,7 +785,7 @@ export async function getFCRPerformanceMetrics(
  * Get date range for a given period type
  */
 function getDateRange(
-  period: "today" | "yesterday" | "last_7_days" | "last_30_days" | "this_month" | "last_month" | "this_year" | "custom",
+  period: "all_time" | "today" | "yesterday" | "last_7_days" | "last_30_days" | "this_month" | "last_month" | "this_year" | "custom",
   customStart?: Date,
   customEnd?: Date
 ): { start: Date; end: Date; previous_start: Date; previous_end: Date } {
@@ -776,6 +798,12 @@ function getDateRange(
   let previousEnd: Date;
 
   switch (period) {
+    case "all_time":
+      start = new Date(0);
+      end = now;
+      previousStart = new Date(0);
+      previousEnd = new Date(0);
+      break;
     case "today":
       start = today;
       end = now;
@@ -783,6 +811,17 @@ function getDateRange(
       previousStart.setDate(previousStart.getDate() - 1);
       previousEnd = new Date(today);
       previousEnd.setMilliseconds(previousEnd.getMilliseconds() - 1);
+      break;
+
+    case "yesterday":
+      end = new Date(today);
+      end.setMilliseconds(end.getMilliseconds() - 1);
+      start = new Date(today);
+      start.setDate(start.getDate() - 1);
+      previousEnd = new Date(start);
+      previousEnd.setMilliseconds(previousEnd.getMilliseconds() - 1);
+      previousStart = new Date(start);
+      previousStart.setDate(previousStart.getDate() - 1);
       break;
 
     case "last_7_days":
@@ -819,6 +858,14 @@ function getDateRange(
       end.setMilliseconds(end.getMilliseconds() - 1);
       previousStart = new Date(now.getFullYear(), now.getMonth() - 2, 1);
       previousEnd = start;
+      previousEnd.setMilliseconds(previousEnd.getMilliseconds() - 1);
+      break;
+
+    case "this_year":
+      start = new Date(now.getFullYear(), 0, 1);
+      end = now;
+      previousStart = new Date(now.getFullYear() - 1, 0, 1);
+      previousEnd = new Date(now.getFullYear(), 0, 1);
       previousEnd.setMilliseconds(previousEnd.getMilliseconds() - 1);
       break;
 

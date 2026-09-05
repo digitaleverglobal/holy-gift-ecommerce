@@ -103,7 +103,7 @@ export function TeamMembersDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Users className="h-5 w-5 text-blue-600" />
@@ -115,7 +115,7 @@ export function TeamMembersDialog({
           {/* Add Member */}
           <div className="space-y-2">
             <Label>Add Team Member</Label>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <div className="flex-1">
                 <AdminSelector
                   value={newMemberId}
@@ -123,7 +123,7 @@ export function TeamMembersDialog({
                   placeholder="Search and select a member..."
                 />
               </div>
-              <Button onClick={handleAddMember} disabled={isAdding || !newMemberId.trim()}>
+              <Button className="w-full sm:w-auto" onClick={handleAddMember} disabled={isAdding || !newMemberId.trim()}>
                 <UserPlus className="h-4 w-4 mr-2" />
                 {isAdding ? "Adding..." : "Add"}
               </Button>
@@ -149,9 +149,9 @@ export function TeamMembersDialog({
                     key={member.id}
                     className="flex items-center justify-between p-3 bg-muted rounded-lg"
                   >
-                    <div className="flex-1">
+                    <div className="min-w-0 flex-1">
                       <div className="font-medium">{member.name}</div>
-                      <div className="text-sm text-muted-foreground">
+                      <div className="break-all text-sm text-muted-foreground">
                         {member.email}
                       </div>
                       {member.role && (

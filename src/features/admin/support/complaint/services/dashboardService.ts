@@ -100,10 +100,10 @@ export interface TeamPerformanceMetrics {
     end: Date;
   };
   ticket_stats: {
-    total_assigned: number;
+    total: number;
     open_tickets: number;
-    resolved_tickets: number;
-    escalated_tickets: number;
+    resolved: number;
+    escalated: number;
     resolution_rate: number;
   };
   sla_metrics: {
@@ -111,7 +111,7 @@ export interface TeamPerformanceMetrics {
     within_sla: number;
     breached_sla: number;
     compliance_rate: number;
-    avg_resolution_time_hours: number;
+    avg_response_time_hours: number;
   };
   fcr_metrics: {
     total_fcr: number;

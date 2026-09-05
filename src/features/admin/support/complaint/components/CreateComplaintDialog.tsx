@@ -97,18 +97,15 @@ export function CreateComplaintDialog({
         throw new Error("Failed to fetch categories");
       }
       const result = await response.json();
-      console.log("Categories API response:", result);
       // Handle various response structures
       const categoriesArray = Array.isArray(result)
         ? result
         : (result?.data?.support_ticket_categories || result?.support_ticket_categories || result?.data || []);
-      console.log("Categories array:", categoriesArray);
       // Ensure each category has a proper id field
       const normalizedCategories = categoriesArray.map((cat: any) => ({
         ...cat,
         id: cat._id || cat.id, // Use _id from MongoDB, fallback to id
       }));
-      console.log("Normalized categories:", normalizedCategories);
       setCategories(normalizedCategories);
     } catch (error) {
       console.error("Failed to load categories:", error);
@@ -164,7 +161,7 @@ export function CreateComplaintDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>Create New Complaint</DialogTitle>
         </DialogHeader>
@@ -253,13 +250,9 @@ export function CreateComplaintDialog({
               <Label htmlFor="support_category">Category *</Label>
               <Select
                 value={formData.support_category}
-                onValueChange={(value) => {
-                  console.log("Selected category value:", value);
-                  console.log("Current categories:", categories);
-                  const selectedCategory = categories.find(c => c.id === value);
-                  console.log("Matched category:", selectedCategory);
-                  setFormData({ ...formData, support_category: value });
-                }}
+                onValueChange={(value) =>
+                  setFormData({ ...formData, support_category: value })
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select category" />
@@ -276,7 +269,6 @@ export function CreateComplaintDialog({
                   ) : (
                     (categories || []).map((category) => {
                       const categoryId = category.id || category._id;
-                      console.log(`Rendering category: ${category.category_name} with ID: ${categoryId}`);
                       return (
                         <SelectItem key={categoryId} value={categoryId}>
                           {category.category_name}

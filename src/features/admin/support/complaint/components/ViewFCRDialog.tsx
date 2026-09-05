@@ -57,7 +57,7 @@ export function ViewFCRDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden p-0">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-3xl overflow-hidden p-0">
         <DialogHeader className="p-6 pb-4 border-b">
           <DialogTitle className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -92,7 +92,9 @@ export function ViewFCRDialog({
                   {ticket.support_category && (
                     <Badge variant="outline" className="border-gray-300">
                       <Tag className="h-4 w-4 mr-1" />
-                      {ticket.support_category.category_name || ticket.support_category}
+                      {typeof ticket.support_category === "string"
+                        ? ticket.support_category
+                        : ticket.support_category.category_name}
                     </Badge>
                   )}
                   {resolutionTimeDisplay && (
@@ -254,7 +256,7 @@ export function ViewFCRDialog({
             <Separator className="bg-gray-200" />
             <div className="space-y-2">
               <h4 className="font-medium text-base">Timestamps</h4>
-              <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
+              <div className="grid grid-cols-1 gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4" />
                   <span>
