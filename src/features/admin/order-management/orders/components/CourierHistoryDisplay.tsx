@@ -1,8 +1,11 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
-import { FraudCheckResult } from "@/lib/api/fraud-check";
+import { useState, useEffect } from "react";
+import { runOrderRequest } from "../utils/requestQueue";
+import { FraudCheckResult, fetchFreshFraudCheck } from "@/lib/api/fraud-check";
 
 interface CourierHistoryDisplayProps {
+  fresh?: boolean;
+  refreshKey?: unknown;
   phone: string | null | undefined;
   historyData?: FraudCheckResult | null; // Pre-fetched data from parent
 }
@@ -12,11 +15,10 @@ interface CourierHistoryDisplayProps {
  * Uses pre-fetched data passed from parent component to avoid individual API calls
  * Falls back to client-side fetch if data is not provided (for backward compatibility)
  */
-export function CourierHistoryDisplay({ phone, historyData }: CourierHistoryDisplayProps) {
+export function CourierHistoryDisplay({ phone, historyData, fresh = false, refreshKey }: CourierHistoryDisplayProps) {
   const [fallbackHistory, setFallbackHistory] = useState<FraudCheckResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  const hasFetchedRef = useRef(false);
 
   // Use pre-fetched data if available
   const history = historyData ?? fallbackHistory;
@@ -29,27 +31,27 @@ export function CourierHistoryDisplay({ phone, historyData }: CourierHistoryDisp
     }
   }, [historyData]);
 
-  // Fallback: Only fetch if no data provided and we haven't fetched yet
   useEffect(() => {
-    if (!historyData && !hasFetchedRef.current && phone) {
-      hasFetchedRef.current = true;
-      setLoading(true);
-      import("@/lib/api/fraud-check").then(({ fetchFraudCheck }) => {
-        fetchFraudCheck(phone)
-          .then((result) => {
-            setFallbackHistory(result);
-            setError(false);
-          })
-          .catch((err) => {
-            console.error("Failed to load fraud check data:", err);
-            setError(true);
-          })
-          .finally(() => {
-            setLoading(false);
-          });
+    const controller = new AbortController();
+    setFallbackHistory(null);
+    setError(false);
+    setLoading(Boolean(phone && !historyData));
+    if (phone && !historyData) {
+      const task = async () => {
+        if (fresh) return fetchFreshFraudCheck(phone, controller.signal);
+        const { fetchFraudCheck } = await import("@/lib/api/fraud-check");
+        return fetchFraudCheck(phone);
+      };
+      void runOrderRequest(task, controller.signal).then((result) => {
+        if (!controller.signal.aborted) setFallbackHistory(result);
+      }).catch(() => {
+        if (!controller.signal.aborted) setError(true);
+      }).finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
       });
     }
-  }, [phone, historyData]);
+    return () => controller.abort();
+  }, [phone, historyData, fresh, refreshKey]);
 
   const success = history?.total_delivered || 0;
   const failed = history?.total_cancel || 0;
@@ -69,6 +71,8 @@ export function CourierHistoryDisplay({ phone, historyData }: CourierHistoryDisp
       </div>
     );
   }
+
+  if (error) return <span className="text-xs text-gray-500">Courier history unavailable</span>;
 
   // Show loading placeholder when phone exists but no data yet
   if (!loading && phone && !history) {

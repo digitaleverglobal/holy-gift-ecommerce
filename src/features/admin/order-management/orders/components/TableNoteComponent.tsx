@@ -46,6 +46,7 @@ interface Note {
 }
 
 interface TableNoteComponentProps {
+  fresh?: boolean;
   data: {
     note: string;
     id: string;
@@ -55,7 +56,7 @@ interface TableNoteComponentProps {
   notes?: Note[] | null; // Pre-fetched notes from parent
 }
 
-const TableNoteComponent = ({ data, notes: prefetchedNotes }: TableNoteComponentProps) => {
+const TableNoteComponent = ({ data, notes: prefetchedNotes, fresh = false }: TableNoteComponentProps) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -101,7 +102,7 @@ const TableNoteComponent = ({ data, notes: prefetchedNotes }: TableNoteComponent
 
     // Check cache first
     const cached = notesCache.get(cacheKey);
-    if (cached && (now - cached.timestamp) < CACHE_DURATION) {
+    if (!fresh && cached && (now - cached.timestamp) < CACHE_DURATION) {
       setNotes(cached.notes);
       return;
     }
@@ -117,7 +118,7 @@ const TableNoteComponent = ({ data, notes: prefetchedNotes }: TableNoteComponent
       const finalNotes = Array.isArray(notesData) ? notesData : [];
 
       // Update cache
-      notesCache.set(cacheKey, {
+      if (!fresh) notesCache.set(cacheKey, {
         notes: finalNotes,
         timestamp: now,
       });
@@ -129,7 +130,7 @@ const TableNoteComponent = ({ data, notes: prefetchedNotes }: TableNoteComponent
     } finally {
       setNotesLoading(false);
     }
-  }, [data?.id, data?.url, data?.note_type]);
+  }, [data?.id, data?.url, data?.note_type, fresh]);
 
   const onSubmit = async (values: NoteFormValues) => {
     try {

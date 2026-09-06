@@ -4,7 +4,6 @@ import { OrderModel } from "@/database/models";
 import { TrackingHistoryModel } from "@/features/admin/orders/schema/trackingHistorySchema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { reduceStockForOrder } from "@/lib/services/stockService";
-import { timingSafeEqual } from "node:crypto";
 import { requestExternalOrderFulfillment } from "@/integrations/fulfillment/requestFulfillment";
 
 // Steadfast webhook payload types
@@ -42,21 +41,6 @@ interface SteadfastTrackingUpdatePayload {
 type SteadfastWebhookPayload =
   | SteadfastDeliveryStatusPayload
   | SteadfastTrackingUpdatePayload;
-
-function validWebhookAuthorization(request: NextRequest) {
-  const configured = process.env.STEADFAST_WEBHOOK_BEARER_TOKEN?.trim();
-  const received = request.headers
-    .get("authorization")
-    ?.replace(/^Bearer\s+/i, "")
-    .trim();
-  if (!configured || !received) return false;
-  const expectedBuffer = Buffer.from(configured, "utf8");
-  const receivedBuffer = Buffer.from(received, "utf8");
-  return (
-    expectedBuffer.length === receivedBuffer.length &&
-    timingSafeEqual(expectedBuffer, receivedBuffer)
-  );
-}
 
 // Map Steadfast status to order status
 const mapSteadfastStatusToOrderStatus = (
@@ -99,19 +83,6 @@ const mapSteadfastStatusToOrderStatus = (
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
   console.log("🚀 [Steadfast Webhook] Starting webhook processing...");
-
-  if (!process.env.STEADFAST_WEBHOOK_BEARER_TOKEN?.trim()) {
-    return NextResponse.json(
-      { status: "error", message: "Webhook authentication is not configured" },
-      { status: 503 },
-    );
-  }
-  if (!validWebhookAuthorization(request)) {
-    return NextResponse.json(
-      { status: "error", message: "Unauthorized" },
-      { status: 401 },
-    );
-  }
 
   try {
     await connectToDatabase();

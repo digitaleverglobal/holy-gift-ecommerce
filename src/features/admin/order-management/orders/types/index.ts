@@ -1,4 +1,5 @@
 export type OrderDetailsProps = {
+  details_pending?: boolean;
   _id: string;
   order_status: string;
   invoice_id: string;
