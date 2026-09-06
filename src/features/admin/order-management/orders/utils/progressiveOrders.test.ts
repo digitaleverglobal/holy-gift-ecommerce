@@ -1,0 +1,129 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequestQueue } from "./requestQueue";
+import { loadOrderDetails } from "./loadOrderDetails";
+import { parseDetailIds, summarizeOrderFacet } from "../server/summaryOrders";
+
+test("detail IDs are bounded and reject empty/malformed input", () => {
+  const id = "a".repeat(24);
+  assert.equal(parseDetailIds(null), null);
+  assert.deepEqual(parseDetailIds(`${id},${id}`), [id]);
+  for (const value of ["", "bad", Array(21).fill(id).join(",")])
+    assert.throws(() => parseDetailIds(value));
+});
+
+test("summary keeps count and filter stages and removes only deferred display data", () => {
+  const stages = [
+    { $sort: { createdAt: -1 } },
+    { $skip: 20 },
+    { $limit: 20 },
+    { $lookup: { from: "customers", as: "customer_full" } },
+    { $lookup: { from: "orderitems", as: "items" } },
+    { $lookup: { from: "ordernotes", as: "staff_notes" } },
+    { $addFields: { staff_note: { $arrayElemAt: ["$staff_notes", 0] } } },
+  ];
+  const metadata = [{ $count: "total" }];
+  const result = summarizeOrderFacet({ $facet: { metadata, data: stages } });
+  assert.equal(result.$facet.metadata, metadata);
+  assert.deepEqual(result.$facet.data.slice(0, 4), stages.slice(0, 4));
+  assert.deepEqual(result.$facet.data.at(-1), {
+    $set: { items: [], details_pending: true },
+  });
+  assert.equal(stages.length, 7);
+});
+
+test("queue limits concurrency and skips cancelled work before it starts", async () => {
+  const run = createRequestQueue(1);
+  const first = new AbortController();
+  const cancelled = new AbortController();
+  let release!: () => void;
+  const active = run(
+    () =>
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    first.signal,
+  );
+  const waiting = run(
+    async () => assert.fail("Cancelled work started"),
+    cancelled.signal,
+  );
+  const rejection = assert.rejects(waiting, { name: "AbortError" });
+  cancelled.abort();
+  await rejection;
+  release();
+  await active;
+  assert.equal(await run(async () => 7, first.signal), 7);
+});
+
+test("bulk detail loading includes offscreen IDs in bounded batches and restores selection order", async () => {
+  const originalFetch = globalThis.fetch;
+  const ids = Array.from({ length: 45 }, (_, index) =>
+    index.toString(16).padStart(24, "0"),
+  );
+  const requests: string[][] = [];
+  globalThis.fetch = async (url, options) => {
+    const batch = new URL(String(url), "http://localhost").searchParams
+      .get("detailIds")!
+      .split(",");
+    requests.push(batch);
+    assert.equal(options?.cache, "no-store");
+    return Response.json({
+      data: {
+        data: batch
+          .toReversed()
+          .map((_id) => ({ _id, items: [{ quantity: 1 }] })),
+      },
+    });
+  };
+  try {
+    const result = await loadOrderDetails(ids, new AbortController().signal);
+    assert.deepEqual(
+      result.map((row) => row._id),
+      ids,
+    );
+    assert.deepEqual(
+      requests.map((batch) => batch.length),
+      [20, 20, 5],
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("missing or partial details prevent completion instead of silently printing/exporting partial orders", async () => {
+  const originalFetch = globalThis.fetch;
+  const id = "a".repeat(24);
+  try {
+    for (const rows of [
+      [],
+      [{ _id: id, items: [], details_pending: true }],
+      [{ _id: "b".repeat(24), items: [] }],
+    ]) {
+      globalThis.fetch = async () => Response.json({ data: { data: rows } });
+      await assert.rejects(
+        loadOrderDetails([id], new AbortController().signal),
+        /no longer available/,
+      );
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("a page change cancelling a bulk read prevents completion even if a response arrives", async () => {
+  const originalFetch = globalThis.fetch;
+  const controller = new AbortController();
+  const id = "a".repeat(24);
+  globalThis.fetch = async () => {
+    controller.abort();
+    return Response.json({ data: { data: [{ _id: id, items: [] }] } });
+  };
+  try {
+    await assert.rejects(loadOrderDetails([id], controller.signal), {
+      name: "AbortError",
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

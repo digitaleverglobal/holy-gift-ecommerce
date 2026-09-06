@@ -1,0 +1,80 @@
+import { ValidationError } from "@/lib/errors/custom-errors";
+
+export function parseDetailIds(value: string | null): string[] | null {
+  if (value === null) return null;
+  const ids = value.split(",");
+  if (
+    !ids.length ||
+    ids.length > 20 ||
+    ids.some((id) => !/^[a-f\d]{24}$/i.test(id))
+  ) {
+    throw new ValidationError("Provide between 1 and 20 valid order IDs");
+  }
+  return [...new Set(ids)];
+}
+
+/** Removes display-only joins after pagination. Filter joins stay untouched. */
+export function summarizeOrderFacet(stage: any) {
+  const deferred = new Set([
+    "items",
+    "staff_note",
+    "staff_notes",
+    "created_by",
+    "assign_by",
+    "payment_gateway",
+  ]);
+  // List cells and ID-based actions use these fields. Print/export explicitly
+  // obtain the complete response before consuming any other fields.
+  const fields = [
+    "_id",
+    "invoice_id",
+    "order_status",
+    "customer",
+    "assigned_to",
+    "order_source",
+    "order_tag",
+    "customer_tag",
+    "createdAt",
+    "updatedAt",
+    "shipping_address",
+    "shipping_charge",
+    "subtotal",
+    "grand_total",
+    "paid_amount",
+    "due_amount",
+    "discount_amount",
+    "coupon_discount_amount",
+    "is_duplicate",
+    "is_printed",
+    "printed_at",
+    "printed_by",
+    "last_updated_by",
+    "courier",
+    "steadfast_status",
+    "steadfast_tracking_code",
+    "steadfast_sent_at",
+    "facebook_tracking",
+    "has_additional_products",
+    "sale_type",
+    "additional_products_amount",
+    "is_bump_order",
+    "parent_order_id",
+    "parent_order",
+  ];
+  return {
+    ...stage,
+    $facet: {
+      ...stage.$facet,
+      data: [
+        ...stage.$facet.data.filter(
+          (part: any) =>
+            !deferred.has(part.$lookup?.as) &&
+            !deferred.has(part.$unwind?.path?.slice(1)) &&
+            !part.$addFields?.staff_note,
+        ),
+        { $project: Object.fromEntries(fields.map((field) => [field, 1])) },
+        { $set: { items: [], details_pending: true } },
+      ],
+    },
+  };
+}

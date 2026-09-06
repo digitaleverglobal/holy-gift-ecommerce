@@ -5,6 +5,7 @@ import { z } from "zod";
 import { connectToDatabase } from "@/database/db";
 import { ConnectedStoreModel } from "@/features/admin/integrations/schema/connectedStore.schema";
 import { StoreConnectionAttemptModel } from "@/features/admin/integrations/schema/storeConnectionAttempt.schema";
+import { StoreCredentialModel } from "@/features/admin/integrations/schema/storeCredential.schema";
 import { invalidateConnectedStoresCache } from "@/features/admin/integrations/storeCache";
 import { sha256 } from "@/integrations/core/hash";
 import { getPublicIntegrationOrigin } from "@/integrations/core/publicIntegrationOrigin";
@@ -44,10 +45,21 @@ export async function POST(request: Request) {
       normalized_url: normalizedUrl,
     });
     if (existing && ["active", "syncing", "paused"].includes(existing.status)) {
-      return NextResponse.json(
-        { success: false, message: "This Shopify store is already connected" },
-        { status: 409 },
-      );
+      const credential = await StoreCredentialModel.findOne({
+        connected_store_id: existing._id,
+      })
+        .select("scopes revoked_at")
+        .lean();
+      const grantedScopes = new Set(credential?.scopes || []);
+      const needsScopeUpgrade =
+        Boolean(credential?.revoked_at) ||
+        SHOPIFY_SCOPES.some((scope) => !grantedScopes.has(scope));
+      if (!needsScopeUpgrade) {
+        return NextResponse.json(
+          { success: false, message: "This Shopify store is already connected" },
+          { status: 409 },
+        );
+      }
     }
     if (existing) {
       await StoreConnectionAttemptModel.updateMany(

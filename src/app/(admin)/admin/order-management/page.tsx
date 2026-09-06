@@ -28,6 +28,7 @@ export const metadata: Metadata = {
 };
 
 interface OrdersData {
+  queryString: string;
   ordersApiData: any;
   employees: { label: string; value: string }[];
   products: { label: string; value: string }[];
@@ -38,12 +39,10 @@ interface OrdersData {
   siteConfig: any;
 }
 
-let queryString: any;
-
-
 async function fetchOrdersData(
   searchParams: Record<string, string | string[] | undefined>
 ): Promise<OrdersData> {
+  let queryString = "";
   try {
     // Get session to check user role
     const session = await getServerAuthSession();
@@ -88,7 +87,10 @@ async function fetchOrdersData(
           const cookieStore = await cookies();
           const cookieHeader = cookieStore.toString();
 
-          const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management?${queryString}`;
+          const progressive =
+            Number(searchParams.limit) > 100 &&
+            process.env.ORDER_MANAGEMENT_PROGRESSIVE !== "false";
+          const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management?${queryString}${progressive ? "&view=summary" : ""}`;
 
           // Add timeout to prevent hanging requests
           const controller = new AbortController();
@@ -928,6 +930,7 @@ async function fetchOrdersData(
 
     // Transform data for component props
     return {
+      queryString,
       ordersApiData: apiResponse,
       employees: employees,
       products: products,
@@ -942,6 +945,7 @@ async function fetchOrdersData(
 
     // Return default/fallback data
     return {
+      queryString,
       ordersApiData: null,
       employees: [],
       products: [],
@@ -962,6 +966,7 @@ async function OrdersContent({
 }) {
   // Fetch all required data
   const {
+    queryString,
     ordersApiData,
     employees,
     products,

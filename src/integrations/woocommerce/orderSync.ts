@@ -210,8 +210,15 @@ export async function importWooOrder(
     (sum, fee) => sum + numberValue(fee.total),
     0,
   );
+  const expectedFulfillmentEcho =
+    ["processing", "succeeded"].includes(
+      current?.outbound_fulfillment_status || "",
+    ) &&
+    order.status === "completed";
   const conflict =
-    !mayUpdateOperationalData && current?.external_payload_hash !== payloadHash;
+    !mayUpdateOperationalData &&
+    current?.external_payload_hash !== payloadHash &&
+    !expectedFulfillmentEcho;
 
   const mongoSession = await mongoose.startSession();
   let savedOrderId: mongoose.Types.ObjectId | undefined;

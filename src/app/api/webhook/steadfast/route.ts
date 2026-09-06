@@ -4,6 +4,7 @@ import { OrderModel } from "@/database/models";
 import { TrackingHistoryModel } from "@/features/admin/orders/schema/trackingHistorySchema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { reduceStockForOrder } from "@/lib/services/stockService";
+import { requestExternalOrderFulfillment } from "@/integrations/fulfillment/requestFulfillment";
 
 // Steadfast webhook payload types
 interface SteadfastDeliveryStatusPayload {
@@ -123,10 +124,8 @@ export async function POST(request: NextRequest) {
 
     // Find order
     const order = await OrderModel.findOne({
-      $or: [
-        { steadfast_consignment_id: payload.consignment_id },
-        { invoice_id: payload.invoice },
-      ],
+      steadfast_consignment_id: payload.consignment_id,
+      invoice_id: payload.invoice,
     });
 
     if (!order) {
@@ -203,6 +202,8 @@ export async function POST(request: NextRequest) {
       );
 
       const deliveryPayload = payload as SteadfastDeliveryStatusPayload;
+      deliveryPayload.status =
+        deliveryPayload.status.toLowerCase() as SteadfastDeliveryStatusPayload["status"];
       let newOrderStatus = mapSteadfastStatusToOrderStatus(
         deliveryPayload.status,
         order.steadfast_status
@@ -388,6 +389,15 @@ export async function POST(request: NextRequest) {
         paid_amount: updatedOrder.paid_amount,
         due_amount: updatedOrder.due_amount,
       });
+      if (
+        payload.notification_type === "delivery_status" &&
+        (payload as SteadfastDeliveryStatusPayload).status === "delivered"
+      ) {
+        await requestExternalOrderFulfillment({
+          orderId: updatedOrder._id,
+          trigger: "steadfast_webhook",
+        });
+      }
     } else {
       console.warn("⚠️ [Steadfast Webhook] Order update returned null");
     }

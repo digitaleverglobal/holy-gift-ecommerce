@@ -223,8 +223,15 @@ export async function importShopifyOrder(
   const invalidDelivery =
     !normalizeBangladeshPhone(snapshot.phone) ||
     !addressText(order.shipping_address || order.billing_address);
+  const expectedFulfillmentEcho =
+    ["processing", "succeeded"].includes(
+      current?.outbound_fulfillment_status || "",
+    ) &&
+    order.fulfillment_status === "fulfilled";
   const conflict =
-    !mayUpdateOperationalData && current?.external_payload_hash !== payloadHash;
+    !mayUpdateOperationalData &&
+    current?.external_payload_hash !== payloadHash &&
+    !expectedFulfillmentEcho;
   const needsReview =
     conflict || hasUnmapped || invalidFulfillmentState || invalidDelivery;
   const refundedTotal = (order.refunds || []).reduce(

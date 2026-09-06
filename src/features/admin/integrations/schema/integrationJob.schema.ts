@@ -10,7 +10,8 @@ export type IntegrationJobType =
   | "shopify_register_webhooks"
   | "shopify_catalog_full_sync"
   | "shopify_webhook_event"
-  | "shopify_product_reconciliation";
+  | "shopify_product_reconciliation"
+  | "order_fulfillment";
 
 export interface IIntegrationJob extends Document {
   _id: mongoose.Types.ObjectId;

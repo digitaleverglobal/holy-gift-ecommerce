@@ -1,154 +1,136 @@
 "use client";
-import React, { useMemo, useRef } from "react";
-import { TableVirtuoso } from "react-virtuoso";
+import React, { useEffect, useMemo, useState } from "react";
+import { TableVirtuoso, type TableComponents } from "react-virtuoso";
+import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { ColumnDef, flexRender } from "@tanstack/react-table";
-import { cn } from "@/lib/utils";
+  type ColumnDef,
+  type Row,
+  type Table,
+  flexRender,
+} from "@tanstack/react-table";
 
-interface VirtualizedTableProps<T> {
+type OrderRow = { _id: string; is_duplicate?: boolean };
+type DisplayRow<T> = { row: Row<T>; expanded: boolean };
+
+function createComponents<T extends OrderRow>(): TableComponents<
+  DisplayRow<T>
+> {
+  return {
+    Table: ({ context: _context, ...props }) => (
+      <table
+        {...props}
+        className="w-full caption-bottom text-sm border-separate border-spacing-0"
+      />
+    ),
+    TableRow: ({ item, context: _context, ...props }) => (
+      <tr
+        {...props}
+        data-state={item.row.getIsSelected() ? "selected" : undefined}
+        className={
+          item.row.original.is_duplicate
+            ? "bg-yellow-600/20"
+            : "hover:bg-muted/50"
+        }
+      />
+    ),
+  };
+}
+
+export function VirtualizedTable<T extends OrderRow>({
+  columns,
+  data,
+  className = "",
+  renderExpandedRow,
+  expandedRowId,
+  table,
+  onVisibleOrdersChange,
+}: {
   columns: ColumnDef<T>[];
   data: T[];
   className?: string;
   renderExpandedRow?: (row: T) => React.ReactNode;
   expandedRowId: string | null;
   onRowClick?: (row: T) => void;
-  table: any; // Pass the table instance for proper column rendering
-}
-
-export function VirtualizedTable<T>({
-  columns,
-  data,
-  className = "",
-  renderExpandedRow,
-  expandedRowId,
-  onRowClick,
-  table,
-}: VirtualizedTableProps<T>) {
-  const tableRef = useRef<HTMLTableElement>(null);
-
-  // Memoize the table header using the table instance
-  const tableHeader = useMemo(() => {
-    if (!table) return null;
-    const headerGroups = table.getHeaderGroups();
-    return (
-      <TableHeader>
-        {headerGroups.map((headerGroup: any) => (
-          <TableRow key={headerGroup.id}>
-            {headerGroup.headers.map((header: any) => (
-              <TableHead key={header.id} colSpan={header.colSpan}>
-                {header.isPlaceholder
-                  ? null
-                  : flexRender(
-                      header.column.columnDef.header,
-                      header.getContext()
-                    )}
-              </TableHead>
-            ))}
-          </TableRow>
-        ))}
-      </TableHeader>
+  table: Table<T>;
+  onVisibleOrdersChange?: (ids: string[]) => void;
+}) {
+  const components = useMemo(() => createComponents<T>(), []);
+  const [range, setRange] = useState({ startIndex: 0, endIndex: 9 });
+  // TanStack's table object is stable across sorting/selection changes. Read its
+  // current row model, never memoize it solely by the table instance.
+  const rows = table.getRowModel().rows;
+  const displayed = useMemo(
+    () =>
+      rows.flatMap((row) => [
+        { row, expanded: false },
+        ...(renderExpandedRow && expandedRowId === row.original._id
+          ? [{ row, expanded: true }]
+          : []),
+      ]),
+    [rows, expandedRowId, renderExpandedRow],
+  );
+  useEffect(() => {
+    const visible = displayed.slice(
+      Math.max(0, range.startIndex - 3),
+      range.endIndex + 4,
     );
-  }, [table]);
-
-  // Get the row model from table - this has all the processed rows with selection state, etc.
-  const tableRows = useMemo(() => {
-    if (!table) return [];
-    return table.getRowModel().rows;
-  }, [table, data]);
-
-  if (tableRows.length === 0) {
-    return (
-      <div className={className}>
-        <Table ref={tableRef}>
-          {tableHeader}
-          <TableBody>
-            <TableRow>
-              <TableCell colSpan={columns.length} className="h-24 text-center">
-                No results.
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      </div>
-    );
-  }
-
-  // Memoize row content to prevent infinite re-renders
-  const rowContent = useMemo(() => {
-    return (index: number) => {
-      const tableRow = tableRows[index];
-      if (!tableRow) return null;
-      const row = tableRow.original;
-      const rowId = row._id || index;
-
-      // Pre-render cells to avoid re-creating on each render
-      const cells = tableRow.getVisibleCells().map((cell: any) => (
-        <TableCell
-          key={cell.id}
-          className={cn(row.is_duplicate ? "bg-yellow-600/20" : "")}
-        >
-          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-        </TableCell>
-      ));
-
-      return (
-        <React.Fragment key={tableRow.id}>
-          <TableRow
-            data-state={tableRow.getIsSelected() && "selected"}
-            onClick={() => onRowClick?.(row)}
-            className={cn(
-              row.is_duplicate ? "bg-yellow-600/20" : "",
-              "hover:bg-muted/50 cursor-pointer"
-            )}
-          >
-            {cells}
-          </TableRow>
-          {renderExpandedRow && expandedRowId === rowId && (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="bg-gray-50">
-                {renderExpandedRow(row)}
-              </TableCell>
-            </TableRow>
-          )}
-        </React.Fragment>
-      );
-    };
-  }, [tableRows, columns.length, expandedRowId, renderExpandedRow, onRowClick]);
+    onVisibleOrdersChange?.([
+      ...new Set(visible.map((item) => item.row.original._id)),
+    ]);
+  }, [displayed, range, onVisibleOrdersChange]);
 
   return (
     <div className={className}>
-      <Table ref={tableRef}>
-        {tableHeader}
-      </Table>
-      <TableVirtuoso
-        style={{ height: 600 }}
-        data={tableRows}
-        itemContent={rowContent}
-        components={{
-          TableBody: React.forwardRef<
-            HTMLTableSectionElement,
-            React.HTMLAttributes<HTMLTableSectionElement>
-          >((props, ref) => {
-            return (
-              <TableBody {...props} ref={ref}>
-                {props.children}
-              </TableBody>
-            );
-          }),
-        }}
-      />
+      {data.length === 0 ? (
+        <p className="p-6 text-center">No results.</p>
+      ) : (
+        <TableVirtuoso
+          style={{ height: 600 }}
+          data={displayed}
+          components={components}
+          context={table.getState().rowSelection}
+          computeItemKey={(_, item) =>
+            `${item.row.original._id}:${item.expanded ? "details" : "order"}`
+          }
+          rangeChanged={setRange}
+          increaseViewportBy={200}
+          fixedHeaderContent={() =>
+            table.getHeaderGroups().map((group) => (
+              <TableRow key={group.id} className="bg-white">
+                {group.headers.map((header) => (
+                  <TableHead key={header.id} colSpan={header.colSpan}>
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext(),
+                        )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))
+          }
+          itemContent={(_, item) =>
+            item.expanded ? (
+              <TableCell colSpan={columns.length} className="bg-gray-50">
+                {renderExpandedRow?.(item.row.original)}
+              </TableCell>
+            ) : (
+              item.row
+                .getVisibleCells()
+                .map((cell) => (
+                  <TableCell key={cell.id}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                ))
+            )
+          }
+        />
+      )}
     </div>
   );
 }
 
-// Helper function to conditionally render the virtualized table
 export function shouldUseVirtualized(rowCount: number, threshold = 100) {
   return rowCount > threshold;
 }

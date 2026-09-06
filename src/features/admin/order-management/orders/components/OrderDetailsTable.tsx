@@ -33,7 +33,7 @@ import {
   PhoneIncoming,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import TableNoteComponent from "./TableNoteComponent";
+import { VisibleOrderNote } from "./VisibleOrderNote";
 import TableToolTip from "./TableToolTip";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -80,6 +80,9 @@ import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 import { BumpOrderBadge } from "@/components/Shared/BumpOrderBadge";
 
 interface DataTableProps {
+  onVisibleOrdersChange?: (ids: string[]) => void;
+  ensureCompleteOrders?: (orders: OrderDetailsProps[]) => Promise<OrderDetailsProps[]>;
+  refreshKey?: unknown;
   employee: IOrderSelectorProps[];
   data: OrderDetailsProps[];
   total: number;
@@ -99,13 +102,22 @@ export function OrderDetailsTable({
   siteConfig,
   notesData,
   courierHistoryData,
+  onVisibleOrdersChange,
+  ensureCompleteOrders,
+  refreshKey,
 }: DataTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const currentLimit = Number(searchParams?.get("limit")) || 10;
   const limitOptions = [
     10, 25, 30, 40, 50, 100, 250, 500, 1000, 2000, 3000, 4000, 5000,
   ];
   const { query, setQuery } = useOrderQueryStore();
+  useEffect(() => {
+    if (!shouldUseVirtualized(data.length)) {
+      onVisibleOrdersChange?.(data.map((order) => order._id));
+    }
+  }, [data, onVisibleOrdersChange]);
 
   // Registry lookups for status labels + bulk-change options (plan §8):
   // resolve() degrades gracefully for unknown/inactive slugs, allowedNext()
@@ -114,6 +126,9 @@ export function OrderDetailsTable({
 
   // Local search state for immediate UI updates
   const [localSearchValue, setLocalSearchValue] = useState("");
+  const actionLock = useRef(false);
+  const [preparingAction, setPreparingAction] = useState(false);
+  const [exportOrders, setExportOrders] = useState<OrderDetailsProps[]>([]);
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [isSMSDialogOpen, setIsSMSDialogOpen] = useState(false);
   const [selectedStatusForChange, setSelectedStatusForChange] =
@@ -135,7 +150,7 @@ export function OrderDetailsTable({
     useState<string>("");
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
   const [isSendingIVR, setIsSendingIVR] = useState(false);
-  const [isChangingLimit, setIsChangingLimit] = useState(false);
+  const [isChangingLimit, startLimitTransition] = React.useTransition();
 
   const [failedSteadfastOrders, setFailedSteadfastOrders] = useState<
     Array<{ orderId: string; invoiceId: string; error: string }>
@@ -172,7 +187,7 @@ export function OrderDetailsTable({
     const urlQuery = searchParams?.get("query") || "";
     setSearchValue(urlQuery);
     setLocalSearchValue(urlQuery);
-    setQuery({ query: urlQuery }); // Sync with order query store
+    setQuery({ query: urlQuery, limit: Number(searchParams?.get("limit")) || 10 }); // Sync with order query store
   }, [searchParams, setSearchValue, setQuery]);
 
   // Fetch Steadfast accounts when confirmed tab is active
@@ -237,22 +252,6 @@ export function OrderDetailsTable({
     };
   }, []);
 
-  // Handle limit changes - update URL and reset to page 1
-  useEffect(() => {
-    setIsChangingLimit(true);
-    const params = new URLSearchParams(window.location.search);
-    params.set("limit", String(query.limit));
-    params.set("page", "1"); // Reset to page 1 when changing limit
-    router.replace(`?${params.toString()}`);
-
-    // Reset loading state after a short delay to allow data to load
-    const timeoutId = setTimeout(() => {
-      setIsChangingLimit(false);
-    }, 800);
-
-    return () => clearTimeout(timeoutId);
-  }, [query.limit, router]);
-
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setLocalSearchValue(value); // Update local state immediately for UI responsiveness
@@ -281,7 +280,7 @@ export function OrderDetailsTable({
   };
 
   // CopyButton component with tick feedback
-  const CopyButton = ({
+  const CopyButton = React.useCallback(({
     text,
     itemId,
     size = 15,
@@ -309,10 +308,12 @@ export function OrderDetailsTable({
         )}
       </div>
     );
-  };
+  }, [copiedItems]);
 
   // Print Selected Functionality
   const handlePrintSelected = async () => {
+    if (actionLock.current) return;
+    const selection = selectedRows;
     if (selectedRows.length === 0) {
       toast.error("No rows selected!");
       return;
@@ -323,7 +324,11 @@ export function OrderDetailsTable({
       return;
     }
 
+    actionLock.current = true;
+    setPreparingAction(true);
     try {
+      const selectedRows = ensureCompleteOrders ? await ensureCompleteOrders(selection) : selection;
+      if (selectedRows.some((order) => order.details_pending)) throw new Error("Order details are still loading");
       // Update print status in database first
       const orderIds = selectedRows.map((row) => row._id);
 
@@ -533,17 +538,31 @@ export function OrderDetailsTable({
       router.refresh();
     } catch (error) {
       console.error("Error printing invoices:", error);
-      toast.error("Failed to print invoices or update print status");
+      toast.error("Failed to load complete orders, print invoices or update print status");
+    } finally {
+      actionLock.current = false;
+      setPreparingAction(false);
     }
   };
 
   // Export Selected Functionality
-  const handleExportSelected = () => {
-    if (selectedRows.length === 0) {
-      toast.error("No rows selected!");
-      return;
+  const handleExportSelected = async () => {
+    if (actionLock.current) return;
+    if (selectedRows.length === 0) { toast.error("No rows selected!"); return; }
+    actionLock.current = true;
+    setPreparingAction(true);
+    const selection = selectedRows;
+    try {
+      const complete = ensureCompleteOrders ? await ensureCompleteOrders(selection) : selection;
+      if (complete.some((order) => order.details_pending)) throw new Error("Order details are still loading");
+      setExportOrders(complete);
+      setIsExportDialogOpen(true);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to load complete orders for export");
+    } finally {
+      actionLock.current = false;
+      setPreparingAction(false);
     }
-    setIsExportDialogOpen(true);
   };
 
   // Send SMS Functionality
@@ -1073,7 +1092,7 @@ export function OrderDetailsTable({
     }
   }, [data]);
 
-  const columns: ColumnDef<OrderDetailsProps>[] = [
+  const columns = React.useMemo<ColumnDef<OrderDetailsProps>[]>(() => [
     {
       accessorKey: "sl",
       header: "SL",
@@ -1138,7 +1157,7 @@ export function OrderDetailsTable({
             aria-label="Select row"
             className="cursor-pointer  border-primary"
           />
-          <CopyButton
+          {row.original.details_pending ? <span className="text-xs text-gray-500">Loading…</span> : <CopyButton
             text={`
 ${row.original.customer?.name || ""} 
 ${row.original.shipping_address || ""} 
@@ -1164,7 +1183,7 @@ Due: ${row.original.due_amount}
 `}
             itemId={`select-${row.original._id}`}
             size={15}
-          />
+          />}
           {row.original.order_status === "in_courier" ? (
             <TableToolTip
               trigger={<Truck className="cursor-pointer" size={15} />}
@@ -1183,14 +1202,7 @@ Due: ${row.original.due_amount}
       header: "Note",
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
-          <TableNoteComponent
-            data={{
-              id: row.original?._id,
-              note: row?.original?.staff_note?.content || "",
-              url: "/order-management/stuff-note",
-            }}
-            notes={notesData?.[row.original?._id] || null}
-          />
+          <VisibleOrderNote id={row.original._id} refreshKey={refreshKey} />
           <div className="flex-shrink-0 relative">
             {row.original?.is_printed ? (
               <div className="relative group inline-block">
@@ -1249,6 +1261,7 @@ Due: ${row.original.due_amount}
             {row.original.invoice_id}
           </Link>
           <div className="flex-1">
+            {row.original.details_pending && <span role="status" className="text-xs text-gray-500">Loading products…</span>}
             {row.original.items.map((item, index) => {
               const variant = item.product_variant_id;
               const product = variant?.product_id;
@@ -1487,6 +1500,8 @@ Due: ${row.original.due_amount}
           <div className="flex flex-col gap-2 min-w-[200px]">
             {/* Courier History - Pre-fetched batch data passed from parent */}
             <CourierHistoryDisplay
+              fresh
+              refreshKey={refreshKey}
               phone={phone}
               historyData={courierHistoryData?.[phone || ""] || null}
             />
@@ -1601,24 +1616,25 @@ Due: ${row.original.due_amount}
         );
       },
     },
-  ];
+  ], [resolve, expandedRowId, setExpandedRowId, CopyButton, refreshKey, courierHistoryData]);
   const table = useReactTable({
     data,
     columns,
     getPaginationRowModel: getPaginationRowModel(),
     getCoreRowModel: getCoreRowModel(),
+    getRowId: (row) => row._id,
     onSortingChange: setSorting,
     getSortedRowModel: getSortedRowModel(),
     onColumnFiltersChange: setColumnFilters,
     getFilteredRowModel: getFilteredRowModel(),
-    pageCount: Math.ceil(total / query.limit), // Calculate total pages correctly
+    pageCount: Math.ceil(total / currentLimit), // Calculate total pages correctly
     manualPagination: true,
     state: {
       sorting,
       columnFilters,
       pagination: {
         pageIndex: page - 1, // TanStack Table uses 0-based indexing
-        pageSize: query.limit,
+        pageSize: currentLimit,
       },
     },
   });
@@ -1650,12 +1666,12 @@ Due: ${row.original.due_amount}
         <div className="flex items-center gap-2">
           <span className="text-sm text-gray-600 font-medium">
             {/* Showing 1 to 3 of 3 results */}
-            Showing {data.length > 0 ? (page - 1) * query.limit + 1 : 0} to{" "}
-            {Math.min(page * query.limit, total)} of {total} results
+            Showing {data.length > 0 ? (page - 1) * currentLimit + 1 : 0} to{" "}
+            {Math.min(page * currentLimit, total)} of {total} results
           </span>
           {/* {total > 0 && (
             <span className="text-xs text-gray-500">
-              (Page {page} of {Math.ceil(total / query.limit)})
+              (Page {page} of {Math.ceil(total / currentLimit)})
             </span>
           )} */}
         </div>
@@ -1730,11 +1746,15 @@ Due: ${row.original.due_amount}
             <div className="relative">
               <select
                 id="limit"
-                value={query.limit}
+                value={currentLimit}
                 disabled={isChangingLimit}
                 onChange={(e) => {
                   const newLimit = Number(e.target.value);
                   setQuery({ limit: newLimit });
+                  const params = new URLSearchParams(window.location.search);
+                  params.set("limit", String(newLimit));
+                  params.set("page", "1");
+                  startLimitTransition(() => router.replace(`?${params.toString()}`));
                 }}
                 className="border rounded px-2 py-1 pr-8 disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -1776,6 +1796,14 @@ Due: ${row.original.due_amount}
             data={data}
             table={table}
             expandedRowId={expandedRowId}
+            onVisibleOrdersChange={onVisibleOrdersChange}
+            renderExpandedRow={(row) => <div className="p-4 space-y-1">
+              <div><strong>Name:</strong> {row.customer?.name}</div>
+              <div><strong>Phone:</strong> {row.customer?.phone}</div>
+              <div><strong>Status:</strong> {resolve(row.order_status).label}</div>
+              <div><strong>Invoice ID:</strong> {row.invoice_id}</div>
+              <div><strong>Address:</strong> {row.shipping_address}</div>
+            </div>}
             onRowClick={(row) => {
               // Toggle row expansion
               if (expandedRowId === (row as any)._id) {
@@ -1877,9 +1905,9 @@ Due: ${row.original.due_amount}
       <Pagination
         pagination={{
           page: page,
-          limit: query.limit,
+          limit: currentLimit,
           total: total,
-          totalPages: Math.ceil(total / query.limit),
+          totalPages: Math.ceil(total / currentLimit),
         }}
         currentPage={page}
         updateQuery={(key, value) => {
@@ -2193,11 +2221,13 @@ Due: ${row.original.due_amount}
         </div>
       </div>
 
+      {preparingAction && <p role="status" className="p-3">Loading complete data for selected orders…</p>}
+
       {/* Export Dialog */}
       <ExportDialog
         isOpen={isExportDialogOpen}
         onClose={() => setIsExportDialogOpen(false)}
-        selectedOrders={Array.from(selectedRows)}
+        selectedOrders={exportOrders}
       />
 
       {/* Send SMS Dialog */}
