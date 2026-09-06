@@ -107,7 +107,7 @@ export async function DELETE(
   const store = await ConnectedStoreModel.findOne({
     _id: id,
     platform: { $in: ["woocommerce", "shopify"] },
-  }).select("+public_webhook_key normalized_url display_name status");
+  }).select("platform normalized_url display_name status");
   if (!store) {
     return NextResponse.json(
       { success: false, message: "Connected store not found" },
@@ -175,9 +175,13 @@ export async function DELETE(
       remoteWebhooksFailed = localWebhooks.length;
     }
   } else if (localWebhooks.length && store.platform === "shopify") {
-    const outcome = await deleteShopifyWebhooks(store._id.toString());
-    remoteWebhooksDeleted = outcome.deleted;
-    remoteWebhooksFailed = outcome.failed;
+    try {
+      const outcome = await deleteShopifyWebhooks(store._id.toString());
+      remoteWebhooksDeleted = outcome.deleted;
+      remoteWebhooksFailed = outcome.failed;
+    } catch {
+      remoteWebhooksFailed = localWebhooks.length;
+    }
   }
 
   const preservedOrders = await OrderModel.countDocuments({

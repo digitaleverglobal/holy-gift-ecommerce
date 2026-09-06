@@ -1,4 +1,5 @@
 import "server-only";
+import { sameWebhookPath } from "@/integrations/core/webhookIdentity";
 import { ConnectedStoreModel } from "@/features/admin/integrations/schema/connectedStore.schema";
 import { StoreWebhookModel } from "@/features/admin/integrations/schema/storeWebhook.schema";
 import { getPublicIntegrationOrigin } from "@/integrations/core/publicIntegrationOrigin";
@@ -29,23 +30,63 @@ export async function registerShopifyWebhooks(connectedStoreId: string) {
   if (!store) throw new Error("Connected Shopify store not found");
   const callbackUrl = `${getPublicIntegrationOrigin()}/api/integrations/shopify/webhooks/${store.public_webhook_key}`;
   const client = new ShopifyAdminClient(connectedStoreId, store.normalized_url);
-  const current = await client.request<{
-    webhookSubscriptions: { nodes: SubscriptionNode[] };
-  }>(`query ShopifyWebhooks {
-    webhookSubscriptions(first: 250) {
-      nodes {
-        id topic
-        endpoint { __typename ... on WebhookHttpEndpoint { callbackUrl } }
+  const subscriptions: SubscriptionNode[] = [];
+  let after: string | null = null;
+  do {
+    const current: {
+      webhookSubscriptions: {
+        nodes: SubscriptionNode[];
+        pageInfo: { hasNextPage: boolean; endCursor: string | null };
+      };
+    } = await client.request(`query ShopifyWebhooks($after: String) {
+      webhookSubscriptions(first: 250, after: $after) {
+        nodes {
+          id topic
+          endpoint { __typename ... on WebhookHttpEndpoint { callbackUrl } }
+        }
+        pageInfo { hasNextPage endCursor }
       }
-    }
-  }`);
+    }`, { after });
+    subscriptions.push(...current.webhookSubscriptions.nodes);
+    after = current.webhookSubscriptions.pageInfo.hasNextPage
+      ? current.webhookSubscriptions.pageInfo.endCursor
+      : null;
+  } while (after);
 
   for (const topic of SHOPIFY_WEBHOOK_TOPICS) {
-    let remote = current.webhookSubscriptions.nodes.find(
+    const local = await StoreWebhookModel.findOne({
+      connected_store_id: store._id,
+      topic,
+    });
+    let remote = subscriptions.find(
       (subscription) =>
         subscription.topic === topic &&
-        subscription.endpoint?.callbackUrl === callbackUrl,
+        (subscription.endpoint?.callbackUrl === callbackUrl ||
+          subscription.id === local?.external_webhook_id ||
+          sameWebhookPath(subscription.endpoint?.callbackUrl, callbackUrl)),
     );
+    if (remote && remote.endpoint?.callbackUrl !== callbackUrl) {
+      const updated = await client.request<{
+        webhookSubscriptionUpdate: {
+          webhookSubscription?: SubscriptionNode | null;
+          userErrors: Array<{ message: string }>;
+        };
+      }>(`mutation UpdateShopifyWebhook($id: ID!, $subscription: WebhookSubscriptionInput!) {
+        webhookSubscriptionUpdate(id: $id, webhookSubscription: $subscription) {
+          webhookSubscription { id topic endpoint { __typename ... on WebhookHttpEndpoint { callbackUrl } } }
+          userErrors { field message }
+        }
+      }`, { id: remote.id, subscription: { callbackUrl, format: "JSON" } });
+      if (updated.webhookSubscriptionUpdate.userErrors.length) {
+        throw new Error(
+          updated.webhookSubscriptionUpdate.userErrors
+            .map((error) => error.message)
+            .join("; "),
+        );
+      }
+      remote = updated.webhookSubscriptionUpdate.webhookSubscription || undefined;
+      if (!remote) throw new Error(`Shopify did not update the ${topic} webhook`);
+    }
     if (!remote) {
       const created = await client.request<{
         webhookSubscriptionCreate: {
