@@ -89,6 +89,7 @@ interface DataTableProps {
   page: number;
   invoiceSettings?: IInvoiceSettings;
   siteConfig?: any;
+  orderDetailsBasePath?: string;
   notesData?: Record<string, any[]>; // Batch-fetched notes
   courierHistoryData?: Record<string, FraudCheckResult>; // Batch-fetched courier history
 }
@@ -100,6 +101,7 @@ export function OrderDetailsTable({
   page,
   invoiceSettings,
   siteConfig,
+  orderDetailsBasePath = "/admin/order-management",
   notesData,
   courierHistoryData,
   onVisibleOrdersChange,
@@ -1255,7 +1257,7 @@ Due: ${row.original.due_amount}
       cell: ({ row }) => (
         <div className="flex flex-col text-wrap gap-1 max-w-60">
           <Link
-            href={`/admin/order-management/${row.original._id}`}
+            href={`${orderDetailsBasePath}/${row.original._id}`}
             className="text-primary hover:underline"
           >
             {row.original.invoice_id}
@@ -1329,7 +1331,7 @@ Due: ${row.original.due_amount}
             <div className="grid grid-cols-[1fr_auto] pr-2.5 gap-2">
               {" "}
               <Link
-                href={`/admin/order-management/${row.original._id}`}
+                href={`${orderDetailsBasePath}/${row.original._id}`}
                 className="text-primary hover:underline truncate"
               >
                 {row.original.customer?.name}
@@ -1455,7 +1457,7 @@ Due: ${row.original.due_amount}
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
           <Link
-            href={`/admin/order-management/${row.original._id}`}
+            href={`${orderDetailsBasePath}/${row.original._id}`}
             className="text-primary hover:underline"
           >
             <strong>C:</strong> {formatDate(row.original.createdAt)}
@@ -1476,7 +1478,7 @@ Due: ${row.original.due_amount}
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
           <Link
-            href={`/admin/order-management/${row.original._id}`}
+            href={`${orderDetailsBasePath}/${row.original._id}`}
             className="text-[#333333] hover:underline"
           >
             <div className="flex-1 max-w-[300px]  text-wrap">
@@ -1616,7 +1618,7 @@ Due: ${row.original.due_amount}
         );
       },
     },
-  ], [resolve, expandedRowId, setExpandedRowId, CopyButton, refreshKey, courierHistoryData]);
+  ], [resolve, expandedRowId, setExpandedRowId, CopyButton, refreshKey, courierHistoryData, orderDetailsBasePath]);
   const table = useReactTable({
     data,
     columns,

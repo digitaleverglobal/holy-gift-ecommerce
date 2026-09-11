@@ -63,6 +63,7 @@ async function buildIndexes() {
     // Create all indexes
     const indexesToCreate = [
       { key: { createdAt: -1 }, name: "createdAt_-1" },
+      { key: { customer: 1, createdAt: -1 }, name: "customer_1_createdAt_-1" },
       { key: { phone: 1, createdAt: -1 }, name: "phone_1_createdAt_-1" },
       {
         key: { order_status: 1, createdAt: -1 },
@@ -106,6 +107,18 @@ async function buildIndexes() {
             error.message
           );
         }
+      }
+    }
+
+    // Customer analytics joins and stable list pagination. createIndex is
+    // additive and idempotent; existing indexes are never dropped.
+    for (const [collection, keys] of [
+      ["customers", [{ createdAt: -1, _id: 1 }, { name: 1, _id: 1 }]],
+      ["orderitems", [{ order_id: 1 }]],
+    ]) {
+      for (const key of keys) {
+        await db.collection(collection).createIndex(key);
+        console.log(`  ✅ ${collection}: ${JSON.stringify(key)}`);
       }
     }
 

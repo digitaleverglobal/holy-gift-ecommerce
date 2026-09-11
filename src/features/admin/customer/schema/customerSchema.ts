@@ -245,6 +245,9 @@ CustomerSchema.methods.evaluateBlockStatus = async function (options: {
 // ═══════════════════════════════════════════════════════════════
 CustomerSchema.index({ date_of_birth: 1, status: 1 });
 CustomerSchema.index({ phone: 1, date_of_birth: 1 });
+// Customer list ordering includes _id as a stable pagination tie-breaker.
+CustomerSchema.index({ createdAt: -1, _id: 1 });
+CustomerSchema.index({ name: 1, _id: 1 });
 
 export const CustomerModel =
   mongoose.models.Customer ||
