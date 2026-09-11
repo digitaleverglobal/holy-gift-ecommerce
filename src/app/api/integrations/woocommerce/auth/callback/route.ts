@@ -4,6 +4,7 @@ import { z } from "zod";
 import { connectToDatabase } from "@/database/db";
 import { ConnectedStoreModel } from "@/features/admin/integrations/schema/connectedStore.schema";
 import { StoreConnectionAttemptModel } from "@/features/admin/integrations/schema/storeConnectionAttempt.schema";
+import { StoreWebhookModel } from "@/features/admin/integrations/schema/storeWebhook.schema";
 import { StoreCredentialModel } from "@/features/admin/integrations/schema/storeCredential.schema";
 import { sha256 } from "@/integrations/core/hash";
 import { integrationLog } from "@/integrations/core/logger";
@@ -70,6 +71,12 @@ export async function POST(request: Request) {
     const mongoSession = await mongoose.startSession();
     try {
       await mongoSession.withTransaction(async () => {
+        // Reauthorization must verify every required remote subscription again.
+        await StoreWebhookModel.updateMany(
+          { connected_store_id: attempt.connected_store_id },
+          { $set: { status: "missing" } },
+          { session: mongoSession },
+        );
         const credential = await StoreCredentialModel.findOneAndUpdate(
           { connected_store_id: attempt.connected_store_id },
           {

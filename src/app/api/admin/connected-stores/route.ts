@@ -22,7 +22,6 @@ export async function GET() {
   const staleConnections = await ConnectedStoreModel.updateMany(
     {
       status: "connecting",
-      credential_id: { $exists: false },
       updatedAt: { $lt: new Date(Date.now() - 11 * 60 * 1000) },
     },
     {

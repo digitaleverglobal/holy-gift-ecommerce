@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { ConnectedStoreModel } from "@/features/admin/integrations/schema/connectedStore.schema";
 import { StoreConnectionAttemptModel } from "@/features/admin/integrations/schema/storeConnectionAttempt.schema";
+import { StoreWebhookModel } from "@/features/admin/integrations/schema/storeWebhook.schema";
 import { StoreCredentialModel } from "@/features/admin/integrations/schema/storeCredential.schema";
 import { invalidateConnectedStoresCache } from "@/features/admin/integrations/storeCache";
 import { sha256 } from "@/integrations/core/hash";
@@ -141,27 +142,34 @@ export async function GET(request: Request) {
     const mongoSession = await mongoose.startSession();
     try {
       await mongoSession.withTransaction(async () => {
+        // Reauthorization must verify every required remote subscription again.
+        await StoreWebhookModel.updateMany(
+          { connected_store_id: attempt.connected_store_id },
+          { $set: { status: "missing" } },
+          { session: mongoSession },
+        );
         const credential = await StoreCredentialModel.findOneAndUpdate(
           { connected_store_id: attempt.connected_store_id },
           {
             $set: {
               credential_type: "shopify_offline_access_token",
               access_token: token.access_token,
-              refresh_token: token.refresh_token,
+              ...(token.refresh_token ? { refresh_token: token.refresh_token } : {}),
               scopes: (token.scope || "").split(",").filter(Boolean),
               permissions: "read_write",
-              expires_at: token.expires_in
-                ? new Date(now + token.expires_in * 1000)
-                : undefined,
-              refresh_token_expires_at: token.refresh_token_expires_in
-                ? new Date(now + token.refresh_token_expires_in * 1000)
-                : undefined,
+              ...(token.expires_in ? { expires_at: new Date(now + token.expires_in * 1000) } : {}),
+              ...(token.refresh_token_expires_in ? {
+                refresh_token_expires_at: new Date(now + token.refresh_token_expires_in * 1000),
+              } : {}),
               rotated_at: new Date(),
             },
             $unset: {
               consumer_key: 1,
               consumer_secret: 1,
               revoked_at: 1,
+              ...(!token.refresh_token ? { refresh_token: 1 } : {}),
+              ...(!token.expires_in ? { expires_at: 1 } : {}),
+              ...(!token.refresh_token_expires_in ? { refresh_token_expires_at: 1 } : {}),
             },
           },
           {

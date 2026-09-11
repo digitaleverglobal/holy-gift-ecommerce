@@ -401,6 +401,7 @@ OrderSchema.virtual("items", {
 
 // Indexes for performance optimization
 OrderSchema.index({ createdAt: -1 });
+OrderSchema.index({ customer: 1, createdAt: -1 });
 OrderSchema.index({ phone: 1, createdAt: -1 });
 
 // Status and assignment indexes for filtering
