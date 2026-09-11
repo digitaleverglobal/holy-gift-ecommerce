@@ -197,6 +197,9 @@ export function buildCustomerAnalyticsPipeline(
         {
           $project: {
             invoice_id: 1,
+            shipping_address: 1,
+            district: 1,
+            variants: 1,
             createdAt: 1,
             order_status: 1,
             payment_status: 1,
