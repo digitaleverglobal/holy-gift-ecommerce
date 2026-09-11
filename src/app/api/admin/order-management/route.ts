@@ -843,7 +843,7 @@ export async function GET(request: NextRequest) {
           {
             $lookup: {
               from: "customers",
-              localField: "customer",
+              localField: needsCustomerLookup ? "customer._id" : "customer",
               foreignField: "_id",
               as: "customer_full",
               pipeline: [
