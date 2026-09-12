@@ -19,11 +19,13 @@ const STEADFAST_LOGIN_PAGE_URL = `${STEADFAST_BASE_URL}/login`;
 const STEADFAST_LOGIN_POST_URL = `${STEADFAST_BASE_URL}/login`;
 
 const DEFAULT_HEADERS = {
-  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-  "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  Accept:
+    "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
   "Accept-Language": "en-US,en;q=0.5",
   "Accept-Encoding": "gzip, deflate, br",
-  "Connection": "keep-alive",
+  Connection: "keep-alive",
   "Upgrade-Insecure-Requests": "1",
   "Sec-Fetch-Dest": "document",
   "Sec-Fetch-Mode": "navigate",
@@ -60,7 +62,9 @@ export class SteadfastService implements CourierAuthService {
       const setCookieHeaders = response.headers["set-cookie"];
       if (setCookieHeaders) {
         if (Array.isArray(setCookieHeaders)) {
-          setCookieHeaders.forEach((cookie) => this.cookieJar.setCookie(cookie));
+          setCookieHeaders.forEach((cookie) =>
+            this.cookieJar.setCookie(cookie),
+          );
         } else {
           this.cookieJar.setCookie(setCookieHeaders as string);
         }
@@ -69,7 +73,10 @@ export class SteadfastService implements CourierAuthService {
     });
   }
 
-  async loadCredentials(): Promise<{ credentials: SteadfastCredentials; authData: any } | null> {
+  async loadCredentials(): Promise<{
+    credentials: SteadfastCredentials;
+    authData: any;
+  } | null> {
     await connectToDatabase();
 
     const record = await CourierCredentialModel.findOne({
@@ -78,7 +85,8 @@ export class SteadfastService implements CourierAuthService {
       isActive: true,
     }).lean();
 
-    if (!record || typeof record !== "object" || Array.isArray(record)) return null;
+    if (!record || typeof record !== "object" || Array.isArray(record))
+      return null;
 
     return {
       credentials: record.credentials as SteadfastCredentials,
@@ -103,7 +111,7 @@ export class SteadfastService implements CourierAuthService {
             cookies,
           },
         },
-      }
+      },
     );
   }
 
@@ -123,10 +131,13 @@ export class SteadfastService implements CourierAuthService {
     this.cookieJar.clear();
 
     try {
-      const loginPageResponse = await this.client.get(STEADFAST_LOGIN_PAGE_URL, {
-        responseType: "text",
-        headers: DEFAULT_HEADERS,
-      });
+      const loginPageResponse = await this.client.get(
+        STEADFAST_LOGIN_PAGE_URL,
+        {
+          responseType: "text",
+          headers: DEFAULT_HEADERS,
+        },
+      );
 
       const html = loginPageResponse.data as string;
 
@@ -140,9 +151,14 @@ export class SteadfastService implements CourierAuthService {
       }
 
       if (!csrfToken) {
-        console.error("Steadfast login page HTML preview:", html.substring(0, 1000));
+        console.error(
+          "Steadfast login page HTML preview:",
+          html.substring(0, 1000),
+        );
         console.error("Steadfast cookies:", this.cookieJar.getAll());
-        throw new Error("Could not extract CSRF token from login page. The page structure may have changed.");
+        throw new Error(
+          "Could not extract CSRF token from login page. The page structure may have changed.",
+        );
       }
 
       this.csrfToken = csrfToken;
@@ -160,15 +176,15 @@ export class SteadfastService implements CourierAuthService {
           headers: {
             ...DEFAULT_HEADERS,
             "Content-Type": "application/x-www-form-urlencoded",
-            "Origin": STEADFAST_BASE_URL,
-            "Referer": `${STEADFAST_LOGIN_PAGE_URL}`,
+            Origin: STEADFAST_BASE_URL,
+            Referer: `${STEADFAST_LOGIN_PAGE_URL}`,
           },
           responseType: "text",
           maxRedirects: 0,
           validateStatus: (status) => status < 400,
-        }
+        },
       );
-
+      console.log("Login res", loginResponse);
       const responseText = loginResponse.data as string;
 
       // Check if login was successful by looking for redirect or specific success indicators
@@ -198,12 +214,16 @@ export class SteadfastService implements CourierAuthService {
       }
 
       if (isHTMLResponse(responseText)) {
-        if (responseText.includes("Invalid credentials") ||
-            responseText.includes("These credentials do not match our records") ||
-            responseText.includes("credentials")) {
+        if (
+          responseText.includes("Invalid credentials") ||
+          responseText.includes("These credentials do not match our records") ||
+          responseText.includes("credentials")
+        ) {
           throw new Error("Invalid email or password");
         }
-        throw new Error("Login failed: returned HTML instead of redirect. Please check your credentials.");
+        throw new Error(
+          "Login failed: returned HTML instead of redirect. Please check your credentials.",
+        );
       }
 
       throw new Error("Login failed: unexpected response");
@@ -223,7 +243,11 @@ export class SteadfastService implements CourierAuthService {
 
     const data = await this.loadCredentials();
 
-    if (data?.authData?.cookies && data?.authData?.csrfToken && data?.authData?.expiresAt) {
+    if (
+      data?.authData?.cookies &&
+      data?.authData?.csrfToken &&
+      data?.authData?.expiresAt
+    ) {
       const expiresAt = new Date(data.authData.expiresAt);
       if (expiresAt > new Date()) {
         this.csrfToken = data.authData.csrfToken;
