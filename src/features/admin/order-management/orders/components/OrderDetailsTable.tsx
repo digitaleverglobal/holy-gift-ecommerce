@@ -1293,17 +1293,6 @@ Due: ${row.original.due_amount}
       ),
     },
     {
-      id: "facebookTracking",
-      header: "Facebook Ad",
-      cell: ({ row }) => (
-        <FacebookTrackingBadge
-          tracking={row.original.facebook_tracking}
-          showDetails={true}
-        />
-      ),
-      size: 150,
-    },
-    {
       accessorKey: "nameAndNumber",
       header: "Name & Number",
       cell: ({ row }) => {
@@ -1379,6 +1368,13 @@ Due: ${row.original.due_amount}
               ) : (
                 ""
               )}
+
+              <div className="mt-1">
+                <FacebookTrackingBadge
+                  tracking={row.original.facebook_tracking}
+                  showDetails={true}
+                />
+              </div>
 
               {/* Cross-Sell Badge */}
               <div className="mt-1">

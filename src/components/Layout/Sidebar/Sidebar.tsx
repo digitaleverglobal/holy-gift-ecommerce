@@ -53,20 +53,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Filter menu items based on permissions
   const filterMenuByPermissions = useCallback(
     (items: MenuItemType[]): MenuItemType[] => {
+      const visibleItems = items
+        .filter(
+          (item) =>
+            !item.superAdminOnly || session?.user?.role === "superadmin",
+        )
+        .map((item) =>
+          item.children
+            ? { ...item, children: filterMenuByPermissions(item.children) }
+            : item,
+        );
       // Superadmin and masteradmin see everything
       if (
         session?.user?.role === "superadmin" ||
         session?.user?.role === "masteradmin"
       ) {
-        return items;
+        return visibleItems;
       }
 
-      return items
+      return visibleItems
         .map((item) => {
           // Check if item has children
-          if (item.children && item.children.length > 0) {
+          if (item.children) {
             // Recursively filter children
-            const filteredChildren = filterMenuByPermissions(item.children);
+            const filteredChildren = item.children;
 
             // If no children have permission, hide parent
             if (filteredChildren.length === 0) {

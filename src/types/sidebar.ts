@@ -7,6 +7,7 @@ export interface MenuItem {
   permission?: string | string[];
   badge?: string | number;
   isActive?: boolean;
+  superAdminOnly?: boolean;
 }
 
 export interface SidebarProps {
