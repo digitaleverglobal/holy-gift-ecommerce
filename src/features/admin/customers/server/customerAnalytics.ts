@@ -154,8 +154,10 @@ export function buildCustomerAnalyticsPipeline(
   const products = objectIds(query.product_ids);
   const statusRules = parseStatusCounts(query.status_counts);
 
+  const earlyPipeline: PipelineStage[] = Object.keys(early).length
+    ? [{ $match: early }]
+    : [];
   const pipeline: PipelineStage[] = [];
-  if (Object.keys(early).length) pipeline.push({ $match: early });
   pipeline.push({
     $lookup: {
       from: "orders",
@@ -195,6 +197,9 @@ export function buildCustomerAnalyticsPipeline(
         {
           $project: {
             invoice_id: 1,
+            shipping_address: 1,
+            district: 1,
+            variants: 1,
             createdAt: 1,
             order_status: 1,
             payment_status: 1,
@@ -468,9 +473,13 @@ export function buildCustomerAnalyticsPipeline(
         : query.product_match === "none"
           ? { $nin: products }
           : { $in: products };
-  if (Object.keys(calculated).length) pipeline.push({ $match: calculated });
+  const calculatedPipeline: PipelineStage[] = Object.keys(calculated).length
+    ? [{ $match: calculated }]
+    : [];
+  const analyticsPipeline = [...pipeline];
+  const detailPipeline: PipelineStage[] = [];
 
-  pipeline.push({
+  detailPipeline.push({
     $lookup: {
       from: "customertags",
       localField: "customer_tag",
@@ -478,7 +487,7 @@ export function buildCustomerAnalyticsPipeline(
       as: "customer_tags",
     },
   });
-  pipeline.push({
+  detailPipeline.push({
     $project: {
       courier_orders: 0,
       status_counts_array: 0,
@@ -490,19 +499,74 @@ export function buildCustomerAnalyticsPipeline(
     [query.sort]: query.order === "asc" ? 1 : -1,
     _id: 1,
   };
-  if (paginated)
-    pipeline.push({
+  // Exports retain their existing complete analytics and ordering.
+  if (!paginated)
+    return [
+      ...earlyPipeline,
+      ...analyticsPipeline,
+      ...calculatedPipeline,
+      ...detailPipeline,
+      { $sort: sort },
+    ];
+
+  const pagePipeline: PipelineStage.FacetPipelineStage[] = [
+    { $skip: (query.page - 1) * query.limit },
+    { $limit: query.limit },
+  ];
+  if (
+    !calculatedPipeline.length &&
+    ["createdAt", "name"].includes(query.sort)
+  ) {
+    // Customer-only filters and sorting need no order reads to count or page.
+    // Keep sorting before the facet so MongoDB can use a customer index.
+    return [
+      ...earlyPipeline,
+      { $sort: sort },
+      {
+        $facet: {
+          metadata: [{ $count: "total" }],
+          data: [
+            ...pagePipeline,
+            ...analyticsPipeline,
+            ...detailPipeline,
+          ] as PipelineStage.FacetPipelineStage[],
+        },
+      },
+    ];
+  }
+
+  // Analytics filters/sorts still evaluate every candidate, but full product
+  // documents are only needed for the returned page. Product membership needs
+  // items and variants only when a valid product filter is present.
+  const fullLookup = (analyticsPipeline[0] as PipelineStage.Lookup).$lookup;
+  const summaryLookup: PipelineStage.Lookup = {
+    $lookup: {
+      ...fullLookup,
+      pipeline: fullLookup.pipeline!.filter((stage) => {
+        if (!("$lookup" in stage)) return true;
+        return products.length > 0 && stage.$lookup.from !== "products";
+      }),
+    },
+  };
+  return [
+    ...earlyPipeline,
+    summaryLookup,
+    ...analyticsPipeline.slice(1),
+    ...calculatedPipeline,
+    // Do not carry order arrays through the sort or count facet.
+    { $project: { orders: 0, courier_orders: 0, status_counts_array: 0 } },
+    {
       $facet: {
         metadata: [{ $count: "total" }],
         data: [
           { $sort: sort },
-          { $skip: (query.page - 1) * query.limit },
-          { $limit: query.limit },
-        ],
+          ...pagePipeline,
+          ...analyticsPipeline,
+          ...detailPipeline,
+        ] as PipelineStage.FacetPipelineStage[],
       },
-    });
-  else pipeline.push({ $sort: sort });
-  return pipeline;
+    },
+  ];
 }
 
 export async function queryCustomerAnalytics(

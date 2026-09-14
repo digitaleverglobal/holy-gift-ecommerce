@@ -134,6 +134,17 @@ export interface IOrder {
     | "woocommerce_webhook"
     | "shopify_webhook"
     | "courier";
+  outbound_fulfillment_status?:
+    | "pending"
+    | "processing"
+    | "succeeded"
+    | "needs_review"
+    | "failed";
+  outbound_fulfillment_trigger?: "steadfast_webhook" | "manual_status_update";
+  outbound_fulfillment_requested_at?: Date;
+  outbound_fulfillment_synced_at?: Date;
+  outbound_fulfillment_error?: string;
+  external_fulfillment_ids?: string[];
   customer_snapshot?: {
     external_customer_id?: string;
     name?: string;

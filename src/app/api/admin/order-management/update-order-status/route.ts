@@ -16,6 +16,7 @@ import {
 } from "@/lib/errors/error-handler";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
+import { requestExternalOrderFulfillment } from "@/integrations/fulfillment/requestFulfillment";
 // ═══════════════════════════════════════════════════════════════
 // 🆕 NEW: Auto Follow-up Service
 // ═══════════════════════════════════════════════════════════════
@@ -234,7 +235,7 @@ async function updateOrderItemsStock(
         error,
       );
       stockUpdateResults.push({
-        variantId: item.product_variant_id.toString(),
+        variantId: item.product_variant_id?.toString() || "unmapped",
         error: error instanceof Error ? error.message : "Unknown error",
         operation,
         reason,
@@ -249,7 +250,8 @@ async function updateOrderItemsStock(
         entityId: orderId,
         description: `Failed to ${operation} stock for product variant ${item.product_variant_id} - ${reason}`,
         metadata: {
-          productVariantId: item.product_variant_id.toString(),
+          productVariantId:
+            item.product_variant_id?.toString() || "unmapped",
           operation,
           quantity: item.quantity,
           error: error instanceof Error ? error.message : "Unknown error",
@@ -1177,6 +1179,17 @@ export async function PUT(req: Request) {
     order.order_status = status;
     order.order_status_added_at = new Date(); // Add timestamp when status is updated
     await order.save();
+
+    const fulfillmentStatuses = new Set(["delivered", "completed"]);
+    if (
+      fulfillmentStatuses.has(newActsAs) &&
+      !fulfillmentStatuses.has(oldActsAs)
+    ) {
+      await requestExternalOrderFulfillment({
+        orderId: order._id,
+        trigger: "manual_status_update",
+      });
+    }
 
     return createSuccessResponse(
       order,

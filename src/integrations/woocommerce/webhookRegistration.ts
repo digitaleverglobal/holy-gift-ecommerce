@@ -1,4 +1,5 @@
 import "server-only";
+import { sameWebhookPath } from "@/integrations/core/webhookIdentity";
 import { randomBytes } from "node:crypto";
 import { ConnectedStoreModel } from "@/features/admin/integrations/schema/connectedStore.schema";
 import { StoreWebhookModel } from "@/features/admin/integrations/schema/storeWebhook.schema";
@@ -39,12 +40,21 @@ export async function registerWooWebhooks(connectedStoreId: string) {
     store.normalized_url,
     await loadWooCredentials(connectedStoreId),
   );
-  const current = await client.get<WooWebhookRecord[]>("webhooks", {
-    per_page: 100,
-  });
+  const remoteWebhooks: WooWebhookRecord[] = [];
+  let page = 1;
+  let totalPages = 1;
+  do {
+    const current = await client.get<WooWebhookRecord[]>("webhooks", {
+      per_page: 100,
+      page,
+    });
+    remoteWebhooks.push(...current.data);
+    totalPages = Number(current.headers.get("x-wp-totalpages") || 1);
+    page++;
+  } while (page <= totalPages);
   integrationLog("woocommerce.remote_webhooks_received", {
     store_id: connectedStoreId,
-    remote_webhooks: current.data.length,
+    remote_webhooks: remoteWebhooks.length,
   });
 
   for (const topic of WOO_WEBHOOK_TOPICS) {
@@ -52,11 +62,12 @@ export async function registerWooWebhooks(connectedStoreId: string) {
       connected_store_id: store._id,
       topic,
     });
-    const ownedRemote = current.data.find(
+    const ownedRemote = remoteWebhooks.find(
       (item) =>
         item.topic === topic &&
-        item.delivery_url === deliveryUrl &&
-        item.name.startsWith("Holy Gift Commerce:"),
+        (String(item.id) === local?.external_webhook_id ||
+          (item.name.startsWith("Holy Gift Commerce:") &&
+            sameWebhookPath(item.delivery_url, deliveryUrl))),
     );
     const secret = randomBytes(32).toString("base64url");
     const body = {

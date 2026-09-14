@@ -1,9 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import {
   AlertTriangle,
-  ChevronDown,
-  ChevronUp,
+  X,
   Clock,
   Coffee,
   LogOut,
@@ -49,47 +49,67 @@ export function EmployeeTimeTracker() {
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [tick, setTick] = useState(Date.now());
   const activityAt = useRef(Date.now());
   const sessionReceivedAt = useRef(Date.now());
   const idleSent = useRef(false);
   const mounted = useRef(true);
+  const launcherRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef({
     active: false,
     moved: false,
+    startX: 0,
+    startY: 0,
     offsetX: 0,
     offsetY: 0,
   });
-  const [position, setPosition] = useState<{ x: number; y: number } | null>(
-    null,
-  );
+  const [iconPosition, setIconPosition] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+  const [panelPosition, setPanelPosition] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+  const position = expanded ? panelPosition : iconPosition;
+  const setPosition = expanded ? setPanelPosition : setIconPosition;
 
   const clampPosition = useCallback((x: number, y: number) => {
-    const width = containerRef.current?.offsetWidth || 320;
-    const height = containerRef.current?.offsetHeight || 180;
+    const width = containerRef.current?.offsetWidth || 64;
+    const height = containerRef.current?.offsetHeight || 64;
     return {
       x: Math.max(8, Math.min(x, window.innerWidth - width - 8)),
       y: Math.max(8, Math.min(y, window.innerHeight - height - 8)),
     };
   }, []);
 
-  const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+  const startDrag = (event: React.PointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
     dragRef.current = {
       active: true,
       moved: false,
+      startX: event.clientX,
+      startY: event.clientY,
       offsetX: event.clientX - rect.left,
       offsetY: event.clientY - rect.top,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
-  const moveDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+  const moveDrag = (event: React.PointerEvent<HTMLElement>) => {
     if (!dragRef.current.active) return;
+    if (
+      !dragRef.current.moved &&
+      Math.hypot(
+        event.clientX - dragRef.current.startX,
+        event.clientY - dragRef.current.startY,
+      ) < 5
+    )
+      return;
     const next = clampPosition(
       event.clientX - dragRef.current.offsetX,
       event.clientY - dragRef.current.offsetY,
@@ -98,20 +118,48 @@ export function EmployeeTimeTracker() {
     setPosition(next);
   };
 
-  const endDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+  const endDrag = (event: React.PointerEvent<HTMLElement>) => {
     if (!dragRef.current.active) return;
     dragRef.current.active = false;
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
   };
 
-  const toggleExpanded = () => {
+  const openAttendance = () => {
     if (dragRef.current.moved) {
       dragRef.current.moved = false;
       return;
     }
-    setExpanded((value) => !value);
+    setPanelPosition(iconPosition);
+    setExpanded(true);
   };
+  const closeAttendance = () => {
+    setExpanded(false);
+    requestAnimationFrame(() => launcherRef.current?.focus());
+  };
+  const closeButton = (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="h-7 w-7 shrink-0"
+      aria-label="Close attendance"
+      title="Close attendance"
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={closeAttendance}
+    >
+      <X className="h-4 w-4" />
+    </Button>
+  );
+
+  useEffect(() => {
+    setPosition((current) =>
+      current ? clampPosition(current.x, current.y) : current,
+    );
+  }, [expanded, session?.status, error, settings, clampPosition, setPosition]);
+
+  useEffect(() => {
+    if (expanded) containerRef.current?.focus({ preventScroll: true });
+  }, [expanded]);
 
   const request = useCallback(
     async <T,>(url: string, init?: RequestInit): Promise<ApiResult<T>> => {
@@ -189,7 +237,7 @@ export function EmployeeTimeTracker() {
       try {
         const parsed = JSON.parse(savedPosition) as { x?: number; y?: number };
         if (Number.isFinite(parsed.x) && Number.isFinite(parsed.y))
-          setPosition(clampPosition(parsed.x!, parsed.y!));
+          setIconPosition(clampPosition(parsed.x!, parsed.y!));
       } catch {
         localStorage.removeItem("attendance-widget-position");
       }
@@ -213,14 +261,14 @@ export function EmployeeTimeTracker() {
       );
     window.addEventListener("resize", keepOnScreen);
     return () => window.removeEventListener("resize", keepOnScreen);
-  }, [clampPosition]);
+  }, [clampPosition, setPosition]);
   useEffect(() => {
-    if (position)
+    if (iconPosition)
       localStorage.setItem(
         "attendance-widget-position",
-        JSON.stringify(position),
+        JSON.stringify(iconPosition),
       );
-  }, [position]);
+  }, [iconPosition]);
   useEffect(() => {
     if (!expanded || !position) return;
     const frame = window.requestAnimationFrame(() =>
@@ -319,11 +367,65 @@ export function EmployeeTimeTracker() {
     [session, tick],
   );
   if (allowed === false) return null;
+  if (!expanded && ((allowed === true && settings) || error))
+    return (
+      <div
+        ref={containerRef}
+        className="fixed z-50 h-16 w-16"
+        style={
+          position
+            ? { left: position.x, top: position.y }
+            : { right: 16, bottom: 16 }
+        }
+      >
+        <Button
+          ref={launcherRef}
+          variant="ghost"
+          size="icon"
+          className="relative h-16 w-16 touch-none rounded-full bg-transparent transition-transform hover:scale-105 hover:bg-transparent active:scale-95 dark:hover:bg-transparent"
+          aria-label="Open attendance"
+          aria-expanded={false}
+          aria-controls="attendance-panel"
+          title="Attendance · Click to open, drag to move"
+          onPointerDown={startDrag}
+          onPointerMove={moveDrag}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onClick={openAttendance}
+        >
+          <Image
+            src="/3d-alarm.svg"
+            alt=""
+            width={64}
+            height={64}
+            unoptimized
+            draggable={false}
+            className="pointer-events-none select-none"
+          />
+          {(session || error) && (
+            <span
+              aria-hidden="true"
+              className={`absolute right-0 top-0 h-3 w-3 rounded-full border-2 border-background ${error ? "bg-red-500" : session?.status === "active" ? "bg-emerald-500" : "bg-amber-400"}`}
+            />
+          )}
+        </Button>
+      </div>
+    );
   if (error && (!settings || allowed !== true))
     return (
       <div
         ref={containerRef}
-        className="fixed z-50 w-80 max-w-[calc(100vw-2rem)]"
+        className="fixed z-50 w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        id="attendance-panel"
+        tabIndex={-1}
+        role="region"
+        aria-label="Attendance"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            closeAttendance();
+          }
+        }}
         style={
           position
             ? { left: position.x, top: position.y }
@@ -338,8 +440,11 @@ export function EmployeeTimeTracker() {
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
           >
-            <CardTitle className="flex items-center gap-2 text-sm text-red-700">
-              <AlertTriangle className="h-4 w-4" /> Attendance unavailable
+            <CardTitle className="flex items-center justify-between gap-2 text-sm text-red-700">
+              <span className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4" /> Attendance unavailable
+              </span>
+              {closeButton}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -360,7 +465,17 @@ export function EmployeeTimeTracker() {
     return (
       <div
         ref={containerRef}
-        className="fixed z-50 w-80 max-w-[calc(100vw-2rem)]"
+        className="fixed z-50 w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        id="attendance-panel"
+        tabIndex={-1}
+        role="region"
+        aria-label="Attendance"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            closeAttendance();
+          }
+        }}
         style={
           position
             ? { left: position.x, top: position.y }
@@ -375,9 +490,12 @@ export function EmployeeTimeTracker() {
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
           >
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <Clock className="h-4 w-4" />
-              Attendance
+            <CardTitle className="flex items-center justify-between gap-2 text-sm">
+              <span className="flex items-center gap-2">
+                <Clock className="h-4 w-4" />
+                Attendance
+              </span>
+              {closeButton}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -412,7 +530,17 @@ export function EmployeeTimeTracker() {
   return (
     <div
       ref={containerRef}
-      className="fixed z-50 w-80 max-w-[calc(100vw-2rem)]"
+      className="fixed z-50 w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto"
+      id="attendance-panel"
+      tabIndex={-1}
+      role="region"
+      aria-label="Attendance"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          closeAttendance();
+        }
+      }}
       style={
         position
           ? { left: position.x, top: position.y }
@@ -426,18 +554,13 @@ export function EmployeeTimeTracker() {
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
-          onClick={toggleExpanded}
         >
           <CardTitle className="flex items-center justify-between text-sm">
             <span className="flex items-center gap-2">
               <Clock className="h-4 w-4" />
               Attendance
             </span>
-            {expanded ? (
-              <ChevronDown className="h-4 w-4" />
-            ) : (
-              <ChevronUp className="h-4 w-4" />
-            )}
+            {closeButton}
           </CardTitle>
         </CardHeader>
         {expanded && (

@@ -201,8 +201,8 @@ export function CustomerTable({
     router.push(`/admin/customer-management/customers/edit/${customerId}`);
   };
 
-  const handleViewOrders = (customerId: string) => {
-    router.push(`/admin/order-management?query=${customerId}`);
+  const handleViewOrders = (phone: string) => {
+    router.push(`/admin/order-management?${new URLSearchParams({ query: phone })}`);
   };
 
   const handleDelete = (customerId: string) => {

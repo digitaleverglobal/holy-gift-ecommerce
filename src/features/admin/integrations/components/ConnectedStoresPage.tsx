@@ -179,6 +179,9 @@ export default function ConnectedStoresPage() {
   const [connecting, setConnecting] = useState(false);
   const [changingStoreId, setChangingStoreId] = useState<string | null>(null);
   const [syncingStoreId, setSyncingStoreId] = useState<string | null>(null);
+  const [reconnecting, setReconnecting] = useState<StoreRecord | null>(null);
+  const [reconnectingStoreId, setReconnectingStoreId] = useState<string | null>(null);
+  const [reconnectError, setReconnectError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<StoreRecord | null>(null);
   const [deletingStoreId, setDeletingStoreId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -392,6 +395,33 @@ export default function ConnectedStoresPage() {
     }
   }
 
+  async function reconnectStore(store: StoreRecord) {
+    if (store.platform === "custom" || reconnectingStoreId) return;
+    setReconnectingStoreId(store._id);
+    setReconnectError(null);
+    try {
+      const response = await fetch(
+        `/api/admin/connected-stores/${store.platform}/connect`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            store_url: store.normalized_url,
+            reconnect_store_id: store._id,
+          }),
+        },
+      );
+      const body = await response.json();
+      if (!response.ok || !body.data?.authorize_url)
+        throw new Error(body.message || "Unable to reconnect store");
+      window.location.assign(body.data.authorize_url);
+    } catch (error) {
+      setReconnectError(error instanceof Error ? error.message : "Unable to reconnect store");
+      setReconnectingStoreId(null);
+      await loadStores();
+    }
+  }
+
   async function removeStore(store: StoreRecord) {
     setDeletingStoreId(store._id);
     try {
@@ -563,7 +593,7 @@ export default function ConnectedStoresPage() {
             <CardContent>
               <form
                 onSubmit={connectStore}
-                className="grid gap-4 lg:grid-cols-[220px_1fr_1fr_auto] lg:items-end"
+                className="grid gap-4 lg:grid-cols-[220px_1fr_1fr_auto] lg:items-start"
               >
                 <div className="space-y-2">
                   <Label htmlFor="channel">Store type</Label>
@@ -571,7 +601,7 @@ export default function ConnectedStoresPage() {
                     value={channel}
                     onValueChange={(value) => setChannel(value as Channel)}
                   >
-                    <SelectTrigger id="channel" className="w-full">
+                    <SelectTrigger id="channel" className="h-10 w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -589,6 +619,7 @@ export default function ConnectedStoresPage() {
                   </Label>
                   <Input
                     id="store-url"
+                    className="h-10"
                     type={channel === "shopify" ? "text" : "url"}
                     placeholder={
                       channel === "shopify"
@@ -605,6 +636,7 @@ export default function ConnectedStoresPage() {
                   <Label htmlFor="display-name">Display name</Label>
                   <Input
                     id="display-name"
+                    className="h-10"
                     placeholder="Optional internal name"
                     value={displayName}
                     onChange={(event) => setDisplayName(event.target.value)}
@@ -613,6 +645,7 @@ export default function ConnectedStoresPage() {
                 </div>
                 <Button
                   type="submit"
+                  className="h-10 lg:mt-7"
                   disabled={connecting || channel === "custom"}
                 >
                   {connecting ? (
@@ -702,7 +735,7 @@ export default function ConnectedStoresPage() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                disabled={changingStoreId === store._id}
+                                disabled={changingStoreId === store._id || reconnectingStoreId === store._id || deletingStoreId === store._id}
                                 aria-label={`Actions for ${store.display_name}`}
                               >
                                 {changingStoreId === store._id ? (
@@ -735,6 +768,15 @@ export default function ConnectedStoresPage() {
                                   }
                                 />{" "}
                                 Sync products
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={store.platform === "custom" || Boolean(reconnectingStoreId)}
+                                onSelect={() => {
+                                  setReconnectError(null);
+                                  setReconnecting(store);
+                                }}
+                              >
+                                <RefreshCw /> Reconnect store
                               </DropdownMenuItem>
                               <DropdownMenuItem asChild>
                                 <a
@@ -872,7 +914,12 @@ export default function ConnectedStoresPage() {
                                 {product.name}
                               </p>
                               <p className="text-xs text-muted-foreground">
-                                Woo ID {product.external_product_id}
+                                {selectedStorePlatform === "shopify"
+                                  ? "Shopify ID"
+                                  : selectedStorePlatform === "woocommerce"
+                                    ? "Woo ID"
+                                    : "External ID"}{" "}
+                                {product.external_product_id}
                               </p>
                             </div>
                           </div>
@@ -1062,6 +1109,41 @@ export default function ConnectedStoresPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={Boolean(reconnecting)}
+        onOpenChange={(open) => {
+          if (!open && !reconnectingStoreId) setReconnecting(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Reconnect {reconnecting?.display_name || "this store"}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              You will be taken to {reconnecting?.platform === "shopify" ? "Shopify" : "WooCommerce"} to
+              authorize access again. After approval, we will repair missing or disabled
+              webhooks, update the connection, refresh products, and enable order processing.
+              Existing orders and product mappings will be preserved.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {reconnectError && <p role="alert" className="text-sm text-destructive">{reconnectError}</p>}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={Boolean(reconnectingStoreId)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={Boolean(reconnectingStoreId)}
+              onClick={(event) => {
+                event.preventDefault();
+                if (reconnecting) void reconnectStore(reconnecting);
+              }}
+            >
+              {reconnectingStoreId && <Loader2 className="animate-spin" />}
+              {reconnectingStoreId ? "Opening store…" : "Reconnect store"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog
         open={Boolean(removing)}

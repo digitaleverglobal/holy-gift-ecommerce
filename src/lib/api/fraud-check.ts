@@ -284,3 +284,13 @@ export const fetchBatchFraudCheck = async (
 export const clearFraudCheckCache = () => {
   fraudCheckCache.clear();
 };
+
+/** Fresh, cancellable read for visible order rows; does not use shared caches. */
+export async function fetchFreshFraudCheck(phone: string, signal: AbortSignal): Promise<FraudCheckResult> {
+  const response = await fetch(`/api/fraud-check?phone=${encodeURIComponent(phone)}`, { cache: "no-store", signal });
+  if (!response.ok) throw new Error("Unable to load courier history");
+  const result = await response.json();
+  const data = result.data || result;
+  if (!Array.isArray(data.results)) throw new Error("Invalid courier history response");
+  return aggregateFraudCheckResults(data, phone);
+}

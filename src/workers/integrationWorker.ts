@@ -25,6 +25,7 @@ import {
 } from "@/integrations/core/logger";
 import { processWooIntegrationJob } from "@/integrations/woocommerce/jobProcessor";
 import { processShopifyIntegrationJob } from "@/integrations/shopify/jobProcessor";
+import { processOrderFulfillmentJob } from "@/integrations/fulfillment/jobProcessor";
 
 async function recordStoreFailure(
   record: IIntegrationJob | null,
@@ -33,7 +34,8 @@ async function recordStoreFailure(
   if (
     !record ||
     record.job_type === "woocommerce_webhook_event" ||
-    record.job_type === "shopify_webhook_event"
+    record.job_type === "shopify_webhook_event" ||
+    record.job_type === "order_fulfillment"
   ) return;
   const message =
     error instanceof Error ? error.message : "Unknown integration error";
@@ -129,7 +131,9 @@ async function processQueueJob(
   });
 
   try {
-    if (record.job_type.startsWith("shopify_")) {
+    if (record.job_type === "order_fulfillment") {
+      await processOrderFulfillmentJob(record);
+    } else if (record.job_type.startsWith("shopify_")) {
       await processShopifyIntegrationJob(record);
     } else {
       await processWooIntegrationJob(record);

@@ -162,6 +162,19 @@ const OrderSchema = new Schema<IOrderDoc>(
       ],
       default: "internal",
     },
+    outbound_fulfillment_status: {
+      type: String,
+      enum: ["pending", "processing", "succeeded", "needs_review", "failed"],
+      index: true,
+    },
+    outbound_fulfillment_trigger: {
+      type: String,
+      enum: ["steadfast_webhook", "manual_status_update"],
+    },
+    outbound_fulfillment_requested_at: Date,
+    outbound_fulfillment_synced_at: Date,
+    outbound_fulfillment_error: { type: String, maxlength: 2000 },
+    external_fulfillment_ids: { type: [String], default: undefined },
     pos_id: { type: Schema.Types.ObjectId, ref: "POSSession" }, // for pos orders
     pre_order_id: { type: Schema.Types.ObjectId, ref: "PreOrder" }, // for pre-orders
 
@@ -388,6 +401,7 @@ OrderSchema.virtual("items", {
 
 // Indexes for performance optimization
 OrderSchema.index({ createdAt: -1 });
+OrderSchema.index({ customer: 1, createdAt: -1 });
 OrderSchema.index({ phone: 1, createdAt: -1 });
 
 // Status and assignment indexes for filtering

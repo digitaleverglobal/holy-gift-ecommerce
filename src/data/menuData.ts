@@ -395,6 +395,12 @@ export const menuData: MenuItem[] = [
     icon: "Settings",
     children: [
       {
+        id: "api-settings",
+        label: "API",
+        href: "/admin/settings/api",
+        superAdminOnly: true,
+      },
+      {
         id: "general-settings",
         label: "General ",
         href: "/admin/settings/general",

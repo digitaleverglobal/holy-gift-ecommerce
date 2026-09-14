@@ -16,6 +16,7 @@ import { ProductVariantModel } from "@/database/models";
 import { OrderNoteModel } from "@/features/admin/orders/schema/noteSchema";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import type { IOrderDetailsResponse } from "@/features/admin/order-details/types/api-types";
+import { requestExternalOrderFulfillment } from "@/integrations/fulfillment/requestFulfillment";
 
 // GET - Get single order details
 export async function GET(
@@ -408,6 +409,20 @@ export async function PATCH(
       new: true,
       runValidators: true,
     }).lean();
+
+    const fulfillmentStatuses = new Set(["delivered", "completed"]);
+    const oldStatus = existingOrder.order_status.toLowerCase();
+    const newStatus = validatedData.order_status?.toLowerCase();
+    if (
+      newStatus &&
+      fulfillmentStatuses.has(newStatus) &&
+      !fulfillmentStatuses.has(oldStatus)
+    ) {
+      await requestExternalOrderFulfillment({
+        orderId: existingOrder._id,
+        trigger: "manual_status_update",
+      });
+    }
 
     return NextResponse.json({
       status: true,

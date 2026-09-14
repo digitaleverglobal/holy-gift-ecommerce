@@ -5,6 +5,7 @@ import { z } from "zod";
 import { connectToDatabase } from "@/database/db";
 import { ConnectedStoreModel } from "@/features/admin/integrations/schema/connectedStore.schema";
 import { StoreConnectionAttemptModel } from "@/features/admin/integrations/schema/storeConnectionAttempt.schema";
+import { StoreCredentialModel } from "@/features/admin/integrations/schema/storeCredential.schema";
 import { invalidateConnectedStoresCache } from "@/features/admin/integrations/storeCache";
 import { sha256 } from "@/integrations/core/hash";
 import { getPublicIntegrationOrigin } from "@/integrations/core/publicIntegrationOrigin";
@@ -17,6 +18,7 @@ import { normalizeShopifyDomain } from "@/integrations/shopify/safeShopDomain";
 import { getServerAuthSession } from "@/lib/authOptions";
 
 const inputSchema = z.object({
+  reconnect_store_id: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
   store_url: z.string().trim().min(3).max(255),
   display_name: z.string().trim().min(2).max(150).optional(),
 });
@@ -42,12 +44,36 @@ export async function POST(request: Request) {
     const existing = await ConnectedStoreModel.findOne({
       platform: "shopify",
       normalized_url: normalizedUrl,
-    });
-    if (existing && ["active", "syncing", "paused"].includes(existing.status)) {
+    }).select("+public_webhook_key");
+    if (
+      input.reconnect_store_id &&
+      existing?._id.toString() !== input.reconnect_store_id
+    ) {
       return NextResponse.json(
-        { success: false, message: "This Shopify store is already connected" },
-        { status: 409 },
+        { success: false, message: "The store to reconnect was not found" },
+        { status: 404 },
       );
+    }
+    if (
+      !input.reconnect_store_id &&
+      existing &&
+      ["active", "syncing", "paused"].includes(existing.status)
+    ) {
+      const credential = await StoreCredentialModel.findOne({
+        connected_store_id: existing._id,
+      })
+        .select("scopes revoked_at")
+        .lean();
+      const grantedScopes = new Set(credential?.scopes || []);
+      const needsScopeUpgrade =
+        Boolean(credential?.revoked_at) ||
+        SHOPIFY_SCOPES.some((scope) => !grantedScopes.has(scope));
+      if (!needsScopeUpgrade) {
+        return NextResponse.json(
+          { success: false, message: "This Shopify store is already connected" },
+          { status: 409 },
+        );
+      }
     }
     if (existing) {
       await StoreConnectionAttemptModel.updateMany(
@@ -57,12 +83,15 @@ export async function POST(request: Request) {
     }
     const store = existing || new ConnectedStoreModel();
     store.display_name =
-      input.display_name || domain.replace(/\.myshopify\.com$/, "");
+      input.display_name ||
+      existing?.display_name ||
+      domain.replace(/\.myshopify\.com$/, "");
     store.platform = "shopify";
     store.normalized_url = normalizedUrl;
     store.status = "connecting";
     store.is_active = true;
-    store.public_webhook_key = randomBytes(24).toString("base64url");
+    store.public_webhook_key ||= randomBytes(24).toString("base64url");
+    store.disconnected_at = undefined;
     store.api_version = SHOPIFY_API_VERSION;
     store.initial_sync = { products: "pending", orders: "webhook_only" };
     store.connected_by = new mongoose.Types.ObjectId(session.user._id);

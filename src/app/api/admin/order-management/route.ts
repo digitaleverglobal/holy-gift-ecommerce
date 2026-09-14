@@ -1,3 +1,4 @@
+import { parseDetailIds, summarizeOrderFacet } from "@/features/admin/order-management/orders/server/summaryOrders";
 import type { NextRequest } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
@@ -16,6 +17,11 @@ import { Console } from "console";
 import { AdminModel } from "@/database/models";
 import { fetchFraudCheckServer } from "@/lib/fraud-check/serverFetchFraudCheck";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import { orderItemLookup } from "@/features/admin/order-management/orders/server/orderItemLookup";
+import {
+  hydrateOrderItems,
+  lightweightOrderItemLookup,
+} from "@/features/admin/order-management/orders/server/batchOrderItems";
 
 // ⚡ CRITICAL PERFORMANCE INDEXES - Ensure these exist in MongoDB:
 // Priority 1 (Most Important - Apply These First):
@@ -111,6 +117,8 @@ export async function GET(request: NextRequest) {
 
     const url = new URL(request.url);
     const params = url.searchParams;
+    const detailIds = parseDetailIds(params.get("detailIds"));
+    const summaryOnly = params.get("view") === "summary" && !detailIds;
 
     // Build merged object with only present keys (all optional)
     const merged: Record<string, string> = {};
@@ -463,6 +471,7 @@ export async function GET(request: NextRequest) {
     // 🎯 STEP 1: Apply ALL simple filters first (no lookups needed)
     // This dramatically reduces the number of documents before expensive operations
     const earlyMatchStage: any = {};
+    if (detailIds) earlyMatchStage._id = { $in: detailIds.map((id) => new mongoose.Types.ObjectId(id)) };
 
     // Copy all filters that don't require lookups
     if (matchStage.order_status)
@@ -816,6 +825,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Operational rollback: set ORDER_MANAGEMENT_BATCH_ITEMS=false to retain
+    // the legacy query at every page size. This does not cache any order data.
+    const useBatchedItems =
+      !summaryOnly && limit > 100 && process.env.ORDER_MANAGEMENT_BATCH_ITEMS !== "false";
+
     // 🎯 STEP 7: PAGINATION with Facet (count + paginated data)
     // This limits how many documents we process in expensive lookups
     pipeline.push({
@@ -829,7 +843,7 @@ export async function GET(request: NextRequest) {
           {
             $lookup: {
               from: "customers",
-              localField: "customer",
+              localField: needsCustomerLookup ? "customer._id" : "customer",
               foreignField: "_id",
               as: "customer_full",
               pipeline: [
@@ -854,188 +868,8 @@ export async function GET(request: NextRequest) {
               preserveNullAndEmptyArrays: true,
             },
           },
-          // Order items with nested product lookups - ONLY for paginated results
-          {
-            $lookup: {
-              from: "orderitems",
-              localField: "_id",
-              foreignField: "order_id",
-              as: "items",
-              pipeline: [
-                {
-                  $lookup: {
-                    from: "productvariants",
-                    localField: "product_variant_id",
-                    foreignField: "_id",
-                    as: "product_variant_id",
-                    pipeline: [
-                      {
-                        $lookup: {
-                          from: "products",
-                          localField: "product_id",
-                          foreignField: "_id",
-                          as: "product_id",
-                          pipeline: [
-                            {
-                              $project: {
-                                title: 1,
-                                slug: 1,
-                                images: { $slice: ["$images", 1] },
-                                regular_price: 1,
-                                special_price: 1,
-                              },
-                            },
-                          ],
-                        },
-                      },
-                      {
-                        $unwind: {
-                          path: "$product_id",
-                          preserveNullAndEmptyArrays: true,
-                        },
-                      },
-                      {
-                        $project: {
-                          SKU: 1,
-                          special_price: 1,
-                          regular_price: 1,
-                          stock: 1,
-                          image_url: 1,
-                          product_id: 1,
-                        },
-                      },
-                    ],
-                  },
-                },
-                {
-                  $unwind: {
-                    path: "$product_variant_id",
-                    preserveNullAndEmptyArrays: true,
-                  },
-                },
-                // Lookup variant attributes
-                {
-                  $lookup: {
-                    from: "variantattributes",
-                    let: { variantId: "$product_variant_id._id" },
-                    pipeline: [
-                      {
-                        $match: {
-                          $expr: { $eq: ["$variant_id", "$$variantId"] },
-                        },
-                      },
-                      {
-                        $lookup: {
-                          from: "attributes",
-                          localField: "attribute_id",
-                          foreignField: "_id",
-                          as: "attribute_id",
-                          pipeline: [
-                            {
-                              $project: {
-                                attribute_name: 1,
-                              },
-                            },
-                          ],
-                        },
-                      },
-                      {
-                        $unwind: {
-                          path: "$attribute_id",
-                          preserveNullAndEmptyArrays: true,
-                        },
-                      },
-                      {
-                        $lookup: {
-                          from: "attributeitems",
-                          localField: "attribute_item_id",
-                          foreignField: "_id",
-                          as: "attribute_item_id",
-                          pipeline: [
-                            {
-                              $project: {
-                                item_name: 1,
-                              },
-                            },
-                          ],
-                        },
-                      },
-                      {
-                        $unwind: {
-                          path: "$attribute_item_id",
-                          preserveNullAndEmptyArrays: true,
-                        },
-                      },
-                      {
-                        $project: {
-                          _id: 1,
-                          attribute_name: "$attribute_id.attribute_name",
-                          item_name: "$attribute_item_id.item_name",
-                        },
-                      },
-                    ],
-                    as: "attributes",
-                  },
-                },
-                // Woo/custom order items retain immutable snapshots even when
-                // no internal ProductVariant mapping exists. Adapt those
-                // snapshots to the table's existing populated-variant shape.
-                {
-                  $set: {
-                    product_variant_id: {
-                      $ifNull: [
-                        "$product_variant_id",
-                        {
-                          SKU: { $ifNull: ["$sku_snapshot", ""] },
-                          special_price: "$unit_price",
-                          regular_price: "$unit_price",
-                          stock: null,
-                          image_url: {
-                            $cond: [
-                              { $ifNull: ["$image_snapshot", false] },
-                              ["$image_snapshot"],
-                              [],
-                            ],
-                          },
-                          product_id: {
-                            title: {
-                              $ifNull: [
-                                "$product_title_snapshot",
-                                "External store item",
-                              ],
-                            },
-                            images: {
-                              $cond: [
-                                { $ifNull: ["$image_snapshot", false] },
-                                ["$image_snapshot"],
-                                [],
-                              ],
-                            },
-                          },
-                        },
-                      ],
-                    },
-                  },
-                },
-                {
-                  $project: {
-                    quantity: 1,
-                    unit_price: 1,
-                    subtotal: 1,
-                    grand_total: 1,
-                    product_variant_id: 1,
-                    attributes: 1,
-                    product_title_snapshot: 1,
-                    sku_snapshot: 1,
-                    image_snapshot: 1,
-                    selected_attributes_snapshot: 1,
-                    mapping_status: 1,
-                  },
-                },
-                { $limit: 5 }, // Limit items per order
-              ],
-            },
-          },
+          // Keep small pages on the original path; batch repeated variants on large pages.
+          useBatchedItems ? lightweightOrderItemLookup : orderItemLookup,
           // Order source lookup
           {
             $lookup: {
@@ -1353,6 +1187,11 @@ export async function GET(request: NextRequest) {
       },
     });
 
+    if (summaryOnly) {
+      const index = pipeline.findIndex((stage) => stage.$facet);
+      pipeline[index] = summarizeOrderFacet(pipeline[index]);
+    }
+
     // Execute aggregation
     console.log(
       "⚡ Executing OPTIMIZED aggregation with",
@@ -1366,8 +1205,52 @@ export async function GET(request: NextRequest) {
     );
 
     let result;
+    let itemStrategy = summaryOnly ? "summary" : useBatchedItems ? "batch" : "legacy";
+    let itemHydrationMs = 0;
+    const aggregationStartedAt = performance.now();
+    let aggregationMs = 0;
     try {
       result = await OrderModel.aggregate(pipeline);
+      aggregationMs = performance.now() - aggregationStartedAt;
+      if (useBatchedItems) {
+        let hydrated = false;
+        const hydrationStartedAt = performance.now();
+        try {
+          hydrated = await hydrateOrderItems(
+            result[0]?.data || [],
+            async (stages) =>
+              OrderModel.db
+                .collection("orderitems")
+                .aggregate<{ _id: unknown }>(stages)
+                .toArray(),
+          );
+        } catch {
+          // Retry the complete legacy query below instead of returning partial items.
+          console.warn("Order item batching failed; retrying the legacy query");
+        }
+        itemHydrationMs = performance.now() - hydrationStartedAt;
+        if (!hydrated) {
+          itemStrategy = "fallback";
+          const legacyPipeline = pipeline.map((stage) =>
+            stage.$facet
+              ? {
+                  ...stage,
+                  $facet: {
+                    ...stage.$facet,
+                    data: stage.$facet.data.map((itemStage: any) =>
+                      itemStage === lightweightOrderItemLookup
+                        ? orderItemLookup
+                        : itemStage,
+                    ),
+                  },
+                }
+              : stage,
+          );
+          const retryStartedAt = performance.now();
+          result = await OrderModel.aggregate(legacyPipeline);
+          aggregationMs += performance.now() - retryStartedAt;
+        }
+      }
     } catch (aggregationError) {
       console.error("🚀 Aggregation Error:", aggregationError);
       console.error("Failed pipeline:", JSON.stringify(pipeline, null, 2));
@@ -1385,9 +1268,9 @@ export async function GET(request: NextRequest) {
     });
 
     // 🎯 TRANSFORM ORDER DATA: Convert ObjectIds to strings for frontend
-    const transformedOrders = orders.map((order: any) => {
+    const transformedOrders = orders.map((order: any, index: number) => {
       // Debug: Log bump order fields for first few orders
-      if (orders.indexOf(order) < 3) {
+      if (index < 3) {
         console.log("🔍 Order before transform:", {
           id: order._id,
           invoice_id: order.invoice_id,
@@ -1463,7 +1346,7 @@ export async function GET(request: NextRequest) {
       };
 
       // Debug: Log bump order fields after transform for first few orders
-      if (orders.indexOf(order) < 3) {
+      if (index < 3) {
         console.log("✅ Order after transform:", {
           invoice_id: transformed.invoice_id,
           is_bump_order: transformed.is_bump_order,
@@ -1578,7 +1461,7 @@ export async function GET(request: NextRequest) {
       } : null,
     });
 
-    return createSuccessResponse({
+    const response = createSuccessResponse({
       data: filteredOrders,
       total,
       page,
@@ -1593,6 +1476,12 @@ export async function GET(request: NextRequest) {
           },
         }),
     });
+
+    response.headers.set(
+      "Server-Timing",
+      `order_query;dur=${aggregationMs.toFixed(1)}, order_items;dur=${itemHydrationMs.toFixed(1)};desc="${itemStrategy}"`,
+    );
+    return response;
 
     // REMOVED: Blocking courier history fetch that slows down the API
     // Add courier history only if explicitly requested via query param
