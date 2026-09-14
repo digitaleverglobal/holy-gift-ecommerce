@@ -33,7 +33,12 @@ interface FCRTicketsTableProps {
   onQuickResolve?: (ticket: FCRTicket) => void;
   onConvertToComplaint?: (ticket: FCRTicket) => void;
   onRefresh?: () => void;
-  pagination?: { page: number; limit: number; total: number; totalPages: number };
+  pagination?: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
   onPageChange?: (page: number) => void;
 }
 
@@ -58,7 +63,9 @@ export function FCRTicketsTable({
       setDeletingTicket(null);
       onRefresh?.();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to delete FCR ticket");
+      toast.error(
+        error instanceof Error ? error.message : "Failed to delete FCR ticket",
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -72,13 +79,21 @@ export function FCRTicketsTable({
 
     try {
       setIsDeleting(true);
-      const deletePromises = Array.from(selectedRowIds).map((id) => deleteFCRTicket(id));
+      const deletePromises = Array.from(selectedRowIds).map((id) =>
+        deleteFCRTicket(id),
+      );
       await Promise.all(deletePromises);
-      toast.success(`${selectedRowIds.size} FCR ticket(s) deleted successfully`);
+      toast.success(
+        `${selectedRowIds.size} FCR ticket(s) deleted successfully`,
+      );
       setSelectedRowIds(new Set());
       onRefresh?.();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to delete some tickets");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to delete some tickets",
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -136,7 +151,9 @@ export function FCRTicketsTable({
     if (ticket.fcr_resolved_at && ticket.created_at) {
       const resolved = new Date(ticket.fcr_resolved_at);
       const created = new Date(ticket.created_at);
-      const minutes = Math.floor((resolved.getTime() - created.getTime()) / (1000 * 60));
+      const minutes = Math.floor(
+        (resolved.getTime() - created.getTime()) / (1000 * 60),
+      );
       return `${minutes}m`;
     }
     return null;
@@ -192,6 +209,18 @@ export function FCRTicketsTable({
           {row.getValue("title")}
         </div>
       ),
+    },
+    {
+      accessorKey: "order_invoice_id",
+      header: "Order Invoice",
+      cell: ({ row }) =>
+        row.original.order_invoice_id ? (
+          <div className="font-mono text-sm font-medium">
+            {row.original.order_invoice_id}
+          </div>
+        ) : (
+          <span className="text-xs text-muted-foreground">Not linked</span>
+        ),
     },
     {
       accessorKey: "customer_name",
@@ -271,7 +300,11 @@ export function FCRTicketsTable({
           return <span className="text-muted-foreground text-sm">-</span>;
         }
         return (
-          <Badge className={satisfied ? "bg-green-500 text-white" : "bg-red-500 text-white"}>
+          <Badge
+            className={
+              satisfied ? "bg-green-500 text-white" : "bg-red-500 text-white"
+            }
+          >
             {satisfied ? "Satisfied" : "Unsatisfied"}
           </Badge>
         );
@@ -380,7 +413,12 @@ export function FCRTicketsTable({
           </div>
         )}
 
-        <DataTable columns={columns} data={data} pagination={pagination} onPageChange={onPageChange} />
+        <DataTable
+          columns={columns}
+          data={data}
+          pagination={pagination}
+          onPageChange={onPageChange}
+        />
       </div>
 
       {/* View Details Dialog */}

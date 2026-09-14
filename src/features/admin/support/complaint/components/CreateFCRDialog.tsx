@@ -42,6 +42,7 @@ export function CreateFCRDialog({
     customer_name: "",
     customer_number: "",
     customer_email: "",
+    order_invoice_id: "",
     title: "",
     description: "",
     support_category: "",
@@ -59,6 +60,7 @@ export function CreateFCRDialog({
         customer_name: "",
         customer_number: "",
         customer_email: "",
+        order_invoice_id: "",
         title: "",
         description: "",
         support_category: "",
@@ -81,7 +83,10 @@ export function CreateFCRDialog({
       // Handle various response structures
       const categoriesArray = Array.isArray(result)
         ? result
-        : (result?.data?.support_ticket_categories || result?.support_ticket_categories || result?.data || []);
+        : result?.data?.support_ticket_categories ||
+          result?.support_ticket_categories ||
+          result?.data ||
+          [];
       // Ensure each category has a proper id field
       const normalizedCategories = categoriesArray.map((cat: any) => ({
         ...cat,
@@ -129,7 +134,9 @@ export function CreateFCRDialog({
       onSuccess?.();
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to create FCR ticket");
+      toast.error(
+        error instanceof Error ? error.message : "Failed to create FCR ticket",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -170,10 +177,29 @@ export function CreateFCRDialog({
                   id="fcr_customer_number"
                   value={formData.customer_number}
                   onChange={(e) =>
-                    setFormData({ ...formData, customer_number: e.target.value })
+                    setFormData({
+                      ...formData,
+                      customer_number: e.target.value,
+                    })
                   }
                   placeholder="+1234567890"
                   required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="fcr_order_invoice_id">
+                  Order Invoice ID (Optional)
+                </Label>
+                <Input
+                  id="fcr_order_invoice_id"
+                  value={formData.order_invoice_id || ""}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      order_invoice_id: e.target.value,
+                    })
+                  }
+                  placeholder="Enter invoice ID when related to an order"
                 />
               </div>
             </div>
@@ -223,7 +249,13 @@ export function CreateFCRDialog({
                 disabled={isLoadingCategories}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder={isLoadingCategories ? "Loading categories..." : "Select category"} />
+                  <SelectValue
+                    placeholder={
+                      isLoadingCategories
+                        ? "Loading categories..."
+                        : "Select category"
+                    }
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {isLoadingCategories ? (

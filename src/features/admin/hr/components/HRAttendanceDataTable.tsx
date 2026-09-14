@@ -86,8 +86,11 @@ export function HRAttendanceDataTable({
 
   // Format duration from minutes to readable format
   const formatDuration = (minutes: number) => {
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
+    const roundedMinutes = Number.isFinite(minutes)
+      ? Math.max(0, Math.round(minutes))
+      : 0;
+    const hours = Math.floor(roundedMinutes / 60);
+    const mins = roundedMinutes % 60;
     if (hours > 0) {
       return `${hours}h ${mins}m`;
     }
@@ -595,7 +598,7 @@ export function HRAttendanceDataTable({
 
       {/* Session Details Dialog */}
       <Dialog open={sessionDialogOpen} onOpenChange={setSessionDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-h-[90dvh] w-[calc(100vw-1rem)] max-w-4xl overflow-y-auto p-4 sm:w-[calc(100vw-2rem)] sm:p-6">
           <DialogHeader>
             <DialogTitle>Session Details</DialogTitle>
             <DialogDescription>
@@ -611,11 +614,11 @@ export function HRAttendanceDataTable({
               selectedEmployeeSessions.map((session: any) => (
                 <div
                   key={session._id}
-                  className="border rounded-lg p-4 space-y-3"
+                  className="space-y-3 overflow-hidden rounded-lg border p-3 sm:p-4"
                 >
                   {/* Session Header */}
-                  <div className="flex items-center justify-between border-b pb-3">
-                    <div className="flex items-center gap-3">
+                  <div className="flex flex-col gap-2 border-b pb-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
                       <Badge
                         className={cn(
                           session.status === "active" &&
@@ -630,18 +633,18 @@ export function HRAttendanceDataTable({
                       >
                         {session.status}
                       </Badge>
-                      <div className="text-sm text-muted-foreground">
+                      <div className="break-words text-sm text-muted-foreground">
                         {formatTime(session.login_time)} -{" "}
                         {formatTime(session.logout_time)}
                       </div>
                     </div>
-                    <div className="text-sm font-medium">
+                    <div className="shrink-0 text-sm font-medium">
                       Total: {formatDuration(session.total_work_duration || 0)}
                     </div>
                   </div>
 
                   {/* Session Details Grid */}
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                  <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 md:grid-cols-4 md:gap-4">
                     <div>
                       <div className="text-muted-foreground">Work Duration</div>
                       <div className="font-medium">
@@ -664,7 +667,9 @@ export function HRAttendanceDataTable({
                     </div>
                     <div>
                       <div className="text-muted-foreground">IP Address</div>
-                      <div className="font-medium">{session.ip_address}</div>
+                      <div className="break-all font-medium">
+                        {session.ip_address}
+                      </div>
                     </div>
                   </div>
 
@@ -680,9 +685,9 @@ export function HRAttendanceDataTable({
                             (breakSession: any, idx: number) => (
                               <div
                                 key={idx}
-                                className="bg-muted rounded p-2 text-sm"
+                                className="rounded bg-muted p-2 text-sm"
                               >
-                                <div className="flex items-center justify-between">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
                                   <Badge variant="outline" className="text-xs">
                                     {breakSession.break_type}
                                   </Badge>
@@ -690,7 +695,7 @@ export function HRAttendanceDataTable({
                                     {formatDuration(breakSession.duration || 0)}
                                   </span>
                                 </div>
-                                <div className="text-xs text-muted-foreground mt-1">
+                                <div className="mt-1 break-words text-xs text-muted-foreground">
                                   {formatTime(breakSession.start_time)} -{" "}
                                   {formatTime(breakSession.end_time)}
                                   {breakSession.reason &&

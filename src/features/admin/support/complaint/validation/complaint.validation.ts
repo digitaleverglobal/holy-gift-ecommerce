@@ -23,6 +23,12 @@ export const createComplaintSchema = z.object({
     .email("Invalid email format")
     .optional()
     .or(z.literal("")),
+  order_invoice_id: z
+    .string()
+    .trim()
+    .max(64, "Invoice ID cannot exceed 64 characters")
+    .optional()
+    .or(z.literal("")),
 
   // Complaint Details
   title: z
@@ -36,9 +42,7 @@ export const createComplaintSchema = z.object({
 
   // Category & Priority
   // Accept either MongoDB ObjectId or category name (will be resolved to ID in API)
-  support_category: z
-    .string()
-    .min(1, "Support category is required"),
+  support_category: z.string().min(1, "Support category is required"),
 
   // Complaint-Specific Fields
   complaint_team: z
@@ -58,9 +62,11 @@ export const createComplaintSchema = z.object({
     .or(z.literal("")),
 
   // Priority for general support ticket
-  priority: z.enum(["low", "medium", "high"], {
-    message: "Priority must be low, medium, or high",
-  }).optional(),
+  priority: z
+    .enum(["low", "medium", "high"], {
+      message: "Priority must be low, medium, or high",
+    })
+    .optional(),
 
   // Customer satisfaction tracking (optional)
   customer_satisfied: z.boolean().optional(),
@@ -83,18 +89,25 @@ export const updateComplaintSchema = z.object({
     .min(1, "Description is required")
     .max(5000, "Description cannot exceed 5000 characters")
     .optional(),
-  priority: z.enum(["low", "medium", "high"], {
-    message: "Priority must be low, medium, or high",
-  }).optional(),
-  sla_priority: z.enum(["critical", "urgent", "normal"], {
-    message: "SLA priority must be critical, urgent, or normal",
-  }).optional(),
+  priority: z
+    .enum(["low", "medium", "high"], {
+      message: "Priority must be low, medium, or high",
+    })
+    .optional(),
+  sla_priority: z
+    .enum(["critical", "urgent", "normal"], {
+      message: "SLA priority must be critical, urgent, or normal",
+    })
+    .optional(),
   complaint_team: z
     .string()
     .regex(/^[0-9a-fA-F]{24}$/, "Invalid team ID format")
     .optional(),
   customer_satisfied: z.boolean().optional(),
-  customer_feedback: z.string().max(500, "Feedback cannot exceed 500 characters").optional(),
+  customer_feedback: z
+    .string()
+    .max(500, "Feedback cannot exceed 500 characters")
+    .optional(),
   notes: z.string().max(1000, "Notes cannot exceed 1000 characters").optional(),
 });
 
@@ -107,26 +120,33 @@ export const resolveComplaintSchema = z.object({
     .min(1, "Resolution notes are required")
     .max(1000, "Resolution notes cannot exceed 1000 characters"),
   customer_satisfied: z.boolean().optional(),
-  customer_feedback: z.string().max(500, "Feedback cannot exceed 500 characters").optional(),
+  customer_feedback: z
+    .string()
+    .max(500, "Feedback cannot exceed 500 characters")
+    .optional(),
 });
 
 /**
  * Validation schema for assigning/reassigning a complaint
  */
-export const assignComplaintSchema = z.object({
-  assign_to_agent: z
-    .string()
-    .regex(/^[0-9a-fA-F]{24}$/, "Invalid agent ID format")
-    .optional(),
-  assign_to_team: z
-    .string()
-    .regex(/^[0-9a-fA-F]{24}$/, "Invalid team ID format")
-    .optional(),
-  reassignment_reason: z.string().max(500, "Reassignment reason cannot exceed 500 characters").optional(),
-}).refine(
-  (data) => data.assign_to_agent || data.assign_to_team,
-  { message: "Either assign_to_agent or assign_to_team must be provided" }
-);
+export const assignComplaintSchema = z
+  .object({
+    assign_to_agent: z
+      .string()
+      .regex(/^[0-9a-fA-F]{24}$/, "Invalid agent ID format")
+      .optional(),
+    assign_to_team: z
+      .string()
+      .regex(/^[0-9a-fA-F]{24}$/, "Invalid team ID format")
+      .optional(),
+    reassignment_reason: z
+      .string()
+      .max(500, "Reassignment reason cannot exceed 500 characters")
+      .optional(),
+  })
+  .refine((data) => data.assign_to_agent || data.assign_to_team, {
+    message: "Either assign_to_agent or assign_to_team must be provided",
+  });
 
 /**
  * Validation schema for adding communication to a complaint
@@ -159,7 +179,10 @@ export const complaintFilterSchema = z.object({
   ticket_type: z.enum(["fcr", "complaint"]).optional(),
   priority: z.enum(["low", "medium", "high"]).optional(),
   sla_priority: z.enum(["critical", "urgent", "normal"]).optional(),
-  complaint_team: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid team ID format").optional(),
+  complaint_team: z
+    .string()
+    .regex(/^[0-9a-fA-F]{24}$/, "Invalid team ID format")
+    .optional(),
   escalation_level: z.number().min(0).max(3).optional(),
   sla_breached: z.boolean().optional(),
   search: z.string().optional(),

@@ -34,6 +34,7 @@ import {
 import { createNotification } from "@/features/admin/notifications/server/notification-service";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getTeamRecipients } from "@/features/admin/support/complaint/services/notificationService";
+import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 
 // ═══════════════════════════════════════════════════════════════
 // 🆕 COMPLAINT SYSTEM API ROUTE
@@ -141,6 +142,18 @@ export async function POST(request: NextRequest) {
 
     await connectToDatabase();
 
+    const orderInvoiceId = complaintData.order_invoice_id?.trim();
+    const linkedOrder = orderInvoiceId
+      ? await OrderModel.findOne({ invoice_id: orderInvoiceId }).select(
+          "_id invoice_id",
+        )
+      : null;
+    if (orderInvoiceId && !linkedOrder) {
+      throw new BadRequestError(
+        `Order with invoice ID "${orderInvoiceId}" was not found`,
+      );
+    }
+
     // ═══════════════════════════════════════════════════════════════
     // STEP 3.5: Resolve Category Name to ID if needed
     // ═══════════════════════════════════════════════════════════════
@@ -234,6 +247,8 @@ export async function POST(request: NextRequest) {
       ...complaintData,
       ticket_number: ticketNumber,
       ticket_type: "complaint",
+      order_id: linkedOrder?._id,
+      order_invoice_id: linkedOrder?.invoice_id,
       sla_deadline: slaDeadline,
       escalation_level: 0,
       assign_by: session.user._id,
@@ -553,6 +568,7 @@ export async function GET(request: NextRequest) {
         { ticket_number: { $regex: search, $options: "i" } },
         { customer_name: { $regex: search, $options: "i" } },
         { customer_number: { $regex: search, $options: "i" } },
+        { order_invoice_id: { $regex: search, $options: "i" } },
         { description: { $regex: search, $options: "i" } },
       ];
       if (filter.$or) {

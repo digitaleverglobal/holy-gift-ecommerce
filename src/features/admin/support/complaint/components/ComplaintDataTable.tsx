@@ -36,7 +36,12 @@ import { ResolveComplaintDialog } from "./ResolveComplaintDialog";
 import { CloseComplaintDialog } from "./CloseComplaintDialog";
 import { AssignComplaintDialog } from "./AssignComplaintDialog";
 import { EscalateComplaintDialogV2 as EscalateComplaintDialog } from "./EscalateComplaintDialogV2";
-import type { Complaint, ComplaintFilters as ComplaintFiltersType, SupportStatus, SupportPriority } from "../types/complaint.types";
+import type {
+  Complaint,
+  ComplaintFilters as ComplaintFiltersType,
+  SupportStatus,
+  SupportPriority,
+} from "../types/complaint.types";
 
 interface ComplaintDataTableProps {
   data: Array<Complaint & { id?: string }>;
@@ -61,10 +66,16 @@ export function ComplaintDataTable({
   const [viewingTicket, setViewingTicket] = useState<Complaint | null>(null);
   const [editingTicket, setEditingTicket] = useState<Complaint | null>(null);
   const [deletingTicket, setDeletingTicket] = useState<Complaint | null>(null);
-  const [resolvingTicket, setResolvingTicket] = useState<Complaint | null>(null);
+  const [resolvingTicket, setResolvingTicket] = useState<Complaint | null>(
+    null,
+  );
   const [closingTicket, setClosingTicket] = useState<Complaint | null>(null);
-  const [assigningTicket, setAssigningTicket] = useState<Complaint | null>(null);
-  const [escalatingTicket, setEscalatingTicket] = useState<Complaint | null>(null);
+  const [assigningTicket, setAssigningTicket] = useState<Complaint | null>(
+    null,
+  );
+  const [escalatingTicket, setEscalatingTicket] = useState<Complaint | null>(
+    null,
+  );
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(new Set());
   const [isDeleting, setIsDeleting] = useState(false);
@@ -78,7 +89,9 @@ export function ComplaintDataTable({
       setDeletingTicket(null);
       onRefresh?.();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to delete complaint");
+      toast.error(
+        error instanceof Error ? error.message : "Failed to delete complaint",
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -92,20 +105,26 @@ export function ComplaintDataTable({
 
     try {
       setIsDeleting(true);
-      const deletedCount = await bulkDeleteComplaints(Array.from(selectedRowIds));
+      const deletedCount = await bulkDeleteComplaints(
+        Array.from(selectedRowIds),
+      );
       toast.success(`${deletedCount} complaint(s) deleted successfully`);
       setSelectedRowIds(new Set());
       setShowBulkDeleteConfirm(false);
       onRefresh?.();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to delete some complaints");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to delete some complaints",
+      );
     } finally {
       setIsDeleting(false);
     }
   };
 
   const toggleRowSelection = (id: string) => {
-    setSelectedRowIds(prev => {
+    setSelectedRowIds((prev) => {
       const newSet = new Set(prev);
       if (newSet.has(id)) {
         newSet.delete(id);
@@ -118,7 +137,9 @@ export function ComplaintDataTable({
 
   const toggleAllRows = (checked: boolean) => {
     if (checked) {
-      setSelectedRowIds(new Set(data.map(item => item.id || item._id).filter(Boolean)));
+      setSelectedRowIds(
+        new Set(data.map((item) => item.id || item._id).filter(Boolean)),
+      );
     } else {
       setSelectedRowIds(new Set());
     }
@@ -235,7 +256,9 @@ export function ComplaintDataTable({
     if (breachAt) {
       const breachedDate = new Date(breachAt);
       const now = new Date();
-      const hoursLate = Math.floor((now.getTime() - breachedDate.getTime()) / (1000 * 60 * 60));
+      const hoursLate = Math.floor(
+        (now.getTime() - breachedDate.getTime()) / (1000 * 60 * 60),
+      );
       return (
         <span className="text-red-600 font-medium text-[10px] sm:text-xs">
           {hoursLate}h late
@@ -245,9 +268,15 @@ export function ComplaintDataTable({
     if (deadline) {
       const deadlineDate = new Date(deadline);
       const now = new Date();
-      const hoursLeft = Math.floor((deadlineDate.getTime() - now.getTime()) / (1000 * 60 * 60));
+      const hoursLeft = Math.floor(
+        (deadlineDate.getTime() - now.getTime()) / (1000 * 60 * 60),
+      );
       if (hoursLeft < 0) {
-        return <span className="text-red-600 font-medium text-[10px] sm:text-xs">Overdue</span>;
+        return (
+          <span className="text-red-600 font-medium text-[10px] sm:text-xs">
+            Overdue
+          </span>
+        );
       }
       if (hoursLeft < 24) {
         return (
@@ -256,9 +285,15 @@ export function ComplaintDataTable({
           </span>
         );
       }
-      return <span className="text-muted-foreground text-[10px] sm:text-xs">{deadlineDate.toLocaleDateString()}</span>;
+      return (
+        <span className="text-muted-foreground text-[10px] sm:text-xs">
+          {deadlineDate.toLocaleDateString()}
+        </span>
+      );
     }
-    return <span className="text-muted-foreground text-[10px] sm:text-xs">-</span>;
+    return (
+      <span className="text-muted-foreground text-[10px] sm:text-xs">-</span>
+    );
   };
 
   const columns: ColumnDef<Complaint>[] = [
@@ -276,7 +311,9 @@ export function ComplaintDataTable({
         <input
           type="checkbox"
           checked={selectedRowIds.has(row.original.id || row.original._id)}
-          onChange={() => toggleRowSelection(row.original.id || row.original._id)}
+          onChange={() =>
+            toggleRowSelection(row.original.id || row.original._id)
+          }
           className="w-4 h-4 rounded border-gray-300"
         />
       ),
@@ -308,10 +345,25 @@ export function ComplaintDataTable({
       accessorKey: "title",
       header: "Subject",
       cell: ({ row }) => (
-        <div className="max-w-[150px] sm:max-w-[200px] truncate font-medium" title={row.getValue("title")}>
+        <div
+          className="max-w-[150px] sm:max-w-[200px] truncate font-medium"
+          title={row.getValue("title")}
+        >
           {row.getValue("title")}
         </div>
       ),
+    },
+    {
+      accessorKey: "order_invoice_id",
+      header: "Order Invoice",
+      cell: ({ row }) =>
+        row.original.order_invoice_id ? (
+          <div className="font-mono text-xs font-medium sm:text-sm">
+            {row.original.order_invoice_id}
+          </div>
+        ) : (
+          <span className="text-xs text-muted-foreground">Not linked</span>
+        ),
     },
     {
       accessorKey: "customer_name",
@@ -321,7 +373,9 @@ export function ComplaintDataTable({
         return (
           <div className="space-y-1 min-w-[140px] sm:min-w-[180px]">
             <div className="flex items-center gap-1 sm:gap-2">
-              <span className="font-medium text-xs sm:text-sm truncate flex-1">{ticket.customer_name}</span>
+              <span className="font-medium text-xs sm:text-sm truncate flex-1">
+                {ticket.customer_name}
+              </span>
               <Button
                 variant="ghost"
                 size="sm"
@@ -408,7 +462,9 @@ export function ComplaintDataTable({
                 <span className="text-xs sm:text-sm font-medium text-gray-900 truncate">
                   {assignedTo.name || "Unknown"}
                 </span>
-                <span className="text-[10px] sm:text-xs text-gray-500 hidden sm:inline">Agent</span>
+                <span className="text-[10px] sm:text-xs text-gray-500 hidden sm:inline">
+                  Agent
+                </span>
               </div>
             </div>
           );
@@ -425,7 +481,9 @@ export function ComplaintDataTable({
                 <span className="text-xs sm:text-sm font-medium text-gray-900 truncate">
                   {assignedTeam.team_name || "Unknown Team"}
                 </span>
-                <span className="text-[10px] sm:text-xs text-gray-500 hidden sm:inline">Team</span>
+                <span className="text-[10px] sm:text-xs text-gray-500 hidden sm:inline">
+                  Team
+                </span>
               </div>
             </div>
           );
@@ -438,7 +496,9 @@ export function ComplaintDataTable({
               <User className="w-3 h-3 sm:w-4 sm:h-4 text-gray-400" />
             </div>
             <div className="flex flex-col">
-              <span className="text-xs sm:text-sm font-medium truncate">Unassigned</span>
+              <span className="text-xs sm:text-sm font-medium truncate">
+                Unassigned
+              </span>
             </div>
           </div>
         );
@@ -536,12 +596,17 @@ export function ComplaintDataTable({
       enableHiding: false,
       cell: ({ row }) => {
         const ticket = row.original;
-        const isResolvedOrClosed = ["resolved", "closed"].includes(ticket.status);
+        const isResolvedOrClosed = ["resolved", "closed"].includes(
+          ticket.status,
+        );
 
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-7 w-7 sm:h-8 sm:w-8 p-0 cursor-pointer">
+              <Button
+                variant="ghost"
+                className="h-7 w-7 sm:h-8 sm:w-8 p-0 cursor-pointer"
+              >
                 <span className="sr-only">Open menu</span>
                 <MoreHorizontal className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </Button>
@@ -661,7 +726,9 @@ export function ComplaintDataTable({
           itemType="Complaint"
           onOpenChange={(open) => !open && setDeletingTicket(null)}
           onConfirm={async () => {
-            await handleDeleteComplaint(deletingTicket.id || deletingTicket._id);
+            await handleDeleteComplaint(
+              deletingTicket.id || deletingTicket._id,
+            );
           }}
         />
       )}

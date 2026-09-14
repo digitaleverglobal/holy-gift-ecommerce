@@ -14,12 +14,19 @@ import {
 } from "@/lib/errors/error-handler";
 import { connectToDatabase } from "@/database/db";
 import { SupportModel } from "@/features/admin/support/support/schema/support.schema";
+import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import { SupportTicketCategoryModel } from "@/features/admin/support/supportTicketCategory/schema/supportTicketCategory.schema";
 import { getServerAuthSession } from "@/lib/authOptions";
-import { AuthorizationError, BadRequestError } from "@/lib/errors/custom-errors";
+import {
+  AuthorizationError,
+  BadRequestError,
+} from "@/lib/errors/custom-errors";
 import { StatusCodes } from "http-status-codes";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
-import { canManageFCR, canCreateFCR } from "@/features/admin/support/complaint/lib/permissions/complaintPermissions";
+import {
+  canManageFCR,
+  canCreateFCR,
+} from "@/features/admin/support/complaint/lib/permissions/complaintPermissions";
 import { revalidatePath } from "next/cache";
 import { ActivityLogModel } from "@/features/admin/activityLog/schema/activityLogSchema";
 import { UAParser } from "ua-parser-js";
@@ -38,7 +45,9 @@ export async function GET(request: NextRequest) {
 
     // Permission check
     if (!(await canManageFCR())) {
-      throw new AuthorizationError("You don't have permission to view FCR tickets");
+      throw new AuthorizationError(
+        "You don't have permission to view FCR tickets",
+      );
     }
 
     if (await isSafeModeActive()) {
@@ -94,6 +103,7 @@ export async function GET(request: NextRequest) {
         { ticket_number: { $regex: search, $options: "i" } },
         { customer_name: { $regex: search, $options: "i" } },
         { customer_number: { $regex: search, $options: "i" } },
+        { order_invoice_id: { $regex: search, $options: "i" } },
         { description: { $regex: search, $options: "i" } },
       ];
     }
@@ -165,13 +175,18 @@ export async function POST(request: NextRequest) {
 
     // Permission check
     if (!(await canCreateFCR())) {
-      throw new AuthorizationError("You don't have permission to create FCR tickets");
+      throw new AuthorizationError(
+        "You don't have permission to create FCR tickets",
+      );
     }
 
     if (await isSafeModeActive()) {
       return createSuccessResponse(
-        { message: "System is in safe mode. Cannot create FCR tickets at this time." },
-        StatusCodes.SERVICE_UNAVAILABLE
+        {
+          message:
+            "System is in safe mode. Cannot create FCR tickets at this time.",
+        },
+        StatusCodes.SERVICE_UNAVAILABLE,
       );
     }
 
@@ -200,7 +215,7 @@ export async function POST(request: NextRequest) {
           throw new Error(
             `Failed to upload ${failedUploads.length} file(s): ${failedUploads
               .map((r) => r.error)
-              .join(", ")}`
+              .join(", ")}`,
           );
         }
         attachmentPaths = uploadResults
@@ -212,35 +227,56 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate required fields
-    const requiredFields = ["title", "customer_name", "customer_number", "description"];
+    const requiredFields = [
+      "title",
+      "customer_name",
+      "customer_number",
+      "description",
+    ];
     const missingFields = requiredFields.filter((field) => !fcrData[field]);
 
     if (missingFields.length > 0) {
       throw new BadRequestError(
-        `Missing required fields: ${missingFields.join(", ")}`
+        `Missing required fields: ${missingFields.join(", ")}`,
       );
     }
 
     await connectToDatabase();
+
+    const orderInvoiceId = String(fcrData.order_invoice_id || "").trim();
+    const linkedOrder = orderInvoiceId
+      ? await OrderModel.findOne({ invoice_id: orderInvoiceId }).select(
+          "_id invoice_id",
+        )
+      : null;
+    if (orderInvoiceId && !linkedOrder) {
+      throw new BadRequestError(
+        `Order with invoice ID "${orderInvoiceId}" was not found`,
+      );
+    }
 
     // Resolve category name to ID if needed (handle hardcoded category names from FCR dialog)
     let categoryId = fcrData.category_id;
     if (categoryId && !categoryId.match(/^[0-9a-fA-F]{24}$/)) {
       const category = await SupportTicketCategoryModel.findOne({
         category_name: { $regex: `^${categoryId.trim()}$`, $options: "i" },
-        status: "active"
+        status: "active",
       });
       if (category) {
         categoryId = category._id.toString();
       } else {
         // If category not found, try to find a default category or throw error
         // Get all active categories for better error message
-        const allCategories = await SupportTicketCategoryModel.find({ status: "active" })
-          .select('category_name')
+        const allCategories = await SupportTicketCategoryModel.find({
+          status: "active",
+        })
+          .select("category_name")
           .lean();
-        const availableCategories = allCategories.map((c: any) => c.category_name).join(", ");
+        const availableCategories = allCategories
+          .map((c: any) => c.category_name)
+          .join(", ");
         throw new BadRequestError(
-          `Category "${categoryId}" not found. Available categories: ${availableCategories || "None"}`
+          `Category "${categoryId}" not found. Available categories: ${availableCategories || "None"}`,
         );
       }
     }
@@ -252,6 +288,8 @@ export async function POST(request: NextRequest) {
     const ticket = new SupportModel({
       ticket_number: ticketNumber,
       ticket_type: "fcr",
+      order_id: linkedOrder?._id,
+      order_invoice_id: linkedOrder?.invoice_id,
       title: fcrData.title,
       customer_name: fcrData.customer_name,
       customer_number: fcrData.customer_number,
@@ -317,7 +355,7 @@ export async function POST(request: NextRequest) {
         ticket: ticket.toJSON(),
         ticket_number: ticketNumber,
       },
-      StatusCodes.CREATED
+      StatusCodes.CREATED,
     );
   } catch (error) {
     return handleApiError(error);

@@ -52,6 +52,7 @@ export function EmployeeTimeTracker() {
   const [expanded, setExpanded] = useState(true);
   const [tick, setTick] = useState(Date.now());
   const activityAt = useRef(Date.now());
+  const sessionReceivedAt = useRef(Date.now());
   const idleSent = useRef(false);
   const mounted = useRef(true);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -135,6 +136,7 @@ export function EmployeeTimeTracker() {
         "/api/admin/hr/sessions",
       );
       if (mounted.current) {
+        sessionReceivedAt.current = Date.now();
         setSession(result.data ?? null);
         setAllowed(true);
         setError(null);
@@ -162,8 +164,10 @@ export function EmployeeTimeTracker() {
           },
         );
         if (action === "end") setSession(null);
-        else if (result.data && "login_time" in result.data)
+        else if (result.data && "login_time" in result.data) {
+          sessionReceivedAt.current = Date.now();
           setSession(result.data);
+        }
         idleSent.current = false;
         if (action !== "heartbeat")
           toast.success(result.message || "Attendance updated");
@@ -218,6 +222,17 @@ export function EmployeeTimeTracker() {
       );
   }, [position]);
   useEffect(() => {
+    if (!expanded || !position) return;
+    const frame = window.requestAnimationFrame(() =>
+      setPosition((current) => {
+        if (!current) return current;
+        const next = clampPosition(current.x, current.y);
+        return next.x === current.x && next.y === current.y ? current : next;
+      }),
+    );
+    return () => window.cancelAnimationFrame(frame);
+  }, [clampPosition, expanded, position]);
+  useEffect(() => {
     const update = () => {
       activityAt.current = Date.now();
       idleSent.current = false;
@@ -247,7 +262,10 @@ export function EmployeeTimeTracker() {
           body: JSON.stringify({ action: "heartbeat" }),
         })
           .then((result) => {
-            if (result.data) setSession(result.data);
+            if (result.data) {
+              sessionReceivedAt.current = Date.now();
+              setSession(result.data);
+            }
           })
           .catch(() => refresh());
     }, settings.heartbeat_interval_seconds * 1000);
@@ -289,16 +307,14 @@ export function EmployeeTimeTracker() {
     if (session.status !== "active") return session.current_work_duration;
     return (
       session.current_work_duration +
-      (tick - new Date(session.last_heartbeat_at).getTime()) / 60000
+      Math.max(0, tick - sessionReceivedAt.current) / 60000
     );
   }, [session, tick]);
   const currentBreak = useMemo(
     () =>
-      session?.break_start_time
-        ? Math.max(
-            0,
-            (tick - new Date(session.break_start_time).getTime()) / 60000,
-          )
+      session?.status === "on_break"
+        ? session.current_break_duration +
+          Math.max(0, tick - sessionReceivedAt.current) / 60000
         : 0,
     [session, tick],
   );
@@ -392,6 +408,7 @@ export function EmployeeTimeTracker() {
     settings.enable_idle_warnings &&
     inactiveSeconds >= warningThresholdSeconds;
   const breakExceeded = onBreak && currentBreak > settings.max_break_time;
+
   return (
     <div
       ref={containerRef}

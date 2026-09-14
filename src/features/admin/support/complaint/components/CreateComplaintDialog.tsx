@@ -21,7 +21,10 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Plus, X } from "lucide-react";
-import type { CreateComplaintForm, ComplaintTeam } from "../types/complaint.types";
+import type {
+  CreateComplaintForm,
+  ComplaintTeam,
+} from "../types/complaint.types";
 import { getComplaintTeams } from "../lib/api/complaintApi";
 import { createComplaint } from "../lib/api/complaintApi";
 
@@ -45,6 +48,7 @@ export function CreateComplaintDialog({
     customer_name: "",
     customer_number: "",
     customer_email: "",
+    order_invoice_id: "",
     title: "",
     description: "",
     support_category: "",
@@ -63,6 +67,7 @@ export function CreateComplaintDialog({
         customer_name: "",
         customer_number: "",
         customer_email: "",
+        order_invoice_id: "",
         title: "",
         description: "",
         support_category: "",
@@ -77,9 +82,11 @@ export function CreateComplaintDialog({
   const loadTeams = async () => {
     setIsLoadingTeams(true);
     try {
-      const data = await getComplaintTeams() as any;
+      const data = (await getComplaintTeams()) as any;
       // Handle various response structures
-      const teamsArray = Array.isArray(data) ? data : (data?.data?.teams || data?.teams || data?.data || []);
+      const teamsArray = Array.isArray(data)
+        ? data
+        : data?.data?.teams || data?.teams || data?.data || [];
       setTeams(teamsArray);
     } catch (error) {
       toast.error("Failed to load teams");
@@ -100,7 +107,10 @@ export function CreateComplaintDialog({
       // Handle various response structures
       const categoriesArray = Array.isArray(result)
         ? result
-        : (result?.data?.support_ticket_categories || result?.support_ticket_categories || result?.data || []);
+        : result?.data?.support_ticket_categories ||
+          result?.support_ticket_categories ||
+          result?.data ||
+          [];
       // Ensure each category has a proper id field
       const normalizedCategories = categoriesArray.map((cat: any) => ({
         ...cat,
@@ -146,14 +156,17 @@ export function CreateComplaintDialog({
       // Handle auto-assign for team
       const submitData = {
         ...formData,
-        complaint_team: formData.complaint_team === "auto" ? "" : formData.complaint_team,
+        complaint_team:
+          formData.complaint_team === "auto" ? "" : formData.complaint_team,
       };
       const result = await createComplaint(submitData);
       toast.success("Complaint created successfully");
       onSuccess?.();
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to create complaint");
+      toast.error(
+        error instanceof Error ? error.message : "Failed to create complaint",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -191,7 +204,10 @@ export function CreateComplaintDialog({
                   id="customer_number"
                   value={formData.customer_number}
                   onChange={(e) =>
-                    setFormData({ ...formData, customer_number: e.target.value })
+                    setFormData({
+                      ...formData,
+                      customer_number: e.target.value,
+                    })
                   }
                   placeholder="+1234567890"
                   required
@@ -207,6 +223,22 @@ export function CreateComplaintDialog({
                     setFormData({ ...formData, customer_email: e.target.value })
                   }
                   placeholder="customer@example.com"
+                />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="order_invoice_id">
+                  Order Invoice ID (Optional)
+                </Label>
+                <Input
+                  id="order_invoice_id"
+                  value={formData.order_invoice_id || ""}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      order_invoice_id: e.target.value,
+                    })
+                  }
+                  placeholder="Enter the invoice ID if this complaint is against an order"
                 />
               </div>
             </div>
@@ -381,7 +413,7 @@ export function CreateComplaintDialog({
                         type="button"
                         onClick={() => {
                           const newAttachments = formData.attachments?.filter(
-                            (_, i) => i !== index
+                            (_, i) => i !== index,
                           );
                           setFormData({
                             ...formData,

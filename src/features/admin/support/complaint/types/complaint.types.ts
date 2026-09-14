@@ -4,8 +4,20 @@
  * ═══════════════════════════════════════════════════════════════
  */
 
-import type { SupportStatus, SupportPriority, TicketType, SLAPriority, ReassignmentHistory, SupportCommunication } from "../../support/types/support.types";
-export type { SupportStatus, SupportPriority, TicketType, SLAPriority } from "../../support/types/support.types";
+import type {
+  SupportStatus,
+  SupportPriority,
+  TicketType,
+  SLAPriority,
+  ReassignmentHistory,
+  SupportCommunication,
+} from "../../support/types/support.types";
+export type {
+  SupportStatus,
+  SupportPriority,
+  TicketType,
+  SLAPriority,
+} from "../../support/types/support.types";
 
 // ============================================================================
 // COMPLAINT TYPES
@@ -23,6 +35,8 @@ export interface Complaint {
   customer_name: string;
   customer_number: string;
   customer_email: string;
+  order_id?: string;
+  order_invoice_id?: string;
   description: string;
   attachments: string[];
   status: SupportStatus;
@@ -107,7 +121,13 @@ export interface ComplaintFilters {
 }
 
 export interface ComplaintListResponse {
-  data: Complaint[] | { complaints: Complaint[]; pagination: ComplaintListResponse["pagination"]; summary?: ComplaintSummaryStats };
+  data:
+    | Complaint[]
+    | {
+        complaints: Complaint[];
+        pagination: ComplaintListResponse["pagination"];
+        summary?: ComplaintSummaryStats;
+      };
   pagination: {
     page: number;
     limit: number;
@@ -513,11 +533,13 @@ export interface EscalationChainResponse {
   id: string;
   name: string;
   description?: string;
-  team: {
-    id: string;
-    team_name: string;
-    team_code: string;
-  } | string;
+  team:
+    | {
+        id: string;
+        team_name: string;
+        team_code: string;
+      }
+    | string;
   levels: Array<{
     level: number;
     name: string;
@@ -573,6 +595,7 @@ export interface CreateComplaintForm {
   customer_name: string;
   customer_number: string;
   customer_email?: string;
+  order_invoice_id?: string;
   title: string;
   description: string;
   support_category: string;
