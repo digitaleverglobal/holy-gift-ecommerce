@@ -192,4 +192,24 @@ export interface CustomerQueryParams {
   order_start_date?: string;
   order_end_date?: string;
   segment?: string;
+  min_delivered_orders?: number;
+  max_delivered_orders?: number;
+  min_order_quantity?: number;
+  max_order_quantity?: number;
+  min_delivered_quantity?: number;
+  max_delivered_quantity?: number;
+  min_notes?: number;
+  max_notes?: number;
+  min_item_amount?: number;
+  max_item_amount?: number;
+  min_product_quantity?: number;
+  order_status_filter?: string;
+  order_status_exclude?: boolean;
+  order_source_filter?: string;
+  order_source_exclude?: boolean;
+  previous_order_status?: string;
+  employee_id?: string;
+  order_district?: string;
+  area?: string;
+  product_category_id?: string;
 }
