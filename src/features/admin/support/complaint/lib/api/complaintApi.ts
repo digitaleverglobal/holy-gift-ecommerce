@@ -22,6 +22,7 @@ import type {
   SLAReport,
   EscalationReport,
   CustomerComplaintHistory,
+  CustomerComplaintHistoryStats,
   FCRStatistics,
   FCRPerformance,
   FCRTicket,
@@ -641,6 +642,18 @@ export async function getTeamPerformance(
 // CUSTOMER HISTORY API
 // ============================================================================
 
+const EMPTY_CUSTOMER_HISTORY_STATS: CustomerComplaintHistoryStats = {
+  total_tickets: 0,
+  open_tickets: 0,
+  resolved_tickets: 0,
+  closed_tickets: 0,
+  escalated_tickets: 0,
+  fcr_tickets: 0,
+  complaint_tickets: 0,
+  sla_breached: 0,
+  resolution_rate: 0,
+};
+
 export async function getCustomerComplaintHistory(
   phone: string
 ): Promise<CustomerComplaintHistory> {
@@ -648,12 +661,32 @@ export async function getCustomerComplaintHistory(
     `${API_BASE}/complaints/customer/${encodeURIComponent(phone)}`
   );
 
+  const result = (await response.json().catch(() => null)) as any;
+
   if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to fetch customer history");
+    throw new Error(
+      result?.error?.message ||
+        result?.message ||
+        "Failed to fetch customer history"
+    );
   }
 
-  return response.json();
+  // The route wraps payloads in { success, data }. Its safe-mode branch returns
+  // `tickets` as a plain empty array instead of the grouped object, so both
+  // shapes are normalised here.
+  const payload = result?.data ?? result ?? {};
+  const tickets = payload.tickets;
+  const isGrouped = Boolean(tickets) && !Array.isArray(tickets);
+
+  return {
+    customer: payload.customer ?? null,
+    statistics: { ...EMPTY_CUSTOMER_HISTORY_STATS, ...(payload.statistics ?? {}) },
+    tickets: {
+      fcr: isGrouped ? (tickets.fcr ?? []) : [],
+      complaint: isGrouped ? (tickets.complaint ?? []) : [],
+      all: isGrouped ? (tickets.all ?? []) : (tickets ?? []),
+    },
+  };
 }
 
 // ============================================================================

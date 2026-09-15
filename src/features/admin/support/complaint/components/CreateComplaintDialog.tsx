@@ -28,56 +28,83 @@ import type {
 import { getComplaintTeams } from "../lib/api/complaintApi";
 import { createComplaint } from "../lib/api/complaintApi";
 
+/** Customer/order fields that can be supplied by the calling page. */
+export type CreateComplaintPrefill = Partial<
+  Pick<
+    CreateComplaintForm,
+    "customer_name" | "customer_number" | "customer_email" | "order_invoice_id"
+  >
+>;
+
 interface CreateComplaintDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
+  /**
+   * Pre-filled customer/order details, e.g. when creating a complaint straight
+   * from an order details page where both are already known.
+   */
+  prefill?: CreateComplaintPrefill;
+  /** Makes the pre-filled fields read-only so they can't be re-entered by hand. */
+  lockPrefilledFields?: boolean;
 }
+
+const EMPTY_FORM: CreateComplaintForm = {
+  customer_name: "",
+  customer_number: "",
+  customer_email: "",
+  order_invoice_id: "",
+  title: "",
+  description: "",
+  support_category: "",
+  priority: "medium",
+  sla_priority: "normal",
+  complaint_team: "auto",
+  attachments: [],
+};
 
 export function CreateComplaintDialog({
   open,
   onOpenChange,
   onSuccess,
+  prefill,
+  lockPrefilledFields = false,
 }: CreateComplaintDialogProps) {
   const [teams, setTeams] = useState<ComplaintTeam[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [isLoadingTeams, setIsLoadingTeams] = useState(false);
   const [isLoadingCategories, setIsLoadingCategories] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formData, setFormData] = useState<CreateComplaintForm>({
-    customer_name: "",
-    customer_number: "",
-    customer_email: "",
-    order_invoice_id: "",
-    title: "",
-    description: "",
-    support_category: "",
-    priority: "medium",
-    sla_priority: "normal",
-    complaint_team: "auto",
-    attachments: [],
-  });
+  const [formData, setFormData] = useState<CreateComplaintForm>(EMPTY_FORM);
+
+  // Read as primitives so the reset effect doesn't re-run on every parent render.
+  const prefillName = prefill?.customer_name ?? "";
+  const prefillNumber = prefill?.customer_number ?? "";
+  const prefillEmail = prefill?.customer_email ?? "";
+  const prefillInvoiceId = prefill?.order_invoice_id ?? "";
+
+  // A field is only locked when it was actually pre-filled, so a missing email
+  // or invoice ID still stays editable.
+  const isLocked = (value: string) => lockPrefilledFields && Boolean(value);
 
   useEffect(() => {
     if (open) {
       loadTeams();
       loadCategories();
-      // Reset form
-      setFormData({
-        customer_name: "",
-        customer_number: "",
-        customer_email: "",
-        order_invoice_id: "",
-        title: "",
-        description: "",
-        support_category: "",
-        priority: "medium",
-        sla_priority: "normal",
-        complaint_team: "auto",
-        attachments: [],
-      });
     }
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    // Reset form, seeded with whatever the caller already knows
+    setFormData({
+      ...EMPTY_FORM,
+      customer_name: prefillName,
+      customer_number: prefillNumber,
+      customer_email: prefillEmail,
+      order_invoice_id: prefillInvoiceId,
+    });
+  }, [open, prefillName, prefillNumber, prefillEmail, prefillInvoiceId]);
 
   const loadTeams = async () => {
     setIsLoadingTeams(true);
@@ -177,6 +204,15 @@ export function CreateComplaintDialog({
       <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>Create New Complaint</DialogTitle>
+          {isLocked(prefillInvoiceId) && (
+            <p className="text-sm text-muted-foreground">
+              This complaint will be linked to order{" "}
+              <span className="font-medium text-foreground">
+                {prefillInvoiceId}
+              </span>
+              {prefillName ? ` for ${prefillName}` : ""}.
+            </p>
+          )}
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -196,6 +232,8 @@ export function CreateComplaintDialog({
                   }
                   placeholder="John Doe"
                   required
+                  readOnly={isLocked(prefillName)}
+                  className={isLocked(prefillName) ? "bg-muted" : undefined}
                 />
               </div>
               <div className="space-y-2">
@@ -211,6 +249,8 @@ export function CreateComplaintDialog({
                   }
                   placeholder="+1234567890"
                   required
+                  readOnly={isLocked(prefillNumber)}
+                  className={isLocked(prefillNumber) ? "bg-muted" : undefined}
                 />
               </div>
               <div className="space-y-2 md:col-span-2">
@@ -223,6 +263,8 @@ export function CreateComplaintDialog({
                     setFormData({ ...formData, customer_email: e.target.value })
                   }
                   placeholder="customer@example.com"
+                  readOnly={isLocked(prefillEmail)}
+                  className={isLocked(prefillEmail) ? "bg-muted" : undefined}
                 />
               </div>
               <div className="space-y-2 md:col-span-2">
@@ -239,6 +281,10 @@ export function CreateComplaintDialog({
                     })
                   }
                   placeholder="Enter the invoice ID if this complaint is against an order"
+                  readOnly={isLocked(prefillInvoiceId)}
+                  className={
+                    isLocked(prefillInvoiceId) ? "bg-muted" : undefined
+                  }
                 />
               </div>
             </div>

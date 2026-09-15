@@ -652,31 +652,79 @@ export interface FCRResolveForm {
 // CUSTOMER HISTORY TYPES
 // ============================================================================
 
-export interface CustomerComplaintHistory {
-  customer: {
+/**
+ * A single ticket as returned by `GET /api/admin/complaints/customer/[phone]`.
+ * The route returns lean support documents with `_id` remapped to `id`, so only
+ * the fields that actually exist on the support schema are listed here.
+ */
+export interface CustomerHistoryTicket {
+  id: string;
+  ticket_number: string;
+  ticket_type: TicketType;
+  title: string;
+  description?: string;
+  status: SupportStatus;
+  priority: SupportPriority;
+  sla_priority?: SLAPriority;
+  support_category?: {
+    _id: string;
+    category_name: string;
+  };
+  complaint_team?: {
+    _id: string;
+    team_name: string;
+    team_code?: string;
+  };
+  order_id?: string;
+  order_invoice_id?: string;
+  escalation_level?: number;
+  assign_to?: {
+    _id: string;
     name: string;
-    phone_number: string;
     email?: string;
-    complaint_stats?: {
-      total: number;
-      open: number;
-      resolved: number;
-      escalated: number;
-      fcr_converted: number;
-    };
+  };
+  /** Set when a ticket is resolved or closed (see the resolve/close routes). */
+  completed_by?: {
+    _id: string;
+    name: string;
+    email?: string;
+  };
+  fcr_resolved_at?: string;
+  fcr_resolution_notes?: string;
+  sla_deadline?: string;
+  sla_breach_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CustomerComplaintHistoryStats {
+  total_tickets: number;
+  open_tickets: number;
+  resolved_tickets: number;
+  closed_tickets: number;
+  escalated_tickets: number;
+  fcr_tickets: number;
+  complaint_tickets: number;
+  sla_breached: number;
+  resolution_rate: number;
+}
+
+export interface CustomerComplaintHistory {
+  /** Null when the phone number has no matching customer record. */
+  customer: {
+    id?: string;
+    name: string;
+    phone: string;
+    email?: string | null;
+    status?: string;
+    complaint_stats?: Record<string, number>;
     risk_score?: number;
     vip_customer?: boolean;
+  } | null;
+  statistics: CustomerComplaintHistoryStats;
+  tickets: {
+    fcr: CustomerHistoryTicket[];
+    complaint: CustomerHistoryTicket[];
+    all: CustomerHistoryTicket[];
   };
-  tickets: Array<{
-    _id: string;
-    ticket_number: string;
-    ticket_type: TicketType;
-    title: string;
-    status: SupportStatus;
-    priority: SupportPriority;
-    created_at: string;
-    resolved_at?: string;
-    escalation_level?: number;
-    sla_breach_at?: string;
-  }>;
 }
