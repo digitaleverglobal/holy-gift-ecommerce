@@ -4,7 +4,14 @@ import { useState, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Printer, Save, SkipForward, Copy, Check } from "lucide-react";
+import {
+  Printer,
+  Save,
+  SkipForward,
+  Copy,
+  Check,
+  MessageSquareWarning,
+} from "lucide-react";
 import { OrderUpdateService } from "../services/orderUpdateService";
 import { toast } from "sonner";
 import { ShippingInformationCard } from "./ShippingInformationCard";
@@ -43,6 +50,8 @@ import { copyToClipboard } from "@/utils/copyUtils";
 import { getLastPackagingNoteForInvoice } from "../../invoice/server/getLastPackagingNoteForInvoice";
 import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 import { BumpOrderBadge } from "@/components/Shared/BumpOrderBadge";
+import { CreateComplaintDialog } from "@/features/admin/support/complaint/components/CreateComplaintDialog";
+import { CustomerComplaintHistorySection } from "./CustomerComplaintHistorySection";
 
 export function OrderDetailsPage({
   orderId,
@@ -58,6 +67,9 @@ export function OrderDetailsPage({
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [courierNote, setCourierNote] = useState<string>("");
+  const [isComplaintDialogOpen, setIsComplaintDialogOpen] = useState(false);
+  // Bumped after a complaint is created so the history section re-fetches.
+  const [complaintHistoryToken, setComplaintHistoryToken] = useState(0);
 
   // Debug: Log orderData received by OrderDetailsPage
   console.log("🔍 OrderDetailsPage received orderData:", {
@@ -838,6 +850,18 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
               )}
 
               <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.COMPLAINT.CREATE}
+              >
+                <Button
+                  variant="outline"
+                  onClick={() => setIsComplaintDialogOpen(true)}
+                >
+                  <MessageSquareWarning className="h-4 w-4" />
+                  Create Complaint
+                </Button>
+              </StrictUserPermissionsWrapper>
+
+              <StrictUserPermissionsWrapper
                 permission={PERMISSIONS.ORDER.PRINT_SELECTED}
               >
                 {orderData?.is_printed ? (
@@ -1055,6 +1079,22 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
               }}
             />
 
+            {/* Customer Complaint History */}
+            <StrictUserPermissionsWrapper
+              permission={[
+                PERMISSIONS.COMPLAINT.VIEW_CUSTOMER_HISTORY,
+                PERMISSIONS.COMPLAINT.VIEW,
+                PERMISSIONS.COMPLAINT.VIEW_ALL,
+              ]}
+            >
+              <CustomerComplaintHistorySection
+                customerPhone={orderData.shippingAddress?.mobile}
+                customerName={orderData.shippingAddress?.name}
+                currentOrderInvoiceId={orderData.invoiceId}
+                refreshToken={complaintHistoryToken}
+              />
+            </StrictUserPermissionsWrapper>
+
             {/* Order Status Tracking */}
             {/* <OrderStatusTracking
               statusTracking={orderData.statusTracking || []}
@@ -1161,6 +1201,21 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
         {/* Employee Activity */}
         <EmployeeActivitySectionContainer
           employeeActivity={employeeActivity.data || []}
+        />
+
+        {/* Create Complaint — customer and order are already known here, so the
+            existing complaint dialog is opened with both pre-filled and locked. */}
+        <CreateComplaintDialog
+          open={isComplaintDialogOpen}
+          onOpenChange={setIsComplaintDialogOpen}
+          prefill={{
+            customer_name: orderData.shippingAddress?.name || "",
+            customer_number: orderData.shippingAddress?.mobile || "",
+            customer_email: orderData.shippingAddress?.email || "",
+            order_invoice_id: orderData.invoiceId || "",
+          }}
+          lockPrefilledFields
+          onSuccess={() => setComplaintHistoryToken((token) => token + 1)}
         />
       </div>
     </div>
