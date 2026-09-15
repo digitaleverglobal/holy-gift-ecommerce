@@ -44,6 +44,7 @@ export function summarizeOrderFacet(stage: any) {
     "due_amount",
     "discount_amount",
     "coupon_discount_amount",
+    "return_amount",
     "is_duplicate",
     "is_printed",
     "printed_at",
