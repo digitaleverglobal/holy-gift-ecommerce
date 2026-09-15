@@ -78,6 +78,7 @@ import { SteadfastProgressDialog } from "./SteadfastProgressDialog";
 import { FacebookTrackingBadge } from "@/components/Shared/FacebookTrackingBadge";
 import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 import { BumpOrderBadge } from "@/components/Shared/BumpOrderBadge";
+import { calculateOrderTableSummary } from "../utils/orderTableSummary";
 
 interface DataTableProps {
   onVisibleOrdersChange?: (ids: string[]) => void;
@@ -171,6 +172,10 @@ export function OrderDetailsTable({
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     [],
+  );
+  const tableSummary = React.useMemo(
+    () => calculateOrderTableSummary(data),
+    [data],
   );
 
   // Initialize from URL on mount only
@@ -1931,7 +1936,8 @@ Due: ${row.original.due_amount}
           router.replace(`?${params.toString()}`);
         }}
       />
-      <div className="border rounded-lg p-4 mt-4 bg-gradient-to-b from-white/20 to-amber-100 backdrop-blur-xs">
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <section className="rounded-xl border bg-gradient-to-b from-background to-amber-50/70 p-4 shadow-sm">
         <h5 className="text-xl font-semibold mb-2">Actions</h5>
         <hr className="mb-4" />
         <div className="flex flex-wrap gap-3">
@@ -2234,6 +2240,8 @@ Due: ${row.original.due_amount}
             </StrictUserPermissionsWrapper>
           )}
         </div>
+        </section>
+        <OrderTableSummaryCard summary={tableSummary} orderCount={data.length} />
       </div>
 
       {preparingAction && <p role="status" className="p-3">Loading complete data for selected orders…</p>}
@@ -2266,5 +2274,62 @@ Due: ${row.original.due_amount}
         onComplete={handleSteadfastComplete}
       />
     </div>
+  );
+}
+
+const moneyFormatter = new Intl.NumberFormat("en-BD", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+function OrderTableSummaryCard({
+  summary,
+  orderCount,
+}: {
+  summary: ReturnType<typeof calculateOrderTableSummary>;
+  orderCount: number;
+}) {
+  const rows = [
+    { label: "Product Total", value: summary.productTotal },
+    { label: "Total Shipping", value: summary.shipping },
+    { label: "Discount", value: summary.discount },
+    { label: "Grand Total", value: summary.grandTotal, strong: true },
+    { label: "Paid", value: summary.paid },
+    { label: "Due", value: summary.due, due: true },
+    { label: "Return/Damage", value: summary.returnAmount, returned: true },
+    {
+      label: "Return Discount",
+      value: summary.returnDiscount,
+      returned: true,
+    },
+  ];
+
+  return (
+    <aside className="overflow-hidden rounded-xl border bg-background shadow-sm">
+      <div className="border-b bg-muted/30 px-5 py-4">
+        <h5 className="text-lg font-semibold">Summary</h5>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          Current page - {orderCount} order{orderCount === 1 ? "" : "s"}
+        </p>
+      </div>
+      <dl className="space-y-2 px-5 py-4 text-sm">
+        {rows.map((row) => (
+          <div
+            key={row.label}
+            className={cn(
+              "flex items-center justify-between gap-4",
+              row.strong && "border-y py-2 font-semibold",
+              row.returned && "font-medium text-orange-600",
+              row.due && "font-medium text-red-600",
+            )}
+          >
+            <dt>{row.label}</dt>
+            <dd className="shrink-0 tabular-nums">
+              {moneyFormatter.format(row.value)} Tk
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </aside>
   );
 }
