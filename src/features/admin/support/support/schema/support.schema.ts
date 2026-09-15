@@ -5,126 +5,137 @@ import { ISupport, ISupportModel } from "../types/support.types";
 import "../../supportTicketCategory/schema/supportTicketCategory.schema";
 
 // 🆕 NEW: Sub-schema for communication thread
-const communicationSchema = new Schema({
-  sent_by: {
-    type: Schema.Types.ObjectId,
-    ref: "Admins",
-    required: true,
+const communicationSchema = new Schema(
+  {
+    sent_by: {
+      type: Schema.Types.ObjectId,
+      ref: "Admins",
+      required: true,
+    },
+    sender_type: {
+      type: String,
+      enum: ["admin", "customer"],
+      required: true,
+    },
+    message: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    attachments: [
+      {
+        type: String,
+        trim: true,
+      },
+    ],
+    is_internal: {
+      type: Boolean,
+      default: false, // Internal notes not visible to customers
+    },
+    created_at: {
+      type: Date,
+      default: Date.now,
+    },
   },
-  sender_type: {
-    type: String,
-    enum: ["admin", "customer"],
-    required: true,
-  },
-  message: {
-    type: String,
-    required: true,
-    trim: true,
-  },
-  attachments: [{
-    type: String,
-    trim: true,
-  }],
-  is_internal: {
-    type: Boolean,
-    default: false, // Internal notes not visible to customers
-  },
-  created_at: {
-    type: Date,
-    default: Date.now,
-  },
-}, { _id: false });
+  { _id: false },
+);
 
 // 🆕 NEW: Sub-schema for reassignment history
-const reassignmentHistorySchema = new Schema({
-  from: {
-    type: Schema.Types.ObjectId,
-    ref: "Admins",
-    required: false, // Not required for team assignments
+const reassignmentHistorySchema = new Schema(
+  {
+    from: {
+      type: Schema.Types.ObjectId,
+      ref: "Admins",
+      required: false, // Not required for team assignments
+    },
+    to: {
+      type: Schema.Types.ObjectId,
+      ref: "Admins",
+      required: false, // Not required for team assignments
+    },
+    from_team: {
+      type: Schema.Types.ObjectId,
+      ref: "ComplaintTeam",
+      required: false,
+    },
+    to_team: {
+      type: Schema.Types.ObjectId,
+      ref: "ComplaintTeam",
+      required: false,
+    },
+    reassigned_by: {
+      type: Schema.Types.ObjectId,
+      ref: "Admins",
+      required: true,
+    },
+    reassigned_at: {
+      type: Date,
+      default: Date.now,
+    },
+    reason: {
+      type: String,
+      required: false, // Made optional for flexibility
+      trim: true,
+    },
   },
-  to: {
-    type: Schema.Types.ObjectId,
-    ref: "Admins",
-    required: false, // Not required for team assignments
-  },
-  from_team: {
-    type: Schema.Types.ObjectId,
-    ref: "ComplaintTeam",
-    required: false,
-  },
-  to_team: {
-    type: Schema.Types.ObjectId,
-    ref: "ComplaintTeam",
-    required: false,
-  },
-  reassigned_by: {
-    type: Schema.Types.ObjectId,
-    ref: "Admins",
-    required: true,
-  },
-  reassigned_at: {
-    type: Date,
-    default: Date.now,
-  },
-  reason: {
-    type: String,
-    required: false, // Made optional for flexibility
-    trim: true,
-  },
-}, { _id: false });
+  { _id: false },
+);
 
 // 🆕 NEW: Sub-schema for escalation history
-const escalationHistorySchema = new Schema({
-  escalated_at: {
-    type: Date,
-    default: Date.now,
+const escalationHistorySchema = new Schema(
+  {
+    escalated_at: {
+      type: Date,
+      default: Date.now,
+    },
+    from_level: {
+      type: Number,
+      required: true,
+      min: 0,
+      max: 3,
+    },
+    to_level: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: 3,
+    },
+    escalated_by: {
+      type: Schema.Types.ObjectId,
+      ref: "Admins",
+      required: true,
+    },
+    escalated_to: {
+      type: Schema.Types.ObjectId,
+      ref: "Admins",
+      required: true,
+    },
+    escalated_to_name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    escalation_chain: {
+      type: Schema.Types.ObjectId,
+      ref: "EscalationChain",
+      required: false,
+    },
+    reason: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    notified: {
+      type: Boolean,
+      default: false,
+    },
+    sla_hours_remaining: {
+      type: Number,
+      required: false,
+    },
   },
-  from_level: {
-    type: Number,
-    required: true,
-    min: 0,
-    max: 3,
-  },
-  to_level: {
-    type: Number,
-    required: true,
-    min: 1,
-    max: 3,
-  },
-  escalated_by: {
-    type: Schema.Types.ObjectId,
-    ref: "Admins",
-    required: true,
-  },
-  escalated_to: {
-    type: Schema.Types.ObjectId,
-    ref: "Admins",
-    required: true,
-  },
-  escalated_to_name: {
-    type: String,
-    required: true,
-    trim: true,
-  },
-  escalation_chain: {
-    type: Schema.Types.ObjectId,
-    ref: "EscalationChain",
-    required: false,
-  },
-  reason: {
-    type: String,
-    required: true,
-    trim: true,
-  },
-  notified: {
-    type: Boolean,
-    default: false,
-  },
-  sla_hours_remaining: {
-    type: Number,
-    required: false,
-  },
-}, { _id: false });
+  { _id: false },
+);
 
 const supportSchema = new Schema<ISupport>(
   {
@@ -165,6 +176,18 @@ const supportSchema = new Schema<ISupport>(
       trim: true,
       lowercase: true,
       match: [/^\S+@\S+\.\S+$/, "Invalid email format"],
+    },
+    order_id: {
+      type: Schema.Types.ObjectId,
+      ref: "Order",
+      required: false,
+      index: true,
+    },
+    order_invoice_id: {
+      type: String,
+      required: false,
+      trim: true,
+      index: true,
     },
     description: {
       type: String,
@@ -388,7 +411,11 @@ const supportSchema = new Schema<ISupport>(
         }
 
         // Handle complaint_team population
-        if (doc.complaint_team && typeof doc.complaint_team === "object" && doc.complaint_team._id) {
+        if (
+          doc.complaint_team &&
+          typeof doc.complaint_team === "object" &&
+          doc.complaint_team._id
+        ) {
           ret.complaint_team = {
             id: doc.complaint_team._id,
             team_name: doc.complaint_team.team_name || "Unknown Team",
@@ -399,7 +426,7 @@ const supportSchema = new Schema<ISupport>(
         return ret;
       },
     },
-  }
+  },
 );
 
 // ═══════════════════════════════════════════════════════════════
@@ -438,7 +465,7 @@ supportSchema.statics.findByPriority = function (priority: string) {
 
 supportSchema.statics.findByCategory = function (categoryId: string) {
   return this.find({ support_category: categoryId }).populate(
-    "support_category"
+    "support_category",
   );
 };
 
@@ -468,7 +495,9 @@ supportSchema.statics.generateTicketNumber = async function () {
 // 🆕 NEW: Additional query methods for complaint system
 
 // Find tickets by type (FCR or Complaint)
-supportSchema.statics.findByTicketType = function (ticketType: "fcr" | "complaint") {
+supportSchema.statics.findByTicketType = function (
+  ticketType: "fcr" | "complaint",
+) {
   return this.find({ ticket_type: ticketType })
     .populate("support_category")
     .populate("assign_to")
@@ -504,7 +533,9 @@ supportSchema.statics.findSLABreached = function () {
 // Find tickets approaching SLA deadline (within warning threshold)
 supportSchema.statics.findSLAWarning = function (warningHours: number = 4) {
   const now = new Date();
-  const warningThreshold = new Date(now.getTime() + warningHours * 60 * 60 * 1000);
+  const warningThreshold = new Date(
+    now.getTime() + warningHours * 60 * 60 * 1000,
+  );
 
   return this.find({
     ticket_type: "complaint",
@@ -570,5 +601,5 @@ supportSchema.pre("save", function (next) {
 export const SupportModel = (mongoose.models.Support ||
   mongoose.model<ISupport, ISupportModel>(
     "Support",
-    supportSchema
+    supportSchema,
   )) as ISupportModel;

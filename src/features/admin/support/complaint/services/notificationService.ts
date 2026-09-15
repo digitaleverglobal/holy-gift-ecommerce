@@ -21,6 +21,7 @@ import { AdminModel } from "@/database/models";
 import { ComplaintTeamModel } from "../../complaintTeam/schema/complaintTeam.schema";
 import { sendEmail as sendEmailService } from "@/lib/email/emailService";
 import { createNotification } from "@/features/admin/notifications/server/notification-service";
+import { enqueueEmail } from "@/queues/emailQueue";
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -509,14 +510,16 @@ export async function sendEscalationNotification(
       <p><strong>Reason:</strong> ${data.escalation_reason}</p>
       <p>This complaint has been escalated to you. Please review and take appropriate action.</p>
     `;
-    results.push(
-      await sendEmailNotification(
-        data.escalated_to.email,
-        data.escalated_to.user_name,
-        subject,
-        htmlBody,
-      ),
-    );
+    await enqueueEmail({
+      to: data.escalated_to.email,
+      subject,
+      html: htmlBody,
+    });
+    results.push({
+      success: true,
+      channel: "email-queue",
+      recipients_sent: 1,
+    });
   }
 
   // Notify the previous assignee if different from new assignee
@@ -543,14 +546,16 @@ export async function sendEscalationNotification(
         <p>This complaint has been escalated to ${levelNames[data.to_level]} and is no longer in your queue.</p>
         <p><strong>Reason:</strong> ${data.escalation_reason}</p>
       `;
-      results.push(
-        await sendEmailNotification(
-          data.previous_assignee.email,
-          data.previous_assignee.user_name,
-          subject,
-          htmlBody,
-        ),
-      );
+      await enqueueEmail({
+        to: data.previous_assignee.email,
+        subject,
+        html: htmlBody,
+      });
+      results.push({
+        success: true,
+        channel: "email-queue",
+        recipients_sent: 1,
+      });
     }
   }
 

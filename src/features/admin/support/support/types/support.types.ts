@@ -50,6 +50,8 @@ export interface ISupport extends Document {
   customer_name: string;
   customer_number: string;
   customer_email: string;
+  order_id?: mongoose.Types.ObjectId;
+  order_invoice_id?: string;
   description: string;
   attachments: string[];
   status: SupportStatus;
@@ -128,6 +130,8 @@ export interface SupportResponse {
   customer_name: string;
   customer_number: string;
   customer_email: string;
+  order_id?: string;
+  order_invoice_id?: string;
   description: string;
   attachments: string[];
   status: SupportStatus;
@@ -174,7 +178,8 @@ export interface SupportSummary {
     category: string;
     count: number;
   }>;
-  tickets_by_team: Array<{ // 🆕 NEW
+  tickets_by_team: Array<{
+    // 🆕 NEW
     team: string;
     count: number;
   }>;

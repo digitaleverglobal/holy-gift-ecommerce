@@ -17,7 +17,11 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import type { ComplaintFilters as ComplaintFiltersType } from "../types/complaint.types";
-import type { SupportStatus, SupportPriority, SLAPriority } from "../../support/types/support.types";
+import type {
+  SupportStatus,
+  SupportPriority,
+  SLAPriority,
+} from "../../support/types/support.types";
 
 interface ComplaintFiltersProps {
   filters: ComplaintFiltersType;
@@ -97,7 +101,7 @@ export function ComplaintFilters({
         <div className="relative flex-1 min-w-[150px] sm:min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search tickets..."
+            placeholder="Search ticket, customer, phone, or invoice ID..."
             value={filters.search || ""}
             onChange={(e) => updateFilter("search", e.target.value)}
             className="pl-10 text-sm"
@@ -106,7 +110,11 @@ export function ComplaintFilters({
 
         <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
           <CollapsibleTrigger asChild>
-            <Button variant="outline" size="sm" className="whitespace-nowrap text-xs sm:text-sm">
+            <Button
+              variant="outline"
+              size="sm"
+              className="whitespace-nowrap text-xs sm:text-sm"
+            >
               <Filter className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
               <span className="hidden xs:inline">Filters</span>
               {hasActiveFilters && (
@@ -117,7 +125,12 @@ export function ComplaintFilters({
         </Collapsible>
 
         {hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters} className="whitespace-nowrap text-xs sm:text-sm">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearFilters}
+            className="whitespace-nowrap text-xs sm:text-sm"
+          >
             <X className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
             <span className="hidden sm:inline">Clear</span>
             <span className="sm:hidden">X</span>
@@ -183,7 +196,7 @@ export function ComplaintFilters({
                 onValueChange={(value) =>
                   updateFilter(
                     "sla_priority",
-                    value === "all" ? undefined : value
+                    value === "all" ? undefined : value,
                   )
                 }
               >
@@ -215,11 +228,15 @@ export function ComplaintFilters({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Teams</SelectItem>
-                  {Array.isArray(teams) && teams.map((team) => (
-                    <SelectItem key={team._id || team.id || ""} value={(team._id || team.id) as string}>
-                      {team.name || team.team_name}
-                    </SelectItem>
-                  ))}
+                  {Array.isArray(teams) &&
+                    teams.map((team) => (
+                      <SelectItem
+                        key={team._id || team.id || ""}
+                        value={(team._id || team.id) as string}
+                      >
+                        {team.name || team.team_name}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
             </div>
@@ -236,7 +253,7 @@ export function ComplaintFilters({
                 onValueChange={(value) =>
                   updateFilter(
                     "escalation_level",
-                    value === "all" ? undefined : parseInt(value)
+                    value === "all" ? undefined : parseInt(value),
                   )
                 }
               >
@@ -266,7 +283,7 @@ export function ComplaintFilters({
                 onValueChange={(value) =>
                   updateFilter(
                     "sla_breached",
-                    value === "all" ? undefined : value === "true"
+                    value === "all" ? undefined : value === "true",
                   )
                 }
               >
