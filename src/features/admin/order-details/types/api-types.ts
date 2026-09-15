@@ -144,6 +144,8 @@ export interface IOrderDetailsResponse {
     alternativeNumber: string;
     name: string;
     email: string;
+    /** Customer date of birth as YYYY-MM-DD, or "" when unset. */
+    dateOfBirth?: string;
     address: string;
     district: string;
     thana?: string;
