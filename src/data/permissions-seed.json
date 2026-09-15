@@ -16,6 +16,11 @@
   },
   {
     "feature_name": "Appointment",
+    "permission_code": "APPOINTMENT_DELETE",
+    "permission": "Delete Appointments"
+  },
+  {
+    "feature_name": "Appointment",
     "permission_code": "APPOINTMENT_EXPORT",
     "permission": "Export Appointments"
   },
