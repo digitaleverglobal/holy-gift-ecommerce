@@ -39,7 +39,12 @@ export const MenuItem: React.FC<MenuItemProps & { currentPath: string }> = ({
   const hasChildren = item.children && item.children.length > 0;
   const isExpanded = expandedItems.has(item.id);
   const icon = getIcon(item.icon);
-  const isActive = !!item.href && currentPath.startsWith(item.href || "");
+  const itemPath = item.href?.split("?")[0];
+  const isActive =
+    !!itemPath &&
+    (item.href?.includes("?")
+      ? currentPath === itemPath
+      : currentPath === itemPath || currentPath.startsWith(`${itemPath}/`));
 
   const handleClick = (e: React.MouseEvent) => {
     if (hasChildren) {
@@ -61,9 +66,9 @@ export const MenuItem: React.FC<MenuItemProps & { currentPath: string }> = ({
       (level === 0
         ? "pl-4"
         : level === 1
-        ? "pl-9"
-        : `pl-${Math.min(9 + (level - 2) * 4, 16)}`),
-    isCollapsed && level === 0 && "px-2 justify-center"
+          ? "pl-9"
+          : `pl-${Math.min(9 + (level - 2) * 4, 16)}`),
+    isCollapsed && level === 0 && "px-2 justify-center",
   );
 
   const contentInner = (
@@ -72,7 +77,7 @@ export const MenuItem: React.FC<MenuItemProps & { currentPath: string }> = ({
         <span
           className={cn(
             "flex-shrink-0 transition-colors duration-200",
-            isActive && "text-primary-foreground "
+            isActive && "text-primary-foreground ",
           )}
         >
           {icon}
@@ -153,7 +158,7 @@ export const MenuItem: React.FC<MenuItemProps & { currentPath: string }> = ({
               "animate-in slide-in-from-top-2 duration-200 ",
               "border-l border-border ",
               level > 0 ? "ml-6" : "",
-              level > 2 ? "ml-4" : ""
+              level > 2 ? "ml-4" : "",
             )}
           >
             {item.children!.map((child) => (

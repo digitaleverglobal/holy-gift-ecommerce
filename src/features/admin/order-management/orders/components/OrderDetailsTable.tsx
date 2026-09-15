@@ -1105,6 +1105,7 @@ export function OrderDetailsTable({
     },
     {
       accessorKey: "status",
+      size: 180,
       header: "Status",
       cell: ({ row }) => {
         return (
@@ -1140,6 +1141,7 @@ export function OrderDetailsTable({
     },
     {
       id: "select",
+      size: 110,
       header: ({ table }) => (
         <Checkbox
           checked={
@@ -1201,6 +1203,7 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "note",
+      size: 90,
       header: "Note",
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
@@ -1253,6 +1256,7 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "invoiceId",
+      size: 256,
       header: "Invoice ID",
       cell: ({ row }) => (
         <div className="flex flex-col text-wrap gap-1 max-w-60">
@@ -1294,6 +1298,7 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "nameAndNumber",
+      size: 270,
       header: "Name & Number",
       cell: ({ row }) => {
         const completedOrders = row.original.customer?.completed_orders || 0;
@@ -1402,6 +1407,7 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "progress",
+      size: 150,
       header: "Progress",
       cell: ({ row }) => {
         const createdAt = new Date(row.original.createdAt);
@@ -1449,6 +1455,7 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "date",
+      size: 210,
       header: "Date",
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
@@ -1470,6 +1477,7 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "address",
+      size: 300,
       header: "Address",
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
@@ -1491,6 +1499,7 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "courier",
+      size: 240,
       header: "Courier",
       cell: ({ row }) => {
         const phone = row.original.customer?.phone;
@@ -1577,6 +1586,7 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "summary",
+      size: 150,
       header: "Summary",
       cell: ({ row }) => {
         // Calculate total discount (regular discount + coupon discount)
@@ -1605,6 +1615,7 @@ Due: ${row.original.due_amount}
 
     {
       accessorKey: "employee",
+      size: 160,
       header: "Employee",
       cell: ({ row }) => {
         return (
@@ -1813,7 +1824,12 @@ Due: ${row.original.due_amount}
           />
         ) : (
           // Regular table for smaller datasets
-          <Table>
+          <Table className="table-fixed" style={{ minWidth: table.getTotalSize() }}>
+            <colgroup>
+              {table.getVisibleLeafColumns().map((column) => (
+                <col key={column.id} style={{ width: column.getSize() }} />
+              ))}
+            </colgroup>
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id}>
@@ -1838,6 +1854,7 @@ Due: ${row.original.due_amount}
                       {row.getVisibleCells().map((cell) => (
                         <TableCell
                           className={cn(
+                            "whitespace-normal break-words",
                             row.original.is_duplicate ? "bg-yellow-600/20" : "",
                           )}
                           key={cell.id}

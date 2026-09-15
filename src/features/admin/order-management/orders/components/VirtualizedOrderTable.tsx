@@ -11,16 +11,27 @@ import {
 
 type OrderRow = { _id: string; is_duplicate?: boolean };
 type DisplayRow<T> = { row: Row<T>; expanded: boolean };
+type TableContext<T> = { table: Table<T>; rowSelection: Record<string, boolean> };
 
 function createComponents<T extends OrderRow>(): TableComponents<
-  DisplayRow<T>
+  DisplayRow<T>,
+  TableContext<T>
 > {
   return {
-    Table: ({ context: _context, ...props }) => (
+    Table: ({ context, children, style, ...props }) => (
       <table
         {...props}
-        className="w-full caption-bottom text-sm border-separate border-spacing-0"
-      />
+        className="w-full table-fixed caption-bottom text-sm border-separate border-spacing-0"
+        style={{ ...style, minWidth: context?.table.getTotalSize() }}
+      >
+        {/* Keep widths independent of whichever rows Virtuoso has mounted. */}
+        <colgroup>
+          {context?.table.getVisibleLeafColumns().map((column) => (
+            <col key={column.id} style={{ width: column.getSize() }} />
+          ))}
+        </colgroup>
+        {children}
+      </table>
     ),
     TableRow: ({ item, context: _context, ...props }) => (
       <tr
@@ -88,7 +99,7 @@ export function VirtualizedTable<T extends OrderRow>({
           style={{ height: 600 }}
           data={displayed}
           components={components}
-          context={table.getState().rowSelection}
+          context={{ table, rowSelection: table.getState().rowSelection }}
           computeItemKey={(_, item) =>
             `${item.row.original._id}:${item.expanded ? "details" : "order"}`
           }
@@ -119,7 +130,10 @@ export function VirtualizedTable<T extends OrderRow>({
               item.row
                 .getVisibleCells()
                 .map((cell) => (
-                  <TableCell key={cell.id}>
+                  <TableCell
+                    key={cell.id}
+                    className="whitespace-normal break-words"
+                  >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))
