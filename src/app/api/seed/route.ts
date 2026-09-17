@@ -29,7 +29,6 @@ export async function POST() {
       smtpConfig: { inserted: 0, skipped: false },
       smsConfig: { inserted: 0, skipped: false },
       superAdmin: { inserted: 0, skipped: false },
-      masterAdmin: { inserted: 0, skipped: false },
       deliveryPartners: { inserted: 0, skipped: false },
       deliveryCharges: { inserted: 0, skipped: false },
       orderSource: { inserted: 0, skipped: false },
@@ -111,31 +110,6 @@ export async function POST() {
       results.superAdmin.skipped = true;
     }
 
-    // Seed Master Admin
-    const masterAdminEmail = process.env.MASTERADMIN_MAIL;
-    const masterAdminPassword = process.env.MASTERADMIN_PASSWORD;
-
-    if (masterAdminEmail && masterAdminPassword) {
-      const existingMasterAdmin = await AdminModel.findOne({
-        email: masterAdminEmail,
-      });
-
-      if (!existingMasterAdmin) {
-        await AdminModel.create({
-          email: masterAdminEmail,
-          password: masterAdminPassword,
-          role: "masteradmin",
-          isActive: true,
-          name: "Master Admin",
-        });
-        results.masterAdmin.inserted = 1;
-      } else {
-        results.masterAdmin.skipped = true;
-      }
-    } else {
-      results.masterAdmin.skipped = true;
-    }
-
     // Seed Delivery Partners
     const existingDeliveryPartners =
       await DeliveryPartnerModel.countDocuments();
@@ -179,7 +153,6 @@ export async function POST() {
       results.smtpConfig.inserted +
       results.smsConfig.inserted +
       results.superAdmin.inserted +
-      results.masterAdmin.inserted +
       results.deliveryPartners.inserted +
       results.deliveryCharges.inserted +
       results.orderSource.inserted;
