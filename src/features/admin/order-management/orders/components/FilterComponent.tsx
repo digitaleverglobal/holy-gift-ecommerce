@@ -19,6 +19,7 @@ import {
   allCourierSuccessRate,
   allDistricts,
   allPaymentStatus,
+  allRewardTypes,
 } from "../utils/constant";
 import { useOrderStatuses } from "@/hooks/useOrderStatuses";
 import { FacebookTrackingFilter } from "./FacebookTrackingFilter";
@@ -111,6 +112,8 @@ const parseQueryParams = (params: URLSearchParams) => {
     fbAdId: params.get("fbAdId") || "",
     // Sell type filter
     sellType: params.get("sellType") || "",
+    // 🎁 Spin & Win reward filter
+    rewardType: params.get("rewardType") || "",
   };
 };
 
@@ -782,6 +785,20 @@ const FilterComponent = ({
                   value={query.sellType || "all"}
                   onChange={(data) =>
                     updateQuery({ sellType: data === "all" ? "" : data })
+                  }
+                  className="w-full"
+                />
+              </div>
+
+              {/* 🎁 Order Source / Reward Filter */}
+              <div>
+                <h5 className="mb-1">Order Source / Reward</h5>
+                <ReusableSelect
+                  options={allRewardTypes}
+                  placeholder="Select Reward Type"
+                  value={query.rewardType || "all"}
+                  onChange={(data) =>
+                    updateQuery({ rewardType: data === "all" ? "" : data })
                   }
                   className="w-full"
                 />

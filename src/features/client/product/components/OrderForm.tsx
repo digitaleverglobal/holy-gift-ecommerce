@@ -33,7 +33,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown, Gift } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CampaignProductSelector } from "./CampaignProductSelector";
 import { bangladeshCities, thanasByCity } from "../lib/bangladesh-locations";
@@ -74,6 +74,8 @@ export function OrderForm({
   onRemoveOffer,
   offerDiscountAmount,
   currentProductId,
+  // Spin & Win reward (server-evaluated)
+  spinReward,
   // Product payment configuration
   productPaymentOption,
   productPartialPaymentAmount,
@@ -227,6 +229,16 @@ export function OrderForm({
     totalPrice,
   ]);
 
+  // 🎁 Only an applicable reward affects pricing. The amounts themselves
+  // come from the server — nothing monetary is derived here.
+  const activeSpinDiscount =
+    spinReward?.is_applicable && !spinReward.free_delivery
+      ? spinReward.discount_amount
+      : 0;
+  const spinFreeDelivery = Boolean(
+    spinReward?.is_applicable && spinReward.free_delivery,
+  );
+
   const selectedDeliveryAmount = useMemo(() => {
     const match = deliveryOptions.find(
       (d) => d.location === orderForm.courierOption,
@@ -235,12 +247,19 @@ export function OrderForm({
     // If free delivery offer is applied, delivery is free
     if (
       appliedOffer?.offer_type === "free_delivery" ||
-      freeDeliveryQuote?.is_free_delivery
+      freeDeliveryQuote?.is_free_delivery ||
+      spinFreeDelivery
     ) {
       return 0;
     }
     return baseAmount;
-  }, [deliveryOptions, orderForm.courierOption, appliedOffer, freeDeliveryQuote]);
+  }, [
+    deliveryOptions,
+    orderForm.courierOption,
+    appliedOffer,
+    freeDeliveryQuote,
+    spinFreeDelivery,
+  ]);
 
   // Calculate effective subtotal after coupon and offer discounts
   const effectiveSubtotal = useMemo(() => {
@@ -256,9 +275,18 @@ export function OrderForm({
       subtotal -= offerDiscountAmount;
     }
 
+    // Apply the Spin & Win reward discount
+    subtotal -= activeSpinDiscount;
+
     // Ensure subtotal doesn't go below 0
     return Math.max(0, subtotal);
-  }, [totalPrice, appliedCoupon, appliedOffer, offerDiscountAmount]);
+  }, [
+    totalPrice,
+    appliedCoupon,
+    appliedOffer,
+    offerDiscountAmount,
+    activeSpinDiscount,
+  ]);
 
   const totalWithDelivery = useMemo(() => {
     return effectiveSubtotal + selectedDeliveryAmount;
@@ -1173,19 +1201,73 @@ export function OrderForm({
                     </div>
                   )}
 
+                  {/* 🎁 Spin & Win reward — applied automatically, no code
+                      to type. Shows a nudge when the cart is short. */}
+                  {spinReward && (
+                    <div
+                      className={`rounded-lg border px-3 py-2.5 ${
+                        spinReward.is_applicable
+                          ? "border-primary/40 bg-primary/5"
+                          : "border-amber-300 bg-amber-50"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-start gap-2">
+                          <Gift
+                            className={`mt-0.5 h-4 w-4 shrink-0 ${
+                              spinReward.is_applicable
+                                ? "text-primary"
+                                : "text-amber-700"
+                            }`}
+                          />
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-gray-900">
+                              Spin &amp; Win Reward
+                              <span className="ml-1.5 font-bold text-primary">
+                                {spinReward.label}
+                              </span>
+                            </p>
+                            <p
+                              className={`mt-0.5 text-xs ${
+                                spinReward.is_applicable
+                                  ? "text-gray-600"
+                                  : "font-medium text-amber-800"
+                              }`}
+                            >
+                              {spinReward.message}
+                            </p>
+                          </div>
+                        </div>
+                        {spinReward.is_applicable &&
+                          !spinReward.free_delivery && (
+                            <span className="shrink-0 text-sm font-bold text-green-600">
+                              -{formatPrice(spinReward.discount_amount)}
+                            </span>
+                          )}
+                        {spinReward.is_applicable && spinReward.free_delivery && (
+                          <span className="shrink-0 text-sm font-bold text-green-600">
+                            FREE
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Delivery:</span>
                     <span
                       className={`font-medium ${
                         appliedOffer?.offer_type === "free_delivery" ||
-                        freeDeliveryQuote?.is_free_delivery
+                        freeDeliveryQuote?.is_free_delivery ||
+                        spinFreeDelivery
                           ? "text-green-600"
                           : "text-gray-900"
                       }`}
                     >
                       {orderForm.courierOption
                         ? appliedOffer?.offer_type === "free_delivery" ||
-                          freeDeliveryQuote?.is_free_delivery
+                          freeDeliveryQuote?.is_free_delivery ||
+                          spinFreeDelivery
                           ? "FREE"
                           : `৳${selectedDeliveryAmount}`
                         : "TBD"}
@@ -1219,7 +1301,7 @@ export function OrderForm({
                 <Separator />
 
                 <div className="space-y-2">
-                  {(appliedCoupon || appliedOffer) && (
+                  {(appliedCoupon || appliedOffer || activeSpinDiscount > 0) && (
                     <div className="flex justify-between text-sm">
                       <span className="text-green-600">
                         Discounted Subtotal:

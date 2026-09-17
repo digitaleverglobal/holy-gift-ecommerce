@@ -310,6 +310,21 @@
     "permission": "Coupons"
   },
   {
+    "feature_name": "Spin & Win",
+    "permission_code": "SPIN_AND_WIN_VIEW",
+    "permission": "View"
+  },
+  {
+    "feature_name": "Spin & Win",
+    "permission_code": "SPIN_AND_WIN_MANAGE",
+    "permission": "Manage Campaigns & Rewards"
+  },
+  {
+    "feature_name": "Spin & Win",
+    "permission_code": "SPIN_AND_WIN_VIEW_REWARDS",
+    "permission": "View Winners & Rewards"
+  },
+  {
     "feature_name": "Purchase",
     "permission_code": "PURCHASE_CREATE_VIEW",
     "permission": "Create/View"

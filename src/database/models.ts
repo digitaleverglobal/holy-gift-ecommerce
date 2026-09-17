@@ -84,6 +84,14 @@ import { IntegrationEventModel } from "@/features/admin/integrations/schema/inte
 import { IntegrationJobModel } from "@/features/admin/integrations/schema/integrationJob.schema";
 import { SyncCheckpointModel } from "@/features/admin/integrations/schema/syncCheckpoint.schema";
 
+// ═══════════════════════════════════════════════════════════════
+// Spin & Win Reward System Models
+// ═══════════════════════════════════════════════════════════════
+import { SpinCampaignModel } from "@/features/admin/spin-and-win/schema/spinCampaign.schema";
+import { SpinRewardModel } from "@/features/admin/spin-and-win/schema/spinReward.schema";
+import { SpinModel } from "@/features/admin/spin-and-win/schema/spin.schema";
+import { CustomerRewardModel } from "@/features/admin/spin-and-win/schema/customerReward.schema";
+
 // Export all models for use in other files
 export {
   AttributeModel,
@@ -150,6 +158,10 @@ export {
   IntegrationEventModel,
   IntegrationJobModel,
   SyncCheckpointModel,
+  SpinCampaignModel,
+  SpinRewardModel,
+  SpinModel,
+  CustomerRewardModel,
 };
 
 // This function ensures all models are registered
@@ -219,5 +231,9 @@ export function ensureModelsRegistered() {
     IntegrationEventModel,
     IntegrationJobModel,
     SyncCheckpointModel,
+    SpinCampaignModel,
+    SpinRewardModel,
+    SpinModel,
+    CustomerRewardModel,
   };
 }

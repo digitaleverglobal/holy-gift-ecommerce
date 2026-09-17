@@ -204,6 +204,15 @@ export type OrderDetailsProps = {
     _id: string;
     invoice_id: string;
   };
+  // 🎁 Spin & Win reward tracking
+  has_spin_reward?: boolean;
+  spin_reward?: {
+    reward_code: string;
+    reward_type: "percentage" | "fixed" | "free_product" | "free_shipping";
+    reward_label: string;
+    discount_amount: number;
+    campaign_name: string;
+  } | null;
   __v?: number;
 };
 
