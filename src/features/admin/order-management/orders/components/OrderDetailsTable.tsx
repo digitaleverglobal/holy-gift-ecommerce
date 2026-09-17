@@ -78,6 +78,7 @@ import { SteadfastProgressDialog } from "./SteadfastProgressDialog";
 import { FacebookTrackingBadge } from "@/components/Shared/FacebookTrackingBadge";
 import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 import { BumpOrderBadge } from "@/components/Shared/BumpOrderBadge";
+import { SpinWinBadge } from "@/components/Shared/SpinWinBadge";
 import { calculateOrderTableSummary } from "../utils/orderTableSummary";
 
 interface DataTableProps {
@@ -1403,6 +1404,18 @@ Due: ${row.original.due_amount}
                   isBumpOrder={row.original.is_bump_order}
                   parentOrderId={row.original.parent_order_id}
                   parentOrderInvoiceId={row.original.parent_order?.invoice_id}
+                />
+              </div>
+
+              {/* 🎁 Spin & Win Badge */}
+              <div className="mt-1">
+                <SpinWinBadge
+                  hasSpinReward={row.original.has_spin_reward}
+                  rewardType={row.original.spin_reward?.reward_type}
+                  rewardLabel={row.original.spin_reward?.reward_label}
+                  rewardCode={row.original.spin_reward?.reward_code}
+                  campaignName={row.original.spin_reward?.campaign_name}
+                  discountAmount={row.original.spin_reward?.discount_amount}
                 />
               </div>
             </div>

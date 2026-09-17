@@ -112,6 +112,25 @@ export interface ITrackingHistory {
 }
 
 // API Response interfaces
+/**
+ * 🎁 Spin & Win reward snapshot as returned by the order details API.
+ * Mirrors the `spin_reward` sub-document stored on the order.
+ */
+export interface IOrderSpinReward {
+  customer_reward_id: string;
+  reward_code: string;
+  campaign_id: string;
+  campaign_name: string;
+  reward_type: "percentage" | "fixed" | "free_product" | "free_shipping";
+  reward_label: string;
+  discount_amount: number;
+  free_delivery: boolean;
+  original_subtotal: number;
+  free_product_id?: string | null;
+  free_product_title?: string;
+  free_product_quantity?: number;
+}
+
 export interface IOrderDetailsResponse {
   id: string;
   invoiceId: string;
@@ -139,6 +158,9 @@ export interface IOrderDetailsResponse {
         role: string;
       }
     | string;
+  /** 🎁 True when a Spin & Win reward was applied to this order. */
+  has_spin_reward?: boolean;
+  spin_reward?: IOrderSpinReward | null;
   shippingAddress: {
     mobile: string;
     alternativeNumber: string;

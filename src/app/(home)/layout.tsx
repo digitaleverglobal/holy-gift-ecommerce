@@ -10,6 +10,7 @@ import { Suspense } from "react";
 import NavigationSkeleton from "@/components/Shared/Skeletons/NavigationSkeleton";
 import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSelectionSchema";
 import { connectToDatabase } from "@/database/db";
+import { SpinAndWinLauncher } from "@/features/client/spin-and-win/components/SpinAndWinLauncher";
 
 // Force dynamic rendering for all home pages
 export const dynamic = "force-dynamic";
@@ -112,6 +113,9 @@ export default async function HomeLayout({
 
         {/* Mobile Bottom Navigation */}
         <MobileBottomNav variant="home" />
+
+        {/* 🎁 Spin & Win — renders nothing unless a campaign is live */}
+        <SpinAndWinLauncher />
       </div>
     </>
   );

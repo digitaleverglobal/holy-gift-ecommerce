@@ -52,6 +52,7 @@ import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 import { BumpOrderBadge } from "@/components/Shared/BumpOrderBadge";
 import { CreateComplaintDialog } from "@/features/admin/support/complaint/components/CreateComplaintDialog";
 import { CustomerComplaintHistorySection } from "./CustomerComplaintHistorySection";
+import { SpinRewardSection } from "./SpinRewardSection";
 
 export function OrderDetailsPage({
   orderId,
@@ -824,6 +825,17 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                 parentOrderInvoiceId={orderData.parent_order?.invoice_id}
               />
 
+              {/* 🎁 Spin & Win indicator — tells the agent at a glance that
+                  this order carries a campaign reward. */}
+              {orderData.has_spin_reward && orderData.spin_reward && (
+                <Badge className="border-primary/30 bg-primary/10 text-primary">
+                  🎁 Spin &amp; Win
+                  {orderData.spin_reward.reward_type === "free_product"
+                    ? " Free Product"
+                    : ""}
+                </Badge>
+              )}
+
               {/* Hold Status Indicator */}
               {orderData.status === "hold" && (
                 <div className="flex items-center gap-2 px-3 py-1 bg-amber-100 text-amber-800 rounded-lg border border-amber-300">
@@ -960,6 +972,15 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-5">
           {/* Main Content - Left Column */}
           <div className="lg:col-span-2 space-y-6">
+            {/* 🎁 Spin & Win reward breakdown */}
+            {orderData.has_spin_reward && orderData.spin_reward && (
+              <SpinRewardSection
+                spinReward={orderData.spin_reward}
+                shippingCharge={orderData.orderSummary?.shippingCharge || 0}
+                grandTotal={orderData.orderSummary?.grandTotal || 0}
+              />
+            )}
+
             {/* Shipping Information */}
             <ShippingInformationCard
               ref={shippingInfoRef}

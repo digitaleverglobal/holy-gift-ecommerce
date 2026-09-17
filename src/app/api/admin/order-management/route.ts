@@ -446,6 +446,25 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // 🎁 SPIN & WIN REWARD FILTER
+    // Lets the admin isolate reward-assisted orders, optionally narrowed
+    // to discount rewards vs free-product rewards.
+    if (merged.rewardType && merged.rewardType !== "all") {
+      if (merged.rewardType === "normal") {
+        matchStage.has_spin_reward = { $ne: true };
+      } else if (merged.rewardType === "spin_and_win") {
+        matchStage.has_spin_reward = true;
+      } else if (merged.rewardType === "spin_discount") {
+        matchStage.has_spin_reward = true;
+        matchStage["spin_reward.reward_type"] = {
+          $in: ["percentage", "fixed", "free_shipping"],
+        };
+      } else if (merged.rewardType === "spin_free_product") {
+        matchStage.has_spin_reward = true;
+        matchStage["spin_reward.reward_type"] = "free_product";
+      }
+    }
+
     // Note: Search query filter will be applied after customer lookup in the pipeline
     // console.log("🚀 Merged Parameters:", merged);
     // console.log("🚀 Final Match Stage:", JSON.stringify(matchStage, null, 2));
@@ -1319,6 +1338,17 @@ export async function GET(request: NextRequest) {
         } : order.payment_gateway,
         // Bump order fields - convert ObjectIds to strings
         is_bump_order: Boolean(order.is_bump_order),
+        // 🎁 Spin & Win badge data for the order list
+        has_spin_reward: Boolean(order.has_spin_reward),
+        spin_reward: order.spin_reward?.reward_code
+          ? {
+              reward_code: order.spin_reward.reward_code,
+              reward_type: order.spin_reward.reward_type,
+              reward_label: order.spin_reward.reward_label,
+              discount_amount: order.spin_reward.discount_amount || 0,
+              campaign_name: order.spin_reward.campaign_name || "",
+            }
+          : null,
         // Handle populated parent_order_id (it becomes an object after $lookup)
         parent_order_id: (() => {
           if (!order.parent_order_id) return null;

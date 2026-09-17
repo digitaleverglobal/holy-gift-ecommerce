@@ -46,6 +46,8 @@ export interface OrderQueryState {
   fbAdId?: string;
   // Sell type filter
   sellType?: string;
+  // 🎁 Spin & Win reward filter
+  rewardType?: string;
 }
 interface OrderQueryStore {
   query: OrderQueryState;
@@ -100,6 +102,7 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     fbAdsetId: "",
     fbAdId: "",
     sellType: "",
+    rewardType: "",
   },
   setQuery: (updates) => {
     set((state) => ({ query: { ...state.query, ...updates } }));
@@ -181,5 +184,7 @@ export const getDefaultFilters = (
     fbAdId: "",
     // Sell type filter
     sellType: "",
+    // 🎁 Spin & Win reward filter
+    rewardType: "",
   };
 };

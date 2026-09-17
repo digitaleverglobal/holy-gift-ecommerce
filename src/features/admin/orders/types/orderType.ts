@@ -85,6 +85,10 @@ export interface IOrderItem {
   discount_type?: DiscountType;
   discount_amount?: number;
   grand_total: number;
+  // 🎁 Spin & Win — set when this line was made free by a reward
+  is_spin_reward_item?: boolean;
+  spin_reward_discount?: number;
+  spin_reward_free_quantity?: number;
   // 🔹 Return tracking
   return_quantity?: number;
   return_reason?: string;
@@ -308,6 +312,32 @@ export interface IOrder {
   // 🔹 Facebook Ad Tracking
   facebook_tracking?: IFacebookAdTracking;
 
+  // 🎁 Spin & Win reward applied to this order.
+  // `has_spin_reward` is a denormalised, indexed flag so the order list
+  // can filter on it without unwinding the sub-document.
+  has_spin_reward?: boolean;
+  spin_reward?: ISpinRewardOnOrder;
+
   createdAt?: Date;
   updatedAt?: Date;
+}
+
+/** Snapshot of the Spin & Win reward consumed by an order. */
+export interface ISpinRewardOnOrder {
+  customer_reward_id: ObjectId;
+  reward_code: string;
+  campaign_id: ObjectId;
+  campaign_name: string;
+  reward_type: "percentage" | "fixed" | "free_product" | "free_shipping";
+  reward_label: string;
+  /** Monetary discount applied to the merchandise subtotal. */
+  discount_amount: number;
+  /** True when the reward waived the delivery charge. */
+  free_delivery?: boolean;
+  /** Merchandise subtotal before the reward was applied. */
+  original_subtotal: number;
+  // Free-product rewards only
+  free_product_id?: ObjectId | null;
+  free_product_title?: string;
+  free_product_quantity?: number;
 }

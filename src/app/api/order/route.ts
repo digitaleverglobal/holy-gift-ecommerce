@@ -26,10 +26,19 @@ import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSet
 import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { fetchFraudCheckSystem } from "@/lib/fraud-check/systemFraudCheck";
+import { calculateOrderTotals } from "@/lib/orders/orderTotals";
 import {
   createOrderAccessToken,
   ORDER_ACCESS_COOKIE,
 } from "@/features/admin/order-confirmation/lib/orderConfirmation";
+import {
+  buildOrderSpinRewardSnapshot,
+  consumeSpinReward,
+  finalizeSpinReward,
+  releaseSpinReward,
+  resolveSpinRewardForOrder,
+  type ResolvedSpinReward,
+} from "@/features/admin/spin-and-win/lib/orderRewardApplication";
 
 // Helper function to generate invoice ID
 async function generateInvoiceId(): Promise<string> {
@@ -207,6 +216,9 @@ const orderValidationSchema = z.object({
   coupon_amount: z.number().min(0).optional(),
   // Offer fields
   offer_discount_amount: z.number().min(0).optional(),
+  // 🎁 Spin & Win — the code only. Every monetary value for this reward
+  // is recomputed server-side; nothing the client sends about it is trusted.
+  spin_reward_code: z.string().trim().max(32).optional(),
   // Free delivery flag (from free_delivery offer type)
   free_delivery: z.boolean().optional(),
   // Facebook Ad Tracking fields
@@ -608,16 +620,181 @@ export async function POST(request: NextRequest) {
         quantity: item.quantity,
       })),
       payload.delivery_location,
-      payload.subtotal,
+      // The free-delivery threshold is re-decided below against the
+      // server's own discounted subtotal. Passing the client's number
+      // here would let a raw (undiscounted) subtotal win free delivery.
+      undefined,
     );
-    const shipping_charge =
-      payload.free_delivery || deliveryQuote.is_free_delivery
-        ? 0
-        : deliveryQuote.base_delivery_charge;
     const computedSubtotal = deliveryQuote.merchandise_subtotal;
-    // Use the provided subtotal (which includes discounts) instead of computed subtotal
-    const subtotal = Number(payload.subtotal || computedSubtotal);
-    const grand_total = Math.max(0, subtotal + shipping_charge);
+
+    // ═══════════════════════════════════════════════════════════════
+    // 💸 Coupon — validated *and priced* from the coupon document
+    // ═══════════════════════════════════════════════════════════════
+    // The client sends the code; the discount is computed here. Nothing
+    // the browser sends about the amount is trusted.
+    let couponData: {
+      coupon_id: unknown;
+      coupon_code: string;
+      coupon_discount_type: string;
+      coupon_discount_amount: number;
+      coupon_amount: number;
+    } | null = null;
+    let couponDiscount = 0;
+
+    if (payload.coupon_code && payload.coupon_id) {
+      try {
+        const coupon = await CouponModel.findById(payload.coupon_id);
+        if (!coupon) {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            "Coupon not found",
+          );
+        }
+        if (
+          coupon.coupon_code.toUpperCase() !== payload.coupon_code.toUpperCase()
+        ) {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            "Coupon code does not match",
+          );
+        }
+        if (coupon.status !== "active") {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            "Coupon is no longer active",
+          );
+        }
+        if (coupon.expiry_date < new Date()) {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            "Coupon has expired",
+          );
+        }
+        if (coupon.used_count >= coupon.maximum_use) {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            "Coupon usage limit exceeded",
+          );
+        }
+
+        // Measured against the merchandise total, before any discount —
+        // otherwise a second discount could drag the order under the bar
+        // the coupon was already judged against.
+        const minimumPurchase = (coupon as any).minimum_purchase || 0;
+        if (minimumPurchase > 0 && computedSubtotal < minimumPurchase) {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            `This coupon requires a minimum purchase of ৳${minimumPurchase}. Your current subtotal is ৳${computedSubtotal.toFixed(2)}.`,
+          );
+        }
+
+        const configuredAmount = Number(coupon.coupon_amount || 0);
+        const rawDiscount =
+          coupon.discount_type === "percentage"
+            ? (computedSubtotal * configuredAmount) / 100
+            : configuredAmount;
+        // Never discount more than the goods are worth.
+        couponDiscount = Math.min(
+          Math.max(0, Math.round(rawDiscount * 100) / 100),
+          computedSubtotal,
+        );
+
+        couponData = {
+          coupon_id: coupon._id,
+          coupon_code: coupon.coupon_code,
+          coupon_discount_type: coupon.discount_type,
+          coupon_discount_amount: couponDiscount,
+          coupon_amount: configuredAmount,
+        };
+      } catch (error: any) {
+        console.error("❌ Coupon validation error:", error);
+        return createSuccessResponse(
+          null,
+          StatusCodes.BAD_REQUEST,
+          "Failed to validate coupon",
+        );
+      }
+    }
+
+    // Customer offer discount. Still client-supplied, but clamped so it
+    // can never take the order below zero alongside the coupon.
+    const offerDiscount = Math.min(
+      Math.max(0, Number(payload.offer_discount_amount || 0)),
+      Math.max(0, computedSubtotal - couponDiscount),
+    );
+
+    // ═══════════════════════════════════════════════════════════════
+    // 🎁 Spin & Win — re-validated and re-priced from the database
+    // ═══════════════════════════════════════════════════════════════
+    // The client sends only `spin_reward_code`. The reward's existence,
+    // ownership (phone match), status, expiry, minimum-order condition
+    // and monetary value are all resolved here from DB prices, so a
+    // tampered request cannot inflate the discount or claim a reward
+    // belonging to someone else.
+    let resolvedSpinReward: ResolvedSpinReward | null = null;
+    try {
+      resolvedSpinReward = await resolveSpinRewardForOrder({
+        phone: normalizedPhone,
+        rewardCode: payload.spin_reward_code,
+        items: payload.items.map((item) => ({
+          product_variant_id: item.product_variant_id,
+          quantity: item.quantity,
+        })),
+      });
+    } catch (spinError) {
+      // A reward problem must never block a legitimate order.
+      console.error("Spin & Win reward resolution failed:", spinError);
+      resolvedSpinReward = null;
+    }
+
+    const spinDiscount = resolvedSpinReward?.evaluation.discount_amount || 0;
+    const spinFreeDelivery =
+      resolvedSpinReward?.evaluation.free_delivery || false;
+
+    // ═══════════════════════════════════════════════════════════════
+    // 🧮 Totals — every figure derived here, none taken from the client
+    // ═══════════════════════════════════════════════════════════════
+    // `payload.subtotal` is deliberately ignored for pricing. The four
+    // order entry points disagreed about whether it already had the
+    // coupon taken off, so product-page orders silently lost the coupon
+    // while cart orders kept it. Deriving it here makes every path agree
+    // and removes a way to under-pay by editing the request.
+    // Free delivery earned by cart total is judged on the coupon/offer
+    // discounted subtotal, matching the /api/checkout/quote preview. The
+    // spin reward is excluded so a reward can't also unlock free
+    // shipping as a side effect — it has its own free_delivery flag.
+    const subtotalForThreshold = Math.max(
+      0,
+      computedSubtotal - couponDiscount - offerDiscount,
+    );
+    const freeByThreshold =
+      deliveryQuote.threshold_enabled &&
+      deliveryQuote.threshold_amount > 0 &&
+      subtotalForThreshold >= deliveryQuote.threshold_amount;
+    const earnsFreeDelivery =
+      Boolean(payload.free_delivery) ||
+      deliveryQuote.free_delivery_reason === "product" ||
+      freeByThreshold;
+
+    const pricing = calculateOrderTotals({
+      merchandiseSubtotal: computedSubtotal,
+      couponDiscount,
+      offerDiscount,
+      spinDiscount,
+      baseDeliveryCharge: deliveryQuote.base_delivery_charge,
+      freeDelivery: earnsFreeDelivery || spinFreeDelivery,
+      advancePayment: 0,
+    });
+    const discountedSubtotal = pricing.discountedSubtotal;
+    const shipping_charge = pricing.shippingCharge;
+    const subtotal = pricing.subtotal;
+    const grand_total = pricing.grandTotal;
 
     /**
      * 💰 Payment Calculation Logic - Multi-Product Cart Support
@@ -766,154 +943,157 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Handle coupon logic
-    let couponData = null;
-    if (payload.coupon_code && payload.coupon_id) {
-      try {
-        // Validate and fetch coupon
-        const coupon = await CouponModel.findById(payload.coupon_id);
-        if (!coupon) {
-          return createSuccessResponse(
-            null,
-            StatusCodes.BAD_REQUEST,
-            "Coupon not found",
-          );
-        }
-
-        // Verify coupon code matches
-        if (
-          coupon.coupon_code.toUpperCase() !== payload.coupon_code.toUpperCase()
-        ) {
-          return createSuccessResponse(
-            null,
-            StatusCodes.BAD_REQUEST,
-            "Coupon code does not match",
-          );
-        }
-
-        // Check if coupon is still valid
-        if (coupon.status !== "active") {
-          return createSuccessResponse(
-            null,
-            StatusCodes.BAD_REQUEST,
-            "Coupon is no longer active",
-          );
-        }
-
-        if (coupon.expiry_date < new Date()) {
-          return createSuccessResponse(
-            null,
-            StatusCodes.BAD_REQUEST,
-            "Coupon has expired",
-          );
-        }
-
-        if (coupon.used_count >= coupon.maximum_use) {
-          return createSuccessResponse(
-            null,
-            StatusCodes.BAD_REQUEST,
-            "Coupon usage limit exceeded",
-          );
-        }
-
-        // Check minimum purchase requirement
-        const minimumPurchase = (coupon as any).minimum_purchase || 0;
-        if (minimumPurchase > 0 && subtotal < minimumPurchase) {
-          return createSuccessResponse(
-            null,
-            StatusCodes.BAD_REQUEST,
-            `This coupon requires a minimum purchase of ৳${minimumPurchase}. Your current subtotal is ৳${subtotal.toFixed(2)}.`,
-          );
-        }
-
-        couponData = {
-          coupon_id: coupon._id,
-          coupon_code: coupon.coupon_code,
-          coupon_discount_type: payload.coupon_discount_type,
-          coupon_discount_amount: payload.coupon_discount_amount || 0,
-          coupon_amount: payload.coupon_amount || 0,
-        };
-
-        console.log("✅ Coupon validated for order:", couponData);
-      } catch (error: any) {
-        console.error("❌ Coupon validation error:", error);
-        return createSuccessResponse(
-          null,
-          StatusCodes.BAD_REQUEST,
-          "Failed to validate coupon",
-        );
-      }
-    }
-
-    // Calculate due amount: grand_total - advance_payment
-    // Note: grand_total already includes discounts from subtotal, so we don't subtract them again
-    const due_amount = Math.max(0, grand_total - advance_payment);
+    // Due amount is derived from the post-reward total further down
+    // (finalDueAmount), once the reward reservation has been confirmed.
 
     // Generate invoice ID
     const invoiceId = await generateInvoiceId();
 
-    // Create order from body data
-    const order = await OrderModel.create({
-      customer: customer._id,
-      shipping_address: payload.address,
-      district: payload.district || "",
-      thana: payload.thana || "",
-      delivery_location: payload.delivery_location,
-      user_ip: clientIp,
-      invoice_id: invoiceId,
-      order_type: "online",
-      device_id: payload.device_id,
-      order_source: orderSource?._id,
-      order_tag: payload.order_tag,
-      customer_tag: payload.customer_tag,
+    // 🎁 Reserve the Spin & Win reward before the order exists.
+    // The atomic available→used flip means two orders racing on the same
+    // reward cannot both succeed. If order creation then fails, the
+    // catch block below releases it again.
+    if (resolvedSpinReward) {
+      const consumed = await consumeSpinReward(resolvedSpinReward.reward._id);
+      if (!consumed) {
+        // Someone else just used it — continue without the discount
+        // rather than failing the order.
+        console.warn(
+          `Spin reward ${resolvedSpinReward.reward.reward_code} was already consumed; order proceeds without it.`,
+        );
+        resolvedSpinReward = null;
+      }
+    }
 
-      is_duplicate: isDuplicate,
-      // Storefront orders always start pending. Status changes are server-authorized flows.
-      order_status: "pending",
-      payment_method: gateway._id,
-      payment_status: payload.payment_status || "unpaid",
-
-      shipping_charge,
-      subtotal,
-      discount_type: "none",
-      discount_amount: 0,
-      grand_total,
-      advance_payment,
-      due_amount,
-
-      // Store original subtotal before discounts (for displaying price breakdown)
-      original_subtotal: computedSubtotal,
-      // Offer discount from offer_products (customer offers)
-      offer_discount_amount: payload.offer_discount_amount || 0,
-
-      // Coupon fields
-      coupon_id: couponData?.coupon_id,
-      coupon_code: couponData?.coupon_code,
-      coupon_discount_type: couponData?.coupon_discount_type,
-      coupon_discount_amount: couponData?.coupon_discount_amount,
-      coupon_amount: couponData?.coupon_amount,
-
-      // Facebook Ad Tracking
-      facebook_tracking: payload.facebook_tracking || undefined,
-
-      // Bump order fields
-      is_bump_order: payload.is_bump_order || false,
-      parent_order_id: payload.parent_order_id || null,
+    // Priced again from the same inputs, because the reservation above
+    // may have dropped the reward — including the free delivery it was
+    // granting. `resolvedSpinReward` is null by now in that case.
+    const finalSpinDiscount =
+      resolvedSpinReward?.evaluation.discount_amount || 0;
+    const finalTotals = calculateOrderTotals({
+      merchandiseSubtotal: computedSubtotal,
+      couponDiscount,
+      offerDiscount,
+      spinDiscount: finalSpinDiscount,
+      baseDeliveryCharge: deliveryQuote.base_delivery_charge,
+      freeDelivery:
+        earnsFreeDelivery ||
+        Boolean(resolvedSpinReward?.evaluation.free_delivery),
+      advancePayment: advance_payment,
     });
+    const finalSubtotal = finalTotals.subtotal;
+    const finalGrandTotal = finalTotals.grandTotal;
+    const finalAdvancePayment = finalTotals.advancePayment;
+    const finalDueAmount = finalTotals.dueAmount;
+
+    let order;
+    try {
+      order = await OrderModel.create({
+        customer: customer._id,
+        shipping_address: payload.address,
+        district: payload.district || "",
+        thana: payload.thana || "",
+        delivery_location: payload.delivery_location,
+        user_ip: clientIp,
+        invoice_id: invoiceId,
+        order_type: "online",
+        device_id: payload.device_id,
+        order_source: orderSource?._id,
+        order_tag: payload.order_tag,
+        customer_tag: payload.customer_tag,
+
+        is_duplicate: isDuplicate,
+        // Storefront orders always start pending. Status changes are server-authorized flows.
+        order_status: "pending",
+        payment_method: gateway._id,
+        payment_status: payload.payment_status || "unpaid",
+
+        shipping_charge,
+        subtotal: finalSubtotal,
+        discount_type: "none",
+        discount_amount: 0,
+        grand_total: finalGrandTotal,
+        advance_payment: finalAdvancePayment,
+        due_amount: finalDueAmount,
+
+        // Store original subtotal before discounts (for displaying price breakdown)
+        original_subtotal: computedSubtotal,
+        // Offer discount from offer_products (customer offers)
+        offer_discount_amount: payload.offer_discount_amount || 0,
+
+        // Coupon fields
+        coupon_id: couponData?.coupon_id,
+        coupon_code: couponData?.coupon_code,
+        coupon_discount_type: couponData?.coupon_discount_type,
+        coupon_discount_amount: couponData?.coupon_discount_amount,
+        coupon_amount: couponData?.coupon_amount,
+
+        // 🎁 Spin & Win reward snapshot (server-computed values only)
+        has_spin_reward: Boolean(resolvedSpinReward),
+        spin_reward: resolvedSpinReward
+          ? buildOrderSpinRewardSnapshot(resolvedSpinReward, computedSubtotal)
+          : undefined,
+
+        // Facebook Ad Tracking
+        facebook_tracking: payload.facebook_tracking || undefined,
+
+        // Bump order fields
+        is_bump_order: payload.is_bump_order || false,
+        parent_order_id: payload.parent_order_id || null,
+      });
+    } catch (orderCreationError) {
+      // Give the reward back — it was reserved for an order that never existed.
+      if (resolvedSpinReward) {
+        await releaseSpinReward(resolvedSpinReward.reward._id);
+      }
+      throw orderCreationError;
+    }
+
+    // 🎁 Link the reward to the order that consumed it (audit trail).
+    if (resolvedSpinReward) {
+      await finalizeSpinReward({
+        rewardId: resolvedSpinReward.reward._id,
+        orderId: order._id,
+        orderInvoiceId: invoiceId,
+        discountAmount: finalSpinDiscount,
+      }).catch((error) =>
+        console.error("Failed to link spin reward to order:", error),
+      );
+    }
 
     // Create order items
+    // 🎁 The variant the free-product reward applies to is marked so the
+    // admin can tell a ৳0 line came from Spin & Win, not a manual edit.
+    const freeProductVariantId =
+      resolvedSpinReward?.evaluation.reward_type === "free_product"
+        ? resolvedSpinReward.evaluation.applies_to_variant_id
+        : undefined;
+    const freeProductDiscount =
+      resolvedSpinReward?.evaluation.discount_amount || 0;
+    const freeProductQuantity = resolvedSpinReward?.evaluation.free_quantity || 0;
+
     const orderItems = await Promise.all(
       payload.items.map(async (item) => {
         const itemSubtotal = item.quantity * item.unit_price;
+        const isRewardItem =
+          Boolean(freeProductVariantId) &&
+          item.product_variant_id === freeProductVariantId;
+
         return await OrderItemModel.create({
           order_id: order._id,
           product_variant_id: item.product_variant_id,
           quantity: item.quantity,
           unit_price: item.unit_price,
           subtotal: itemSubtotal,
-          discount_type: "none",
-          discount_amount: 0,
-          grand_total: itemSubtotal, // Item total after discount
+          discount_type: isRewardItem ? "amount" : "none",
+          discount_amount: isRewardItem ? freeProductDiscount : 0,
+          // Item total after the reward discount, never below zero.
+          grand_total: isRewardItem
+            ? Math.max(0, itemSubtotal - freeProductDiscount)
+            : itemSubtotal,
+          is_spin_reward_item: isRewardItem,
+          spin_reward_discount: isRewardItem ? freeProductDiscount : 0,
+          spin_reward_free_quantity: isRewardItem ? freeProductQuantity : 0,
         });
       }),
     );
@@ -1123,10 +1303,12 @@ export async function POST(request: NextRequest) {
           product_variant_id: payload.items.map(
             (item) => item.product_variant_id,
           ),
-          advance_payment,
+          advance_payment: finalAdvancePayment,
           order_id: order._id.toString(),
           phone: normalizedPhone,
-          grand_total,
+          // Must be the post-reward total, otherwise the gateway would
+          // charge the customer the undiscounted amount.
+          grand_total: finalGrandTotal,
         },
         gateway.store_id || "",
         gateway.store_password || "",

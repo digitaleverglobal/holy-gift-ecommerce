@@ -45,6 +45,12 @@ import { getFullUrl } from "@/lib/uploadToCloud";
 import { trackProductView, trackPurchase } from "@/lib/gtm-events";
 import { storePendingPurchase } from "@/lib/gtm-purchase-storage";
 import { useOrderFormSettings } from "@/features/admin/order-form-settings/hooks/useOrderFormSettings";
+import {
+  useSpinReward,
+  spinDiscountOf,
+  spinFreeDeliveryOf,
+  spinRewardCodeOf,
+} from "@/features/client/spin-and-win/hooks/useSpinReward";
 
 // Custom debounce hook
 function useDebounce(callback: (...args: any[]) => void, delay: number) {
@@ -471,11 +477,32 @@ export function ProductDetails({
     return 0;
   }, [appliedOffer, totalPrice]);
 
+  // 🎁 Spin & Win reward for the variant currently being ordered.
+  // Same hook the cart checkout uses, so a reward behaves identically
+  // whether the customer buys from here or from the cart.
+  const spinRewardItems = useMemo(() => {
+    const variantId =
+      activeCampaign && selectedCampaignProduct
+        ? selectedCampaignProduct.variant_id
+        : selectedVariant?._id;
+    return variantId
+      ? [{ product_variant_id: String(variantId), quantity }]
+      : [];
+  }, [selectedVariant, activeCampaign, selectedCampaignProduct, quantity]);
+
+  const spinReward = useSpinReward(orderForm.phoneNumber, spinRewardItems);
+  const spinDiscount = spinDiscountOf(spinReward);
+  const spinFreeDelivery = spinFreeDeliveryOf(spinReward);
+
   // Apply offer discount only (coupon already applied in API)
+  // NOTE: the spin discount is applied for display only — the server
+  // recomputes it from the reward code during order creation.
   const discountedSubtotal = Math.max(0, totalPrice - offerDiscount);
   // Free delivery waiver: if offer is free_delivery, courier fee is waived
-  const finalCourierFee = isFreeDeliveryOffer ? 0 : courierFee;
-  const finalTotal = discountedSubtotal + finalCourierFee;
+  const finalCourierFee =
+    isFreeDeliveryOffer || spinFreeDelivery ? 0 : courierFee;
+  const finalTotal =
+    Math.max(0, discountedSubtotal - spinDiscount) + finalCourierFee;
 
   const handleOrderFormChange = (field: string, value: string | boolean) => {
     if (field === "phoneNumber" && typeof value === "string") {
@@ -789,6 +816,9 @@ export function ProductDetails({
         coupon_discount_type: appliedCoupon?.discount_type,
         coupon_discount_amount: appliedCoupon?.discount_amount,
         coupon_amount: appliedCoupon?.coupon_amount,
+        // 🎁 Spin & Win — the code only. The server re-validates the
+        // reward and recomputes the discount from database prices.
+        spin_reward_code: spinRewardCodeOf(spinReward),
       };
       // Get Facebook tracking data for order attribution
       const fbTrackingData = (() => {
@@ -1661,6 +1691,8 @@ export function ProductDetails({
             onRemoveOffer={removeOffer}
             offerDiscountAmount={offerDiscount}
             currentProductId={product._id}
+            // Spin & Win reward (server-evaluated)
+            spinReward={spinReward}
             productPaymentOption={product.payment_option}
             productPartialPaymentAmount={product.partial_payment_amount}
           />

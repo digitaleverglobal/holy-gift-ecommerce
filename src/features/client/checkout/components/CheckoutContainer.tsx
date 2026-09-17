@@ -11,6 +11,12 @@ import {
   IOrderFormData,
   ICustomerOffer,
 } from "@/features/client/product/types/product";
+import {
+  useSpinReward,
+  spinDiscountOf,
+  spinFreeDeliveryOf,
+  spinRewardCodeOf,
+} from "@/features/client/spin-and-win/hooks/useSpinReward";
 import { Loader2 } from "lucide-react";
 import LoadingComponent from "@/features/admin/pos/components/LoadingComponent";
 import { useSession } from "next-auth/react";
@@ -56,6 +62,17 @@ export function CheckoutContainer() {
   >(null);
   const [offerLoading, setOfferLoading] = useState(false);
   const [offerError, setOfferError] = useState<string | null>(null);
+
+  // 🎁 Spin & Win reward, evaluated server-side against the live cart.
+  const spinRewardItems = useMemo(
+    () =>
+      items.map((item) => ({
+        product_variant_id: item.product_variant_id,
+        quantity: item.quantity,
+      })),
+    [items],
+  );
+  const spinReward = useSpinReward(orderForm.phoneNumber, spinRewardItems);
 
   // Handle mount state
   useEffect(() => {
@@ -366,14 +383,22 @@ export function CheckoutContainer() {
   // Check if offer is free delivery
   const isFreeDeliveryOffer = appliedOffer?.offer_type === "free_delivery";
 
-  // Calculate discounted subtotal (after coupon and offer discounts)
+  // 🎁 Server-computed reward values, used for display only.
+  const spinDiscount = spinDiscountOf(spinReward);
+  const spinFreeDelivery = spinFreeDeliveryOf(spinReward);
+
+  // Subtotal sent to the API deliberately EXCLUDES the spin discount —
+  // the server subtracts its own recomputed amount, so including it here
+  // would double-discount the order.
   const discountedSubtotal = Math.max(
     0,
     totalPrice - couponDiscount - offerDiscountAmount,
   );
   // Free delivery waiver: if offer is free_delivery, courier fee is waived
-  const finalCourierFee = isFreeDeliveryOffer ? 0 : courierFee;
-  const finalTotal = discountedSubtotal + finalCourierFee;
+  const finalCourierFee =
+    isFreeDeliveryOffer || spinFreeDelivery ? 0 : courierFee;
+  const finalTotal =
+    Math.max(0, discountedSubtotal - spinDiscount) + finalCourierFee;
 
   const handlePlaceOrder = async () => {
     // Validate required fields based on settings
@@ -451,6 +476,9 @@ export function CheckoutContainer() {
         coupon_amount: appliedCoupon?.coupon_amount,
         // Offer fields
         offer_discount_amount: offerDiscountAmount || 0,
+        // 🎁 Spin & Win — the code only. The server re-validates the
+        // reward and recomputes the discount from database prices.
+        spin_reward_code: spinRewardCodeOf(spinReward),
       };
 
       // Get device fingerprint
@@ -589,6 +617,8 @@ export function CheckoutContainer() {
       appliedOffer={appliedOffer}
       onRemoveOffer={removeOffer}
       offerDiscountAmount={offerDiscountAmount}
+      // Spin & Win reward (server-evaluated)
+      spinReward={spinReward}
       // Checkout mode
       isCheckoutMode={true}
       cartItems={items}

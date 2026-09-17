@@ -100,6 +100,32 @@ export interface IOrderFormData {
   applied_offer?: ICustomerOffer;
 }
 
+/**
+ * Server-evaluated Spin & Win reward for the current cart.
+ * Mirrors the payload of POST /api/spin-and-win/reward — the client
+ * never derives any of these numbers itself.
+ */
+export interface SpinRewardDisplay {
+  reward_code: string;
+  campaign_name: string;
+  label: string;
+  reward_type:
+    | "percentage"
+    | "fixed"
+    | "free_product"
+    | "free_shipping"
+    | "none";
+  is_applicable: boolean;
+  discount_amount: number;
+  free_delivery: boolean;
+  min_order_value: number;
+  amount_needed: number;
+  expires_at?: string;
+  product_id?: string;
+  product_title?: string;
+  message: string;
+}
+
 export interface IOrderFormProps {
   enhancedName: string;
   currentPrice: number;
@@ -129,6 +155,9 @@ export interface IOrderFormProps {
   onRemoveOffer?: () => void;
   offerDiscountAmount?: number;
   currentProductId?: string;
+  // 🎁 Spin & Win reward — every value is computed by the server and
+  // passed straight through for display.
+  spinReward?: SpinRewardDisplay | null;
   // Product payment configuration
   productPaymentOption?: "partial-payment" | "full-payment" | "no-payment";
   productPartialPaymentAmount?: number;
