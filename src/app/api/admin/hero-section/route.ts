@@ -27,9 +27,15 @@ export async function GET(request: NextRequest) {
       throw new AuthorizationError("Unauthorized");
     }
 
-    // Safe mode check - return empty data if active
+    // Safe mode check - return empty data if active.
+    // Keep the listing shape here: callers read `data.hero_sections`, so a bare
+    // array would make them throw instead of rendering an empty list.
     if (await isSafeModeActive()) {
-      return createSuccessResponse([]);
+      return createSuccessResponse({
+        hero_sections: [],
+        pagination: { page: 1, limit: 0, total: 0, totalPages: 0 },
+        filters: { search: null, status: null },
+      });
     }
 
     // Connect to database

@@ -765,9 +765,7 @@ const FilterComponent = ({
               </div>
 
               {/* Facebook Ad Tracking */}
-              <div className="pt-4 border-t">
-                <FacebookTrackingFilter />
-              </div>
+              <FacebookTrackingFilter />
 
               {/* Sell Type Filter */}
               <div>

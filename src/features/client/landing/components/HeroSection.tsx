@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { formatCurrency } from "@/utils/formatCurrency";
-import { unstable_noStore as noStore } from "next/cache";
 import Image from "next/image";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { getActiveHeroSection } from "../lib/heroSection-server";
 
 interface Product {
   _id: string;
@@ -14,58 +13,6 @@ interface Product {
   special_price?: number;
   status: string;
   is_campaigned_product: boolean;
-}
-
-interface HeroSectionData {
-  _id: string;
-  banner_image: string;
-  feature_product_1?: string;
-  feature_product_2?: string;
-  feature_product_3?: string;
-  status: string;
-  created_at: string;
-  updated_at: string;
-}
-
-interface HeroSectionResponse {
-  success: boolean;
-  data: {
-    hero_sections: HeroSectionData[];
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPages: number;
-    };
-    filters: {
-      search: string | null;
-      status: string | null;
-    };
-  };
-  timestamp: string;
-}
-
-async function getActiveHeroSection(): Promise<HeroSectionData | null> {
-  noStore(); // disable caching for freshest content
-  try {
-    const res = await fetch(
-      `${
-        process.env.NEXT_PUBLIC_BASE_URL || ""
-      }/api/admin/hero-section?status=active&limit=1`,
-      {
-        // Ensure no static caching; adjust revalidate if you want ISR
-        cache: "no-store",
-      }
-    );
-    if (!res.ok) return null;
-    const json: HeroSectionResponse = await res.json();
-    return json.success && json.data.hero_sections.length
-      ? json.data.hero_sections[0]
-      : null;
-  } catch (e) {
-    console.error("Failed to fetch hero section (server):", e);
-    return null;
-  }
 }
 
 async function getProduct(productId: string): Promise<Product | null> {
@@ -99,42 +46,7 @@ async function getProduct(productId: string): Promise<Product | null> {
   }
 }
 
-function ProductCardSkeleton() {
-  return (
-    <div className="bg-card rounded-md p-4 my-2 border border-border shadow-sm">
-      <div className="flex items-center space-x-4">
-        {/* Image skeleton */}
-        <div className="w-20 h-20 bg-muted rounded-xl animate-pulse" />
-        <div className="flex-1 min-w-0 space-y-2">
-          {/* Title skeleton */}
-          <div className="h-5 bg-muted rounded animate-pulse" />
-          <div className="h-4 bg-muted rounded w-3/4 animate-pulse" />
-          {/* Price skeleton */}
-          <div className="flex items-center space-x-2">
-            <div className="h-6 bg-muted rounded w-16 animate-pulse" />
-            <div className="h-4 bg-muted rounded w-12 animate-pulse" />
-            <div className="h-5 bg-muted rounded-full w-10 animate-pulse" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-async function FeaturedProductCard({
-  productPromise,
-}: {
-  productPromise: Promise<Product | null>;
-}) {
-  const product = await productPromise;
-  if (!product) {
-    return (
-      <div className="bg-card rounded-md p-6 h-40 flex items-center justify-center border border-border shadow-sm">
-        <p className="text-muted-foreground">No featured product</p>
-      </div>
-    );
-  }
-
+function FeaturedProductCard({ product }: { product: Product }) {
   const getDiscountPercentage = (regular: number, special?: number) => {
     if (!special || special >= regular) return 0;
     return Math.round(((regular - special) / regular) * 100);
@@ -195,26 +107,9 @@ async function FeaturedProductCard({
   );
 }
 
-async function FeaturedProductsSection({
-  heroSection,
-}: {
-  heroSection: HeroSectionData;
-}) {
-  // Fetch products to check if they actually exist
-  const product1 = heroSection.feature_product_1
-    ? await getProduct(heroSection.feature_product_1)
-    : null;
-  const product2 = heroSection.feature_product_2
-    ? await getProduct(heroSection.feature_product_2)
-    : null;
-  const product3 = heroSection.feature_product_3
-    ? await getProduct(heroSection.feature_product_3)
-    : null;
-
+function FeaturedProductsSection({ products }: { products: Product[] }) {
   // Only show section if at least one product exists
-  const hasValidProducts = product1 || product2 || product3;
-
-  if (!hasValidProducts) {
+  if (!products.length) {
     return null;
   }
 
@@ -225,15 +120,9 @@ async function FeaturedProductsSection({
           🛒 Discover our top picks
         </h2>
       </div>
-      {product1 && (
-        <FeaturedProductCard productPromise={Promise.resolve(product1)} />
-      )}
-      {product2 && (
-        <FeaturedProductCard productPromise={Promise.resolve(product2)} />
-      )}
-      {product3 && (
-        <FeaturedProductCard productPromise={Promise.resolve(product3)} />
-      )}
+      {products.map((product) => (
+        <FeaturedProductCard key={product._id} product={product} />
+      ))}
     </div>
   );
 }
@@ -241,22 +130,38 @@ async function FeaturedProductsSection({
 export async function HeroSection() {
   const heroSection = await getActiveHeroSection();
 
+  // Render a visible placeholder rather than nothing at all: returning
+  // undefined here made a missing/unreachable banner indistinguishable from a
+  // working page, which is how a 403 on the old admin endpoint went unnoticed.
   if (!heroSection) {
-    return;
+    return (
+      <section>
+        <div className="w-full mx-auto px-4 py-6 md:pb-16 md:px-0">
+          <div className="rounded-md border border-slate-300 bg-card px-6 py-16 text-center shadow-none">
+            <h2 className="text-2xl font-semibold text-foreground mb-2">
+              Welcome to Our Store
+            </h2>
+            <p className="text-muted-foreground">
+              Discover amazing products across our collection.
+            </p>
+          </div>
+        </div>
+      </section>
+    );
   }
 
   // Check if products actually exist by fetching them
-  const product1 = heroSection.feature_product_1
-    ? await getProduct(heroSection.feature_product_1)
-    : null;
-  const product2 = heroSection.feature_product_2
-    ? await getProduct(heroSection.feature_product_2)
-    : null;
-  const product3 = heroSection.feature_product_3
-    ? await getProduct(heroSection.feature_product_3)
-    : null;
+  const featuredIds = [
+    heroSection.feature_product_1,
+    heroSection.feature_product_2,
+    heroSection.feature_product_3,
+  ].filter((id): id is string => Boolean(id));
 
-  const hasValidProducts = product1 || product2 || product3;
+  const products = (
+    await Promise.all(featuredIds.map((id) => getProduct(id)))
+  ).filter((product): product is Product => product !== null);
+
+  const hasValidProducts = products.length > 0;
 
   return (
     <section>
@@ -283,19 +188,7 @@ export async function HeroSection() {
           </div>
 
           {/* Featured Products Section */}
-          {hasValidProducts && (
-            <Suspense
-              fallback={
-                <div className="space-y-6">
-                  <ProductCardSkeleton />
-                  <ProductCardSkeleton />
-                  <ProductCardSkeleton />
-                </div>
-              }
-            >
-              <FeaturedProductsSection heroSection={heroSection} />
-            </Suspense>
-          )}
+          {hasValidProducts && <FeaturedProductsSection products={products} />}
         </div>
       </div>
     </section>
