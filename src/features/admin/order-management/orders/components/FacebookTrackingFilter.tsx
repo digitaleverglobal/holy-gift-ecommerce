@@ -2,10 +2,38 @@
 
 import React from "react";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Facebook } from "lucide-react";
-import { useOrderQueryStore } from "../utils/order-query-store";
+import {
+  useOrderQueryStore,
+  type OrderQueryState,
+} from "../utils/order-query-store";
+
+type FacebookFilterField = Extract<
+  keyof OrderQueryState,
+  "fbAdAccountId" | "fbCampaignId" | "fbAdsetId" | "fbAdId"
+>;
+
+const FACEBOOK_FILTER_FIELDS: {
+  key: FacebookFilterField;
+  label: string;
+  placeholder: string;
+}[] = [
+  {
+    key: "fbAdAccountId",
+    label: "FB Ad Account ID",
+    placeholder: "e.g., 120250027041110614",
+  },
+  {
+    key: "fbCampaignId",
+    label: "FB Campaign ID",
+    placeholder: "e.g., 120250027041110614",
+  },
+  {
+    key: "fbAdsetId",
+    label: "FB Ad Set ID",
+    placeholder: "e.g., 120250027041200614",
+  },
+  { key: "fbAdId", label: "FB Ad ID", placeholder: "e.g., 120250027040920614" },
+];
 
 /**
  * FacebookTrackingFilter Component
@@ -17,102 +45,34 @@ import { useOrderQueryStore } from "../utils/order-query-store";
  * - Ad ID
  *
  * These filters allow admins to find orders that came from specific Facebook ads.
+ *
+ * Renders as bare grid cells (no Card wrapper) so the fields line up with the
+ * other filters in FilterComponent's 4-column grid instead of reading as a
+ * nested panel.
  */
 export function FacebookTrackingFilter() {
   const { query, setQuery } = useOrderQueryStore();
 
-  const updateFilter = (field: string, value: string) => {
+  const updateFilter = (field: FacebookFilterField, value: string) => {
     setQuery({
       [field]: value || undefined,
     });
   };
 
-  const clearAll = () => {
-    setQuery({
-      fbAdAccountId: undefined,
-      fbCampaignId: undefined,
-      fbAdsetId: undefined,
-      fbAdId: undefined,
-    });
-  };
-
-  const hasActiveFilters =
-    !!query.fbAdAccountId ||
-    !!query.fbCampaignId ||
-    !!query.fbAdsetId ||
-    !!query.fbAdId;
-
   return (
-    <Card className="w-full">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <Facebook className="h-4 w-4 text-blue-600" />
-            Facebook Ad Tracking
-          </CardTitle>
-          {hasActiveFilters && (
-            <button
-              onClick={clearAll}
-              className="text-xs text-muted-foreground hover:text-foreground underline"
-            >
-              Clear All
-            </button>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="space-y-1">
-          <Label htmlFor="fb-ad-account" className="text-xs">
-            Ad Account ID
-          </Label>
+    <>
+      {FACEBOOK_FILTER_FIELDS.map(({ key, label, placeholder }) => (
+        <div key={key}>
+          <h5 className="mb-1">{label}</h5>
           <Input
-            id="fb-ad-account"
-            placeholder="e.g., 120250027041110614"
-            value={query.fbAdAccountId || ""}
-            onChange={(e) => updateFilter("fbAdAccountId", e.target.value)}
-            className="h-8"
+            id={key}
+            placeholder={placeholder}
+            value={query[key] || ""}
+            onChange={(e) => updateFilter(key, e.target.value)}
+            className="w-full"
           />
         </div>
-
-        <div className="space-y-1">
-          <Label htmlFor="fb-campaign" className="text-xs">
-            Campaign ID
-          </Label>
-          <Input
-            id="fb-campaign"
-            placeholder="e.g., 120250027041110614"
-            value={query.fbCampaignId || ""}
-            onChange={(e) => updateFilter("fbCampaignId", e.target.value)}
-            className="h-8"
-          />
-        </div>
-
-        <div className="space-y-1">
-          <Label htmlFor="fb-adset" className="text-xs">
-            Ad Set ID
-          </Label>
-          <Input
-            id="fb-adset"
-            placeholder="e.g., 120250027041200614"
-            value={query.fbAdsetId || ""}
-            onChange={(e) => updateFilter("fbAdsetId", e.target.value)}
-            className="h-8"
-          />
-        </div>
-
-        <div className="space-y-1">
-          <Label htmlFor="fb-ad" className="text-xs">
-            Ad ID
-          </Label>
-          <Input
-            id="fb-ad"
-            placeholder="e.g., 120250027040920614"
-            value={query.fbAdId || ""}
-            onChange={(e) => updateFilter("fbAdId", e.target.value)}
-            className="h-8"
-          />
-        </div>
-      </CardContent>
-    </Card>
+      ))}
+    </>
   );
 }

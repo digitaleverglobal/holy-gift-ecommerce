@@ -5,6 +5,10 @@ import Link from "next/link";
 import { unstable_noStore as noStore } from "next/cache";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import {
+  getActiveHeroSection,
+  type HeroSectionData,
+} from "../../lib/heroSection-server";
 
 export interface ICategory {
   _id: string;
@@ -25,35 +29,6 @@ interface Product {
   regular_price: number;
   special_price?: number;
   status: string;
-}
-
-interface HeroSectionData {
-  _id: string;
-  banner_image: string;
-  feature_product_1?: string;
-  feature_product_2?: string;
-  feature_product_3?: string;
-  status: string;
-  created_at: string;
-  updated_at: string;
-}
-
-interface HeroSectionResponse {
-  success: boolean;
-  data: {
-    hero_sections: HeroSectionData[];
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPages: number;
-    };
-    filters: {
-      search: string | null;
-      status: string | null;
-    };
-  };
-  timestamp: string;
 }
 
 async function getProduct(productId: string): Promise<Product | null> {
@@ -100,28 +75,6 @@ async function getCategories(): Promise<ICategory[]> {
   } catch (e) {
     console.error("Failed to fetch categories:", e);
     return [];
-  }
-}
-
-async function getActiveHeroSection(): Promise<HeroSectionData | null> {
-  noStore();
-  try {
-    const res = await fetch(
-      `${
-        process.env.NEXT_PUBLIC_BASE_URL || ""
-      }/api/admin/hero-section?status=active&limit=1`,
-      {
-        cache: "no-store",
-      }
-    );
-    if (!res.ok) return null;
-    const json: HeroSectionResponse = await res.json();
-    return json.success && json.data.hero_sections.length
-      ? json.data.hero_sections[0]
-      : null;
-  } catch (e) {
-    console.error("Failed to fetch hero section:", e);
-    return null;
   }
 }
 
