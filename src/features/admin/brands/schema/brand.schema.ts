@@ -57,6 +57,7 @@ const brandSchema = new Schema<IBrand>(
 
 // Indexes
 brandSchema.index({ title: 1 });
+brandSchema.index({ slug: 1 }, { unique: true });
 brandSchema.index({ status: 1 });
 brandSchema.index({ priority: -1 });
 brandSchema.index({ created_at: -1 });

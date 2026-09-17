@@ -211,6 +211,8 @@ export function ensureModelsRegistered() {
     EchoReachIVRCallModel,
     EchoReachProductVoiceModel,
     CourierCredentialModel,
+    AppointmentModel,
+    SerialSettingModel,
     SupportTicketCategoryModel,
     SupportModel,
     ComplaintTeamModel,
