@@ -287,6 +287,12 @@ export async function GET(req: NextRequest) {
     const status = params.get("status");
     if (status && status.toLowerCase() !== "all") {
       filter.status = { $regex: new RegExp(`^${status}$`, "i") };
+    } else {
+      // Confirming an incomplete order now deletes it. Rows marked "confirm"
+      // by the previous behaviour stay out of the list (and the stats) so the
+      // page only ever shows incomplete orders still awaiting action; they are
+      // still reachable with an explicit ?status=confirm.
+      filter.status = { $ne: "confirm" };
     }
 
     // No employee query param is expected. Use token to determine access:

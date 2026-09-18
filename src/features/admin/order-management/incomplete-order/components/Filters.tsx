@@ -16,7 +16,12 @@ import { incompleteOrderStatusEnums } from "../utils/constants";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
-const incompleteStatus = ["all", ...incompleteOrderStatusEnums];
+// "confirm" is not offered: confirming an incomplete order deletes it, so the
+// status can only exist on rows written by the previous behaviour.
+const incompleteStatus = [
+  "all",
+  ...incompleteOrderStatusEnums.filter((status) => status !== "confirm"),
+];
 const incompleteStatusObj = incompleteStatus.map((val) => ({
   value: val,
   label:

@@ -102,6 +102,8 @@ export interface IOrderItem {
   discount_type?: DiscountType;
   discount_amount?: number;
   grand_total: number;
+  /** True when the item was added to an already-existing order (cross-sell) */
+  is_cross_sell?: boolean;
   // 🔹 Return tracking
   return_quantity?: number;
   return_reason?: string;

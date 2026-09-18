@@ -130,6 +130,14 @@ print("✅ Created: idx_courier_submitted_at");
 db.orders.createIndex({ thana: 1 }, { background: true, name: "idx_thana" });
 print("✅ Created: idx_thana\n");
 
+// "Previously unlinked from courier" reporting — queried together with the
+// default createdAt range on the orders page.
+db.orders.createIndex(
+  { courier_unlinked: 1, createdAt: -1 },
+  { background: true, name: "idx_courier_unlinked_created" }
+);
+print("✅ Created: idx_courier_unlinked_created\n");
+
 // ==========================================
 // COMPOUND INDEXES (For Common Combinations)
 // ==========================================

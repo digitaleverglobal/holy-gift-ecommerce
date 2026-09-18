@@ -68,6 +68,13 @@ const OrderItemSchema = new Schema<IOrderItemDoc>(
     grand_total: { type: Number, required: true, min: 0 },
     total_tax: { type: Number, default: 0, min: 0 },
 
+    // 🔹 Cross-sell tracking
+    // Set when an agent adds this item to an order that already existed, which
+    // is also what flags the order itself as sale_type "cs_sell". Items written
+    // before this field existed fall back to a timestamp comparison in the
+    // Order Items report.
+    is_cross_sell: { type: Boolean, default: false },
+
     // 🔹 Return tracking
     return_quantity: { type: Number, default: 0, min: 0 },
     return_reason: { type: String },
