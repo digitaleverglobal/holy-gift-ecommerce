@@ -1,14 +1,9 @@
 import mongoose from "mongoose";
-import {
-  OrderNoteModel,
-  OrderNoteHelper,
-  NOTE_TYPES,
-  NOTE_STATUS,
-} from "../schema/noteSchema";
+import { OrderNoteModel, OrderNoteHelper } from "../schema/noteSchema";
 import type {
-  CreateOrderNoteRequest,
-  UpdateOrderNoteRequest,
-  OrderNotesQuery,
+  ICreateOrderNoteRequest,
+  IUpdateOrderNoteRequest,
+  IOrderNotesQuery,
   IOrderNotePopulated,
 } from "../types/noteTypes";
 
@@ -17,7 +12,7 @@ export class OrderNoteService {
    * Create a new order note
    */
   static async createNote(
-    data: CreateOrderNoteRequest,
+    data: ICreateOrderNoteRequest,
     userId: string
   ): Promise<IOrderNotePopulated> {
     const noteData = {
@@ -33,7 +28,7 @@ export class OrderNoteService {
   /**
    * Get notes for a specific order with filtering and pagination
    */
-  static async getOrderNotes(query: OrderNotesQuery): Promise<{
+  static async getOrderNotes(query: IOrderNotesQuery): Promise<{
     notes: IOrderNotePopulated[];
     total: number;
     page: number;
@@ -127,7 +122,7 @@ export class OrderNoteService {
    */
   static async updateNote(
     noteId: string,
-    updates: UpdateOrderNoteRequest,
+    updates: IUpdateOrderNoteRequest,
     userId: string
   ): Promise<IOrderNotePopulated | null> {
     const updateData = {
