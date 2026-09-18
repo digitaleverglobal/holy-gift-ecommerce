@@ -31,6 +31,7 @@ import {
   EditIcon,
   XIcon,
   Info,
+  Unlink,
   Calendar as CalendarIcon,
 } from "lucide-react";
 import { format } from "date-fns";
@@ -51,6 +52,7 @@ import { useSession } from "next-auth/react";
 import { useUserPermissionsStore } from "@/store/user-permission-store";
 import { PERMISSIONS } from "../../permission/lib/constants";
 import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
+import { UnlinkCourierDialog } from "@/features/admin/order-management/orders/components/UnlinkCourierDialog";
 
 // Status dropdown options + labels come from the order-status registry
 // (built-ins + custom statuses). Transition legality is resolved with the
@@ -109,6 +111,9 @@ export function OrderSummarySidebar({
   >([]);
   const [selectedAccountId, setSelectedAccountId] = useState<string>("");
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
+
+  // Unlink-from-courier dialog (single order)
+  const [isUnlinkDialogOpen, setIsUnlinkDialogOpen] = useState(false);
 
   // Fetch Steadfast accounts when component mounts or order status changes to confirmed
   useEffect(() => {
@@ -797,6 +802,23 @@ export function OrderSummarySidebar({
             )}
           </div>
 
+          {/* Unlink from courier — only while the order is still in courier */}
+          {resolve(orderData.status).actsAs === "in_courier" && (
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.BULK_COURIER_SUBMISSION}
+            >
+              <div className="pt-3 border-t">
+                <Button
+                  onClick={() => setIsUnlinkDialogOpen(true)}
+                  className="w-full bg-amber-600 hover:bg-amber-700 text-white"
+                >
+                  <Unlink className="h-4 w-4 mr-2" />
+                  Unlink from Courier
+                </Button>
+              </div>
+            </StrictUserPermissionsWrapper>
+          )}
+
           {/* Show Send to Steadfast section only for confirmed orders */}
           {["confirmed"].includes(orderData.status.toLowerCase()) && (
             <div className="space-y-3 pt-3 border-t">
@@ -888,6 +910,19 @@ export function OrderSummarySidebar({
           </div>
         </CardContent>
       </Card>
+
+      <UnlinkCourierDialog
+        isOpen={isUnlinkDialogOpen}
+        onClose={() => setIsUnlinkDialogOpen(false)}
+        orders={[
+          {
+            _id: orderData.id,
+            invoice_id: orderData.invoiceId,
+            order_status: orderData.status,
+          },
+        ]}
+        onUnlinked={() => router.refresh()}
+      />
     </div>
   );
 }

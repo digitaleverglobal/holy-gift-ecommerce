@@ -75,6 +75,7 @@ import {
 } from "./VirtualizedOrderTable";
 import { FraudCheckResult } from "@/lib/api/fraud-check";
 import { SteadfastProgressDialog } from "./SteadfastProgressDialog";
+import { UnlinkCourierDialog } from "./UnlinkCourierDialog";
 import { FacebookTrackingBadge } from "@/components/Shared/FacebookTrackingBadge";
 import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 import { BumpOrderBadge } from "@/components/Shared/BumpOrderBadge";
@@ -154,6 +155,7 @@ export function OrderDetailsTable({
     useState<string>("");
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
   const [isSendingIVR, setIsSendingIVR] = useState(false);
+  const [isUnlinkDialogOpen, setIsUnlinkDialogOpen] = useState(false);
   const [isChangingLimit, startLimitTransition] = React.useTransition();
 
   const [failedSteadfastOrders, setFailedSteadfastOrders] = useState<
@@ -1075,6 +1077,28 @@ export function OrderDetailsTable({
   };
 
   const statusOptions = getAvailableStatusOptions();
+
+  // ═══ UNLINK FROM COURIER ═══
+  // Offered on the in_courier tab (and whenever in_courier orders are picked
+  // from another view). Only orders still acting as in_courier are eligible —
+  // the dialog and the API both re-check, so a mixed selection is safe.
+  const selectedInCourierOrders = React.useMemo(
+    () =>
+      selectedRows.filter(
+        (order) => resolve(order.order_status).actsAs === "in_courier",
+      ),
+    [selectedRows, resolve],
+  );
+  const showUnlinkAction =
+    query.ref === "in_courier" || selectedInCourierOrders.length > 0;
+
+  const handleUnlinkFromCourier = () => {
+    if (selectedInCourierOrders.length === 0) {
+      toast.error("Select at least one order that is currently in courier");
+      return;
+    }
+    setIsUnlinkDialogOpen(true);
+  };
 
   // Debug: Log data received by OrderDetailsTable
   useEffect(() => {
@@ -2048,6 +2072,28 @@ Due: ${row.original.due_amount}
               </Button>
             </StrictUserPermissionsWrapper>
 
+            {/* Unlink from Courier Button - in_courier orders only */}
+            {showUnlinkAction && (
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.ORDER.BULK_COURIER_SUBMISSION}
+              >
+                <Button
+                  variant="outline"
+                  className="border-amber-600 text-white bg-amber-500 hover:bg-amber-600 hover:text-white"
+                  onClick={() =>
+                    handleActionClick("unlinkCourier", handleUnlinkFromCourier)
+                  }
+                  disabled={selectedInCourierOrders.length === 0}
+                >
+                  <Truck className="h-4 w-4 mr-2" />
+                  Unlink from Courier
+                  {selectedInCourierOrders.length > 0
+                    ? ` (${selectedInCourierOrders.length})`
+                    : ""}
+                </Button>
+              </StrictUserPermissionsWrapper>
+            )}
+
             {/* IVR Call Button */}
             <StrictUserPermissionsWrapper
               permission={PERMISSIONS.SETTINGS.GENERAL}
@@ -2271,6 +2317,18 @@ Due: ${row.original.due_amount}
         isOpen={isSMSDialogOpen}
         onClose={() => setIsSMSDialogOpen(false)}
         selectedOrders={Array.from(selectedRows)}
+      />
+
+      {/* Unlink from Courier Dialog */}
+      <UnlinkCourierDialog
+        isOpen={isUnlinkDialogOpen}
+        onClose={() => setIsUnlinkDialogOpen(false)}
+        // Full selection, so the dialog can report the mixed-selection skips
+        orders={selectedRows}
+        onUnlinked={() => {
+          setSelectedRows([]);
+          router.refresh();
+        }}
       />
 
       {/* Steadfast Progress Dialog with SSE streaming */}

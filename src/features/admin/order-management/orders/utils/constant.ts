@@ -63,6 +63,13 @@ export const allCourierSuccessRate = [
   { value: "lower-40", label: "Lower Than 40" },
   { value: "lower-30", label: "Lower Than 30" },
 ];
+// Courier unlink reporting filter — "has this order ever been pulled back out
+// of a courier?" (courier_unlinked flag, independent of the current status)
+export const allCourierUnlinkStatus = [
+  { value: "all", label: "All" },
+  { value: "unlinked", label: "Previously Unlinked" },
+  { value: "never_unlinked", label: "Never Unlinked" },
+];
 export const allCourierCharged = [
   { value: "all", label: "All" },
   { value: "Yes", label: "Yes" },
@@ -192,6 +199,7 @@ export const orderManagementQueryKeysName = [
   "courierStatus",
   "productIds",
   "courierSuccessRate",
+  "courierUnlinkStatus",
   "paymentStatus",
   "courierCharged",
   "district",

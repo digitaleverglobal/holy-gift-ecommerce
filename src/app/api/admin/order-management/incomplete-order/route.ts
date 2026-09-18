@@ -117,19 +117,14 @@ export async function POST(request: NextRequest) {
 
     const duplicate_ip = !!existingIpOrder;
     const duplicate_phone = !!existingPhoneOrder;
-    let status = "new";
+    // A newly captured incomplete order always starts as "new". ("pending" is
+    // a status from an earlier design — it is not in the schema enum, so no
+    // document can hold it; the queries below still tolerate it in case old
+    // records exist.)
+    const status = "new";
     const orderSource = await OrderSourceModel.findOne({
       is_default: true,
     });
-    // check if there's already a pending order for this customer
-    const existing = await IncompleteOrderModel.findOne({
-      customer: customer._id,
-      status: { $in: ["pending", "new"] },
-    });
-
-    if (existing?.status === "pending") {
-      status = "pending";
-    }
     const incompleteOrder = await IncompleteOrderModel.findOneAndUpdate(
       {
         customer: customer._id,
@@ -287,6 +282,12 @@ export async function GET(req: NextRequest) {
     const status = params.get("status");
     if (status && status.toLowerCase() !== "all") {
       filter.status = { $regex: new RegExp(`^${status}$`, "i") };
+    } else {
+      // Confirming an incomplete order now deletes it. Rows marked "confirm"
+      // by the previous behaviour stay out of the list (and the stats) so the
+      // page only ever shows incomplete orders still awaiting action; they are
+      // still reachable with an explicit ?status=confirm.
+      filter.status = { $ne: "confirm" };
     }
 
     // No employee query param is expected. Use token to determine access:

@@ -10,6 +10,8 @@ import {
 } from "@/lib/errors/custom-errors";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
+import { IncompleteOrderNoteModel } from "@/features/admin/orders/schema/IncompleteORderNoteSchema";
+import { resolveIncompleteOrderSourceId } from "@/features/admin/order-management/incomplete-order/server/incompleteOrderSource";
 import { validateRequestBody } from "@/utils/validation";
 import z from "zod";
 import {
@@ -106,6 +108,10 @@ export async function POST(request: NextRequest) {
 
     const successfulOrders: any[] = [];
     const failedOrders: any[] = [];
+
+    // Resolved once for the whole batch (and outside the per-order transaction,
+    // since it may create the source document)
+    const incompleteOrderSourceId = await resolveIncompleteOrderSourceId();
 
     // Process each order using same logic as single confirm
     for (const orderData of reqBody.orders) {
@@ -253,6 +259,11 @@ export async function POST(request: NextRequest) {
                 thana: orderData.thana,
                 delivery_location: orderData.courierOption,
                 order_status: orderData.orderStatus,
+                // Marks where the order came from — the incomplete order record
+                // is deleted below, so this is the only trace of its origin.
+                ...(incompleteOrderSourceId
+                  ? { order_source: incompleteOrderSourceId }
+                  : {}),
                 payment_method: paymentMethod?._id,
                 payment_status: paymentStatus,
                 reference_no: orderData.referenceNo,
@@ -299,12 +310,16 @@ export async function POST(request: NextRequest) {
           });
           await OrderItemModel.insertMany(orderItems, { session: sessionDb });
 
-          // Update incomplete order status
-          await IncompleteOrderModel.updateOne(
+          // The order now lives in the normal order flow, so the incomplete
+          // order and its notes are removed entirely — nothing is kept behind
+          // on the Incomplete Orders page. Part of the same transaction as the
+          // order creation, so a failure never loses the incomplete order.
+          await IncompleteOrderNoteModel.deleteMany(
+            { incomplete_order: orderData.incomplete_id },
+            { session: sessionDb }
+          );
+          await IncompleteOrderModel.deleteOne(
             { _id: orderData.incomplete_id },
-            {
-              status: "confirm",
-            },
             { session: sessionDb }
           );
 

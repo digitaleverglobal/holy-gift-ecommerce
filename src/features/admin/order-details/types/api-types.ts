@@ -1,5 +1,8 @@
 import mongoose from "mongoose";
-import { IOrderNoteDisplay } from "./order-details";
+import {
+  ICourierUnlinkHistoryDisplay,
+  IOrderNoteDisplay,
+} from "./order-details";
 
 // Base interfaces matching your database schemas
 export interface ICustomer {
@@ -141,6 +144,9 @@ export interface IOrderDetailsResponse {
   steadfast_tracking_code: string | null;
   courier_submitted_at: string | null;
   steadfast_consignment_id: number | null;
+  courier_unlinked?: boolean;
+  courier_unlinked_at?: string | null;
+  courier_unlink_history?: ICourierUnlinkHistoryDisplay[];
   createdAt: string;
   updatedAt: string;
   assignedTo: string;

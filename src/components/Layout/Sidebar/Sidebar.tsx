@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
 import { MenuItem as MenuItemType } from "@/types/sidebar";
 import { MenuItem } from "./MenuItem";
@@ -18,6 +18,15 @@ import { useSession } from "next-auth/react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getFullUrl } from "@/lib/uploadToCloud";
 import { ISiteConfig } from "@/features/admin/content-management/types/navbar.types";
+import {
+  collectItemIds,
+  filterMenuItemsByQuery,
+  findActiveBranch,
+  getBranchPath,
+} from "./sidebarNavigation";
+
+/** Remembers the collapsed state and the open branch between visits. */
+const SIDEBAR_STATE_KEY = "admin-sidebar-state";
 
 interface SidebarProps {
   user: Partial<IUserSession> & { _id: string };
@@ -35,8 +44,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   hideIVRDashboard = false,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+  // Exactly one branch is open at a time, stored as the id trail from the root.
+  // With 24 top-level groups, letting several stand open turned the sidebar
+  // into a very long scroll.
+  const [openBranch, setOpenBranch] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const hasRestoredState = useRef(false);
 
   const pathname = usePathname();
   const router = useRouter();
@@ -121,21 +135,92 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return filtered;
   }, [filterMenuByPermissions, hideIVRDashboard]);
 
+  // ── Restore the previous session's sidebar state ──
+  // Declared before the active-route effect below so that, on a reload, the
+  // branch of the page you are actually on wins over the stored one.
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(SIDEBAR_STATE_KEY);
+      if (!stored) return;
+      const saved = JSON.parse(stored) as {
+        isCollapsed?: boolean;
+        openBranch?: string[];
+      };
+      if (typeof saved.isCollapsed === "boolean") {
+        setIsCollapsed(saved.isCollapsed);
+      }
+      if (Array.isArray(saved.openBranch)) {
+        setOpenBranch((current) =>
+          current.length ? current : saved.openBranch!,
+        );
+      }
+    } catch {
+      /* unreadable or disabled storage — fall back to defaults */
+    }
+  }, []);
+
+  // ── Open the branch that contains the current page ──
+  useEffect(() => {
+    const activeBranch = findActiveBranch(permissionFilteredMenu, pathname ?? "");
+    if (activeBranch.length > 0) setOpenBranch(activeBranch);
+  }, [pathname, permissionFilteredMenu]);
+
+  // ── Remember collapsed state + open branch ──
+  useEffect(() => {
+    // The first pass still holds the defaults — writing them would overwrite
+    // what the restore effect above is about to apply.
+    if (!hasRestoredState.current) {
+      hasRestoredState.current = true;
+      return;
+    }
+    try {
+      window.localStorage.setItem(
+        SIDEBAR_STATE_KEY,
+        JSON.stringify({ isCollapsed, openBranch }),
+      );
+    } catch {
+      /* storage full or unavailable — state simply is not remembered */
+    }
+  }, [isCollapsed, openBranch]);
+
+  // ── Ctrl/Cmd+K focuses the menu search, Escape clears it ──
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        // The search box is hidden while collapsed, so open up first
+        setIsCollapsed(false);
+        requestAnimationFrame(() => searchInputRef.current?.focus());
+        return;
+      }
+      if (
+        event.key === "Escape" &&
+        document.activeElement === searchInputRef.current
+      ) {
+        setSearchQuery("");
+        searchInputRef.current?.blur();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   const handleToggleCollapse = () => {
     setIsCollapsed((prev) => !prev);
   };
 
-  const handleToggleExpand = useCallback((id: string) => {
-    setExpandedItems((prev) => {
-      const newSet = new Set(prev);
-      if (newSet.has(id)) {
-        newSet.delete(id);
-      } else {
-        newSet.add(id);
-      }
-      return newSet;
-    });
-  }, []);
+  const handleToggleExpand = useCallback(
+    (id: string) => {
+      setOpenBranch((current) => {
+        // Closing: drop this item and anything nested below it
+        if (current.includes(id)) return current.slice(0, current.indexOf(id));
+        // Opening: switch to this branch, which closes the previous one
+        return getBranchPath(permissionFilteredMenu, id);
+      });
+    },
+    [permissionFilteredMenu],
+  );
 
   const handleItemClick = useCallback(
     (item: MenuItemType) => {
@@ -149,43 +234,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
     [router, onMobileClose],
   );
 
-  const filterMenuItems = useCallback(
-    (items: MenuItemType[], query: string): MenuItemType[] => {
-      if (!query.trim()) return items;
+  const isSearching = searchQuery.trim().length > 0;
 
-      const filtered: MenuItemType[] = [];
-
-      for (const item of items) {
-        const matchesSearch = item.label
-          .toLowerCase()
-          .includes(query.toLowerCase());
-        const filteredChildren = item.children
-          ? filterMenuItems(item.children, query)
-          : [];
-
-        if (matchesSearch || filteredChildren.length > 0) {
-          const filteredItem = {
-            ...item,
-            children:
-              filteredChildren.length > 0 ? filteredChildren : undefined,
-          };
-
-          filtered.push(filteredItem);
-
-          setTimeout(() => {
-            setExpandedItems((prev) => new Set([...prev, item.id]));
-          }, 0);
-        }
-      }
-
-      return filtered;
-    },
-    [],
+  const filteredMenuItems = useMemo(
+    () => filterMenuItemsByQuery(permissionFilteredMenu, searchQuery),
+    [permissionFilteredMenu, searchQuery],
   );
 
-  const filteredMenuItems = filterMenuItems(
-    permissionFilteredMenu,
-    searchQuery,
+  // While searching every matching branch is shown open, derived from the
+  // results rather than stored — so clearing the box restores the open branch
+  // instead of leaving the whole tree expanded.
+  const expandedItems = useMemo(
+    () =>
+      isSearching
+        ? new Set(collectItemIds(filteredMenuItems))
+        : new Set(openBranch),
+    [isSearching, filteredMenuItems, openBranch],
   );
 
   const mobileOverlay = isMobileOpen && (
@@ -257,13 +321,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
+                  ref={searchInputRef}
                   placeholder="Search menu..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 h-9 bg-background text-gray-700"
+                  className="pl-9 pr-12 h-9 bg-background text-gray-700"
                 />
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    aria-label="Clear menu search"
+                    onClick={() => {
+                      setSearchQuery("");
+                      searchInputRef.current?.focus();
+                    }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-gray-900"
+                  >
+                    <X size={14} />
+                  </button>
+                ) : (
+                  <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-gray-300 bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500">
+                    Ctrl K
+                  </kbd>
+                )}
               </div>
-              {searchQuery && (
+              {isSearching && (
                 <div className="mt-2 text-xs text-muted-foreground">
                   {filteredMenuItems.length} result
                   {filteredMenuItems.length !== 1 ? "s" : ""} found

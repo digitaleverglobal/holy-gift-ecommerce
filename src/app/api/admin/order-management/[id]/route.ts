@@ -131,6 +131,12 @@ export async function GET(
         select: "_id invoice_id",
         options: { strictPopulate: false },
       })
+      .populate({
+        path: "courier_unlink_history.unlinked_by",
+        model: AdminModel,
+        select: "name email",
+        options: { strictPopulate: false },
+      })
       .lean();
 
     console.log("Fetched order:", order);
@@ -430,6 +436,32 @@ export async function GET(
       steadfast_tracking_code: order.steadfast_tracking_code || null,
       courier_submitted_at: order.courier_submitted_at || null,
       steadfast_consignment_id: order.steadfast_consignment_id || null,
+
+      // Courier unlink audit trail (newest first for display)
+      courier_unlinked: order.courier_unlinked || false,
+      courier_unlinked_at: order.courier_unlinked_at || null,
+      courier_unlink_history: [...(order.courier_unlink_history || [])]
+        .sort(
+          (a, b) =>
+            new Date(b.unlinked_at).getTime() -
+            new Date(a.unlinked_at).getTime(),
+        )
+        .map((entry) => {
+          const unlinkedBy = entry.unlinked_by as any;
+          return {
+            id: (entry as any)._id?.toString() || "",
+            unlinked_at: new Date(entry.unlinked_at).toISOString(),
+            unlinked_by: unlinkedBy?.name || unlinkedBy?.email || null,
+            previous_status: entry.previous_status,
+            new_status: entry.new_status,
+            previous_courier: entry.previous_courier || null,
+            previous_courier_inv_id: entry.previous_courier_inv_id || null,
+            previous_consignment_id: entry.previous_consignment_id || null,
+            previous_tracking_code: entry.previous_tracking_code || null,
+            reason: entry.reason || null,
+          };
+        }),
+
       createdAt: order.createdAt?.toISOString() || new Date().toISOString(),
       updatedAt: order.updatedAt?.toISOString() || new Date().toISOString(),
       assignedTo: order.assigned_to ? order.assigned_to.toString() : "",

@@ -59,6 +59,23 @@ export interface IFacebookAdTracking {
   captured_at?: Date; // When the tracking data was captured
 }
 
+// ----- COURIER UNLINK HISTORY -----
+// One entry per "Unlink from Courier" action. Entries are appended, never
+// replaced, so an order that goes to a courier several times keeps the full
+// trail (see COURIER_UNLINK_TARGET_ACTS_AS in order-constants).
+export interface ICourierUnlinkHistoryEntry {
+  _id?: ObjectId;
+  unlinked_at: Date;
+  unlinked_by?: ObjectId | null;
+  previous_status: string;
+  new_status: string;
+  previous_courier?: string | null;
+  previous_courier_inv_id?: string | null;
+  previous_consignment_id?: number | null;
+  previous_tracking_code?: string | null;
+  reason?: string | null;
+}
+
 // ----- ORDER ITEM -----
 export interface IOrderItem {
   _id?: ObjectId;
@@ -85,6 +102,8 @@ export interface IOrderItem {
   discount_type?: DiscountType;
   discount_amount?: number;
   grand_total: number;
+  /** True when the item was added to an already-existing order (cross-sell) */
+  is_cross_sell?: boolean;
   // 🎁 Spin & Win — set when this line was made free by a reward
   is_spin_reward_item?: boolean;
   spin_reward_discount?: number;
@@ -190,6 +209,11 @@ export interface IOrder {
   courier?: Courier | null;
   courier_inv_id?: string | null;
   courier_status?: string | null;
+
+  // courier unlink tracking (append-only audit trail)
+  courier_unlinked?: boolean;
+  courier_unlinked_at?: Date | null;
+  courier_unlink_history?: ICourierUnlinkHistoryEntry[];
 
   // money
   transaction_id?: string | null;

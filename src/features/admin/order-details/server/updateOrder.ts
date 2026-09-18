@@ -234,6 +234,9 @@ export const updateOrder = async (
                 subtotal,
                 discount_amount,
                 grand_total,
+                // Added to an order that already existed — this is the sale the
+                // order-level cs_sell flag below is about.
+                is_cross_sell: true,
               });
               await created.save({ session: mongoSession });
             }
