@@ -13,6 +13,9 @@ export interface IOrderDetailsData {
   steadfast_tracking_code: string | null;
   courier_submitted_at: string | null;
   steadfast_consignment_id: number | null;
+  courier_unlinked?: boolean;
+  courier_unlinked_at?: string | null;
+  courier_unlink_history?: ICourierUnlinkHistoryDisplay[];
   source: string;
   sourceWebsite: string;
   createdAt: string;
@@ -115,6 +118,20 @@ export interface IOrderProductUpdate extends Partial<IOrderProduct> {
   productVariantId?: string;
   isNewProduct?: boolean;
   isRemoved?: boolean;
+}
+
+/** One "Unlink from Courier" event, already flattened for display */
+export interface ICourierUnlinkHistoryDisplay {
+  id: string;
+  unlinked_at: string;
+  unlinked_by: string | null;
+  previous_status: string;
+  new_status: string;
+  previous_courier: string | null;
+  previous_courier_inv_id?: string | null;
+  previous_consignment_id?: number | null;
+  previous_tracking_code?: string | null;
+  reason: string | null;
 }
 
 export interface ICourierSuccessRate {

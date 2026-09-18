@@ -19,6 +19,7 @@ import { CourierSuccessRateSection } from "./CourierSuccessRateSection";
 import { OrderProductsTable } from "./OrderProductsTable";
 import { OrderSummarySidebar } from "./OrderSummarySidebar";
 import { CourierNoteSection } from "./CourierNoteSection";
+import { CourierUnlinkHistorySection } from "./CourierUnlinkHistorySection";
 import { OrderNotesSection } from "./OrderNotesSection";
 import { OrderPaymentsSection } from "./OrderPaymentsSection";
 import { EmployeeActivitySectionContainer } from "./EmployeeActivitySectionContainer";
@@ -1173,6 +1174,10 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
               onStatusUpdate={handleStatusUpdate}
               cancelReasons={cancelReasons}
               courierNote={courierNote}
+            />
+            {/* Courier Unlink History */}
+            <CourierUnlinkHistorySection
+              history={orderData.courier_unlink_history || []}
             />
             {/* Courier Note */}
             <CourierNoteSection

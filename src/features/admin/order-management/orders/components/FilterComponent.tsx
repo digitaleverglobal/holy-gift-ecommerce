@@ -17,6 +17,7 @@ import {
   allCourierCharged,
   allCourierStatus,
   allCourierSuccessRate,
+  allCourierUnlinkStatus,
   allDistricts,
   allPaymentStatus,
 } from "../utils/constant";
@@ -81,6 +82,7 @@ const parseQueryParams = (params: URLSearchParams) => {
     courierStatus: getArray("courierStatus"),
     productIds: getArray("productIds"),
     courierSuccessRate: params.get("courierSuccessRate") || "",
+    courierUnlinkStatus: params.get("courierUnlinkStatus") || "",
     paymentStatus: params.get("paymentStatus") || "",
     courierCharged: params.get("courierCharged") || "",
     website: params.get("website") || "",
@@ -598,6 +600,22 @@ const FilterComponent = ({
                   onChange={(data) =>
                     updateQuery({
                       printStatus: data === "all" ? undefined : data,
+                    })
+                  }
+                  className="w-full"
+                />
+              </div>
+
+              {/* Courier Unlink Status */}
+              <div>
+                <h5 className="mb-1">Courier Unlink Status</h5>
+                <ReusableSelect
+                  options={allCourierUnlinkStatus}
+                  placeholder="Select Courier Unlink Status"
+                  value={query.courierUnlinkStatus || "all"}
+                  onChange={(data) =>
+                    updateQuery({
+                      courierUnlinkStatus: data === "all" ? "" : data,
                     })
                   }
                   className="w-full"

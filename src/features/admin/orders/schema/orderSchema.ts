@@ -2,6 +2,7 @@ import mongoose, { Schema, Model, Document } from "mongoose";
 import {
   COURIERS,
   DISCOUNT_TYPES,
+  ICourierUnlinkHistoryEntry,
   IOrder,
   IOrderItem,
   PAYMENT_STATUSES,
@@ -78,6 +79,25 @@ const OrderItemSchema = new Schema<IOrderItemDoc>(
     },
   },
   { timestamps: true },
+);
+
+// ----- COURIER UNLINK HISTORY SCHEMA -----
+// One entry per unlink event. Append-only: the unlink API always $push-es, so
+// an order that is submitted to a courier and unlinked again keeps every past
+// event for reporting/auditing.
+const CourierUnlinkHistorySchema = new Schema<ICourierUnlinkHistoryEntry>(
+  {
+    unlinked_at: { type: Date, required: true, default: Date.now },
+    unlinked_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+    previous_status: { type: String, required: true },
+    new_status: { type: String, required: true },
+    previous_courier: { type: String },
+    previous_courier_inv_id: { type: String },
+    previous_consignment_id: { type: Number },
+    previous_tracking_code: { type: String },
+    reason: { type: String, maxlength: 500 },
+  },
+  { _id: true, timestamps: false },
 );
 
 // ----- ORDER SCHEMA -----
@@ -234,6 +254,14 @@ const OrderSchema = new Schema<IOrderDoc>(
     courier: { type: String, enum: [...COURIERS, "others"], default: "others" },
     courier_inv_id: { type: String },
     courier_status: { type: String },
+
+    // courier unlink tracking (permanent — survives later re-submissions)
+    courier_unlinked: { type: Boolean, default: false, index: true },
+    courier_unlinked_at: { type: Date },
+    courier_unlink_history: {
+      type: [CourierUnlinkHistorySchema],
+      default: undefined,
+    },
 
     // money
     transaction_id: { type: String, index: true },
@@ -415,6 +443,9 @@ OrderSchema.index({ district: 1 });
 OrderSchema.index({ thana: 1 });
 OrderSchema.index({ courier: 1 });
 OrderSchema.index({ courier_status: 1 });
+// "Previously unlinked" reporting — the flag is queried together with the
+// default createdAt range on the orders page.
+OrderSchema.index({ courier_unlinked: 1, createdAt: -1 });
 
 // Payment and status tracking
 OrderSchema.index({ is_printed: 1 });

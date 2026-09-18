@@ -537,6 +537,40 @@ export const DEFAULT_TRANSITIONS_TO_BY_ACTS_AS: Record<
 };
 
 /**
+ * Behavior categories an order may be moved to when it is UNLINKED from a
+ * courier (admin undoing a courier submission — e.g. the customer refused the
+ * parcel before/while it was with the courier).
+ *
+ * This is a deliberate, narrow exception to BUILTIN_STATUS_TRANSITIONS:
+ * in_courier normally only exits forward (delivered/completed/returned/…),
+ * because the Steadfast flow owns that status. Unlinking walks the order
+ * BACKWARDS to a pre-courier state, so the normal forward matrix cannot
+ * express it. Keyed off acts_as (not slugs) so custom statuses that act as
+ * pending/confirmed/… are offered automatically.
+ *
+ * in_courier is excluded (you cannot unlink into courier), and so are the
+ * post-courier outcomes (delivered/completed/returned/pending_return/damaged/
+ * hand_delivery*) — those have their own stock, payment and SMS side effects
+ * and stay reachable through the normal status update flow.
+ */
+export const COURIER_UNLINK_TARGET_ACTS_AS: BehaviorCategory[] = [
+  "pending",
+  "processing",
+  "confirmed",
+  "hold",
+  "cancelled",
+  "other",
+];
+
+/**
+ * Pre-selected destination in the unlink dialog — the status an order sits in
+ * immediately before courier submission (DEFAULT_AVAILABLE_FROM_BY_ACTS_AS
+ * .in_courier's primary entry), so the common case is one click.
+ */
+export const DEFAULT_COURIER_UNLINK_TARGET =
+  DEFAULT_AVAILABLE_FROM_BY_ACTS_AS.in_courier[0];
+
+/**
  * acts_as values a custom status may NOT use (plan §10 deliberate restriction):
  * in_courier must only be set automatically by the Steadfast submission flow —
  * stock-reduction double-execution bugs live exactly here. hand_delivery /

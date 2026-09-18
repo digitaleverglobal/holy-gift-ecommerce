@@ -1,6 +1,7 @@
-import type {
-  ActsAsCategory,
-  BehaviorCategory,
+import {
+  COURIER_UNLINK_TARGET_ACTS_AS,
+  type ActsAsCategory,
+  type BehaviorCategory,
 } from "@/features/admin/orders/constants/order-constants";
 
 // ═══════════════════════════════════════════════════════════════
@@ -96,6 +97,23 @@ export function resolveStatusFromList(
     isActive: false,
     sortOrder: 9999,
   };
+}
+
+/**
+ * Statuses an order may be moved to when it is unlinked from a courier.
+ * Shared by the unlink API (snapshot.statuses) and the unlink dialog
+ * (useOrderStatuses().statuses) so the dropdown can never offer a destination
+ * the server rejects. Inactive statuses are never offered.
+ */
+export function courierUnlinkTargetsFromList(
+  statuses: RegistryStatusConfig[],
+): RegistryStatusConfig[] {
+  return statuses
+    .filter(
+      (status) =>
+        status.isActive && COURIER_UNLINK_TARGET_ACTS_AS.includes(status.actsAs),
+    )
+    .sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
 /**

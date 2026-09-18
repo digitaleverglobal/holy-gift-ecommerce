@@ -298,6 +298,13 @@ async function fetchOrdersData(
           matchConditions.courier = searchParams.orderCourier;
         }
 
+        // Courier unlink filter - keeps the tab counts consistent with the list
+        if (searchParams.courierUnlinkStatus === "unlinked") {
+          matchConditions.courier_unlinked = true;
+        } else if (searchParams.courierUnlinkStatus === "never_unlinked") {
+          matchConditions.courier_unlinked = { $ne: true };
+        }
+
         // Courier status filter
         if (searchParams.courierStatus) {
           const courierStatuses =

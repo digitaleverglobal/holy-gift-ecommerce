@@ -17,6 +17,8 @@ export interface OrderQueryState {
   courierStatus?: string[];
   productIds: string[];
   courierSuccessRate?: string;
+  /** "" | "all" | "unlinked" | "never_unlinked" */
+  courierUnlinkStatus?: string;
   paymentStatus?: string;
   courierCharged?: string;
   website?: string;
@@ -71,6 +73,7 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     employee: "",
     courierStatus: [],
     courierSuccessRate: "",
+    courierUnlinkStatus: "",
     paymentStatus: "",
     courierCharged: "",
     website: "",
@@ -154,6 +157,7 @@ export const getDefaultFilters = (
     courierSuccessRate: allCourierSuccessRate.length
       ? allCourierSuccessRate[0].value
       : "",
+    courierUnlinkStatus: "",
     paymentStatus: allPaymentStatus.length ? allPaymentStatus[0].value : "",
     courierCharged: allCourierCharged.length ? allCourierCharged[0].value : "",
     website: allWebsites.length ? allWebsites[0].value : "",

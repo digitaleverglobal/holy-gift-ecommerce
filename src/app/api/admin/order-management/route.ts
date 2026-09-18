@@ -262,6 +262,15 @@ export async function GET(request: NextRequest) {
     if (merged.courierStatus)
       matchStage.courier_status = { $in: merged.courierStatus.split(",") };
 
+    // Courier Unlink Filter — reporting on orders ever pulled back out of a
+    // courier, whatever status they sit in now.
+    if (merged.courierUnlinkStatus === "unlinked") {
+      matchStage.courier_unlinked = true;
+    } else if (merged.courierUnlinkStatus === "never_unlinked") {
+      // Orders predating the feature have no field at all
+      matchStage.courier_unlinked = { $ne: true };
+    }
+
     // District Filter
     if (merged.district) {
       matchStage.district = { $regex: merged.district, $options: "i" };
