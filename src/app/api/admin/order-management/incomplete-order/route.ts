@@ -117,19 +117,14 @@ export async function POST(request: NextRequest) {
 
     const duplicate_ip = !!existingIpOrder;
     const duplicate_phone = !!existingPhoneOrder;
-    let status = "new";
+    // A newly captured incomplete order always starts as "new". ("pending" is
+    // a status from an earlier design — it is not in the schema enum, so no
+    // document can hold it; the queries below still tolerate it in case old
+    // records exist.)
+    const status = "new";
     const orderSource = await OrderSourceModel.findOne({
       is_default: true,
     });
-    // check if there's already a pending order for this customer
-    const existing = await IncompleteOrderModel.findOne({
-      customer: customer._id,
-      status: { $in: ["pending", "new"] },
-    });
-
-    if (existing?.status === "pending") {
-      status = "pending";
-    }
     const incompleteOrder = await IncompleteOrderModel.findOneAndUpdate(
       {
         customer: customer._id,
