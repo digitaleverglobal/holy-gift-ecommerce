@@ -99,6 +99,18 @@ interface OrderDetails {
   coupon_amount?: number;
   // Offer discount field
   offer_discount_amount?: number;
+  // 🎁 Spin & Win snapshot, written by the order route
+  has_spin_reward?: boolean;
+  spin_reward?: {
+    reward_code?: string;
+    campaign_name?: string;
+    reward_type?: "percentage" | "fixed" | "free_product" | "free_shipping";
+    reward_label?: string;
+    discount_amount?: number;
+    free_delivery?: boolean;
+    free_product_title?: string;
+    free_product_quantity?: number;
+  };
   // Earned offers from this order
   earned_offers?: CustomerOffer[];
   items?: Array<{
@@ -731,7 +743,10 @@ export function OrderSuccess() {
 
               {/* Discount Section - Show if any discount applied */}
               {((orderDetails.coupon_discount_amount || 0) > 0 ||
-                (orderDetails.offer_discount_amount || 0) > 0) && (
+                (orderDetails.offer_discount_amount || 0) > 0 ||
+                (orderDetails.spin_reward?.discount_amount || 0) > 0 ||
+                orderDetails.spin_reward?.free_delivery ||
+                Boolean(orderDetails.spin_reward?.free_product_title)) && (
                 <div className="space-y-2 py-2 border-t border-b border-gray-100">
                   {/* Coupon Discount */}
                   {orderDetails.coupon_code &&
@@ -765,6 +780,39 @@ export function OrderSuccess() {
                       </div>
                     )}
 
+                  {/* 🎁 Spin & Win reward — what the wheel actually gave */}
+                  {orderDetails.spin_reward && (
+                    <div className="flex items-center justify-between text-sm">
+                      <div className="flex min-w-0 items-center space-x-2">
+                        <span className="font-medium text-amber-600">
+                          {text("স্পিন পুরস্কার:", "Spin & Win:")}
+                        </span>
+                        <span className="truncate rounded bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800">
+                          {orderDetails.spin_reward.reward_label}
+                        </span>
+                      </div>
+                      <span className="shrink-0 font-medium text-amber-600">
+                        {(orderDetails.spin_reward.discount_amount || 0) > 0
+                          ? `-${formatPrice(orderDetails.spin_reward.discount_amount || 0)}`
+                          : orderDetails.spin_reward.free_delivery
+                            ? text("ফ্রি ডেলিভারি", "Free delivery")
+                            : text("ফ্রি পণ্য", "Free item")}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* A free product is given as a ৳0 line item, so name it
+                      here rather than leaving the reward unexplained. */}
+                  {orderDetails.spin_reward?.free_product_title && (
+                    <p className="text-xs text-amber-700">
+                      {text("বিনামূল্যে:", "Free:")}{" "}
+                      {orderDetails.spin_reward.free_product_title}
+                      {(orderDetails.spin_reward.free_product_quantity || 0) > 1
+                        ? ` × ${orderDetails.spin_reward.free_product_quantity}`
+                        : ""}
+                    </p>
+                  )}
+
                   {/* Total Discount */}
                   <div className="flex justify-between text-sm font-semibold">
                     <span className="text-gray-900">
@@ -774,7 +822,8 @@ export function OrderSuccess() {
                       -
                       {formatPrice(
                         (orderDetails.coupon_discount_amount || 0) +
-                          (orderDetails.offer_discount_amount || 0),
+                          (orderDetails.offer_discount_amount || 0) +
+                          (orderDetails.spin_reward?.discount_amount || 0),
                       )}
                     </span>
                   </div>

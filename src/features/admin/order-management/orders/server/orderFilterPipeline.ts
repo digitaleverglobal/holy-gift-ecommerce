@@ -305,6 +305,25 @@ export function buildOrderMatchStage(
     if (value) matchStage[field] = { $regex: value, $options: "i" };
   }
 
+  // 🎁 SPIN & WIN REWARD FILTER
+  // Lets the admin isolate reward-assisted orders, optionally narrowed
+  // to discount rewards vs free-product rewards.
+  if (params.rewardType && params.rewardType !== "all") {
+    if (params.rewardType === "normal") {
+      matchStage.has_spin_reward = { $ne: true };
+    } else if (params.rewardType === "spin_and_win") {
+      matchStage.has_spin_reward = true;
+    } else if (params.rewardType === "spin_discount") {
+      matchStage.has_spin_reward = true;
+      matchStage["spin_reward.reward_type"] = {
+        $in: ["percentage", "fixed", "free_shipping"],
+      };
+    } else if (params.rewardType === "spin_free_product") {
+      matchStage.has_spin_reward = true;
+      matchStage["spin_reward.reward_type"] = "free_product";
+    }
+  }
+
   // Sell type (bump vs cross-sell orders)
   if (params.sellType && params.sellType !== "all") {
     if (params.sellType === "bump") {

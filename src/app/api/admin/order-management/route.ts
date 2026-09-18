@@ -644,6 +644,17 @@ export async function GET(request: NextRequest) {
         } : order.payment_gateway,
         // Bump order fields - convert ObjectIds to strings
         is_bump_order: Boolean(order.is_bump_order),
+        // 🎁 Spin & Win badge data for the order list
+        has_spin_reward: Boolean(order.has_spin_reward),
+        spin_reward: order.spin_reward?.reward_code
+          ? {
+              reward_code: order.spin_reward.reward_code,
+              reward_type: order.spin_reward.reward_type,
+              reward_label: order.spin_reward.reward_label,
+              discount_amount: order.spin_reward.discount_amount || 0,
+              campaign_name: order.spin_reward.campaign_name || "",
+            }
+          : null,
         // Handle populated parent_order_id (it becomes an object after $lookup)
         parent_order_id: (() => {
           if (!order.parent_order_id) return null;

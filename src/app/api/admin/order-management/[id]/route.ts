@@ -570,6 +570,11 @@ export async function GET(
           returnDate: item.return_date?.toISOString() || "",
           // Include attributes
           attributes: attributes,
+          // 🎁 Marks a line whose price was zeroed by a Spin & Win reward,
+          // so the agent knows it wasn't a manual price edit.
+          isSpinRewardItem: item.is_spin_reward_item || false,
+          spinRewardDiscount: item.spin_reward_discount || 0,
+          spinRewardFreeQuantity: item.spin_reward_free_quantity || 0,
         };
       }),
 
@@ -586,6 +591,28 @@ export async function GET(
         couponDiscount: order.coupon_discount_amount || 0,
         paymentMethod: "Cash on Delivery",
       },
+
+      // 🎁 Spin & Win reward consumed by this order (null when none).
+      has_spin_reward: order.has_spin_reward || false,
+      spin_reward: order.spin_reward?.reward_code
+        ? {
+            customer_reward_id:
+              order.spin_reward.customer_reward_id?.toString() || "",
+            reward_code: order.spin_reward.reward_code,
+            campaign_id: order.spin_reward.campaign_id?.toString() || "",
+            campaign_name: order.spin_reward.campaign_name || "",
+            reward_type: order.spin_reward.reward_type,
+            reward_label: order.spin_reward.reward_label || "",
+            discount_amount: order.spin_reward.discount_amount || 0,
+            free_delivery: order.spin_reward.free_delivery || false,
+            original_subtotal: order.spin_reward.original_subtotal || 0,
+            free_product_id:
+              order.spin_reward.free_product_id?.toString() || null,
+            free_product_title: order.spin_reward.free_product_title || "",
+            free_product_quantity:
+              order.spin_reward.free_product_quantity || 0,
+          }
+        : null,
 
       // Real courier success rates from external API
       courierSuccessRates,

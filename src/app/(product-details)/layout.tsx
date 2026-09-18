@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import NavigationSkeleton from "@/components/Shared/Skeletons/NavigationSkeleton";
 import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSelectionSchema";
 import { NavigationLanding } from "@/features/client/landing/components/Template2/NavigationLanding";
+import { SpinAndWinLauncher } from "@/features/client/spin-and-win/components/SpinAndWinLauncher";
 
 // Force dynamic rendering for all home pages
 export const dynamic = "force-dynamic";
@@ -106,6 +107,11 @@ export default async function HomeLayout({
         <Suspense fallback={<div className="h-96 bg-gray-100 animate-pulse" />}>
           <FooterWrapper />
         </Suspense>
+
+        {/* 🎁 Spin & Win — this route group serves /product/[slug], so the
+            launcher has to mount here too for product-page targeting (and
+            the won-reward badge) to reach those pages. */}
+        <SpinAndWinLauncher />
       </div>
     </>
   );

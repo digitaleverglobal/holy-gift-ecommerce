@@ -317,6 +317,12 @@ export const menuData: MenuItem[] = [
         href: "/admin/promotion-management/campaign/campaign-list",
         permission: PERMISSIONS.CAMPAIGN.MANAGE,
       },
+      {
+        id: "spin-and-win",
+        label: "Spin & Win",
+        href: "/admin/promotion-management/spin-and-win",
+        permission: PERMISSIONS.SPIN_AND_WIN.VIEW,
+      },
       // {
       //   id: "collection",
       //   label: "Collection",

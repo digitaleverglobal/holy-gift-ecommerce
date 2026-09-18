@@ -227,4 +227,15 @@ export const orderManagementQueryKeysName = [
   "fbAdId",
   // Sell type filter
   "sellType",
+  // 🎁 Spin & Win reward filter
+  "rewardType",
+];
+
+/** Order Source / Reward filter options for the order list. */
+export const allRewardTypes = [
+  { value: "all", label: "All Orders" },
+  { value: "normal", label: "Normal Order" },
+  { value: "spin_and_win", label: "Spin & Win" },
+  { value: "spin_discount", label: "Spin & Win Discount" },
+  { value: "spin_free_product", label: "Spin & Win Free Product" },
 ];

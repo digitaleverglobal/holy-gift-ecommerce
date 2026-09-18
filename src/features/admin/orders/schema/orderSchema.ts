@@ -75,6 +75,12 @@ const OrderItemSchema = new Schema<IOrderItemDoc>(
     // Order Items report.
     is_cross_sell: { type: Boolean, default: false },
 
+    // 🎁 Spin & Win — marks the line item a reward made free, so the
+    // admin can see the ৳0 price was a reward and not a manual edit.
+    is_spin_reward_item: { type: Boolean, default: false },
+    spin_reward_discount: { type: Number, default: 0, min: 0 },
+    spin_reward_free_quantity: { type: Number, default: 0, min: 0 },
+
     // 🔹 Return tracking
     return_quantity: { type: Number, default: 0, min: 0 },
     return_reason: { type: String },
@@ -410,6 +416,33 @@ const OrderSchema = new Schema<IOrderDoc>(
       },
     ],
 
+    // ═══════════════════════════════════════════════════════════════
+    // 🎁 Spin & Win reward
+    // ═══════════════════════════════════════════════════════════════
+    // Indexed boolean so the order list can filter Spin & Win orders
+    // cheaply; the sub-document carries the full audit snapshot.
+    has_spin_reward: { type: Boolean, default: false, index: true },
+    spin_reward: {
+      customer_reward_id: {
+        type: Schema.Types.ObjectId,
+        ref: "CustomerReward",
+      },
+      reward_code: { type: String },
+      campaign_id: { type: Schema.Types.ObjectId, ref: "SpinCampaign" },
+      campaign_name: { type: String },
+      reward_type: {
+        type: String,
+        enum: ["percentage", "fixed", "free_product", "free_shipping"],
+      },
+      reward_label: { type: String },
+      discount_amount: { type: Number, default: 0, min: 0 },
+      free_delivery: { type: Boolean, default: false },
+      original_subtotal: { type: Number, default: 0, min: 0 },
+      free_product_id: { type: Schema.Types.ObjectId, ref: "Product" },
+      free_product_title: { type: String },
+      free_product_quantity: { type: Number, default: 0, min: 0 },
+    },
+
     // Facebook Ad Tracking
     facebook_tracking: {
       ad_account_id: { type: String },
@@ -492,6 +525,11 @@ OrderItemSchema.index(
 // Bump order indexes
 OrderSchema.index({ is_bump_order: 1 });
 OrderSchema.index({ parent_order_id: 1 });
+
+// Spin & Win indexes — order list filter + reward-to-order traceability
+OrderSchema.index({ has_spin_reward: 1, createdAt: -1 });
+OrderSchema.index({ "spin_reward.reward_type": 1 });
+OrderSchema.index({ "spin_reward.customer_reward_id": 1 });
 
 // Facebook Ad Tracking indexes
 OrderSchema.index({ "facebook_tracking.ad_account_id": 1 });
