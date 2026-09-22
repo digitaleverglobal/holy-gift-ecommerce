@@ -1,5 +1,13 @@
 import { FraudCheckResult } from "@/features/admin/courier-credentials/types/courier-credential.types";
 
+// Per-HTTP-call timeout for courier login/check requests. This used to be
+// 30s, which meant a single slow/unresponsive courier (most often Steadfast,
+// whose "login" scrapes an HTML page) could stall the order-details page for
+// up to ~30-60s (login + check, each with its own 30s budget). 8s is enough
+// for a healthy courier API to respond while keeping worst-case page load
+// bounded.
+export const COURIER_HTTP_TIMEOUT_MS = 8000;
+
 export interface CourierAuthService {
   login(): Promise<{ accessToken: string; expiresAt?: Date }>;
   check(phone: string): Promise<FraudCheckResult>;

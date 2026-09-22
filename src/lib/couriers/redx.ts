@@ -6,7 +6,7 @@ import {
   RedxCredentials,
   RedXFraudResponse,
 } from "@/features/admin/courier-credentials/types/courier-credential.types";
-import { CourierAuthService } from "./types";
+import { CourierAuthService, COURIER_HTTP_TIMEOUT_MS } from "./types";
 
 const REDX_LOGIN_URL = "https://api.redx.com.bd/v4/auth/login";
 const REDX_FRAUD_CHECK_URL = "https://redx.com.bd/api/redx_se/admin/parcel/customer-success-return-rate";
@@ -20,7 +20,7 @@ export class RedxService implements CourierAuthService {
   constructor(userId: string) {
     this.userId = userId;
     this.client = axios.create({
-      timeout: 30000,
+      timeout: COURIER_HTTP_TIMEOUT_MS,
     });
   }
 

@@ -172,18 +172,29 @@ export async function GET(
       console.log("✅ Permission Check: User can view any order");
     }
 
-    // Fetch order items with product variant details
-    const orderItems = await OrderItemModel.find({ order_id: order._id })
-      .populate({
-        path: "product_variant_id",
-        select: "product_id SKU regular_price special_price stock image_url",
-        populate: {
-          path: "product_id",
-          model: ProductModel,
-          select: "title images",
-        },
+    // Fetch order items and order notes concurrently - order notes don't
+    // depend on order items, so there's no reason to serialize them.
+    const [orderItems, orderNotes] = await Promise.all([
+      OrderItemModel.find({ order_id: order._id })
+        .populate({
+          path: "product_variant_id",
+          select: "product_id SKU regular_price special_price stock image_url",
+          populate: {
+            path: "product_id",
+            model: ProductModel,
+            select: "title images",
+          },
+        })
+        .lean(),
+      OrderNoteModel.find({
+        order_id: order._id,
+        status: "active",
       })
-      .lean();
+        .populate("created_by", "name email")
+        .populate("updated_by", "name email")
+        .sort({ createdAt: -1 })
+        .lean(),
+    ]);
 
     // Fetch variant attributes for all order items
     const variantIds = orderItems
@@ -236,16 +247,6 @@ export async function GET(
       JSON.stringify(attributesByVariant, null, 2),
     );
 
-    // Fetch all active notes for this order
-    const orderNotes = await OrderNoteModel.find({
-      order_id: order._id,
-      status: "active",
-    })
-      .populate("created_by", "name email")
-      .populate("updated_by", "name email")
-      .sort({ createdAt: -1 })
-      .lean();
-
     // Group notes by type for easier access
     const notesByType = orderNotes.reduce((acc: any, note: any) => {
       if (!acc[note.note_type]) {
@@ -262,34 +263,31 @@ export async function GET(
       return acc;
     }, {});
 
-    // Fetch courier success rates using new internal fraud check API
-    let courierHistory: FraudCheckResult | null = null;
-    const customerPhone = (order.customer as any)?.phone;
-
-    if (customerPhone) {
-      try {
-        // Use new internal fraud check function
-        courierHistory = await fetchFraudCheckServer(
-          customerPhone,
-          currentUser._id.toString(),
-        );
-      } catch (error) {
-        console.error("Error fetching fraud check data:", error);
-      }
-    }
-
     // Calculate courier success rates from the fetched data
     const calculateSuccessRate = (delivered: number, total: number) => {
       return total > 0 ? Math.round((delivered / total) * 100) : 0;
     };
 
-    // Get customer order statistics - calculate from Order table for accuracy
+    // Fetch the (external, potentially slow) courier fraud-check data and
+    // the customer's order-count stats concurrently - they don't depend on
+    // each other, so there's no reason to make one wait for the other.
+    const customerPhone = (order.customer as any)?.phone;
     const customerId = (order.customer as any)?._id;
-    let customerTotalOrders = 0;
-    let customerCompletedOrders = 0;
-    let customerCancelledOrders = 0;
 
-    if (customerId) {
+    const courierHistoryPromise: Promise<FraudCheckResult | null> = customerPhone
+      ? fetchFraudCheckServer(customerPhone, currentUser._id.toString()).catch(
+          (error) => {
+            console.error("Error fetching fraud check data:", error);
+            return null;
+          },
+        )
+      : Promise.resolve(null);
+
+    const customerCountsPromise: Promise<
+      [number, number, number]
+    > = (() => {
+      if (!customerId) return Promise.resolve([0, 0, 0]);
+
       // Build a more robust matcher: include orders linked by customer _id
       // OR orders that carry the same phone at the top-level or in embedded customer
       const phone = customerPhone || (order.customer as any)?.phone || null;
@@ -300,21 +298,21 @@ export async function GET(
         baseOr.push({ "customer.phone": phone });
       }
 
-      // Count total orders for this customer (by _id or phone fallback)
-      customerTotalOrders = await OrderModel.countDocuments({ $or: baseOr });
+      return Promise.all([
+        OrderModel.countDocuments({ $or: baseOr }),
+        OrderModel.countDocuments({
+          $or: baseOr,
+          order_status: { $in: ["delivered", "completed"] },
+        }),
+        OrderModel.countDocuments({
+          $or: baseOr,
+          order_status: "cancelled",
+        }),
+      ]);
+    })();
 
-      // Count completed/delivered orders for this customer
-      customerCompletedOrders = await OrderModel.countDocuments({
-        $or: baseOr,
-        order_status: { $in: ["delivered", "completed"] },
-      });
-
-      // Count cancelled orders for this customer
-      customerCancelledOrders = await OrderModel.countDocuments({
-        $or: baseOr,
-        order_status: "cancelled",
-      });
-    }
+    const [courierHistory, [customerTotalOrders, customerCompletedOrders, customerCancelledOrders]] =
+      await Promise.all([courierHistoryPromise, customerCountsPromise]);
 
     const courierSuccessRates = courierHistory
       ? {

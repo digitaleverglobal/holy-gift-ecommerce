@@ -22,6 +22,10 @@ const getDefaultDates = () => {
 };
 
 // Zustand store
+// "all" shows every order regardless of notes; "has_note" / "no_note" filter
+// to orders with at least one IncompleteOrderNote / with none at all.
+export type HasNoteFilter = "all" | "has_note" | "no_note";
+
 interface FilterState {
   from: string;
   to: string;
@@ -30,6 +34,7 @@ interface FilterState {
   limit: number;
   page: number;
   employee: string;
+  hasNote: HasNoteFilter;
   selectedRows: IIncompleteOrderDoc[];
   setSelectedRows: (rows: IIncompleteOrderDoc[]) => void;
   setFrom: (from: string) => void;
@@ -39,11 +44,12 @@ interface FilterState {
   setLimit: (limit: number) => void;
   setPage: (page: number) => void;
   setEmployee: (employee: string) => void;
+  setHasNote: (hasNote: HasNoteFilter) => void;
   setFilters: (
     filters: Partial<
       Pick<
         FilterState,
-        "from" | "to" | "status" | "limit" | "page" | "employee"
+        "from" | "to" | "status" | "limit" | "page" | "employee" | "hasNote"
       >
     >
   ) => void;
@@ -63,6 +69,7 @@ export const useIncompleteOrderFilterStore = create<FilterState>((set, get) => {
     page: 1,
     query: "",
     employee: "all",
+    hasNote: "all",
     selectedRows: [],
     setSelectedRows: (rows) => set({ selectedRows: rows }),
     setFrom: (from) => set({ from, page: 1 }), // reset page on filter change
@@ -72,9 +79,17 @@ export const useIncompleteOrderFilterStore = create<FilterState>((set, get) => {
     setLimit: (limit) => set({ limit, page: 1 }),
     setPage: (page) => set({ page }),
     setEmployee: (employee) => set({ employee, page: 1 }),
+    setHasNote: (hasNote) => set({ hasNote, page: 1 }),
     setFilters: (filters) => set({ ...filters }),
     resetFilters: () =>
-      set({ ...defaults, status: "new", limit: 10, page: 1, employee: "all" }),
+      set({
+        ...defaults,
+        status: "new",
+        limit: 10,
+        page: 1,
+        employee: "all",
+        hasNote: "all",
+      }),
     getDefaultDates: getDefaultDates,
     selectedEmployeeId: "",
     setSelectedEmployeeId: (id) => set({ selectedEmployeeId: id }),

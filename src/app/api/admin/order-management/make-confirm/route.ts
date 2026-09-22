@@ -28,6 +28,8 @@ import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { StatusCodes } from "http-status-codes";
 import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
 import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/deliveryChargeSchema";
+import { headers } from "next/headers";
+import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 
 async function generateInvoiceId(): Promise<string> {
   try {
@@ -118,6 +120,8 @@ export async function POST(request: NextRequest) {
   if (await isSafeModeActive()) {
     return createSuccessResponse([]);
   }
+
+  const headerList = await headers();
 
   try {
     await connectToDatabase();
@@ -326,6 +330,32 @@ export async function POST(request: NextRequest) {
 
       await sessionDb.commitTransaction();
       sessionDb.endSession();
+
+      // Record on the new Order's Employee Activities that it originated
+      // from an Incomplete Order - the IncompleteOrder document itself was
+      // just deleted above, so this is the only trace of where it came
+      // from. Logged outside the transaction (as every other activity-log
+      // call in this codebase is) and never allowed to fail the response -
+      // the order was already committed successfully by this point.
+      try {
+        const req = { headers: headerList };
+        await logUserActivity(req, {
+          userId: session.user._id,
+          role: session.user.role,
+          actionType: "create",
+          entityType: "Order",
+          entityId: orderId.toString(),
+          description: "Order confirmed from an Incomplete Order",
+          metadata: {
+            incompleteOrderId: reqBody.incomplete_id,
+          },
+        });
+      } catch (activityError) {
+        console.error(
+          "Failed to log incomplete-order confirmation activity:",
+          activityError,
+        );
+      }
 
       return createSuccessResponse({
         message: "Order transferred successfully",

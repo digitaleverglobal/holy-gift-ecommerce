@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/database/db";
 import {
   AdminModel,
   OrderModel,
+  RoleModel,
   ensureModelsRegistered,
 } from "@/database/models";
 import { getToken } from "next-auth/jwt";
@@ -72,7 +73,13 @@ export async function GET(request: NextRequest) {
     const employees = await AdminModel.find({
       role: "admin",
       isActive: { $ne: false },
-    }).select("_id name email phone image role");
+    })
+      .select("_id name email phone image role admin_role")
+      .populate({
+        path: "admin_role",
+        model: RoleModel,
+        select: "role_name slug",
+      });
 
     if (!employees || employees.length === 0) {
       return createSuccessResponse({
@@ -167,11 +174,18 @@ export async function GET(request: NextRequest) {
         // Only include employees who have completed orders
         if (!performance) return null;
 
+        // admin_role is the assigned job role (ref: Role); fall back to the
+        // coarse access level when an employee has no role assigned
+        const adminRole = employee.admin_role as
+          | { role_name?: string; slug?: string }
+          | undefined;
+
         return {
           employeeId: employee._id.toString(),
           employeeName: employee.name,
           employeeEmail: employee.email,
-          employeeRole: employee.role,
+          employeeRole: adminRole?.role_name || employee.role,
+          employeeRoleSlug: adminRole?.slug,
           totalOrders: performance.totalOrders,
           totalAmount: Math.round(performance.totalAmount * 100) / 100,
           avgOrderValue: Math.round(performance.avgOrderValue * 100) / 100,

@@ -6,7 +6,7 @@ import {
   PathaoCredentials,
   PathaoFraudResponse,
 } from "@/features/admin/courier-credentials/types/courier-credential.types";
-import { CourierAuthService } from "./types";
+import { CourierAuthService, COURIER_HTTP_TIMEOUT_MS } from "./types";
 
 const PATHAO_LOGIN_URL = "https://merchant.pathao.com/api/v1/login";
 const PATHAO_FRAUD_CHECK_URL = "https://merchant.pathao.com/api/v1/user/success";
@@ -20,7 +20,7 @@ export class PathaoService implements CourierAuthService {
   constructor(userId: string) {
     this.userId = userId;
     this.client = axios.create({
-      timeout: 30000,
+      timeout: COURIER_HTTP_TIMEOUT_MS,
     });
   }
 

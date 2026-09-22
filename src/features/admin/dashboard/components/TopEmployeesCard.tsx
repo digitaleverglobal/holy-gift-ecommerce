@@ -96,21 +96,40 @@ export const TopEmployeesCard: React.FC = () => {
     }
   };
 
-  const getRoleBadgeColor = (role: string) => {
-    switch (role?.toLowerCase()) {
-      case "admin":
-      case "super_admin":
-        return "bg-red-100 text-red-800";
-      case "manager":
-        return "bg-blue-100 text-blue-800";
-      case "sales":
-      case "sales_executive":
-        return "bg-green-100 text-green-800";
-      case "support":
-        return "bg-purple-100 text-purple-800";
-      default:
-        return "bg-gray-100 text-gray-800";
+  // Fallback palette for custom role names (created via Role management)
+  // that don't match one of the well-known keywords below. Picking a color
+  // by hashing the role name keeps each distinct role visually consistent
+  // across renders instead of everything falling back to the same gray.
+  const ROLE_COLOR_PALETTE = [
+    "bg-red-100 text-red-800",
+    "bg-blue-100 text-blue-800",
+    "bg-green-100 text-green-800",
+    "bg-purple-100 text-purple-800",
+    "bg-amber-100 text-amber-800",
+    "bg-pink-100 text-pink-800",
+    "bg-teal-100 text-teal-800",
+    "bg-indigo-100 text-indigo-800",
+    "bg-orange-100 text-orange-800",
+    "bg-cyan-100 text-cyan-800",
+  ];
+
+  const getRoleColorFromHash = (role: string) => {
+    let hash = 0;
+    for (let i = 0; i < role.length; i++) {
+      hash = (hash * 31 + role.charCodeAt(i)) >>> 0;
     }
+    return ROLE_COLOR_PALETTE[hash % ROLE_COLOR_PALETTE.length];
+  };
+
+  const getRoleBadgeColor = (role: string) => {
+    // Role names are free-text (e.g. "Sales Executive"), so match on keywords
+    const normalized = role?.toLowerCase().replace(/[\s-]+/g, "_") ?? "";
+
+    if (normalized.includes("admin")) return "bg-red-100 text-red-800";
+    if (normalized.includes("manager")) return "bg-blue-100 text-blue-800";
+    if (normalized.includes("sales")) return "bg-green-100 text-green-800";
+    if (normalized.includes("support")) return "bg-purple-100 text-purple-800";
+    return getRoleColorFromHash(normalized || "unknown");
   };
 
   if (error) {

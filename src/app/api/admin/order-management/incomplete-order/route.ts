@@ -20,6 +20,8 @@ import { getToken } from "next-auth/jwt";
 import { env } from "@/config";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import { checkUserPermission } from "@/lib/permissions/checkPermission";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 // ---------------- Validation Schema ----------------
 const orderValidationSchema = z.object({
@@ -215,9 +217,37 @@ export async function GET(req: NextRequest) {
     }
 
     const currentUser = token.user as any;
+
+    // The incomplete-orders page itself is gated behind INCOMPLETE_ORDER_VIEW
+    // (StrictUserPermissionsWrapper), but this API route previously only
+    // checked "is logged in" - any authenticated admin could call it
+    // directly. Enforce the same permission here.
+    const viewPermissionCheck = await checkUserPermission(
+      currentUser._id,
+      PERMISSIONS.INCOMPLETE_ORDER.VIEW,
+    );
+    if (!viewPermissionCheck.hasPermission) {
+      throw new AuthorizationError(
+        "You do not have permission to view incomplete orders",
+      );
+    }
     console.log("Current User:", currentUser);
     const isSuperAdmin = currentUser.role === "superadmin" || currentUser.role === "masteradmin";
     console.log("Is Super Admin:", isSuperAdmin);
+
+    // INCOMPLETE_ORDER_VIEW_ALL overrides only the assignment-based
+    // visibility restriction below - it does not change which actions this
+    // user can perform (those stay gated by their own permissions, e.g.
+    // CONFIRM_ORDER/DELETE_ORDER), mirroring how ORDER_EVERYONE_ALL overrides
+    // Order visibility without touching other Order permissions.
+    const viewAllCheck = isSuperAdmin
+      ? null
+      : await checkUserPermission(
+          currentUser._id,
+          PERMISSIONS.INCOMPLETE_ORDER.VIEW_ALL,
+        );
+    const canViewAll = isSuperAdmin || !!viewAllCheck?.hasPermission;
+
     const url = new URL(req.url);
     const params = url.searchParams;
 
@@ -225,8 +255,9 @@ export async function GET(req: NextRequest) {
     // ------------------ Filters ------------------
     const filter: any = {};
 
-    // If current user is NOT superadmin, restrict results to orders assigned to them
-    if (!isSuperAdmin) {
+    // Restrict results to orders assigned to the current user unless they
+    // are a superadmin or hold INCOMPLETE_ORDER_VIEW_ALL.
+    if (!canViewAll) {
       // Use $in to match either stored ObjectId or string representation
       try {
         console.log("Current User ID:", currentUser._id);
@@ -242,7 +273,9 @@ export async function GET(req: NextRequest) {
       );
     } else {
       console.log(
-        "✅ Access Control: Super admin - all incomplete orders visible",
+        isSuperAdmin
+          ? "✅ Access Control: Super admin - all incomplete orders visible"
+          : "✅ Access Control: INCOMPLETE_ORDER_VIEW_ALL - all incomplete orders visible",
       );
     }
 
@@ -293,6 +326,22 @@ export async function GET(req: NextRequest) {
     // No employee query param is expected. Use token to determine access:
     // - non-superadmin: `filter.assign_to` already set to current user id above
     // - superadmin: no assign_to filter so all records are returned
+
+    // Notes filter — Incomplete Orders and their notes live in separate
+    // collections, so "Has Note"/"No Note" is expressed as an _id membership
+    // filter built from IncompleteOrderNoteModel rather than a field that
+    // exists on IncompleteOrder itself. Only queried when the filter is
+    // actually applied, since the notes collection has no TTL and can grow
+    // unbounded over time.
+    const hasNoteParam = params.get("hasNote");
+    if (hasNoteParam === "has_note" || hasNoteParam === "no_note") {
+      const notedOrderIds =
+        await IncompleteOrderNoteModel.distinct("incomplete_order");
+      filter._id =
+        hasNoteParam === "has_note"
+          ? { $in: notedOrderIds }
+          : { $nin: notedOrderIds };
+    }
 
     // ------------------ Pagination ------------------
     const page = Math.max(1, parseInt(params.get("page") || "1", 10));

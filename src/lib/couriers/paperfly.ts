@@ -6,7 +6,7 @@ import {
   PaperflyCredentials,
   PaperflyFraudResponse,
 } from "@/features/admin/courier-credentials/types/courier-credential.types";
-import { CourierAuthService } from "./types";
+import { CourierAuthService, COURIER_HTTP_TIMEOUT_MS } from "./types";
 
 const PAPERFLY_LOGIN_URL = "https://go-app.paperfly.com.bd/merchant/api/react/authentication/login_using_password.php";
 const PAPERFLY_FRAUD_CHECK_URL = "https://go-app.paperfly.com.bd/merchant/api/react/smart-check/list.php";
@@ -20,7 +20,7 @@ export class PaperflyService implements CourierAuthService {
   constructor(userId: string) {
     this.userId = userId;
     this.client = axios.create({
-      timeout: 30000,
+      timeout: COURIER_HTTP_TIMEOUT_MS,
     });
   }
 
