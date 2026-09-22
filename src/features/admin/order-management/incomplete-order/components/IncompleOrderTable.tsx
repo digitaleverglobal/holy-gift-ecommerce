@@ -54,6 +54,7 @@ import BulkConfirmOrders from "./BulkConfirmOrders";
 import BulkCancelOrders from "./BulkCancelOrders";
 import BulkHoldOrders from "./BulkHoldOrders";
 import BulkNotRespondOrders from "./BulkNotRespondOrders";
+import EmployeeAssignmentSummaryDialog from "./EmployeeAssignmentSummaryDialog";
 
 const statusColors: Record<string, string> = {
   new: "bg-blue-100 text-blue-800", // informational
@@ -702,6 +703,14 @@ const IncompleOrderTable = ({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+        </StrictUserPermissionsWrapper>
+
+        {/* Shows unassigned count + per-employee breakdown - only relevant
+            for someone who can already see orders assigned to others. */}
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.INCOMPLETE_ORDER.VIEW_ALL}
+        >
+          <EmployeeAssignmentSummaryDialog />
         </StrictUserPermissionsWrapper>
       </div>
 

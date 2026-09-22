@@ -16,11 +16,39 @@ export type { FraudCheckResult };
 
 const VALID_COURIERS = ["pathao", "steadfast", "redx", "paperfly"] as const;
 
+// Hard ceiling per courier. `check()` can chain up to 4 sequential HTTP
+// calls internally (login -> check -> re-login -> re-check on a 401), each
+// with its own COURIER_HTTP_TIMEOUT_MS budget, so without this cap a single
+// misbehaving courier could still stall the order-details page for tens of
+// seconds. This bounds the whole order-details page load regardless of how
+// slow an individual courier's API/login flow is.
+const COURIER_CHECK_TIMEOUT_MS = 10000;
+
 interface CourierCheckResult {
   total: number | null;
   success: number | null;
   failed: number | null;
   error?: string;
+}
+
+function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  onTimeout: () => T
+): Promise<T> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(onTimeout()), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(onTimeout());
+      }
+    );
+  });
 }
 
 /**
@@ -168,10 +196,20 @@ export async function fetchFraudCheckServer(
     const couriersToCheck =
       enabledCouriers.length > 0 ? enabledCouriers : VALID_COURIERS;
 
-    // Check all couriers
+    // Check all couriers, each capped so one slow/unresponsive courier
+    // can't stall the whole order-details page load
     const checks = await Promise.all(
       couriersToCheck.map((courier) =>
-        checkCourier(userId, courier as typeof VALID_COURIERS[number], phone)
+        withTimeout(
+          checkCourier(userId, courier as typeof VALID_COURIERS[number], phone),
+          COURIER_CHECK_TIMEOUT_MS,
+          () => ({
+            total: null,
+            success: null,
+            failed: null,
+            error: "Courier check timed out",
+          })
+        )
       )
     );
 

@@ -98,6 +98,11 @@ IncompleteOrderSchema.index(
   }
 );
 
+// Incomplete Orders have no invoice/order-number field - phone is the
+// closest thing to an identifier, and it's what the navbar quick-search
+// fallback (and the incomplete-orders list search) filters on.
+IncompleteOrderSchema.index({ phone: 1 });
+
 export const IncompleteOrderModel: Model<IIncompleteOrderDoc> =
   mongoose.models.IncompleteOrder ||
   mongoose.model<IIncompleteOrderDoc>("IncompleteOrder", IncompleteOrderSchema);

@@ -12,6 +12,7 @@ import {
   extractCSRFToken,
   isHTMLResponse,
   getXSRFTokenFromCookies,
+  COURIER_HTTP_TIMEOUT_MS,
 } from "./types";
 
 const STEADFAST_BASE_URL = "https://steadfast.com.bd";
@@ -44,7 +45,7 @@ export class SteadfastService implements CourierAuthService {
     this.userId = userId;
     this.cookieJar = new SimpleCookieJar();
     this.client = axios.create({
-      timeout: 30000,
+      timeout: COURIER_HTTP_TIMEOUT_MS,
       withCredentials: true,
     });
 

@@ -79,7 +79,9 @@ export interface TopEmployee {
   employeeId: string;
   employeeName: string;
   employeeEmail: string;
+  /** Assigned role name from the Role collection; falls back to access level */
   employeeRole: string;
+  employeeRoleSlug?: string;
   totalOrders: number;
   totalAmount: number;
   avgOrderValue: number;

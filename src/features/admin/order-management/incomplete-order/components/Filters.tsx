@@ -29,6 +29,12 @@ const incompleteStatusObj = incompleteStatus.map((val) => ({
     String(val).slice(1).replace("_", " "),
 }));
 
+const hasNoteOptions = [
+  { value: "all", label: "All" },
+  { value: "has_note", label: "Has Note" },
+  { value: "no_note", label: "No Note" },
+];
+
 const Filters = ({ employee }: { employee: any[] }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -38,10 +44,12 @@ const Filters = ({ employee }: { employee: any[] }) => {
     to,
     status,
     employee: selectedEmployee,
+    hasNote,
     setFrom,
     setTo,
     setStatus,
     setEmployee,
+    setHasNote,
     setFilters,
     resetFilters,
     getDefaultDates,
@@ -53,14 +61,16 @@ const Filters = ({ employee }: { employee: any[] }) => {
     const urlTo = searchParams.get("to");
     const urlStatus = searchParams.get("status");
     const urlEmployee = searchParams.get("employee");
+    const urlHasNote = searchParams.get("hasNote");
 
-    if (urlFrom || urlTo || urlStatus || urlEmployee) {
+    if (urlFrom || urlTo || urlStatus || urlEmployee || urlHasNote) {
       const defaults = getDefaultDates();
       setFilters({
         from: urlFrom || defaults.from,
         to: urlTo || defaults.to,
         status: urlStatus || "new",
         employee: urlEmployee || "all",
+        hasNote: (urlHasNote as any) || "all",
       });
     }
   }, []);
@@ -73,9 +83,14 @@ const Filters = ({ employee }: { employee: any[] }) => {
     if (to) params.set("to", to);
     if (status) params.set("status", status);
     if (selectedEmployee) params.set("employee", selectedEmployee);
+    if (hasNote && hasNote !== "all") {
+      params.set("hasNote", hasNote);
+    } else {
+      params.delete("hasNote");
+    }
 
     router.push(`?${params.toString()}`, { scroll: false });
-  }, [from, to, status, selectedEmployee, router, searchParams]);
+  }, [from, to, status, selectedEmployee, hasNote, router, searchParams]);
 
   const handleClearFilters = () => {
     resetFilters();
@@ -169,6 +184,17 @@ const Filters = ({ employee }: { employee: any[] }) => {
                   />
                 </div>
               </StrictUserPermissionsWrapper>
+              {/* Notes Filter */}
+              <div>
+                <h5>Notes</h5>
+                <ReusableSelect
+                  options={hasNoteOptions}
+                  value={hasNote}
+                  className="w-full"
+                  onChange={(data) => setHasNote(data as any)}
+                  placeholder="Select Notes"
+                />
+              </div>
             </div>
           </AccordionContent>
         </AccordionItem>

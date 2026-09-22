@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Search, User, LogOut, ChevronDown, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -29,6 +29,18 @@ interface TopbarProps {
   hideIVRDashboard?: boolean;
 }
 
+interface QuickSearchResult {
+  type: "order" | "incomplete";
+  _id: string;
+  // Present for type === "order"
+  invoice_id?: string;
+  order_status?: string;
+  // Present for type === "incomplete"
+  phone?: string;
+  status?: string;
+  customer: { name: string; phone?: string };
+}
+
 export const Topbar: React.FC<TopbarProps> = ({
   className,
   user,
@@ -40,13 +52,20 @@ export const Topbar: React.FC<TopbarProps> = ({
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedQuery = useDebounce(searchQuery, 450);
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<QuickSearchResult[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [totalResults, setTotalResults] = useState<number>(0);
   const [page, setPage] = useState<number>(1);
   const [limit, setLimit] = useState<number>(10);
+  const [resultSource, setResultSource] = useState<
+    "order" | "incomplete" | "none"
+  >("none");
   const [showDropdown, setShowDropdown] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  // Guards against an older, slower request overwriting a newer one's
+  // results, and lets us cancel in-flight requests on a new keystroke.
+  const requestIdRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const handleMobileToggle = () => setIsMobileOpen((prev) => !prev);
   const handleMobileClose = () => setIsMobileOpen(false);
@@ -74,57 +93,80 @@ export const Topbar: React.FC<TopbarProps> = ({
     }
   };
 
-  useEffect(() => {
-    if (!debouncedQuery || debouncedQuery.trim().length < 2) {
-      setSearchResults([]);
-      setShowDropdown(false);
-      setTotalResults(0);
-      setPage(1);
-      return;
-    }
+  // Fetches a specific page for a specific term. Pagination (Prev/Next)
+  // calls this directly instead of going through a `page`-keyed effect, so a
+  // new search term only ever triggers exactly one request instead of two
+  // (one for the stale page, one after page resets to 1).
+  const fetchResults = useCallback(
+    async (term: string, targetPage: number) => {
+      const trimmed = term.trim();
+      if (trimmed.length < 2) {
+        abortControllerRef.current?.abort();
+        setSearchResults([]);
+        setShowDropdown(false);
+        setTotalResults(0);
+        setResultSource("none");
+        return;
+      }
 
-    let mounted = true;
-    const fetchResults = async () => {
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      const requestId = ++requestIdRef.current;
+
       setSearchLoading(true);
       try {
-        const q = encodeURIComponent(debouncedQuery.trim());
+        const q = encodeURIComponent(trimmed);
         const res = await fetch(
-          `/api/admin/order-management?query=${q}&page=${page}&limit=${limit}`,
+          `/api/admin/order-management/quick-search?query=${q}&page=${targetPage}&limit=${limit}`,
+          { signal: controller.signal },
         );
         const json = await res.json();
+        // A newer request has already started - ignore this stale response.
+        if (requestId !== requestIdRef.current) return;
+
         // API wraps payload in `data` property
         const payload = json?.data;
-        const orders = payload?.data ?? [];
+        const results: QuickSearchResult[] = payload?.results ?? [];
         const total = payload?.total ?? 0;
-        const respPage = payload?.page ?? page;
+        const respPage = payload?.page ?? targetPage;
         const respLimit = payload?.limit ?? limit;
-        if (!mounted) return;
-        setSearchResults(orders);
+        const source = payload?.source ?? "none";
+
+        setSearchResults(results);
         setTotalResults(total);
         setPage(respPage);
         setLimit(respLimit);
-        setShowDropdown(orders.length > 0);
-      } catch (err) {
+        setResultSource(source);
+        setShowDropdown(results.length > 0);
+      } catch (err: any) {
+        if (err?.name === "AbortError") return;
         console.error("Order search failed:", err);
-        if (mounted) {
+        if (requestId === requestIdRef.current) {
           setSearchResults([]);
           setShowDropdown(false);
+          setResultSource("none");
         }
       } finally {
-        if (mounted) setSearchLoading(false);
+        if (requestId === requestIdRef.current) setSearchLoading(false);
       }
-    };
+    },
+    [limit],
+  );
 
-    fetchResults();
-
-    return () => {
-      mounted = false;
-    };
-  }, [debouncedQuery, page]);
-  // When query changes, reset page to 1
+  // A new search term always starts from page 1.
   useEffect(() => {
     setPage(1);
+    fetchResults(debouncedQuery, 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedQuery]);
+
+  // Cancel any in-flight request when the component unmounts.
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -199,27 +241,61 @@ export const Topbar: React.FC<TopbarProps> = ({
 
           {showDropdown && (
             <div className="absolute right-0 left-0 mt-1 bg-slate-500 backdrop-blur-md border border-white/10 rounded shadow-lg z-50 max-h-96 overflow-auto">
-              {searchResults.map((o) => (
-                <button
-                  key={o._id}
-                  onClick={() => {
-                    setShowDropdown(false);
-                    setSearchQuery("");
-                    router.push(`/admin/order-management/${o._id}`);
-                  }}
-                  className="w-full text-left px-3 py-2 hover:bg-white/10 flex flex-col cursor-pointer border-b-2 border-gray-200"
-                >
-                  <span className="text-sm font-medium text-white">
-                    {o.invoice_id ?? "#"}
-                  </span>
-                  <span className="text-xs text-white/70">
-                    {o.customer?.name ?? "Unknown"} • {o.customer?.phone ?? "-"}
-                  </span>
-                  <span className="capitalize">
-                    {o.order_status.replace("_", " ")}
-                  </span>
-                </button>
-              ))}
+              {resultSource === "incomplete" && searchResults.length > 0 && (
+                <div className="px-3 py-1.5 text-[11px] uppercase tracking-wide text-amber-200 bg-amber-500/20 border-b border-white/10">
+                  No matching order — showing Incomplete Orders
+                </div>
+              )}
+              {searchResults.map((o) =>
+                o.type === "incomplete" ? (
+                  <button
+                    key={o._id}
+                    onClick={() => {
+                      setShowDropdown(false);
+                      setSearchQuery("");
+                      router.push(
+                        `/admin/order-management/orders/incomplete-orders?query=${encodeURIComponent(
+                          o.phone ?? "",
+                        )}&status=all`,
+                      );
+                    }}
+                    className="w-full text-left px-3 py-2 hover:bg-white/10 flex flex-col cursor-pointer border-b-2 border-gray-200"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-white">
+                        {o.customer?.name ?? "Unknown"}
+                      </span>
+                      <span className="text-[10px] uppercase tracking-wide bg-amber-500/30 text-amber-100 px-1.5 py-0.5 rounded">
+                        Incomplete Order
+                      </span>
+                    </span>
+                    <span className="text-xs text-white/70">{o.phone ?? "-"}</span>
+                    <span className="capitalize text-xs text-white/60">
+                      {(o.status ?? "").replace("_", " ")}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    key={o._id}
+                    onClick={() => {
+                      setShowDropdown(false);
+                      setSearchQuery("");
+                      router.push(`/admin/order-management/${o._id}`);
+                    }}
+                    className="w-full text-left px-3 py-2 hover:bg-white/10 flex flex-col cursor-pointer border-b-2 border-gray-200"
+                  >
+                    <span className="text-sm font-medium text-white">
+                      {o.invoice_id ?? "#"}
+                    </span>
+                    <span className="text-xs text-white/70">
+                      {o.customer?.name ?? "Unknown"} • {o.customer?.phone ?? "-"}
+                    </span>
+                    <span className="capitalize">
+                      {(o.order_status ?? "").replace("_", " ")}
+                    </span>
+                  </button>
+                ),
+              )}
               {searchResults.length === 0 && (
                 <div className="px-3 py-2 text-sm text-white/60">
                   No results
@@ -239,14 +315,22 @@ export const Topbar: React.FC<TopbarProps> = ({
                   <div className="flex items-center gap-2">
                     <button
                       disabled={page <= 1}
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      onClick={() => {
+                        const newPage = Math.max(1, page - 1);
+                        setPage(newPage);
+                        fetchResults(debouncedQuery, newPage);
+                      }}
                       className="px-2 py-1 bg-white/10 rounded disabled:opacity-40"
                     >
                       Prev
                     </button>
                     <button
                       disabled={page * limit >= totalResults}
-                      onClick={() => setPage((p) => p + 1)}
+                      onClick={() => {
+                        const newPage = page + 1;
+                        setPage(newPage);
+                        fetchResults(debouncedQuery, newPage);
+                      }}
                       className="px-2 py-1 bg-white/10 rounded disabled:opacity-40"
                     >
                       Next

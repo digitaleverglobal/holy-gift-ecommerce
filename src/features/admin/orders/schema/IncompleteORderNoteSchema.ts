@@ -27,9 +27,10 @@ const IncompleteOrderNoteSchema = new Schema<IIncompleteOrderNote>(
       type: Schema.Types.ObjectId,
       ref: "IncompleteOrder",
       required: true,
+      index: true,
     },
   },
-  { 
+  {
     timestamps: true,
   }
 );

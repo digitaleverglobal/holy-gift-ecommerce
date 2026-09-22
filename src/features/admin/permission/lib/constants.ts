@@ -82,6 +82,13 @@ export const PERMISSIONS = {
   },
   INCOMPLETE_ORDER: {
     VIEW: "INCOMPLETE_ORDER_VIEW",
+    // Overrides the assignment-based visibility restriction only - lets a
+    // non-superadmin see every Incomplete Order (assigned to anyone, or
+    // unassigned) instead of just their own. It does not grant any other
+    // Incomplete Order permission (confirm/delete/assign/etc. still gate
+    // separately), matching how ORDER_EVERYONE_ALL overrides Order
+    // visibility without touching other Order permissions.
+    VIEW_ALL: "INCOMPLETE_ORDER_VIEW_ALL",
     SINGLE_VIEW: "INCOMPLETE_ORDER_SINGLE_VIEW",
     CALL_CUSTOMER: "INCOMPLETE_ORDER_CALL_CUSTOMER",
     SEND_SMS_WHATSAPP: "INCOMPLETE_ORDER_SEND_SMS_AND_WHATSAPP",
