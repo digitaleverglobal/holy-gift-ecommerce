@@ -34,6 +34,7 @@ import {
   Check,
   ChevronsUpDown,
   Calendar,
+  Eye,
 } from "lucide-react";
 import { copyToClipboard, copyWithToast } from "@/utils/copyUtils";
 import { toast } from "sonner";
@@ -41,6 +42,7 @@ import {
   ShippingInformationCardRef,
   ShippingInformationProps,
 } from "../types/shippingInformationType";
+import { CompletedOrdersModal } from "./CompletedOrdersModal";
 import { ICustomerTag, IOrderSource, IOrderTag } from "../lib";
 import {
   bangladeshCities,
@@ -61,6 +63,7 @@ export const ShippingInformationCard = forwardRef<
     orderSource,
     totalOrders,
     completedDelivered,
+    customerId,
     dropdownData,
     onChange,
   },
@@ -106,6 +109,8 @@ export const ShippingInformationCard = forwardRef<
   const [thanaOpen, setThanaOpen] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
+  const [isCompletedOrdersModalOpen, setIsCompletedOrdersModalOpen] =
+    useState(false);
 
   // Helper function to extract ID from object or return string
   const extractId = (value: any): string => {
@@ -526,16 +531,37 @@ export const ShippingInformationCard = forwardRef<
             <Label className="text-sm font-medium text-gray-700">
               Completed/Delivered
             </Label>
-            <Input
-              value={formData.stats.completedDelivered}
-              onChange={(e) =>
-                handleInputChange("stats", "completedDelivered", e.target.value)
-              }
-              className="text-center"
-              type="number"
-              min="0"
-              readOnly
-            />
+            <div className="relative">
+              <Input
+                value={formData.stats.completedDelivered}
+                onChange={(e) =>
+                  handleInputChange(
+                    "stats",
+                    "completedDelivered",
+                    e.target.value
+                  )
+                }
+                className="text-center pr-10"
+                type="number"
+                min="0"
+                readOnly
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="absolute right-1 top-1 h-8 w-8 p-0 hover:bg-gray-100"
+                onClick={() => setIsCompletedOrdersModalOpen(true)}
+                disabled={!customerId}
+                title={
+                  customerId
+                    ? "View completed/delivered orders"
+                    : "No linked customer to look up orders for"
+                }
+              >
+                <Eye className="h-4 w-4 text-gray-500" />
+              </Button>
+            </div>
           </div>
 
           {/* Order Source */}
@@ -664,6 +690,12 @@ export const ShippingInformationCard = forwardRef<
           </div>
         </div>
       </CardContent>
+      <CompletedOrdersModal
+        open={isCompletedOrdersModalOpen}
+        onOpenChange={setIsCompletedOrdersModalOpen}
+        customerId={customerId}
+        customerName={formData.customer.name}
+      />
     </Card>
   );
 });
