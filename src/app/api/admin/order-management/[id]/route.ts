@@ -519,6 +519,7 @@ export async function GET(
           customerCompletedOrders >= 0
             ? customerCompletedOrders
             : (order.customer as any)?.total_completed_order || 0,
+        customerId: customerId ? customerId.toString() : null,
         orderSource: (order.order_source as any)?.name || "",
         orderTag: (order.order_tag as any)?._id?.toString() || "",
         customerTag:

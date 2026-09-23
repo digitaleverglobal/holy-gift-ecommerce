@@ -179,6 +179,8 @@ export interface IOrderDetailsResponse {
     thana?: string;
     totalOrders: number;
     completedDelivered: number;
+    /** The linked Customer document's _id, when the order has one. */
+    customerId?: string | null;
     orderSource?: string;
     orderTag?: string;
     customerTag?: string;

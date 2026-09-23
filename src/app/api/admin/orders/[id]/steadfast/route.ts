@@ -33,7 +33,19 @@ export async function POST(
     // Parse request body to get optional account_id
     const body = await request.json().catch(() => ({}));
     console.log("🔍 [API ROUTE] Received body:", JSON.stringify(body, null, 2));
-    const { account_id } = body as { account_id?: string };
+    const {
+      account_id,
+      note,
+      alternative_phone,
+      recipient_email,
+      delivery_type,
+    } = body as {
+      account_id?: string;
+      note?: string;
+      alternative_phone?: string;
+      recipient_email?: string;
+      delivery_type?: 0 | 1;
+    };
     console.log(
       "🔍 [API ROUTE] Extracted account_id:",
       account_id,
@@ -117,8 +129,11 @@ export async function POST(
         mobile:
           (order.customer as any)?.phone || order.customer_snapshot?.phone || "",
         alternativeNumber:
-          (order.customer as any)?.alternative_phone || undefined,
+          alternative_phone ||
+          (order.customer as any)?.alternative_phone ||
+          undefined,
         email:
+          recipient_email ||
           (order.customer as any)?.email ||
           order.customer_snapshot?.email ||
           undefined,
@@ -133,9 +148,15 @@ export async function POST(
       orderSummary: {
         grandTotal: order.grand_total,
         dueAmount: order.due_amount, // Amount to collect on delivery
+        orderNote: note,
       },
       products,
     });
+
+    // Allow explicit delivery_type override from the request body
+    if (delivery_type === 0 || delivery_type === 1) {
+      steadfastOrderData.delivery_type = delivery_type;
+    }
 
     console.log("steadfastOrderData", steadfastOrderData);
     // Create Steadfast service instance and send order

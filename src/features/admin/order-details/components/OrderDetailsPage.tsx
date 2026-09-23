@@ -1015,6 +1015,7 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
               }
               totalOrders={orderData.shippingAddress?.totalOrders}
               completedDelivered={orderData.shippingAddress?.completedDelivered}
+              customerId={orderData.shippingAddress?.customerId}
               dropdownData={dropdownData}
               onChange={handleShippingInfoChange}
             />

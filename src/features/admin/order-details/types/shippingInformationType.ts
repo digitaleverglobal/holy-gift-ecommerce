@@ -64,6 +64,8 @@ export interface ShippingInformationProps {
   orderSource?: string;
   totalOrders?: number;
   completedDelivered?: number;
+  /** The linked Customer document's _id — used to look up their completed orders. */
+  customerId?: string | null;
   dropdownData: DropdownData;
   onUpdate?: (updates: {
     customer?: Partial<ShippingInformationProps["customer"]>;
