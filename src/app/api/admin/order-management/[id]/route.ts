@@ -504,8 +504,14 @@ export async function GET(
                 .toISOString()
                 .split("T")[0]
             : "",
+        // Woo orders often import with a blank shipping_address because Woo
+        // sends an empty shipping block when only billing was filled.
         address:
-          order.shipping_address || (order.customer as any)?.address || "",
+          order.shipping_address ||
+          (order.customer_snapshot as any)?.shipping_address?.address_1 ||
+          (order.customer_snapshot as any)?.billing_address?.address_1 ||
+          (order.customer as any)?.address ||
+          "",
         district: order.district || (order.customer as any)?.district || "",
         thana: order.thana || "",
         // Prefer freshly computed count from orders table (customerTotalOrders)

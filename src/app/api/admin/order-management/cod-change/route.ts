@@ -914,7 +914,27 @@ export async function GET(request: NextRequest) {
       throw aggregationError;
     }
 
-    const orders = result[0]?.data || [];
+    // Woo orders often import with a blank shipping_address and no linked
+    // customer, so fall back to the customer snapshot taken at import.
+    const orders = (result[0]?.data || []).map((order: any) => ({
+      ...order,
+      shipping_address:
+        order.shipping_address ||
+        order.customer_snapshot?.shipping_address?.address_1 ||
+        order.customer_snapshot?.billing_address?.address_1 ||
+        "",
+      customer:
+        order.customer ||
+        (order.customer_snapshot
+          ? {
+              _id: "",
+              name: order.customer_snapshot.name || "Guest customer",
+              phone: order.customer_snapshot.phone || "",
+              email: order.customer_snapshot.email || "",
+              is_snapshot: true,
+            }
+          : order.customer),
+    }));
     const total = result[0]?.metadata?.[0]?.total || 0;
 
     console.log("✅ COD Change Aggregation completed:", {

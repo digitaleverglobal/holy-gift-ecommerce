@@ -10,6 +10,7 @@ import {
   OrderModel,
 } from "@/features/admin/orders/schema/orderSchema";
 import { stableJsonHash } from "@/integrations/core/hash";
+import { resolveOrderDistrict } from "@/lib/location/detectDistrict";
 import type { ShopifyOrder, ShopifyOrderLineItem } from "./types";
 
 const MUTABLE_STATUSES = new Set(["pending", "not_responding", "hold"]);
@@ -318,10 +319,15 @@ export async function importShopifyOrder(
             customer: internalCustomerId,
             customer_snapshot: snapshot,
             shipping_address: addressText(shippingAddress),
-            district:
-              stringField(shippingAddress, "province") ||
-              stringField(shippingAddress, "province_code") ||
-              "",
+            district: resolveOrderDistrict({
+              addressParts: [
+                stringField(shippingAddress, "address1"),
+                stringField(shippingAddress, "address2"),
+                stringField(shippingAddress, "city"),
+                stringField(shippingAddress, "province"),
+              ],
+              stateCode: stringField(shippingAddress, "province_code"),
+            }),
             thana: stringField(shippingAddress, "city") || "",
             order_type: "online" as const,
             order_status: isNew ? "pending" : current.order_status,
