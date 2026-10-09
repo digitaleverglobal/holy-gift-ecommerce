@@ -10,8 +10,8 @@ import { integrationLog } from "@/integrations/core/logger";
 export const MAX_WOO_WEBHOOK_BYTES = 2 * 1024 * 1024;
 
 function rawPayloadRetentionDays() {
-  const configured = Number(process.env.WOO_WEBHOOK_RAW_RETENTION_DAYS || 30);
-  if (!Number.isFinite(configured)) return 30;
+  const configured = Number(process.env.WOO_WEBHOOK_RAW_RETENTION_DAYS || 90);
+  if (!Number.isFinite(configured)) return 90;
   return Math.min(3650, Math.max(1, Math.trunc(configured)));
 }
 

@@ -21,7 +21,7 @@ Set these values in the application deployment environment:
 NEXT_PUBLIC_BASE_URL=https://commerce.example.com
 INTEGRATION_PUBLIC_BASE_URL=https://commerce.example.com
 INTEGRATION_WORKER_SECRET=<long-random-bearer-secret>
-WOO_WEBHOOK_RAW_RETENTION_DAYS=30
+WOO_WEBHOOK_RAW_RETENTION_DAYS=90
 REDIS_URL=rediss://user:password@queue-redis.example.com:6379
 INTEGRATION_WORKER_CONCURRENCY=5
 ```
@@ -82,7 +82,7 @@ The producer connection fails quickly when Redis is unavailable. The webhook/cal
 
 Use MongoDB as a replica set (MongoDB Atlas satisfies this) because order import uses transactions to commit the canonical order and its line items together. Allow Mongoose to build the new unique and TTL indexes during deployment, or create them through the normal migration/index-management process if automatic index creation is disabled.
 
-Raw webhook payloads expire after `WOO_WEBHOOK_RAW_RETENTION_DAYS` through a TTL index; the default is 30 days. Increase the value if audit policy requires longer retention. Authorized staff can download the exact stored bytes from `/api/admin/integration-events/{eventId}/raw` and validate them against the returned `X-Content-SHA256` header.
+Raw webhook payloads expire after `WOO_WEBHOOK_RAW_RETENTION_DAYS` through a TTL index; the default is 90 days. Increase the value if audit policy requires longer retention. Authorized staff can download the exact stored bytes from `/api/admin/integration-events/{eventId}/raw` and validate them against the returned `X-Content-SHA256` header.
 
 ## First connection check
 
