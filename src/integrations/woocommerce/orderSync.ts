@@ -10,6 +10,7 @@ import {
   OrderModel,
 } from "@/features/admin/orders/schema/orderSchema";
 import { stableJsonHash } from "@/integrations/core/hash";
+import { resolveOrderDistrict } from "@/lib/location/detectDistrict";
 import type { WooOrder, WooOrderLineItem } from "./types";
 
 const MUTABLE_STATUSES = new Set(["pending", "not_responding", "hold"]);
@@ -56,6 +57,22 @@ function orderCustomerSnapshot(order: WooOrder) {
     billing_address: billing,
     shipping_address: Object.keys(shipping).length ? shipping : billing,
   };
+}
+
+// Woo always sends a shipping block, blank when the customer only filled
+// billing, so pick it only when it actually holds an address.
+function orderDistrict(order: WooOrder) {
+  const address = stringField(order.shipping, "address_1")
+    ? order.shipping
+    : order.billing;
+  return resolveOrderDistrict({
+    addressParts: [
+      stringField(address, "address_1"),
+      stringField(address, "address_2"),
+      stringField(address, "city"),
+    ],
+    stateCode: stringField(address, "state"),
+  });
 }
 
 function addressText(address: Record<string, unknown>) {
@@ -276,10 +293,7 @@ export async function importWooOrder(
                 ? order.shipping
                 : order.billing) || {},
             ),
-            district:
-              stringField(order.shipping, "state") ||
-              stringField(order.billing, "state") ||
-              "",
+            district: orderDistrict(order),
             thana:
               stringField(order.shipping, "city") ||
               stringField(order.billing, "city") ||

@@ -248,8 +248,8 @@ export async function GET(
       // Customer info
       customer: {
         _id: (order.customer as any)?._id,
-        name: (order.customer as any)?.name,
-        phone: (order.customer as any)?.phone,
+        name: (order.customer as any)?.name || order.customer_snapshot?.name,
+        phone: (order.customer as any)?.phone || order.customer_snapshot?.phone,
         alternative_phone: (order.customer as any)?.alternative_phone,
         email: (order.customer as any)?.email,
         address: (order.customer as any)?.address,
@@ -259,7 +259,13 @@ export async function GET(
       },
 
       // Shipping info
-      shipping_address: order.shipping_address,
+      // Woo orders often import with a blank shipping_address because Woo
+      // sends an empty shipping block when only billing was filled.
+      shipping_address:
+        order.shipping_address ||
+        (order.customer_snapshot as any)?.shipping_address?.address_1 ||
+        (order.customer_snapshot as any)?.billing_address?.address_1 ||
+        "",
       district: order.district,
       thana: order.thana,
       delivery_location: order.delivery_location,
