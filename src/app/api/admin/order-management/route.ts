@@ -609,6 +609,15 @@ export async function GET(request: NextRequest) {
       const transformed = {
         ...order,
         _id: order._id?.toString() || order._id,
+        // Woo orders show address_1 from the customer snapshot. Woo sends a
+        // blank shipping block when only billing was filled, so fall back.
+        shipping_address:
+          order.source_channel === "woocommerce"
+            ? order.customer_snapshot?.shipping_address?.address_1 ||
+              order.customer_snapshot?.billing_address?.address_1 ||
+              order.shipping_address ||
+              ""
+            : order.shipping_address,
         // Convert ObjectIds to strings
         customer: order.customer? {
           ...order.customer,

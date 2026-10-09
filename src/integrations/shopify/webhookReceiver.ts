@@ -13,11 +13,11 @@ export const MAX_SHOPIFY_WEBHOOK_BYTES = 3 * 1024 * 1024;
 
 function retentionDays() {
   const configured = Number(
-    process.env.SHOPIFY_WEBHOOK_RAW_RETENTION_DAYS || 30,
+    process.env.SHOPIFY_WEBHOOK_RAW_RETENTION_DAYS || 90,
   );
   return Number.isFinite(configured)
     ? Math.min(3650, Math.max(1, Math.trunc(configured)))
-    : 30;
+    : 90;
 }
 
 function validHmac(rawPayload: Buffer, signature: string, secret: string) {
