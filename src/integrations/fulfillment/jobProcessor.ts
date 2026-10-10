@@ -9,7 +9,7 @@ import { WooCommerceClient } from "@/integrations/woocommerce/client";
 
 interface FulfillmentPayload {
   orderId?: string;
-  trigger?: "steadfast_webhook" | "manual_status_update";
+  trigger?: "steadfast_webhook" | "pathao_webhook" | "manual_status_update";
 }
 
 interface ShopifyFulfillmentOrder {

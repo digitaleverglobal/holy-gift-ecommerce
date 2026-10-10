@@ -43,6 +43,7 @@ import {
   sendToSteadFast,
   getSteadfastAccounts,
 } from "../actions/sendToSteadFast";
+import { getPathaoAccounts, sendToPathao } from "../actions/sendToPathao";
 import { formatCurrency, formatDate } from "../utils/orderDetailsUtil";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -112,6 +113,19 @@ export function OrderSummarySidebar({
   const [selectedAccountId, setSelectedAccountId] = useState<string>("");
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
 
+  // Pathao courier state
+  const [isSendingToPathao, setIsSendingToPathao] = useState(false);
+  const [pathaoAccounts, setPathaoAccounts] = useState<
+    Array<{
+      id: string;
+      account_name: string;
+      account_label?: string;
+      sandbox?: boolean;
+    }>
+  >([]);
+  const [selectedPathaoAccountId, setSelectedPathaoAccountId] =
+    useState<string>("");
+
   // Unlink-from-courier dialog (single order)
   const [isUnlinkDialogOpen, setIsUnlinkDialogOpen] = useState(false);
 
@@ -119,6 +133,13 @@ export function OrderSummarySidebar({
   useEffect(() => {
     if (orderData.status.toLowerCase() === "confirmed") {
       fetchSteadfastAccounts();
+      getPathaoAccounts().then((response) => {
+        const accounts = response?.data?.accounts || [];
+        setPathaoAccounts(accounts);
+        if (accounts.length > 0) {
+          setSelectedPathaoAccountId((current) => current || accounts[0].id);
+        }
+      });
     }
   }, [orderData.status]);
 
@@ -293,6 +314,31 @@ export function OrderSummarySidebar({
         router.refresh();
         setIsEditingPricing(false);
       });
+  };
+
+  const handleSendToPathao = async () => {
+    if (pathaoAccounts.length > 0 && !selectedPathaoAccountId) {
+      toast.error("Please select a Pathao account");
+      return;
+    }
+
+    setIsSendingToPathao(true);
+    try {
+      const result = await sendToPathao(orderData.id, {
+        account_id: selectedPathaoAccountId || undefined,
+        note: courierNote || undefined,
+        alternative_phone: orderData.customer.alternativePhone || undefined,
+        courier_note_text: courierNote || undefined,
+      });
+      if (result.success) {
+        toast.success(result.message || "Order sent to Pathao successfully.");
+      } else {
+        toast.error(result.message);
+      }
+    } finally {
+      router.refresh();
+      setIsSendingToPathao(false);
+    }
   };
 
   const handleSendToSteadfast = async () => {
@@ -792,6 +838,24 @@ export function OrderSummarySidebar({
               </div>
             )}
 
+            {orderData.pathao_consignment_id && (
+              <div className="flex justify-between text-sm">
+                <span>Pathao Consignment:</span>
+                <span className="font-medium font-mono text-xs">
+                  {orderData.pathao_consignment_id}
+                </span>
+              </div>
+            )}
+
+            {typeof orderData.pathao_delivery_fee === "number" && (
+              <div className="flex justify-between text-sm">
+                <span>Pathao Delivery Fee:</span>
+                <span className="text-xs">
+                  {formatCurrency(orderData.pathao_delivery_fee)}
+                </span>
+              </div>
+            )}
+
             {orderData.courier_submitted_at && (
               <div className="flex justify-between text-sm">
                 <span>Submitted At:</span>
@@ -895,9 +959,68 @@ export function OrderSummarySidebar({
               </Button>
             </div>
           )}
+
+          {/* Send to Pathao: only for confirmed orders when Pathao is set up */}
+          {["confirmed"].includes(orderData.status.toLowerCase()) &&
+            pathaoAccounts.length > 0 && (
+              <div className="space-y-3 pt-3 border-t">
+                {pathaoAccounts.length > 1 ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="pathao-account">Select Pathao Account</Label>
+                    <Select
+                      value={selectedPathaoAccountId}
+                      onValueChange={setSelectedPathaoAccountId}
+                      disabled={isSendingToPathao}
+                    >
+                      <SelectTrigger id="pathao-account" className="w-full">
+                        <SelectValue placeholder="Select an account" />
+                      </SelectTrigger>
+                      <SelectContent className="w-full">
+                        {pathaoAccounts.map((account) => (
+                          <SelectItem key={account.id} value={account.id}>
+                            {account.account_name}
+                            {account.account_label && (
+                              <span className="ml-2 text-muted-foreground">
+                                ({account.account_label})
+                              </span>
+                            )}
+                            {account.sandbox && (
+                              <span className="ml-2 text-amber-600">
+                                (sandbox)
+                              </span>
+                            )}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-sm text-gray-600 bg-muted/50 p-2 rounded">
+                    <Truck className="h-4 w-4" />
+                    <span>
+                      Pathao account:{" "}
+                      <strong>{pathaoAccounts[0].account_name}</strong>
+                      {pathaoAccounts[0].sandbox && (
+                        <span className="ml-1 text-amber-600">(sandbox)</span>
+                      )}
+                    </span>
+                  </div>
+                )}
+
+                <Button
+                  onClick={handleSendToPathao}
+                  className="w-full"
+                  variant="outline"
+                  disabled={isSendingToPathao || isSendingToSteadfast}
+                >
+                  <Truck className="h-4 w-4 mr-2" />
+                  {isSendingToPathao ? "Sending..." : "Send to Pathao"}
+                </Button>
+              </div>
+            )}
           <div className="flex items-center gap-2 text-sm text-gray-600">
             <Info className="h-4 w-4 flex-shrink-0" />{" "}
-            <p>NB: Only confirm can be sent to Steadfast.</p>
+            <p>NB: Only confirmed orders can be sent to a courier.</p>
           </div>
           <div className="flex items-center gap-2 text-sm text-gray-600">
             <Info className="h-4 w-4 flex-shrink-0" />

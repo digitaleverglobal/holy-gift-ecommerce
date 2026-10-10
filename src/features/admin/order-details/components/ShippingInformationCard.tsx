@@ -43,6 +43,7 @@ import {
   ShippingInformationProps,
 } from "../types/shippingInformationType";
 import { CompletedOrdersModal } from "./CompletedOrdersModal";
+import { PathaoLocationField } from "./PathaoLocationField";
 import { ICustomerTag, IOrderSource, IOrderTag } from "../lib";
 import {
   bangladeshCities,
@@ -64,6 +65,8 @@ export const ShippingInformationCard = forwardRef<
     totalOrders,
     completedDelivered,
     customerId,
+    orderId,
+    pathaoLocation,
     dropdownData,
     onChange,
   },
@@ -687,6 +690,9 @@ export const ShippingInformationCard = forwardRef<
                 )}
               </Button>
             </div>
+            {orderId && (
+              <PathaoLocationField orderId={orderId} location={pathaoLocation} />
+            )}
           </div>
         </div>
       </CardContent>

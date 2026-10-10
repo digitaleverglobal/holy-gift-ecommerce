@@ -985,6 +985,8 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
             {/* Shipping Information */}
             <ShippingInformationCard
               ref={shippingInfoRef}
+              orderId={orderData.id}
+              pathaoLocation={orderData.pathao_location || null}
               customer={{
                 name: orderData.shippingAddress?.name || "",
                 phone: orderData.shippingAddress?.mobile || "",
@@ -1137,6 +1139,10 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                 courier_submitted_at: orderData.courier_submitted_at || null,
                 steadfast_tracking_code:
                   orderData.steadfast_tracking_code || null,
+                pathao_consignment_id: orderData.pathao_consignment_id || null,
+                pathao_status: orderData.pathao_status || null,
+                pathao_delivery_fee: orderData.pathao_delivery_fee ?? null,
+                pathao_sent_at: orderData.pathao_sent_at || null,
 
                 source:
                   orderData.orderSource?.name || orderData.orderSource || "",

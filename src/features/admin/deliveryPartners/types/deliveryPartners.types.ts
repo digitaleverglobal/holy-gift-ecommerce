@@ -26,6 +26,15 @@ export interface IDeliveryPartnerAccount {
   client_secret?: string;
   username?: string;
   password?: string;
+  // Pathao webhook: we generate webhook_secret and Pathao sends it back in
+  // X-PATHAO-Signature; webhook_integration_secret is copied from the Pathao
+  // panel and echoed in the X-Pathao-Merchant-Webhook-Integration-Secret header.
+  webhook_secret?: string;
+  webhook_integration_secret?: string;
+  // Pathao OAuth tokens, cached so every request does not issue a new token.
+  oauth_access_token?: string;
+  oauth_refresh_token?: string;
+  oauth_token_expires_at?: Date;
 
   created_at: Date;
   updated_at: Date;
@@ -95,6 +104,8 @@ export interface DeliveryPartnerAccount {
   client_secret?: string;
   username?: string;
   password?: string;
+  webhook_secret?: string;
+  webhook_integration_secret?: string;
 
   created_at: string;
   updated_at: string;

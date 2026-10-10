@@ -11,6 +11,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { DeliveryPartnerModel } from "@/features/admin/deliveryPartners/schema/deliveryPartners.schema";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import { publicAccountFields } from "@/features/admin/deliveryPartners/lib/accountSecrets";
 
 interface RouteContext {
   params: Promise<{ partnerCode: string }>;
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   try {
     // Authenticate user
     const session = await getServerAuthSession();
-    if (!session || !session.user) {
+    if (!session || !session.user || session.user.role === "customer") {
       throw new AuthorizationError("Unauthorized");
     }
 
@@ -55,11 +56,11 @@ export async function GET(request: NextRequest, context: RouteContext) {
       });
     }
 
-    // Filter only active accounts
+    // Filter only active accounts. Order pages only need to pick an account,
+    // so no credentials or secrets are sent to the browser.
     const activeAccounts = partner.accounts
       .filter((acc) => acc.is_active)
-      // @ts-expect-error - Mongoose subdocuments have toJSON() method
-      .map((acc) => acc.toJSON());
+      .map(publicAccountFields);
 
     return createSuccessResponse({
       partner_id: partner._id.toString(),

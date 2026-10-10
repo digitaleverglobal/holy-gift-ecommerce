@@ -8,6 +8,7 @@ import {
 
 export type FulfillmentTrigger =
   | "steadfast_webhook"
+  | "pathao_webhook"
   | "manual_status_update";
 
 interface FulfillmentRequestInput {

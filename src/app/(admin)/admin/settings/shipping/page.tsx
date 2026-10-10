@@ -23,6 +23,12 @@ const page = async () => {
   }
   const deliveryPartners = await getDeliveryPartners();
   const deliveryCharges = await getDeliveryCharges();
+  // Built on the server: BASE_URL is not exposed to the browser.
+  const baseUrl = process.env.BASE_URL?.trim().replace(/\/+$/, "");
+  const webhookUrls = {
+    "Steadfast Delivery": baseUrl ? `${baseUrl}/api/webhook/steadfast` : "",
+    Pathao: baseUrl ? `${baseUrl}/api/webhook/pathao` : "",
+  };
   return (
     <>
       <StrictUserPermissionsWrapper permission={PERMISSIONS.SETTINGS.COURIER}>
@@ -30,6 +36,7 @@ const page = async () => {
 
         <DeliveryPartnerManager
           deliveryPartners={deliveryPartners.data.delivery_partners}
+          webhookUrls={webhookUrls}
         />
         <DeliveryChargeManager deliveryCharges={deliveryCharges.data} />
       </StrictUserPermissionsWrapper>

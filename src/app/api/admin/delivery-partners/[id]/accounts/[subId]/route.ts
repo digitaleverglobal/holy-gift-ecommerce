@@ -13,6 +13,10 @@ import { DeliveryPartnerModel } from "@/features/admin/deliveryPartners/schema/d
 import mongoose from "mongoose";
 import { z } from "zod";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import {
+  generateWebhookSecret,
+  withoutOAuthTokens,
+} from "@/features/admin/deliveryPartners/lib/accountSecrets";
 
 interface RouteContext {
   params: Promise<{ id: string; subId: string }>;
@@ -26,7 +30,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   try {
     // Authenticate user
     const session = await getServerAuthSession();
-    if (!session || !session.user) {
+    if (!session || !session.user || session.user.role === "customer") {
       throw new AuthorizationError("Unauthorized");
     }
 
@@ -62,7 +66,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       throw new BadRequestError("Account not found");
     }
 
-    return createSuccessResponse(account);
+    return createSuccessResponse(withoutOAuthTokens(account.toObject()));
   } catch (error) {
     return handleApiError(error);
   }
@@ -76,7 +80,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   try {
     // Authenticate user
     const session = await getServerAuthSession();
-    if (!session || !session.user) {
+    if (!session || !session.user || session.user.role === "customer") {
       throw new AuthorizationError("Unauthorized");
     }
 
@@ -153,6 +157,8 @@ export async function PUT(request: NextRequest, context: RouteContext) {
           client_secret: z.string().min(1).optional(),
           username: z.string().min(1).optional(),
           password: z.string().min(1).optional(),
+          sandbox: z.boolean().optional(),
+          webhook_integration_secret: z.string().trim().optional(),
         });
         validatedData = pathaoSchema.parse(body);
         break;
@@ -174,12 +180,28 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       }
     }
 
+    // New Pathao credentials or environment invalidate the cached token.
+    const pathaoCredentialsChanged =
+      partner.partner_code === "PATHAO" &&
+      (["client_id", "client_secret", "username", "password", "sandbox"] as const).some(
+        (key) => key in validatedData && validatedData[key] !== account[key],
+      );
+
     // Update account fields
     Object.assign(account, validatedData, { updated_at: new Date() });
+    if (pathaoCredentialsChanged) {
+      account.oauth_access_token = undefined;
+      account.oauth_refresh_token = undefined;
+      account.oauth_token_expires_at = undefined;
+    }
+    // Pathao accounts created before webhooks existed get a secret on save.
+    if (partner.partner_code === "PATHAO" && !account.webhook_secret) {
+      account.webhook_secret = generateWebhookSecret();
+    }
     await partner.save();
 
     return createSuccessResponse({
-      account: account,
+      account: withoutOAuthTokens(account.toObject()),
       message: "Account updated successfully",
     });
   } catch (error) {
@@ -195,7 +217,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   try {
     // Authenticate user
     const session = await getServerAuthSession();
-    if (!session || !session.user) {
+    if (!session || !session.user || session.user.role === "customer") {
       throw new AuthorizationError("Unauthorized");
     }
 

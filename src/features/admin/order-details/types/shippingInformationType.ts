@@ -66,6 +66,16 @@ export interface ShippingInformationProps {
   completedDelivered?: number;
   /** The linked Customer document's _id — used to look up their completed orders. */
   customerId?: string | null;
+  /** Order _id; enables the Pathao location picker under the address. */
+  orderId?: string;
+  pathaoLocation?: {
+    city_id: number;
+    city_name: string;
+    zone_id: number;
+    zone_name: string;
+    area_id: number | null;
+    area_name: string;
+  } | null;
   dropdownData: DropdownData;
   onUpdate?: (updates: {
     customer?: Partial<ShippingInformationProps["customer"]>;
