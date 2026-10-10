@@ -82,6 +82,22 @@ const deliveryPartnerAccountSchema = new Schema<IDeliveryPartnerAccount>(
         return this.partner_type === "PATHAO";
       },
     },
+    webhook_secret: {
+      type: String,
+    },
+    webhook_integration_secret: {
+      type: String,
+      trim: true,
+    },
+    oauth_access_token: {
+      type: String,
+    },
+    oauth_refresh_token: {
+      type: String,
+    },
+    oauth_token_expires_at: {
+      type: Date,
+    },
   },
   {
     _id: true,

@@ -75,6 +75,7 @@ import {
 } from "./VirtualizedOrderTable";
 import { FraudCheckResult } from "@/lib/api/fraud-check";
 import { SteadfastProgressDialog } from "./SteadfastProgressDialog";
+import { PathaoBulkSend } from "./PathaoBulkSend";
 import { UnlinkCourierDialog } from "./UnlinkCourierDialog";
 import { FacebookTrackingBadge } from "@/components/Shared/FacebookTrackingBadge";
 import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
@@ -2296,6 +2297,21 @@ Due: ${row.original.due_amount}
                   </p>
                 )}
               </div>
+            </StrictUserPermissionsWrapper>
+          )}
+
+          {/* Send to Pathao - shown only when a Pathao account is active */}
+          {query.ref === "confirmed" && (
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.BULK_COURIER_SUBMISSION}
+            >
+              <PathaoBulkSend
+                selectedOrders={selectedRows}
+                onFinished={() => {
+                  setSelectedRows([]);
+                  setTimeout(() => router.refresh(), 100);
+                }}
+              />
             </StrictUserPermissionsWrapper>
           )}
         </div>

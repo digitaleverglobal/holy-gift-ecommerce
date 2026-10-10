@@ -15,13 +15,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Loader2,
@@ -34,7 +27,15 @@ import {
   XCircle,
   Eye,
   EyeOff,
+  Copy,
+  Check,
+  RefreshCw,
+  Truck,
+  Users,
+  KeyRound,
 } from "lucide-react";
+import Image from "next/image";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -81,6 +82,8 @@ const createPathaoAccountSchema = z.object({
   username: z.string().min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
   test_store_id: z.string().optional(),
+  sandbox: z.boolean().optional(),
+  webhook_integration_secret: z.string().optional(),
 });
 
 type FormData =
@@ -109,6 +112,88 @@ interface AccountFormData {
   username?: string;
   password?: string;
   test_store_id?: string;
+  webhook_integration_secret?: string;
+}
+
+// Read-only Pathao webhook secret with copy and regenerate actions.
+function WebhookSecretField({
+  secret,
+  regenerating,
+  onRegenerate,
+}: {
+  secret?: string;
+  regenerating: boolean;
+  onRegenerate: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    if (!secret) return;
+    try {
+      await navigator.clipboard.writeText(secret);
+      setCopied(true);
+      toast.success("Webhook secret copied");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Could not copy. Please copy the secret manually.");
+    }
+  };
+
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+        <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />
+        Webhook secret
+        <span className="font-normal text-muted-foreground">
+          · paste into Pathao → Webhook Integration → Secret
+        </span>
+      </div>
+      {secret ? (
+        <div className="flex items-center gap-1.5">
+          <Input
+            value={secret}
+            readOnly
+            onFocus={(event) => event.currentTarget.select()}
+            className="h-9 text-xs font-mono bg-background"
+            aria-label="Pathao webhook secret"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={copy}
+            className="h-9 w-9 p-0 shrink-0"
+            aria-label="Copy webhook secret"
+          >
+            {copied ? <Check className="h-3 w-3 text-green-600" /> : <Copy className="h-3 w-3" />}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onRegenerate}
+            disabled={regenerating}
+            className="h-9 w-9 p-0 shrink-0"
+            aria-label="Generate a new webhook secret"
+            title="Generate a new secret"
+          >
+            {regenerating ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+          </Button>
+        </div>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onRegenerate}
+          disabled={regenerating}
+          className="h-9 text-xs"
+        >
+          {regenerating ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <RefreshCw className="h-3 w-3 mr-1" />}
+          Generate webhook secret
+        </Button>
+      )}
+    </div>
+  );
 }
 
 // Password input with eye button component
@@ -154,8 +239,8 @@ function PasswordInputWithToggle({
         )}
       </button>
       {error && (
-        <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1 mt-1">
-          <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+        <p className="text-xs text-red-600 flex items-center gap-1 mt-1">
+          <AlertCircle className="h-3 w-3" />
           {error}
         </p>
       )}
@@ -184,6 +269,10 @@ export function DeliveryPartnerAccountsDialog({
   const [showAccessToken, setShowAccessToken] = useState(false);
   const [showClientSecret, setShowClientSecret] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showIntegrationSecret, setShowIntegrationSecret] = useState(false);
+  const [regeneratingSecretFor, setRegeneratingSecretFor] = useState<
+    string | null
+  >(null);
   const router = useRouter();
 
   const getValidationSchema = () => {
@@ -213,6 +302,7 @@ export function DeliveryPartnerAccountsDialog({
     username: "",
     password: "",
     test_store_id: "",
+    webhook_integration_secret: "",
   });
 
   const form = useForm<AccountFormData>({
@@ -272,7 +362,42 @@ export function DeliveryPartnerAccountsDialog({
       username: account.username || "",
       password: account.password || "",
       test_store_id: account.test_store_id || "",
+      webhook_integration_secret: account.webhook_integration_secret || "",
     });
+  };
+
+  const regenerateWebhookSecret = async (account: DeliveryPartnerAccount) => {
+    if (
+      account.webhook_secret &&
+      !window.confirm(
+        "Generate a new webhook secret? Pathao will be rejected until you paste the new secret into the Pathao panel.",
+      )
+    ) {
+      return;
+    }
+    try {
+      setRegeneratingSecretFor(account.id);
+      const response = await fetch(
+        `/api/admin/delivery-partners/${partner._id}/accounts/${account.id}/webhook-secret`,
+        { method: "POST" },
+      );
+      const result = await response.json();
+      if (!result.success) {
+        throw new Error(result.message || "Failed to generate webhook secret");
+      }
+      setAccounts((prev) =>
+        prev.map((a) =>
+          a.id === account.id
+            ? { ...a, webhook_secret: result.data.webhook_secret }
+            : a,
+        ),
+      );
+      toast.success("New webhook secret generated. Update it in the Pathao panel.");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to generate webhook secret");
+    } finally {
+      setRegeneratingSecretFor(null);
+    }
   };
 
   const handleDeleteAccount = (accountId: string) => {
@@ -368,9 +493,9 @@ export function DeliveryPartnerAccountsDialog({
       case "Steadfast Delivery":
         return (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="account_name" className="text-xs sm:text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="account_name" className="text-sm font-medium">
                   Account Name *
                 </Label>
                 <Input
@@ -378,32 +503,32 @@ export function DeliveryPartnerAccountsDialog({
                   {...form.register("account_name")}
                   placeholder="e.g., Main Account"
                   required
-                  className="h-8 sm:h-9 text-xs sm:text-sm"
+                  className="h-10 text-sm"
                 />
                 {form.formState.errors.account_name && (
-                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                  <p className="text-xs text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-3 w-3" />
                     {form.formState.errors.account_name.message as string}
                   </p>
                 )}
               </div>
 
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="account_label" className="text-xs sm:text-sm">
+              <div className="space-y-2">
+                <Label htmlFor="account_label" className="text-sm font-medium">
                   Label (Optional)
                 </Label>
                 <Input
                   id="account_label"
                   {...form.register("account_label")}
                   placeholder="e.g., Primary"
-                  className="h-8 sm:h-9 text-xs sm:text-sm"
+                  className="h-10 text-sm"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="api_key" className="text-xs sm:text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="api_key" className="text-sm font-medium">
                   API Key *
                 </Label>
                 <PasswordInputWithToggle
@@ -413,13 +538,13 @@ export function DeliveryPartnerAccountsDialog({
                   register={form.register}
                   placeholder="Enter API key"
                   required
-                  className="h-8 sm:h-9 text-xs sm:text-sm pr-10"
+                  className="h-10 text-sm pr-10"
                   error={form.formState.errors.api_key?.message as string}
                 />
               </div>
 
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="secret_key" className="text-xs sm:text-sm">
+              <div className="space-y-2">
+                <Label htmlFor="secret_key" className="text-sm font-medium">
                   Secret Key *
                 </Label>
                 <PasswordInputWithToggle
@@ -429,7 +554,7 @@ export function DeliveryPartnerAccountsDialog({
                   register={form.register}
                   placeholder="Enter secret key"
                   required
-                  className="h-8 sm:h-9 text-xs sm:text-sm pr-10"
+                  className="h-10 text-sm pr-10"
                   error={form.formState.errors.secret_key?.message as string}
                 />
               </div>
@@ -440,9 +565,9 @@ export function DeliveryPartnerAccountsDialog({
       case "Redx":
         return (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="account_name" className="text-xs sm:text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="account_name" className="text-sm font-medium">
                   Account Name *
                 </Label>
                 <Input
@@ -450,32 +575,32 @@ export function DeliveryPartnerAccountsDialog({
                   {...form.register("account_name")}
                   placeholder="e.g., Main Account"
                   required
-                  className="h-8 sm:h-9 text-xs sm:text-sm"
+                  className="h-10 text-sm"
                 />
                 {form.formState.errors.account_name && (
-                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                  <p className="text-xs text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-3 w-3" />
                     {form.formState.errors.account_name.message as string}
                   </p>
                 )}
               </div>
 
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="account_label" className="text-xs sm:text-sm">
+              <div className="space-y-2">
+                <Label htmlFor="account_label" className="text-sm font-medium">
                   Label (Optional)
                 </Label>
                 <Input
                   id="account_label"
                   {...form.register("account_label")}
                   placeholder="e.g., Primary"
-                  className="h-8 sm:h-9 text-xs sm:text-sm"
+                  className="h-10 text-sm"
                 />
               </div>
             </div>
 
             <div className="flex items-center justify-between p-2.5 sm:p-4 border rounded-lg">
               <div className="space-y-0.5 sm:space-y-1">
-                <Label htmlFor="sandbox" className="text-xs sm:text-sm">
+                <Label htmlFor="sandbox" className="text-sm font-medium">
                   Sandbox Mode
                 </Label>
                 <p className="text-[10px] sm:text-sm text-muted-foreground">
@@ -489,8 +614,8 @@ export function DeliveryPartnerAccountsDialog({
               />
             </div>
 
-            <div className="space-y-1.5 sm:space-y-2">
-              <Label htmlFor="access_token" className="text-xs sm:text-sm">
+            <div className="space-y-2">
+              <Label htmlFor="access_token" className="text-sm font-medium">
                 Access Token *
               </Label>
               <div className="relative">
@@ -516,8 +641,8 @@ export function DeliveryPartnerAccountsDialog({
                 </button>
               </div>
               {form.formState.errors.access_token && (
-                <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
-                  <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                <p className="text-xs text-red-600 flex items-center gap-1">
+                  <AlertCircle className="h-3 w-3" />
                   {form.formState.errors.access_token.message as string}
                 </p>
               )}
@@ -528,9 +653,9 @@ export function DeliveryPartnerAccountsDialog({
       case "Pathao":
         return (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="account_name" className="text-xs sm:text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="account_name" className="text-sm font-medium">
                   Account Name *
                 </Label>
                 <Input
@@ -538,44 +663,32 @@ export function DeliveryPartnerAccountsDialog({
                   {...form.register("account_name")}
                   placeholder="e.g., Main Account"
                   required
-                  className="h-8 sm:h-9 text-xs sm:text-sm"
+                  className="h-10 text-sm"
                 />
                 {form.formState.errors.account_name && (
-                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                  <p className="text-xs text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-3 w-3" />
                     {form.formState.errors.account_name.message as string}
                   </p>
                 )}
               </div>
 
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="account_label" className="text-xs sm:text-sm">
+              <div className="space-y-2">
+                <Label htmlFor="account_label" className="text-sm font-medium">
                   Label (Optional)
                 </Label>
                 <Input
                   id="account_label"
                   {...form.register("account_label")}
                   placeholder="e.g., Primary"
-                  className="h-8 sm:h-9 text-xs sm:text-sm"
+                  className="h-10 text-sm"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="test_store_id" className="text-xs sm:text-sm">
-                  Test Store ID
-                </Label>
-                <Input
-                  id="test_store_id"
-                  {...form.register("test_store_id")}
-                  placeholder="Test store ID"
-                  className="h-8 sm:h-9 text-xs sm:text-sm"
-                />
-              </div>
-
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="store_id" className="text-xs sm:text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="store_id" className="text-sm font-medium">
                   Store ID *
                 </Label>
                 <Input
@@ -583,20 +696,20 @@ export function DeliveryPartnerAccountsDialog({
                   {...form.register("store_id")}
                   placeholder="Production store ID"
                   required
-                  className="h-8 sm:h-9 text-xs sm:text-sm"
+                  className="h-10 text-sm"
                 />
                 {form.formState.errors.store_id && (
-                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                  <p className="text-xs text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-3 w-3" />
                     {form.formState.errors.store_id.message as string}
                   </p>
                 )}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="client_id" className="text-xs sm:text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="client_id" className="text-sm font-medium">
                   Client ID *
                 </Label>
                 <Input
@@ -604,18 +717,18 @@ export function DeliveryPartnerAccountsDialog({
                   {...form.register("client_id")}
                   placeholder="Enter client ID"
                   required
-                  className="h-8 sm:h-9 text-xs sm:text-sm"
+                  className="h-10 text-sm"
                 />
                 {form.formState.errors.client_id && (
-                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                  <p className="text-xs text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-3 w-3" />
                     {form.formState.errors.client_id.message as string}
                   </p>
                 )}
               </div>
 
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="client_secret" className="text-xs sm:text-sm">
+              <div className="space-y-2">
+                <Label htmlFor="client_secret" className="text-sm font-medium">
                   Client Secret *
                 </Label>
                 <PasswordInputWithToggle
@@ -625,15 +738,15 @@ export function DeliveryPartnerAccountsDialog({
                   register={form.register}
                   placeholder="Enter client secret"
                   required
-                  className="h-8 sm:h-9 text-xs sm:text-sm pr-10"
+                  className="h-10 text-sm pr-10"
                   error={form.formState.errors.client_secret?.message as string}
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="username" className="text-xs sm:text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="username" className="text-sm font-medium">
                   Username *
                 </Label>
                 <Input
@@ -641,18 +754,18 @@ export function DeliveryPartnerAccountsDialog({
                   {...form.register("username")}
                   placeholder="Enter username"
                   required
-                  className="h-8 sm:h-9 text-xs sm:text-sm"
+                  className="h-10 text-sm"
                 />
                 {form.formState.errors.username && (
-                  <p className="text-[10px] sm:text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                  <p className="text-xs text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-3 w-3" />
                     {form.formState.errors.username.message as string}
                   </p>
                 )}
               </div>
 
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="password" className="text-xs sm:text-sm">
+              <div className="space-y-2">
+                <Label htmlFor="password" className="text-sm font-medium">
                   Password *
                 </Label>
                 <PasswordInputWithToggle
@@ -662,11 +775,34 @@ export function DeliveryPartnerAccountsDialog({
                   register={form.register}
                   placeholder="Enter password"
                   required
-                  className="h-8 sm:h-9 text-xs sm:text-sm pr-10"
+                  className="h-10 text-sm pr-10"
                   error={form.formState.errors.password?.message as string}
                 />
               </div>
             </div>
+
+            <div className="space-y-2">
+              <Label
+                htmlFor="webhook_integration_secret"
+                className="text-sm font-medium"
+              >
+                Webhook Integration Secret
+              </Label>
+              <PasswordInputWithToggle
+                id="webhook_integration_secret"
+                show={showIntegrationSecret}
+                onToggle={() => setShowIntegrationSecret(!showIntegrationSecret)}
+                register={form.register}
+                placeholder="Copy from Pathao → Developer's API → Webhook Integration"
+                className="h-10 text-sm pr-10"
+              />
+              <p className="text-[10px] sm:text-xs text-muted-foreground">
+                Pathao checks that our webhook replies with this value. The
+                webhook secret we send to Pathao is generated automatically and
+                shown in the account list after saving.
+              </p>
+            </div>
+
           </>
         );
 
@@ -675,184 +811,214 @@ export function DeliveryPartnerAccountsDialog({
     }
   };
 
+  const activeCount = accounts.filter((a) => a.is_active).length;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[95vw]  max-h-[90vh] overflow-y-auto p-3 sm:p-6">
-        <DialogHeader className="pb-2 sm:pb-4">
-          <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
-            Manage {partner.name} Accounts
-          </DialogTitle>
-          <DialogDescription className="text-xs sm:text-sm">
-            Add and manage multiple accounts for order processing.
-          </DialogDescription>
+      <DialogContent className="flex max-h-[92vh] w-[95vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
+        <DialogHeader className="border-b bg-muted/30 px-5 py-4 pr-12 text-left sm:px-6">
+          <div className="flex items-center gap-3">
+            {partner.icon ? (
+              <Image
+                src={partner.icon}
+                alt={partner.name}
+                width={44}
+                height={44}
+                className="h-11 w-11 shrink-0 rounded-xl border bg-white object-contain p-1.5"
+              />
+            ) : (
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted">
+                <Truck className="h-5 w-5 text-muted-foreground" />
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <DialogTitle className="text-lg">
+                {partner.name} Accounts
+              </DialogTitle>
+              <DialogDescription className="text-sm">
+                Add and manage the accounts used to send orders.
+              </DialogDescription>
+            </div>
+            <div className="hidden shrink-0 items-center gap-2 sm:flex">
+              <Badge variant="outline">{accounts.length} total</Badge>
+              <Badge className="bg-green-600 hover:bg-green-600">
+                {activeCount} active
+              </Badge>
+            </div>
+          </div>
         </DialogHeader>
 
-        <div className="space-y-4 sm:space-y-6">
-          {/* Accounts List */}
-          <Card>
-            <CardHeader className="p-3 sm:p-6 pb-2 sm:pb-4">
-              <CardTitle className="text-sm sm:text-lg flex items-center justify-between">
-                <span>Existing Accounts</span>
-                <Badge variant="outline" className="text-xs">
-                  {accounts.length}
-                </Badge>
-              </CardTitle>
-              <CardDescription className="text-xs sm:text-sm">
-                {accounts.filter((a) => a.is_active).length} active
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-3 sm:p-6 pt-0 sm:pt-0">
-              {accounts.length === 0 ? (
-                <div className="text-center py-6 sm:py-8 text-muted-foreground text-xs sm:text-sm">
-                  No accounts yet. Add one below.
+        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6">
+          {/* Accounts list */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold text-foreground">
+                Existing accounts
+              </h3>
+              {!showAddForm && (
+                <Button size="sm" onClick={() => setShowAddForm(true)}>
+                  <Plus className="mr-1.5 h-4 w-4" />
+                  Add account
+                </Button>
+              )}
+            </div>
+
+            {accounts.length === 0 ? (
+              <div className="flex flex-col items-center rounded-xl border border-dashed px-6 py-10 text-center">
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-muted">
+                  <Users className="h-5 w-5 text-muted-foreground" />
                 </div>
-              ) : (
-                <div className="space-y-2 sm:space-y-3">
-                  {accounts.map((account) => (
-                    <div
-                      key={account.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between p-2.5 sm:p-4 border rounded-lg hover:bg-muted/50 transition-colors gap-2 sm:gap-3"
-                    >
-                      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                        <div
-                          className={`h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full flex-shrink-0 ${
-                            account.is_active ? "bg-green-500" : "bg-gray-400"
-                          }`}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="font-medium text-xs sm:text-sm flex flex-wrap items-center gap-1 sm:gap-2">
-                            <span className="truncate">
-                              {account.account_name}
-                            </span>
-                            {account.account_label && (
-                              <Badge
-                                variant="secondary"
-                                className="text-[10px] sm:text-xs px-1.5 py-0"
-                              >
-                                {account.account_label}
-                              </Badge>
-                            )}
-                            {account.is_active ? (
-                              <Badge
-                                variant="default"
-                                className="text-[10px] sm:text-xs px-1.5 py-0"
-                              >
-                                <CheckCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5" />
-                                Active
-                              </Badge>
-                            ) : (
-                              <Badge
-                                variant="secondary"
-                                className="text-[10px] sm:text-xs px-1.5 py-0"
-                              >
-                                <XCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5" />
-                                Inactive
-                              </Badge>
-                            )}
-                          </div>
-                          <div className="text-[10px] sm:text-sm text-muted-foreground">
-                            {new Date(account.created_at).toLocaleDateString()}
-                          </div>
-                        </div>
+                <p className="text-sm font-medium">No accounts yet</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Add an account to start sending orders to {partner.name}.
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-3">
+                {accounts.map((account) => (
+                  <div
+                    key={account.id}
+                    className={cn(
+                      "rounded-xl border bg-card p-4 shadow-sm transition-colors",
+                      editingAccount?.id === account.id &&
+                        "border-primary ring-2 ring-primary/20",
+                    )}
+                  >
+                    <div className="flex flex-wrap items-start gap-3">
+                      <div
+                        className={cn(
+                          "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold uppercase",
+                          account.is_active
+                            ? "bg-green-100 text-green-700"
+                            : "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {account.account_name.trim().charAt(0) || "?"}
                       </div>
-                      <div className="flex items-center gap-1.5 sm:gap-2 self-end sm:self-auto">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="truncate font-medium">
+                            {account.account_name}
+                          </span>
+                          {account.account_label && (
+                            <Badge variant="secondary" className="font-normal">
+                              {account.account_label}
+                            </Badge>
+                          )}
+                          {account.is_active ? (
+                            <Badge className="bg-green-600 hover:bg-green-600">
+                              <CheckCircle className="mr-1 h-3 w-3" />
+                              Active
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary">
+                              <XCircle className="mr-1 h-3 w-3" />
+                              Inactive
+                            </Badge>
+                          )}
+                          {partner.name === "Pathao" && account.sandbox && (
+                            <Badge variant="outline">Sandbox</Badge>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          Added {new Date(account.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => handleEditAccount(account)}
-                          className="h-7 sm:h-8 text-xs px-2 sm:px-3"
                         >
-                          <Edit className="h-3 w-3 sm:mr-1" />
-                          <span className="hidden sm:inline">Edit</span>
+                          <Edit className="mr-1.5 h-3.5 w-3.5" />
+                          Edit
                         </Button>
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => handleDeleteAccount(account.id)}
-                          className="h-7 sm:h-8 text-xs px-2 sm:px-3"
+                          className="text-red-600 hover:bg-red-50 hover:text-red-700"
                         >
-                          <Trash2 className="h-3 w-3 sm:mr-1" />
-                          <span className="hidden sm:inline">Delete</span>
+                          <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                          Delete
                         </Button>
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
 
-          {/* Add/Edit Account Form */}
-          {showAddForm ? (
-            <Card>
-              <CardHeader className="p-3 sm:p-6 pb-2 sm:pb-4">
-                <CardTitle className="text-sm sm:text-lg">
-                  {editingAccount ? "Edit Account" : "Add New Account"}
-                </CardTitle>
-                <CardDescription className="text-xs sm:text-sm">
+                    {partner.name === "Pathao" && (
+                      <div className="mt-4 rounded-lg border bg-muted/40 p-3">
+                        <WebhookSecretField
+                          secret={account.webhook_secret}
+                          regenerating={regeneratingSecretFor === account.id}
+                          onRegenerate={() => regenerateWebhookSecret(account)}
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Add / edit form */}
+          {showAddForm && (
+            <section className="overflow-hidden rounded-xl border">
+              <div className="border-b bg-muted/30 px-4 py-3 sm:px-5">
+                <h3 className="font-semibold">
                   {editingAccount
-                    ? "Update the account details"
-                    : `Configure a new ${partner.name} account`}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-3 sm:p-6 pt-0 sm:pt-0">
-                <form
-                  onSubmit={form.handleSubmit(onSubmit as any)}
-                  className="space-y-3 sm:space-y-4"
-                >
-                  {renderAccountFields()}
+                    ? `Edit "${editingAccount.account_name}"`
+                    : "Add new account"}
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  {editingAccount
+                    ? "Update the account details below."
+                    : `Enter the credentials of a ${partner.name} account.`}
+                </p>
+              </div>
+              <form
+                onSubmit={form.handleSubmit(onSubmit as any)}
+                className="space-y-5 p-4 sm:p-5"
+              >
+                {renderAccountFields()}
 
-                  <div className="flex items-center justify-between p-2.5 sm:p-4 border rounded-lg">
-                    <div className="space-y-0.5 sm:space-y-1">
-                      <Label htmlFor="is_active" className="text-xs sm:text-sm">
-                        Active Status
-                      </Label>
-                      <p className="text-[10px] sm:text-sm text-muted-foreground">
-                        Enable for order processing
-                      </p>
-                    </div>
-                    <Switch
-                      id="is_active"
-                      checked={form.watch("is_active")}
-                      onCheckedChange={(checked) =>
-                        form.setValue("is_active", checked)
-                      }
-                    />
+                <div className="flex items-center justify-between gap-4 rounded-lg border bg-muted/20 p-4">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="is_active" className="text-sm font-medium">
+                      Active
+                    </Label>
+                    <p className="text-sm text-muted-foreground">
+                      Only active accounts can be used to send orders.
+                    </p>
                   </div>
+                  <Switch
+                    id="is_active"
+                    checked={form.watch("is_active")}
+                    onCheckedChange={(checked) =>
+                      form.setValue("is_active", checked)
+                    }
+                  />
+                </div>
 
-                  <div className="flex justify-end gap-2 sm:gap-3 pt-3 sm:pt-4 border-t">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={resetForm}
-                      disabled={loading}
-                      className="h-8 sm:h-9 text-xs sm:text-sm px-3 sm:px-4"
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      type="submit"
-                      disabled={loading}
-                      className="h-8 sm:h-9 text-xs sm:text-sm px-3 sm:px-4"
-                    >
-                      {loading && (
-                        <Loader2 className="h-3 w-3 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 animate-spin" />
-                      )}
-                      <Save className="h-3 w-3 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
-                      {editingAccount ? "Update" : "Add"}
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-          ) : (
-            <Button
-              onClick={() => setShowAddForm(true)}
-              className="w-full h-9 sm:h-10 text-xs sm:text-sm"
-            >
-              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
-              Add New Account
-            </Button>
+                <div className="flex justify-end gap-2 border-t pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={resetForm}
+                    disabled={loading}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={loading}>
+                    {loading ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Save className="mr-2 h-4 w-4" />
+                    )}
+                    {editingAccount ? "Save changes" : "Add account"}
+                  </Button>
+                </div>
+              </form>
+            </section>
           )}
         </div>
 
@@ -864,13 +1030,16 @@ export function DeliveryPartnerAccountsDialog({
               <AlertDialogDescription>
                 Are you sure you want to delete this account? This action cannot
                 be undone. Any orders sent using this account will not be
-                affected, but you won't be able to send new orders with this
+                affected, but you won&apos;t be able to send new orders with this
                 account.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={confirmDeleteAccount}>
+              <AlertDialogAction
+                onClick={confirmDeleteAccount}
+                className="bg-red-600 hover:bg-red-700"
+              >
                 Delete Account
               </AlertDialogAction>
             </AlertDialogFooter>

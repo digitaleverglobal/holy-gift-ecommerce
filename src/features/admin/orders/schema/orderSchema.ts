@@ -113,6 +113,25 @@ const CourierUnlinkHistorySchema = new Schema<ICourierUnlinkHistoryEntry>(
   { _id: true, timestamps: false },
 );
 
+// ----- PATHAO LOCATION SCHEMA -----
+// Pathao's own city / zone / area for the recipient, picked by staff on the
+// order page and sent as recipient_city / recipient_zone / recipient_area.
+const PathaoLocationSchema = new Schema(
+  {
+    city_id: { type: Number, required: true },
+    city_name: { type: String },
+    zone_id: { type: Number, required: true },
+    zone_name: { type: String },
+    area_id: { type: Number },
+    area_name: { type: String },
+    // IDs differ between Pathao's live and sandbox environments.
+    environment: { type: String, enum: ["live", "sandbox"], default: "live" },
+    updated_at: { type: Date },
+    updated_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+  },
+  { _id: false },
+);
+
 // ----- ORDER SCHEMA -----
 const OrderSchema = new Schema<IOrderDoc>(
   {
@@ -202,7 +221,7 @@ const OrderSchema = new Schema<IOrderDoc>(
     },
     outbound_fulfillment_trigger: {
       type: String,
-      enum: ["steadfast_webhook", "manual_status_update"],
+      enum: ["steadfast_webhook", "pathao_webhook", "manual_status_update"],
     },
     outbound_fulfillment_requested_at: Date,
     outbound_fulfillment_synced_at: Date,
@@ -325,10 +344,31 @@ const OrderSchema = new Schema<IOrderDoc>(
     steadfast_status: { type: String },
     steadfast_sent_at: { type: Date },
 
+    // Pathao delivery fields
+    pathao_consignment_id: { type: String },
+    pathao_merchant_order_id: { type: String }, // merchant_order_id sent to Pathao
+    pathao_status: { type: String }, // last Pathao webhook event, e.g. "order.in-transit"
+    pathao_account_id: { type: String },
+    pathao_store_id: { type: String },
+    pathao_delivery_fee: { type: Number },
+    pathao_collected_amount: { type: Number },
+    pathao_payment_invoice_id: { type: String },
+    pathao_return_consignment_id: { type: String },
+    pathao_sent_at: { type: Date },
+    pathao_last_event_at: { type: Date }, // timestamp of the newest webhook applied
+    // Set while a send is in flight so two requests cannot create two parcels.
+    pathao_send_started_at: { type: Date },
+    pathao_location: { type: PathaoLocationSchema, default: undefined },
+
     // Delivery completion tracking
     delivered_at: { type: Date },
     completed_at: { type: Date },
     cancelled_at: { type: Date },
+    // Set by the courier webhooks; were silently dropped before being declared.
+    pending_return_initiated_at: { type: Date },
+    partially_returned_at: { type: Date },
+    returned_at: { type: Date },
+    damaged_at: { type: Date },
     cancel_reason: { type: Schema.Types.ObjectId, ref: "CancelReason" },
     cancel_note: { type: String },
 
@@ -495,6 +535,8 @@ OrderSchema.index({ order_tag: 1 });
 // Date range queries
 OrderSchema.index({ courier_submitted_at: -1 });
 OrderSchema.index({ steadfast_sent_at: -1 });
+OrderSchema.index({ pathao_consignment_id: 1 }, { sparse: true });
+OrderSchema.index({ pathao_merchant_order_id: 1 }, { sparse: true });
 OrderSchema.index({ delivered_at: -1 });
 OrderSchema.index({ follow_up_date: 1 }); // For hold follow-up queries
 

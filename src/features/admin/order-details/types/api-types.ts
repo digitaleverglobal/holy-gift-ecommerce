@@ -144,6 +144,19 @@ export interface IOrderDetailsResponse {
   steadfast_tracking_code: string | null;
   courier_submitted_at: string | null;
   steadfast_consignment_id: number | null;
+  pathao_consignment_id?: string | null;
+  pathao_status?: string | null;
+  pathao_delivery_fee?: number | null;
+  pathao_sent_at?: string | null;
+  pathao_location?: {
+    city_id: number;
+    city_name: string;
+    zone_id: number;
+    zone_name: string;
+    area_id: number | null;
+    area_name: string;
+    environment: "live" | "sandbox";
+  } | null;
   courier_unlinked?: boolean;
   courier_unlinked_at?: string | null;
   courier_unlink_history?: ICourierUnlinkHistoryDisplay[];

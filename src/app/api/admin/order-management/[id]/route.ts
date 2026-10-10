@@ -434,6 +434,21 @@ export async function GET(
       steadfast_tracking_code: order.steadfast_tracking_code || null,
       courier_submitted_at: order.courier_submitted_at || null,
       steadfast_consignment_id: order.steadfast_consignment_id || null,
+      pathao_consignment_id: order.pathao_consignment_id || null,
+      pathao_status: order.pathao_status || null,
+      pathao_delivery_fee: order.pathao_delivery_fee ?? null,
+      pathao_sent_at: order.pathao_sent_at || null,
+      pathao_location: order.pathao_location
+        ? {
+            city_id: order.pathao_location.city_id,
+            city_name: order.pathao_location.city_name || "",
+            zone_id: order.pathao_location.zone_id,
+            zone_name: order.pathao_location.zone_name || "",
+            area_id: order.pathao_location.area_id || null,
+            area_name: order.pathao_location.area_name || "",
+            environment: order.pathao_location.environment || "live",
+          }
+        : null,
 
       // Courier unlink audit trail (newest first for display)
       courier_unlinked: order.courier_unlinked || false,

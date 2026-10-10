@@ -163,7 +163,10 @@ export interface IOrder {
     | "succeeded"
     | "needs_review"
     | "failed";
-  outbound_fulfillment_trigger?: "steadfast_webhook" | "manual_status_update";
+  outbound_fulfillment_trigger?:
+    | "steadfast_webhook"
+    | "pathao_webhook"
+    | "manual_status_update";
   outbound_fulfillment_requested_at?: Date;
   outbound_fulfillment_synced_at?: Date;
   outbound_fulfillment_error?: string;
@@ -265,10 +268,39 @@ export interface IOrder {
   steadfast_status?: string;
   steadfast_sent_at?: Date;
 
+  // Pathao delivery fields
+  pathao_consignment_id?: string;
+  pathao_merchant_order_id?: string;
+  pathao_status?: string;
+  pathao_account_id?: string;
+  pathao_store_id?: string;
+  pathao_delivery_fee?: number;
+  pathao_collected_amount?: number;
+  pathao_payment_invoice_id?: string;
+  pathao_return_consignment_id?: string;
+  pathao_sent_at?: Date;
+  pathao_last_event_at?: Date;
+  pathao_send_started_at?: Date;
+  pathao_location?: {
+    city_id: number;
+    city_name?: string;
+    zone_id: number;
+    zone_name?: string;
+    area_id?: number;
+    area_name?: string;
+    environment?: "live" | "sandbox";
+    updated_at?: Date;
+    updated_by?: Types.ObjectId | string;
+  };
+
   // Delivery completion tracking
   delivered_at?: Date;
   completed_at?: Date;
   cancelled_at?: Date;
+  pending_return_initiated_at?: Date;
+  partially_returned_at?: Date;
+  returned_at?: Date;
+  damaged_at?: Date;
   cancel_reason?: ObjectId;
   cancel_note?: string;
 

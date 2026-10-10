@@ -4,6 +4,9 @@ export interface ITrackingHistory {
   _id?: mongoose.Types.ObjectId;
   order_id: mongoose.Types.ObjectId;
   consignment_id?: number;
+  // Couriers other than Steadfast use string consignment IDs (e.g. Pathao).
+  courier?: "steadfast" | "pathao";
+  courier_consignment_id?: string;
   notification_type: "delivery_status" | "tracking_update";
   status?: string;
   tracking_message: string;
@@ -26,6 +29,15 @@ const TrackingHistorySchema = new Schema<ITrackingHistoryDoc>(
     },
     consignment_id: {
       type: Number,
+      index: true,
+    },
+    courier: {
+      type: String,
+      enum: ["steadfast", "pathao"],
+      default: "steadfast",
+    },
+    courier_consignment_id: {
+      type: String,
       index: true,
     },
     notification_type: {

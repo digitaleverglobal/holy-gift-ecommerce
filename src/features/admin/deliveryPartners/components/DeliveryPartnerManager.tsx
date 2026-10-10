@@ -11,7 +11,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 import {
+  Check,
+  Copy,
   Loader2,
   Settings,
   Truck,
@@ -30,8 +33,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function DeliveryPartnerManager({
   deliveryPartners,
+  webhookUrls = {},
 }: {
   deliveryPartners: DeliveryPartner[];
+  // Callback URL per partner name, built on the server from BASE_URL.
+  webhookUrls?: Partial<Record<string, string>>;
 }) {
   const [partners, setPartners] = useState<DeliveryPartner[]>(deliveryPartners);
   const [editingPartner, setEditingPartner] = useState<DeliveryPartner | null>(
@@ -40,7 +46,21 @@ export function DeliveryPartnerManager({
   const [managingAccountsPartner, setManagingAccountsPartner] =
     useState<DeliveryPartner | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
+  const [copiedWebhookFor, setCopiedWebhookFor] = useState<string | null>(
+    null,
+  );
   const router = useRouter();
+
+  const copyWebhookUrl = async (partnerName: string, url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedWebhookFor(partnerName);
+      toast.success("Webhook callback URL copied");
+      setTimeout(() => setCopiedWebhookFor(null), 2000);
+    } catch {
+      toast.error("Could not copy. Please copy the URL manually.");
+    }
+  };
 
   // Sync with prop changes
   useEffect(() => {
@@ -319,6 +339,55 @@ export function DeliveryPartnerManager({
                   )}
                 </div>
               </div>
+
+              {partner.name in webhookUrls && (
+                <div className="space-y-2">
+                  <div className="text-xs text-muted-foreground uppercase tracking-wide font-medium">
+                    Webhook Callback URL
+                  </div>
+                  {webhookUrls[partner.name] ? (
+                    <div className="flex items-center gap-2">
+                      <Input
+                        value={webhookUrls[partner.name]}
+                        readOnly
+                        onFocus={(event) => event.currentTarget.select()}
+                        className="h-8 text-xs font-mono bg-muted"
+                        aria-label={`${partner.name} webhook callback URL`}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          copyWebhookUrl(
+                            partner.name,
+                            webhookUrls[partner.name] as string,
+                          )
+                        }
+                        className="h-8 w-8 p-0 shrink-0"
+                        aria-label="Copy webhook callback URL"
+                      >
+                        {copiedWebhookFor === partner.name ? (
+                          <Check className="h-3 w-3 text-green-600" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-red-600">
+                      BASE_URL is not set on the server, so the callback URL
+                      cannot be shown.
+                    </p>
+                  )}
+                  {partner.name === "Pathao" && (
+                    <p className="text-xs text-muted-foreground">
+                      Each account has its own webhook secret. Open Accounts to
+                      copy it into the Pathao panel.
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="flex items-center justify-between pt-2 border-t">
                 <div className="text-xs text-muted-foreground">

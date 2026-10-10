@@ -14,6 +14,10 @@ import { StatusCodes } from "http-status-codes";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import {
+  generateWebhookSecret,
+  withoutOAuthTokens,
+} from "@/features/admin/deliveryPartners/lib/accountSecrets";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -27,7 +31,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   try {
     // Authenticate user
     const session = await getServerAuthSession();
-    if (!session || !session.user) {
+    if (!session || !session.user || session.user.role === "customer") {
       throw new AuthorizationError("Unauthorized");
     }
 
@@ -54,7 +58,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
     // Return accounts array
     return createSuccessResponse({
-      accounts: partner.accounts || [],
+      accounts: (partner.accounts || []).map(withoutOAuthTokens),
     });
   } catch (error) {
     return handleApiError(error);
@@ -69,7 +73,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   try {
     // Authenticate user
     const session = await getServerAuthSession();
-    if (!session || !session.user) {
+    if (!session || !session.user || session.user.role === "customer") {
       throw new AuthorizationError("Unauthorized");
     }
 
@@ -135,6 +139,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
           client_secret: z.string().min(1, "Client secret is required for Pathao"),
           username: z.string().min(1, "Username is required for Pathao"),
           password: z.string().min(1, "Password is required for Pathao"),
+          sandbox: z.boolean().default(false),
+          webhook_integration_secret: z.string().trim().optional(),
         });
         validatedData = pathaoSchema.parse(body);
         break;
@@ -157,6 +163,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
     // Add partner_type to the account data
     const newAccount = {
       ...validatedData,
+      // Pathao sends this back in X-PATHAO-Signature on every webhook.
+      ...(partner.partner_code === "PATHAO"
+        ? { webhook_secret: generateWebhookSecret() }
+        : {}),
       partner_type: partner.partner_code,
       created_at: new Date(),
       updated_at: new Date(),
@@ -171,7 +181,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     return createSuccessResponse(
       {
-        account: addedAccount,
+        account: withoutOAuthTokens(
+          (addedAccount as unknown as mongoose.Document).toObject(),
+        ),
         message: "Account added successfully",
       },
       StatusCodes.CREATED

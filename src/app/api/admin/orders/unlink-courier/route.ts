@@ -158,6 +158,20 @@ export async function POST(request: NextRequest) {
               // Cleared so a later re-submission gets a fresh invoice id
               // instead of being rejected as a duplicate by the courier.
               steadfast_invoice_id: "",
+              // Pathao: the consignment ID stays in the history entry via
+              // previous_courier_inv_id.
+              pathao_consignment_id: "",
+              pathao_merchant_order_id: "",
+              pathao_status: "",
+              pathao_account_id: "",
+              pathao_store_id: "",
+              pathao_delivery_fee: "",
+              pathao_collected_amount: "",
+              pathao_payment_invoice_id: "",
+              pathao_return_consignment_id: "",
+              pathao_sent_at: "",
+              pathao_last_event_at: "",
+              pathao_send_started_at: "",
             },
             $push: {
               courier_unlink_history: {
