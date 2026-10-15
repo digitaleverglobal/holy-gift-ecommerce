@@ -1,5 +1,4 @@
 import type { NextRequest } from "next/server";
-import mongoose from "mongoose";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel, CustomerModel } from "@/database/models";
 import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
@@ -11,7 +10,6 @@ import {
   handleApiError,
 } from "@/lib/errors/error-handler";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
-import { resolveOrderAccessScope } from "@/features/admin/order-management/orders/server/orderFilterPipeline";
 import { checkUserPermission } from "@/lib/permissions/checkPermission";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
@@ -84,8 +82,6 @@ export async function GET(request: NextRequest) {
     const regex = { $regex: keyword, $options: "i" };
     const normalizedRegex = { $regex: normalizedKeyword, $options: "i" };
 
-    const scope = await resolveOrderAccessScope(currentUser);
-
     // ─── Step 1: search real Orders ───────────────────────────────
     // Filter the smaller `customers` collection first (bounded to 200 ids)
     // instead of joining every order onto customers before filtering.
@@ -107,6 +103,7 @@ export async function GET(request: NextRequest) {
     const orderMatch: any = {
       $or: [
         { invoice_id: regex },
+        { pathao_consignment_id: regex },
         { shipping_address: regex },
         // Guest/unlinked orders keep contact details in a snapshot instead
         // of a `customer` ref - search that too so they aren't invisible.
@@ -119,11 +116,9 @@ export async function GET(request: NextRequest) {
       ],
     };
 
-    if (scope.restrictToAssignee) {
-      orderMatch.assigned_to = new mongoose.Types.ObjectId(
-        scope.restrictToAssignee,
-      );
-    }
+    // Deliberately NOT scoped to the employee's assigned orders: the navbar
+    // search is the lookup tool agents use when a customer calls about any
+    // order, so it searches every order regardless of assignment.
 
     // Count first: whether real orders exist at all decides whether we fall
     // back to Incomplete Orders - the page-limited array can be empty just
@@ -199,11 +194,8 @@ export async function GET(request: NextRequest) {
       $or: incompleteOr,
     };
 
-    if (!permissionCheck.isSuperAdmin && !permissionCheck.isMasterAdmin) {
-      incompleteMatch.assign_to = {
-        $in: [new mongoose.Types.ObjectId(currentUser._id), String(currentUser._id)],
-      };
-    }
+    // Like real orders above, incomplete orders are searched regardless of
+    // which employee they are assigned to.
 
     const [incompleteOrders, incompleteTotal] = await Promise.all([
       IncompleteOrderModel.find(incompleteMatch)

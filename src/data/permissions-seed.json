@@ -611,6 +611,11 @@
   },
   {
     "feature_name": "Settings",
+    "permission_code": "SETTINGS_ORDER_AUTO_ASSIGN",
+    "permission": "Order Auto Assign"
+  },
+  {
+    "feature_name": "Settings",
     "permission_code": "SETTINGS_SITE",
     "permission": "Site Settings"
   },

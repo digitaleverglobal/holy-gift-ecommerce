@@ -12,6 +12,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
 import { IncompleteOrderNoteModel } from "@/features/admin/orders/schema/IncompleteORderNoteSchema";
 import { resolveIncompleteOrderSourceId } from "@/features/admin/order-management/incomplete-order/server/incompleteOrderSource";
+import { autoAssignNewOrder } from "@/features/admin/order-auto-assign/server/autoAssignOrder";
 import { validateRequestBody } from "@/utils/validation";
 import z from "zod";
 import {
@@ -337,6 +338,11 @@ export async function POST(request: NextRequest) {
 
           await sessionDb.commitTransaction();
           sessionDb.endSession();
+
+          // 👤 Round-robin the new order to an employee enabled for auto-assign.
+          await autoAssignNewOrder(orderId).catch((error) =>
+            console.error("Failed to auto-assign order:", error),
+          );
 
           successfulOrders.push({
             incompleteOrderId: orderData.incomplete_id,

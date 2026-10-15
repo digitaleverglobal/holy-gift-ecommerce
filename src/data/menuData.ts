@@ -59,6 +59,12 @@ export const menuData: MenuItem[] = [
         href: "/admin/order-management/return-collection",
       },
       {
+        permission: PERMISSIONS.SETTINGS.ORDER_AUTO_ASSIGN,
+        id: "order-auto-assign",
+        label: "Auto Assign",
+        href: "/admin/order-management/auto-assign",
+      },
+      {
         permission: PERMISSIONS.ORDER.ALL,
         id: "courier-payment-validate",
         label: "Courier Payment Validate",
