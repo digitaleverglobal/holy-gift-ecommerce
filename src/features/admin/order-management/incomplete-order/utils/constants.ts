@@ -15,4 +15,7 @@ export const incompleteOrderQueryKeysName = [
   "limit",
   "employee",
   "hasNote",
+  // "search" = opened from the navbar quick-search; lists every match of
+  // `query` regardless of assignment (see incomplete-order GET route).
+  "scope",
 ];

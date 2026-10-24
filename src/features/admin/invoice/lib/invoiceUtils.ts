@@ -45,6 +45,7 @@ export interface IPrintInvoiceData {
   courierInvId?: string;
   steadfastConsignmentId?: number;
   steadfastTrackingCode?: string;
+  pathaoConsignmentId?: string;
   // Site configuration
   siteConfig?: {
     customer_support_number?: string;

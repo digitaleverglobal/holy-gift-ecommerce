@@ -256,7 +256,7 @@ export const Topbar: React.FC<TopbarProps> = ({
                       router.push(
                         `/admin/order-management/orders/incomplete-orders?query=${encodeURIComponent(
                           o.phone ?? "",
-                        )}&status=all`,
+                        )}&status=all&scope=search`,
                       );
                     }}
                     className="w-full text-left px-3 py-2 hover:bg-white/10 flex flex-col cursor-pointer border-b-2 border-gray-200"

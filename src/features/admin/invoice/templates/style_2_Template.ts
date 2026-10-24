@@ -1,4 +1,5 @@
 import { IPrintInvoiceData } from "../lib/invoiceUtils";
+import { getCourierBarcodeInfo } from "../lib/courierBarcode";
 import { IInvoiceSettings } from "../types/invoice.types";
 
 // Helper function to format date
@@ -42,6 +43,8 @@ export const generateStyle2InvoiceHTML = (
     /[^a-zA-Z0-9]/g,
     "",
   )}`;
+  const { courierLabel, consignmentId, barcodeValue } =
+    getCourierBarcodeInfo(data);
 
   return `<!DOCTYPE html>
 <html>
@@ -249,22 +252,13 @@ ${
 <!-- ===== BOTTOM SECTION ===== -->
 <div class="bottom-section">
 
-  <!-- LEFT: BARCODE + STEADFAST -->
+  <!-- LEFT: BARCODE + COURIER CONSIGNMENT -->
   <div class="left-side">
   ${
     settings.enable_barcode
       ? `<div class="barcode-section">
-      ${
-        data.steadfastConsignmentId
-          ? `<div class="barcode-title">Steadfast</div>`
-          : ""
-      }
-           
-           ${
-             data.steadfastConsignmentId
-               ? `<div class="barcode-number">${data.steadfastConsignmentId}</div>`
-               : ""
-           }
+      ${courierLabel ? `<div class="barcode-title">${courierLabel}</div>` : ""}
+      ${consignmentId ? `<div class="barcode-number">${consignmentId}</div>` : ""}
            <canvas id="${barcodeId}"></canvas>
          </div>`
       : ""
@@ -326,7 +320,7 @@ document.addEventListener("DOMContentLoaded", function () {
   if (typeof JsBarcode !== "undefined") {
     const canvas = document.getElementById("${barcodeId}");
     if (canvas) {
-      JsBarcode(canvas, "${data.invoiceNumber}", {
+      JsBarcode(canvas, "${barcodeValue}", {
         format: "CODE128",
         width: 1,
         height: 25,

@@ -6,6 +6,7 @@ import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGate
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 import { IncompleteOrderNoteModel } from "@/features/admin/orders/schema/IncompleteORderNoteSchema";
 import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
+import { hasRecentPlacedOrderForVariant } from "@/lib/orders/incompleteOrderCleanup";
 
 import {
   createSuccessResponse,
@@ -102,6 +103,18 @@ export async function POST(request: NextRequest) {
         "Product variant not found",
       );
     }
+    // The checkout form captures incomplete orders with a debounced request,
+    // which can arrive after the order itself was placed. A completed
+    // checkout is not an incomplete order, so drop that late capture.
+    if (
+      await hasRecentPlacedOrderForVariant({
+        customerId: customer._id,
+        variantId: payload.product_variant_id,
+      })
+    ) {
+      return createSuccessResponse(null);
+    }
+
     // ---------------- Create / Update Incomplete Order ----------------
     // Check duplicate by IP
     const existingIpOrder = await IncompleteOrderModel.exists({
@@ -246,10 +259,17 @@ export async function GET(req: NextRequest) {
           currentUser._id,
           PERMISSIONS.INCOMPLETE_ORDER.VIEW_ALL,
         );
-    const canViewAll = isSuperAdmin || !!viewAllCheck?.hasPermission;
-
     const url = new URL(req.url);
     const params = url.searchParams;
+
+    // A lookup opened from the navbar quick-search searches every incomplete
+    // order, like the quick-search itself - but only when a search term is
+    // present, so plain browsing stays limited to the employee's own orders.
+    const isSearchLookup =
+      params.get("scope") === "search" &&
+      (params.get("query") || "").trim().length >= 2;
+    const canViewAll =
+      isSuperAdmin || !!viewAllCheck?.hasPermission || isSearchLookup;
 
     await IncompleteOrderNoteModel.find();
     // ------------------ Filters ------------------

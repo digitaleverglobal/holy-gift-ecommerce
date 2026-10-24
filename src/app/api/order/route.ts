@@ -18,7 +18,8 @@ import { connectToDatabase } from "@/database/db";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
 import { calculateFreeDeliveryQuote } from "@/lib/delivery/freeDelivery";
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
-import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
+import { clearIncompleteOrdersForPlacedOrder } from "@/lib/orders/incompleteOrderCleanup";
+import { autoAssignNewOrder } from "@/features/admin/order-auto-assign/server/autoAssignOrder";
 import { checkBlacklist } from "@/features/admin/ip-mobile-blocked/actions/checkBlackListed";
 import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
 import { OrderLimiterSettingsModel } from "@/features/admin/order-limit/schema/orderLimitSchema";
@@ -1061,6 +1062,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 👤 Round-robin the new order to an employee enabled for auto-assign.
+    await autoAssignNewOrder(order._id).catch((error) =>
+      console.error("Failed to auto-assign order:", error),
+    );
+
     // Create order items
     // 🎁 The variant the free-product reward applies to is marked so the
     // admin can tell a ৳0 line came from Spin & Win, not a manual edit.
@@ -1098,11 +1104,15 @@ export async function POST(request: NextRequest) {
       }),
     );
 
-    // 🟢 Remove the whole incomplete order if no items remain
-    await IncompleteOrderModel.deleteMany({
-      customer: customer._id,
-      product_id: { $in: payload.items.map((i) => i.product_variant_id) },
-    });
+    // 🟢 The checkout completed, so the incomplete-order leads captured while
+    // the form was being filled are no longer abandoned - remove them.
+    await clearIncompleteOrdersForPlacedOrder({
+      phone: normalizedPhone,
+      customerId: customer._id,
+      variantIds: payload.items.map((i) => i.product_variant_id),
+    }).catch((error) =>
+      console.error("Failed to clear incomplete orders:", error),
+    );
 
     // 🎯 Handle offer products - add offers to customer based on purchased products
     const offersToAdd: any[] = [];

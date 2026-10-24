@@ -278,6 +278,8 @@ export async function GET(
       steadfast_tracking_code: order.steadfast_tracking_code,
       steadfast_consignment_id: order.steadfast_consignment_id,
       steadfast_status: order.steadfast_status,
+      pathao_consignment_id: order.pathao_consignment_id,
+      pathao_status: order.pathao_status,
 
       // Courier history/fraud check
       courier_history: courierHistory,

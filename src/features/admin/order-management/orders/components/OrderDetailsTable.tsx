@@ -432,6 +432,7 @@ export function OrderDetailsTable({
             (order as any).steadfast_consignment_id || undefined,
           steadfastTrackingCode:
             (order as any).steadfast_tracking_code || undefined,
+          pathaoConsignmentId: (order as any).pathao_consignment_id || undefined,
           siteConfig: siteConfig
             ? {
                 customer_support_number: siteConfig.customer_support_number,
@@ -519,6 +520,7 @@ export function OrderDetailsTable({
                 (order as any).steadfast_consignment_id || undefined,
               steadfastTrackingCode:
                 (order as any).steadfast_tracking_code || undefined,
+              pathaoConsignmentId: (order as any).pathao_consignment_id || undefined,
               siteConfig: siteConfig
                 ? {
                     customer_support_number: siteConfig.customer_support_number,
@@ -1614,6 +1616,87 @@ Due: ${row.original.due_amount}
                       })}{" "}
                       {new Date(
                         (row.original as any).steadfast_sent_at,
+                      ).toLocaleTimeString("en-GB", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Pathao Information */}
+            {row.original.courier === "pathao" && (
+              <div className="border-t pt-2 space-y-1 text-xs">
+                {(row.original as any)?.pathao_status && (
+                  <div className="flex items-center gap-1">
+                    <span className="font-medium text-gray-600">Status:</span>
+                    <span
+                      className={`px-2 py-1 rounded text-xs font-medium capitalize ${
+                        /deliver/i.test((row.original as any).pathao_status)
+                          ? "bg-green-100 text-green-800"
+                          : /cancel|return|fail/i.test(
+                                (row.original as any).pathao_status,
+                              )
+                            ? "bg-red-100 text-red-800"
+                            : "bg-blue-100 text-blue-800"
+                      }`}
+                    >
+                      {String((row.original as any).pathao_status)
+                        .replace(/^order\./, "")
+                        .replace(/[-_.]/g, " ")}
+                    </span>
+                  </div>
+                )}
+
+                {(row.original as any)?.pathao_consignment_id && (
+                  <div className="flex items-center gap-1">
+                    <span className="font-medium text-gray-600">
+                      Consignment:
+                    </span>
+                    <Link
+                      href={`https://merchant.pathao.com/tracking?consignment_id=${encodeURIComponent(
+                        (row.original as any).pathao_consignment_id,
+                      )}&phone=${encodeURIComponent(
+                        (phone || "").replace(/^\+?88/, ""),
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:text-blue-800 hover:underline font-mono text-xs bg-blue-50 px-1 py-0.5 rounded"
+                    >
+                      {(row.original as any).pathao_consignment_id}
+                    </Link>
+                  </div>
+                )}
+
+                {typeof (row.original as any)?.pathao_delivery_fee ===
+                  "number" && (
+                  <div className="flex items-center gap-1">
+                    <span className="font-medium text-gray-600">
+                      Delivery fee:
+                    </span>
+                    <span className="text-gray-700">
+                      ৳{(row.original as any).pathao_delivery_fee}
+                    </span>
+                  </div>
+                )}
+
+                {(row.original as any)?.pathao_sent_at && (
+                  <div className="flex items-center gap-1">
+                    <span className="font-medium text-gray-600">
+                      Submitted:
+                    </span>
+                    <span className="text-gray-700">
+                      {new Date(
+                        (row.original as any).pathao_sent_at,
+                      ).toLocaleDateString("en-GB", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}{" "}
+                      {new Date(
+                        (row.original as any).pathao_sent_at,
                       ).toLocaleTimeString("en-GB", {
                         hour: "2-digit",
                         minute: "2-digit",

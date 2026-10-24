@@ -30,6 +30,7 @@ import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSet
 import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/deliveryChargeSchema";
 import { headers } from "next/headers";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
+import { autoAssignNewOrder } from "@/features/admin/order-auto-assign/server/autoAssignOrder";
 
 async function generateInvoiceId(): Promise<string> {
   try {
@@ -330,6 +331,11 @@ export async function POST(request: NextRequest) {
 
       await sessionDb.commitTransaction();
       sessionDb.endSession();
+
+      // 👤 Round-robin the new order to an employee enabled for auto-assign.
+      await autoAssignNewOrder(orderId).catch((error) =>
+        console.error("Failed to auto-assign order:", error),
+      );
 
       // Record on the new Order's Employee Activities that it originated
       // from an Incomplete Order - the IncompleteOrder document itself was
