@@ -124,8 +124,10 @@ body {
 
 /* ===== BOTTOM SECTION ===== */
 .bottom-section {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: 1mm;
   margin-top: 2mm;
 }
 
@@ -133,10 +135,12 @@ body {
 .barcode-section {
   font-size: 9px;
   line-height: 1;
+  max-width: 100%;
 }
 
 .barcode-section canvas {
-  max-width: 45mm;
+  max-width: 100%;
+  height: auto;
   margin: 0;
   padding: 0;
   display: block;
@@ -155,6 +159,7 @@ body {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.5mm; /* remove large spacing */
+  min-width: 0;
 }
 .packaging-note {
   font-size: 9px;
@@ -171,7 +176,9 @@ body {
 .total-row {
   display: flex;
   justify-content: space-between;
-  margin: 0.8mm 0;
+  gap: 1mm;
+  margin: 0.3mm 0;
+  white-space: nowrap;
 }
 .cod-amount {
   font-size: 12px;
@@ -324,7 +331,7 @@ document.addEventListener("DOMContentLoaded", function () {
         width: 1,
         height: 25,
         displayValue: false,
-        margin: 0
+        margin: 10
       });
     }
   }
