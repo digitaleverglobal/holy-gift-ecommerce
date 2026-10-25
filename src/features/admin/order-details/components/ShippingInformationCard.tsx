@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/popover";
 import {
   Phone,
+  PhoneCall,
   Mail,
   MapPin,
   User,
@@ -276,9 +277,25 @@ export const ShippingInformationCard = forwardRef<
                 onChange={(e) =>
                   handleInputChange("customer", "phone", e.target.value)
                 }
-                className="pl-10 "
+                className="pl-10 pr-16"
                 placeholder="Enter mobile number"
               />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="absolute right-9 top-1 h-8 w-8 p-0 hover:bg-green-50"
+                onClick={() => {
+                  const phone = (formData.customer.phone || "").replace(
+                    /[^\d+]/g,
+                    ""
+                  );
+                  if (phone) window.open(`tel:${phone}`, "_self");
+                }}
+                disabled={!formData.customer.phone}
+                title="Call customer"
+              >
+                <PhoneCall className="h-3.5 w-3.5 text-green-600" />
+              </Button>
               <Button
                 variant="ghost"
                 size="sm"
