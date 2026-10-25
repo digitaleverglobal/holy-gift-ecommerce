@@ -297,6 +297,7 @@ export default function InvoiceSettings({
                       <SelectItem value="none">None</SelectItem>
                       <SelectItem value="style_1">Style 1</SelectItem>
                       <SelectItem value="style_2">Style 2</SelectItem>
+                      <SelectItem value="style_3">Style 3</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

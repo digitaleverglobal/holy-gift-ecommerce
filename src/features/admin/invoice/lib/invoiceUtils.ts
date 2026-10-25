@@ -2,6 +2,7 @@
 
 import { generateStyle1InvoiceHTML } from "../templates/style_1_Template";
 import { generateStyle2InvoiceHTML } from "../templates/style_2_Template";
+import { generateStyle3InvoiceHTML } from "../templates/style_3_Template";
 import { IInvoiceSettings } from "../types/invoice.types";
 
 export interface IPrintInvoiceData {
@@ -75,6 +76,9 @@ export const generateTemplateHTML = (
           case "style_2":
             singleOrderHTML = generateStyle2InvoiceHTML(order, settings);
             break;
+          case "style_3":
+            singleOrderHTML = generateStyle3InvoiceHTML(order, settings);
+            break;
           default:
             singleOrderHTML = generateStyle1InvoiceHTML(order, settings);
         }
@@ -104,6 +108,11 @@ export const generateTemplateHTML = (
           );
         case "style_2":
           return generateStyle2InvoiceHTML(
+            invoiceData.multiPageOrders[0],
+            settings
+          );
+        case "style_3":
+          return generateStyle3InvoiceHTML(
             invoiceData.multiPageOrders[0],
             settings
           );
@@ -164,6 +173,8 @@ export const generateTemplateHTML = (
       return generateStyle1InvoiceHTML(invoiceData, settings);
     case "style_2":
       return generateStyle2InvoiceHTML(invoiceData, settings);
+    case "style_3":
+      return generateStyle3InvoiceHTML(invoiceData, settings);
     default:
       return generateStyle1InvoiceHTML(invoiceData, settings);
   }

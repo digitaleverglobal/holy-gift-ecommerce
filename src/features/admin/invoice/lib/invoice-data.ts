@@ -31,6 +31,22 @@ export const invoiceTemplates = [
     },
     image: "style_2.png",
   },
+  {
+    id: "style_3",
+    name: "Style 3",
+    description: "75mm square courier label with dual barcodes and COD total",
+    size: "75mm x 75mm",
+    type: "standard",
+    isActive: false,
+    preview: {
+      title: "COURIER LABEL",
+      subtitle: "75mm x 75mm",
+      bgColor: "bg-slate-50",
+      textColor: "text-slate-800",
+      lineColor: "bg-slate-300",
+    },
+    image: "style_3.png",
+  },
 ];
 
 export const sampleInvoiceData = {
