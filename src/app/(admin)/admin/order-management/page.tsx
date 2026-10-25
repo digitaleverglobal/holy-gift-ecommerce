@@ -1,4 +1,5 @@
 import { connectToDatabase } from "@/database/db";
+import { unstable_cache } from "next/cache";
 import { OrderModel } from "@/database/models";
 import OrderPage from "@/features/admin/order-management/orders/components/OrderPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
@@ -130,6 +131,9 @@ async function fetchOrdersData(
 
       // Fetch order status counts over the SAME filtered dataset as the table.
       // The status filter itself is dropped so every tab reports its own count.
+      // Cached for a minute when the courier-rate filter is off: this
+      // aggregation runs on every render of the page (router.refresh() after
+      // most table actions) and the tab counts do not need to be real-time.
       (async () => {
         const countParams = readOrderFilterParams(searchParams);
         delete countParams.ref;
@@ -140,16 +144,15 @@ async function fetchOrdersData(
           role: userRole as string | undefined,
         });
 
-        const { stages, matchStage, customerHydrated } = buildOrderFilterStages(
-          countParams,
-          {
-            ...scope,
-            // Counts fall back to the last 30 days when no range is selected
-            fallbackCreatedAtDays: 30,
-          }
-        );
+        const computeStatusCounts = async () => {
+          const { stages, matchStage, customerHydrated } =
+            buildOrderFilterStages(countParams, {
+              ...scope,
+              // Counts fall back to the last 30 days when no range is selected
+              fallbackCreatedAtDays: 30,
+            });
 
-        const pipeline: any[] = [...stages];
+          const pipeline: any[] = [...stages];
 
         // 🎯 COURIER SUCCESS RATE FILTER
         // Needs an external courier-history call per phone number, so — exactly
@@ -312,6 +315,26 @@ async function fetchOrdersData(
           console.error("Order status count aggregation failed:", err);
           return [];
         }
+        };
+
+        // The courier-rate path phones home to the courier APIs; keep it
+        // uncached so its per-phone results stay as fresh as they are today.
+        const courierRateFilterActive =
+          searchParams.courierSuccessRate &&
+          searchParams.courierSuccessRate !== "All";
+        if (courierRateFilterActive) {
+          return computeStatusCounts();
+        }
+
+        return unstable_cache(
+          computeStatusCounts,
+          [
+            "order-status-counts",
+            JSON.stringify(countParams),
+            JSON.stringify(scope),
+          ],
+          { revalidate: 60 }
+        )();
       })(),
 
       // Fetch invoice settings - with error handling

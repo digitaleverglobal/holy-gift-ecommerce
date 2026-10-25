@@ -643,25 +643,79 @@ export async function GET(req: NextRequest) {
       IncompleteOrderModel.countDocuments(filter),
     ]);
 
-    // Calculate stats from the full result set (all matching documents, not just current page)
-    const allFilteredOrders = await IncompleteOrderModel.find(filter)
-      .lean()
-      .select("unit_price quantity assign_to createdAt duplicate_ip duplicate_phone status notes");
-
-    const totalRevenue = allFilteredOrders.reduce((sum, order) => sum + (order.unit_price || 0) * (order.quantity || 0), 0);
-    const unassigned = allFilteredOrders.filter(order => !order.assign_to).length;
+    // Stats over the whole filtered set, computed inside MongoDB with one
+    // $facet aggregation. This used to fetch every matching document and
+    // reduce them in JavaScript, which made the database do (and ship) the
+    // full work on every page view.
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const newToday = allFilteredOrders.filter(order => new Date(order.createdAt) >= today).length;
-    const duplicateIP = allFilteredOrders.filter(order => order.duplicate_ip).length;
-    const duplicatePhone = allFilteredOrders.filter(order => order.duplicate_phone).length;
+
+    const [statsResult] = await IncompleteOrderModel.aggregate([
+      { $match: filter },
+      {
+        $facet: {
+          totals: [
+            {
+              $group: {
+                _id: null,
+                totalRevenue: {
+                  $sum: {
+                    $multiply: [
+                      { $ifNull: ["$unit_price", 0] },
+                      { $ifNull: ["$quantity", 0] },
+                    ],
+                  },
+                },
+                unassigned: {
+                  $sum: {
+                    // An assigned order has an ObjectId (or truthy value);
+                    // null/missing means unassigned, like the JS `!assign_to`.
+                    $cond: [
+                      { $gt: [{ $ifNull: ["$assign_to", null] }, null] },
+                      0,
+                      1,
+                    ],
+                  },
+                },
+                newToday: {
+                  $sum: { $cond: [{ $gte: ["$createdAt", today] }, 1, 0] },
+                },
+                duplicateIP: {
+                  $sum: { $cond: [{ $eq: ["$duplicate_ip", true] }, 1, 0] },
+                },
+                duplicatePhone: {
+                  $sum: { $cond: [{ $eq: ["$duplicate_phone", true] }, 1, 0] },
+                },
+              },
+            },
+          ],
+          statusBreakdown: [
+            {
+              $group: {
+                _id: { $ifNull: ["$status", "unknown"] },
+                count: { $sum: 1 },
+              },
+            },
+          ],
+        },
+      },
+    ]);
+
+    const totals = statsResult?.totals?.[0];
+    const totalRevenue = totals?.totalRevenue || 0;
+    const unassigned = totals?.unassigned || 0;
+    const newToday = totals?.newToday || 0;
+    const duplicateIP = totals?.duplicateIP || 0;
+    const duplicatePhone = totals?.duplicatePhone || 0;
 
     // Count by status
-    const statusBreakdown = allFilteredOrders.reduce((acc, order) => {
-      const status = order.status || "unknown";
-      acc[status] = (acc[status] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
+    const statusBreakdown = (statsResult?.statusBreakdown || []).reduce(
+      (acc: Record<string, number>, item: { _id?: string; count: number }) => {
+        acc[item._id || "unknown"] = item.count;
+        return acc;
+      },
+      {} as Record<string, number>
+    );
 
     // ⚡ COURIER HISTORY MOVED TO FRONTEND
     // Courier history is now fetched on the frontend for better performance

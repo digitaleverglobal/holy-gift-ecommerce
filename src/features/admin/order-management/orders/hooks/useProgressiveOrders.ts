@@ -3,6 +3,32 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { OrderDetailsProps } from "../types";
 import { loadOrderDetails } from "../utils/loadOrderDetails";
 
+// Reconcile a fresh server list with previously loaded detail rows: summary
+// fields come from the fresh list, heavy fields (items, staff notes...) stay
+// from the cache so a refresh does not re-request details already on screen.
+// Summary stubs carry `items: []`, so a cached items array means the full
+// details for that order are already here.
+function mergeSourceRows(
+  source: OrderDetailsProps[],
+  cachedRows: Record<string, OrderDetailsProps>,
+): Record<string, OrderDetailsProps> {
+  const rows: Record<string, OrderDetailsProps> = {};
+  for (const stub of source) {
+    const cached = cachedRows[stub._id];
+    if (!cached) {
+      rows[stub._id] = stub;
+      continue;
+    }
+    const hasDetails = Array.isArray(cached.items);
+    rows[stub._id] = {
+      ...cached,
+      ...stub,
+      ...(hasDetails ? { items: cached.items, details_pending: false } : {}),
+    };
+  }
+  return rows;
+}
+
 export function useProgressiveOrders(source: OrderDetailsProps[]) {
   const [visibleIds, setVisibleIds] = useState<string[]>([]);
   const [revision, setRevision] = useState(0);
@@ -11,9 +37,14 @@ export function useProgressiveOrders(source: OrderDetailsProps[]) {
     rows: Record<string, OrderDetailsProps>;
   }>({ source, rows: {} });
   const [error, setError] = useState("");
-  useEffect(() => {
-    setState({ source, rows: {} });
-  }, [source]);
+  // Render-phase adjustment (React re-renders before effects run, so the
+  // batched detail fetch below never sees half-merged rows). Merging instead
+  // of wiping keeps loaded details alive across server refreshes — previously
+  // every router.refresh() threw the cache away and re-fetched all visible
+  // rows, which was a large part of the database load on this page.
+  if (state.source !== source) {
+    setState({ source, rows: mergeSourceRows(source, state.rows) });
+  }
   const lifetime = useMemo(
     () => ({ controller: new AbortController() }),
     [source],
@@ -23,7 +54,8 @@ export function useProgressiveOrders(source: OrderDetailsProps[]) {
       lifetime.controller = new AbortController();
     return () => lifetime.controller.abort();
   }, [lifetime]);
-  const rows = state.source === source ? state.rows : {};
+  const rows =
+    state.source === source ? state.rows : mergeSourceRows(source, state.rows);
   const data = useMemo(
     () => source.map((row) => rows[row._id] || row),
     [source, rows],
