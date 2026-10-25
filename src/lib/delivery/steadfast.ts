@@ -38,6 +38,15 @@ export interface SteadfastResponse {
   errors?: Record<string, string[]>;
 }
 
+/** Response of GET /get_status/data/{consignment_id} (status check API). */
+export interface SteadfastStatusResponse {
+  status?: string;
+  cod_amount?: number;
+  delivery_charge?: number;
+  updated_at?: string;
+  message?: string;
+}
+
 export class SteadfastService {
   // Base URLs to try
   private static readonly BASE_URLS = [
@@ -306,6 +315,30 @@ export class SteadfastService {
     }
 
     throw lastError;
+  }
+
+  /**
+   * Current status of one consignment, used by the courier status sync for
+   * orders whose webhook events never arrived. Mirrors the statuses the
+   * Steadfast webhook delivers (pending, delivered, returned, ...).
+   */
+  async checkStatus(consignmentId: number | string): Promise<SteadfastStatusResponse> {
+    const response = await this.retryWithBackoff(async () =>
+      axios.get<SteadfastStatusResponse>(
+        `${SteadfastService.BASE_URL}/get_status/data/${consignmentId}`,
+        {
+          headers: this.getAuthHeaders(),
+          timeout: 30000,
+          maxRedirects: 5,
+        }
+      )
+    );
+    if (!response.data?.status) {
+      throw new Error(
+        response.data?.message || "Steadfast did not return a status"
+      );
+    }
+    return response.data;
   }
 
   /**

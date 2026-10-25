@@ -18,8 +18,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { useSession } from "next-auth/react";
 import { OrderFormData } from "../types/order-form";
 import { CouponSelector } from "./CouponSelector";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { useUserPermissionsStore } from "@/store/user-permission-store";
 
 interface OrderSummaryCardProps {
   register: UseFormRegister<OrderFormData>;
@@ -38,6 +41,14 @@ export default function OrderSummaryCard({
   calculateTotals,
   fieldsLength,
 }: OrderSummaryCardProps) {
+  // Applying an order-level discount needs ORDER_DISCOUNT_OPTION, same code
+  // the discount-request flow is keyed on. Superadmin bypasses.
+  const { data: session } = useSession();
+  const { permissionsMap } = useUserPermissionsStore();
+  const canApplyDiscount =
+    session?.user?.role === "superadmin" ||
+    permissionsMap[PERMISSIONS.ORDER.DISCOUNT_OPTION] === true;
+
   return (
     <Card>
       <CardHeader>
@@ -97,6 +108,7 @@ export default function OrderSummaryCard({
                   min="0"
                   placeholder="0"
                   className="mt-1"
+                  disabled={!canApplyDiscount}
                   {...register("discountAmount", {
                     valueAsNumber: true,
                     onChange: () => calculateTotals(),
@@ -105,6 +117,11 @@ export default function OrderSummaryCard({
                 {errors.discountAmount && (
                   <p className="text-sm text-destructive mt-1">
                     {errors.discountAmount.message}
+                  </p>
+                )}
+                {!canApplyDiscount && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    You don't have permission to apply a discount
                   </p>
                 )}
               </div>
@@ -116,8 +133,12 @@ export default function OrderSummaryCard({
                     calculateTotals();
                   }}
                   defaultValue={watch("discountType")}
+                  disabled={!canApplyDiscount}
                 >
-                  <SelectTrigger className="mt-1 w-full">
+                  <SelectTrigger
+                    className="mt-1 w-full"
+                    disabled={!canApplyDiscount}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

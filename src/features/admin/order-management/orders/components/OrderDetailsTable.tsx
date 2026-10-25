@@ -65,7 +65,7 @@ import {
   getSteadfastAccounts,
 } from "@/features/admin/order-details/actions/sendToSteadFast";
 import { sendBulkToSteadFast } from "@/features/admin/order-details/actions/sendToSteadFastBulk";
-import { Download } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
 import { copyWithFeedback } from "@/utils/copyUtils";
 import { getLastPackagingNoteForInvoice } from "@/features/admin/invoice/server/getLastPackagingNoteForInvoice";
 import { CourierHistoryDisplay } from "./CourierHistoryDisplay";
@@ -140,6 +140,7 @@ export function OrderDetailsTable({
   const [selectedStatusForChange, setSelectedStatusForChange] =
     useState<string>("");
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isSyncingCourier, setIsSyncingCourier] = useState(false);
   const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
   // New SSE-based dialog state
   const [isSteadfastDialogOpen, setIsSteadfastDialogOpen] = useState(false);
@@ -912,6 +913,84 @@ export function OrderDetailsTable({
       );
     } finally {
       setIsUpdatingStatus(false);
+    }
+  };
+
+  // Bulk courier status sync: re-read each selected order's live status from
+  // Pathao/Steadfast and apply missed webhook transitions.
+  const handleSyncCourierStatus = async () => {
+    if (selectedRows.length === 0) {
+      toast.error("Please select at least one order to sync");
+      return;
+    }
+
+    try {
+      setIsSyncingCourier(true);
+
+      const response = await fetch("/api/admin/orders/courier-sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_ids: selectedRows.map((order) => order._id),
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to sync courier status");
+      }
+
+      const results: Array<{
+        invoiceId: string;
+        previousOrderStatus?: string;
+        newOrderStatus?: string;
+        skipped?: string;
+        error?: string;
+      }> = result.data?.results || [];
+
+      const updated = results.filter((r) => r.newOrderStatus);
+      const failed = results.filter((r) => r.error);
+      const skippedCount = results.filter((r) => r.skipped).length;
+
+      if (updated.length > 0) {
+        const detail = updated
+          .slice(0, 5)
+          .map(
+            (r) =>
+              `${r.invoiceId}: ${r.previousOrderStatus} → ${r.newOrderStatus}`
+          )
+          .join("\n");
+        const extra =
+          updated.length > 5 ? `\n...and ${updated.length - 5} more` : "";
+        toast.success(
+          `Synced ${updated.length} order(s) with the courier:\n${detail}${extra}`,
+          { duration: 8000 }
+        );
+      } else if (failed.length === 0) {
+        toast.info(
+          `No changes found — ${skippedCount} order(s) already match the courier panel`
+        );
+      }
+
+      if (failed.length > 0) {
+        toast.error(
+          `${failed.length} order(s) failed to sync: ${failed[0].error}`,
+          { duration: 6000 }
+        );
+      }
+
+      if (updated.length > 0) {
+        setSelectedRows([]);
+        router.refresh();
+      }
+    } catch (error) {
+      console.error("Error syncing courier status:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Failed to sync courier status"
+      );
+    } finally {
+      setIsSyncingCourier(false);
     }
   };
 
@@ -2259,6 +2338,34 @@ Due: ${row.original.due_amount}
               </div>
             </StrictUserPermissionsWrapper>
           )}
+
+          {/* Courier Status Sync Section - catch orders up with the courier
+              panel when webhook events were missed */}
+          <StrictUserPermissionsWrapper
+            permission={PERMISSIONS.ORDER.BULK_UPDATE_STATUS}
+          >
+            <div>
+              <h5 className="text-md mt-5 text-[#333333] font-semibold mb-2">
+                Sync Courier Status
+              </h5>
+              <p className="text-xs text-gray-500 mb-2 max-w-[260px]">
+                Re-check selected orders against Pathao/Steadfast and apply any
+                status updates the webhook missed.
+              </p>
+              <Button
+                onClick={handleSyncCourierStatus}
+                disabled={selectedRows.length === 0 || isSyncingCourier}
+                className="bg-slate-700 hover:bg-slate-800 mt-2 text-white flex items-center gap-2"
+              >
+                <RefreshCw
+                  className={cn("h-4 w-4", isSyncingCourier && "animate-spin")}
+                />
+                {isSyncingCourier
+                  ? "Syncing..."
+                  : `Sync Courier Status (${selectedRows.length})`}
+              </Button>
+            </div>
+          </StrictUserPermissionsWrapper>
 
           {/* Send to Steadfast Section - Only show when in confirmed tab or viewing confirmed orders */}
           {query.ref === "confirmed" && (

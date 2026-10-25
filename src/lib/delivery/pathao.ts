@@ -63,6 +63,20 @@ export interface PathaoCreatedOrder {
 }
 
 /**
+ * Shape of GET /aladdin/api/v1/orders/{consignment_id}. Only the fields the
+ * status sync needs are typed; Pathao returns more.
+ */
+export interface PathaoOrderInfo {
+  consignment_id: string;
+  order_status?: string;
+  updated_at?: string;
+  delivery_fee?: number;
+  collected_amount?: number;
+  invoice_id?: string;
+  reason?: string;
+}
+
+/**
  * `uncertain` is true when Pathao may have created the parcel even though we
  * did not get a usable answer (timeout, network error, 5xx). The caller must
  * not let the order be resent immediately in that case.
@@ -331,6 +345,27 @@ export class PathaoService {
         response?.message || "Pathao did not return a consignment ID",
         502,
         true,
+      );
+    }
+    return response.data;
+  }
+
+  /**
+   * Fetches the current state of one parcel, used by the courier status sync
+   * for orders whose webhook events never arrived.
+   */
+  async getOrder(consignmentId: string): Promise<PathaoOrderInfo> {
+    const response = await this.authorizedGet<{
+      code?: number;
+      message?: string;
+      type?: string;
+      data?: PathaoOrderInfo;
+    }>(`/aladdin/api/v1/orders/${encodeURIComponent(consignmentId)}`);
+    if (!response?.data?.consignment_id && !response?.data?.order_status) {
+      throw new PathaoApiError(
+        response?.message || "Pathao did not return order information",
+        502,
+        false,
       );
     }
     return response.data;
