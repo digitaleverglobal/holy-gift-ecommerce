@@ -262,6 +262,26 @@ export async function POST(request: NextRequest) {
         countdown_duration:
           (formData.get("countdown_duration") as string) || "",
       };
+
+      // Optional gift/bonus product (sent as a JSON string)
+      const rawGiftProduct = formData.get("gift_product");
+      if (
+        rawGiftProduct &&
+        typeof rawGiftProduct === "string" &&
+        rawGiftProduct.trim()
+      ) {
+        try {
+          const parsedGift = JSON.parse(rawGiftProduct);
+          if (parsedGift && parsedGift.variant_id) {
+            campaignData.gift_product = {
+              variant_id: parsedGift.variant_id,
+              price: parseFloat(parsedGift.price) || 0,
+            };
+          }
+        } catch {
+          // Ignore malformed gift payloads
+        }
+      }
     } else {
       // Handle JSON request (backward compatibility)
       campaignData = await validateRequestBody(request, createCampaignSchema);

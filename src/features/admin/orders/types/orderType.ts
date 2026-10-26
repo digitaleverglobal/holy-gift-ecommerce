@@ -108,6 +108,8 @@ export interface IOrderItem {
   is_spin_reward_item?: boolean;
   spin_reward_discount?: number;
   spin_reward_free_quantity?: number;
+  // 🎁 Campaign gift — bonus product line added with a campaign order
+  is_campaign_gift?: boolean;
   // 🔹 Return tracking
   return_quantity?: number;
   return_reason?: string;

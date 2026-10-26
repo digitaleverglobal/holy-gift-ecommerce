@@ -210,7 +210,13 @@ function CampaignSkeleton() {
   );
 }
 
-function ProductCard({ product }: { product: HomeCampaignProduct }) {
+function ProductCard({
+  product,
+  campaignSlug,
+}: {
+  product: HomeCampaignProduct;
+  campaignSlug?: string;
+}) {
   const getDiscountPercentage = (regular: number, special?: number) => {
     if (!special || special >= regular) return 0;
     return Math.round(((regular - special) / regular) * 100);
@@ -221,12 +227,14 @@ function ProductCard({ product }: { product: HomeCampaignProduct }) {
     product.variant_price.special
   );
 
-  // Determine the correct URL path
-  // Default to regular products route if is_campaigned_product is undefined or false
+  // Determine the correct URL path — prefer the campaign landing page,
+  // matching the admin panel's preview URL (/campaign/{slug}).
   const isCampaignedProduct = Boolean(product.product.is_campaigned_product);
-  const productUrl = isCampaignedProduct
-    ? `/product/${product.product.slug}`
-    : `/products/${product.product.slug}`;
+  const productUrl = campaignSlug
+    ? `/campaign/${campaignSlug}`
+    : isCampaignedProduct
+      ? `/product/${product.product.slug}`
+      : `/products/${product.product.slug}`;
 
   return (
     <div className="group">
@@ -535,7 +543,7 @@ function CampaignCard({
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.2 + 0.9 + productIndex * 0.1 }}
                 >
-                  <ProductCard product={product} />
+                  <ProductCard product={product} campaignSlug={campaign.slug} />
                 </motion.div>
               ))}
             </div>

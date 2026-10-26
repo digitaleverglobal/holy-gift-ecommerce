@@ -91,6 +91,12 @@ export async function POST(request: NextRequest) {
       formData.delete("image_file");
     }
 
+    // Extract banner image file (hero banner for /categories/[slug])
+    const bannerImageFile = formData.get("banner_image_file") as File | null;
+    if (bannerImageFile) {
+      formData.delete("banner_image_file");
+    }
+
     // Build category data from remaining form fields
     const categoryData: any = {};
     formData.forEach((value, key) => {
@@ -122,6 +128,22 @@ export async function POST(request: NextRequest) {
 
       // Store relative path in database
       categoryData.image_url = uploadResult.relativePath;
+    }
+
+    // Upload banner image if provided
+    if (bannerImageFile && bannerImageFile.size > 0) {
+      const uploadResult = await uploadToSpaces({
+        file: bannerImageFile,
+        folderName: "categories/banners",
+      });
+
+      if (!uploadResult.success) {
+        throw new BadRequestError(
+          `Failed to upload banner image: ${uploadResult.error}`
+        );
+      }
+
+      categoryData.banner_image = uploadResult.relativePath;
     }
 
     // Create category using Mongoose model

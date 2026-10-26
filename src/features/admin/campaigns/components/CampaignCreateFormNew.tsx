@@ -40,6 +40,7 @@ import {
   Eye,
   Copy,
   Check,
+  Gift,
 } from "lucide-react";
 
 import {
@@ -86,6 +87,12 @@ export default function CreateCampaignPage() {
     []
   );
   const [showProductSearch, setShowProductSearch] = useState(false);
+  // Optional gift/bonus product included with any campaign purchase
+  const [giftProduct, setGiftProduct] = useState<{
+    product: ProductVariant;
+    price: string;
+  } | null>(null);
+  const [showGiftSearch, setShowGiftSearch] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [slugCopied, setSlugCopied] = useState(false);
 
@@ -318,6 +325,17 @@ export default function CreateCampaignPage() {
       return;
     }
 
+    // Validate the gift product price if a gift is configured
+    if (
+      giftProduct &&
+      (giftProduct.price.trim() === "" ||
+        isNaN(parseFloat(giftProduct.price)) ||
+        parseFloat(giftProduct.price) < 0)
+    ) {
+      toast.error("Please provide a valid gift product price");
+      return;
+    }
+
     // Validate gallery sections - if section exists, it must have titles and images
     if (gallerySections.length > 0) {
       const galleryErrors: string[] = [];
@@ -398,6 +416,17 @@ export default function CreateCampaignPage() {
       selectedProducts.forEach((p) => {
         formData.append("product_variants", p._id);
       });
+
+      // Add gift/bonus product if configured
+      if (giftProduct) {
+        formData.append(
+          "gift_product",
+          JSON.stringify({
+            variant_id: giftProduct.product._id,
+            price: parseFloat(giftProduct.price) || 0,
+          }),
+        );
+      }
 
       // Add cover images if cover_content_type is "images"
       if (data.cover_content_type === "images") {
@@ -1488,6 +1517,101 @@ export default function CreateCampaignPage() {
                   )}
                 </CardContent>
               </Card>
+
+              {/* Gift Product (Bonus) */}
+              <Card className="border-2 border-amber-100 dark:border-amber-900">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <span className="flex items-center gap-2">
+                      <Gift className="h-5 w-5 text-amber-600" />
+                      Gift Product (Bonus)
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowGiftSearch(true)}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      {giftProduct ? "Change Gift" : "Add Gift"}
+                    </Button>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {giftProduct ? (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between p-3 border rounded-lg">
+                        <div className="flex items-center gap-3">
+                          {giftProduct.product.product_id.images &&
+                            giftProduct.product.product_id.images.length >
+                              0 && (
+                              <img
+                                src={getFullUrl(
+                                  giftProduct.product.product_id.images[0],
+                                )}
+                                alt={giftProduct.product.product_id.title}
+                                className="w-10 h-10 object-cover rounded"
+                              />
+                            )}
+                          <div>
+                            <p className="font-medium text-sm">
+                              {giftProduct.product.product_id.title}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              SKU: {giftProduct.product.SKU}
+                            </p>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setGiftProduct(null)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="gift_price">
+                          Gift Price (৳) <span className="text-red-500">*</span>
+                        </Label>
+                        <Input
+                          id="gift_price"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={giftProduct.price}
+                          onChange={(e) =>
+                            setGiftProduct((prev) =>
+                              prev
+                                ? { ...prev, price: e.target.value }
+                                : prev,
+                            )
+                          }
+                          placeholder="0.00"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          The customer pays this price — the gift is added
+                          automatically with whichever campaign product they
+                          choose.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-6">
+                      <Gift className="mx-auto h-10 w-10 text-gray-400 mb-3" />
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        No gift product selected
+                      </p>
+                      <p className="text-xs text-gray-400 dark:text-gray-500">
+                        Optional: a bonus product added to the order at a
+                        special minimum price, no matter which campaign product
+                        the customer buys.
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </div>
           </div>
 
@@ -1519,6 +1643,17 @@ export default function CreateCampaignPage() {
           onSelectMultiple={handleProductsSelect}
           onClose={() => setShowProductSearch(false)}
           isBulkMode={true}
+        />
+      )}
+
+      {/* Gift Product Search Modal */}
+      {showGiftSearch && (
+        <ProductSearch
+          onSelect={(product) => {
+            setGiftProduct({ product, price: "" });
+            setShowGiftSearch(false);
+          }}
+          onClose={() => setShowGiftSearch(false)}
         />
       )}
     </div>

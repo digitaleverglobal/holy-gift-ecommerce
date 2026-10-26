@@ -36,6 +36,8 @@ const productValidationSchema = z
     partial_payment_amount: z.string().optional(),
     is_add_to_cart: z.boolean().optional(),
     free_delivery_eligible: z.boolean().optional(),
+    delivery_charge_inside_dhaka: z.string().optional(),
+    delivery_charge_outside_dhaka: z.string().optional(),
     combo_items: z
       .array(
         z.object({
@@ -126,6 +128,16 @@ export const createProductSchema = z
       .optional(),
     is_add_to_cart: z.boolean().optional().default(false),
     free_delivery_eligible: z.boolean().optional().default(false),
+    delivery_charge_inside_dhaka: z
+      .number()
+      .min(0, "Inside Dhaka delivery charge must be at least 0")
+      .nullable()
+      .optional(),
+    delivery_charge_outside_dhaka: z
+      .number()
+      .min(0, "Outside Dhaka delivery charge must be at least 0")
+      .nullable()
+      .optional(),
   })
   .refine(
     (data) => {
@@ -213,6 +225,16 @@ const baseUpdateSchema = z
       .optional(),
     is_add_to_cart: z.boolean().optional(),
     free_delivery_eligible: z.boolean().optional(),
+    delivery_charge_inside_dhaka: z
+      .number()
+      .min(0, "Inside Dhaka delivery charge must be at least 0")
+      .nullable()
+      .optional(),
+    delivery_charge_outside_dhaka: z
+      .number()
+      .min(0, "Outside Dhaka delivery charge must be at least 0")
+      .nullable()
+      .optional(),
   })
   .refine(
     (data) => {

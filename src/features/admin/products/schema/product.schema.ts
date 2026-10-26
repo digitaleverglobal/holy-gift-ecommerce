@@ -32,6 +32,8 @@ export interface IProduct extends Document {
   partial_payment_amount?: number;
   is_add_to_cart: boolean;
   free_delivery_eligible: boolean;
+  delivery_charge_inside_dhaka?: number | null;
+  delivery_charge_outside_dhaka?: number | null;
   offer_products?: IOfferProduct;
   created_at: Date;
   updated_at: Date;
@@ -173,6 +175,20 @@ const productSchema = new Schema<IProduct>(
     free_delivery_eligible: {
       type: Boolean,
       default: false,
+    },
+    // Per-product delivery charges (inside/outside Dhaka). When set, they
+    // compete with the global DeliveryCharge amounts at checkout — the
+    // highest value wins (see calculateFreeDeliveryQuote). null = inherit
+    // the global charge for that location.
+    delivery_charge_inside_dhaka: {
+      type: Number,
+      min: [0, "Inside Dhaka delivery charge must be at least 0"],
+      default: null,
+    },
+    delivery_charge_outside_dhaka: {
+      type: Number,
+      min: [0, "Outside Dhaka delivery charge must be at least 0"],
+      default: null,
     },
     offer_products: {
       title: {

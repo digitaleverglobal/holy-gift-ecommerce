@@ -6,6 +6,10 @@ export type ICategory = {
   short_description?: string;
   description?: string;
   image_url?: string;
+  // Hero banner for /categories/[slug]
+  banner_image?: string | null;
+  banner_title?: string | null;
+  banner_subtitle?: string | null;
   createdAt?: string;
   updatedAt?: string;
   productCount?: number;

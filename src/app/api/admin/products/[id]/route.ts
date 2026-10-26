@@ -140,6 +140,20 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         return;
       }
 
+      // Per-product delivery charges — an empty string clears the override
+      // (null = inherit the global charge).
+      if (
+        key === "delivery_charge_inside_dhaka" ||
+        key === "delivery_charge_outside_dhaka"
+      ) {
+        if (value === undefined || value === null || value === "") {
+          updateData[key] = null;
+        } else if (!isNaN(parseFloat(value as string))) {
+          updateData[key] = parseFloat(value as string);
+        }
+        return;
+      }
+
       // Skip empty values except for specific fields
       if (value === undefined || value === null || value === "") return;
 

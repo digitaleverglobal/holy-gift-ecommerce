@@ -347,6 +347,19 @@ export async function POST(request: NextRequest) {
         key === "partial_payment_amount"
       ) {
         productData[key] = value ? parseFloat(value as string) : undefined;
+      } else if (
+        key === "delivery_charge_inside_dhaka" ||
+        key === "delivery_charge_outside_dhaka"
+      ) {
+        // Optional per-product delivery charge — empty means "inherit the
+        // global charge", stored as null.
+        productData[key] =
+          value !== undefined &&
+          value !== null &&
+          String(value).trim() !== "" &&
+          !isNaN(parseFloat(value as string))
+            ? parseFloat(value as string)
+            : null;
       } else if (key === "combo_items") {
         // Parse JSON array for combo items
         try {

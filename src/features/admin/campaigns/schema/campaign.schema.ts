@@ -197,6 +197,24 @@ const campaignSchema = new Schema<ICampaign>(
         message: "At least one product variant is required",
       },
     },
+    // Optional gift/bonus product — added to the order at `price` no matter
+    // which campaign product the customer picks (see /api/order).
+    gift_product: {
+      type: {
+        variant_id: {
+          type: Schema.Types.ObjectId,
+          ref: "ProductVariant",
+          required: [true, "Gift product variant is required"],
+        },
+        price: {
+          type: Number,
+          required: [true, "Gift product price is required"],
+          min: [0, "Gift product price cannot be negative"],
+        },
+      },
+      default: null,
+      _id: false,
+    },
     status: {
       type: String,
       enum: {

@@ -182,7 +182,11 @@ export default async function CampaignPage({ params }: CampaignPageProps) {
   return (
     <div className="min-h-screen bg-[url('/bg1.jpg')] bg-no-repeat bg-cover">
       <main className="pb-4 bg-white/85">
-        <ProductLanding product={product} campaignData={campaignData as any} />
+        <ProductLanding
+          product={product}
+          campaignData={campaignData as any}
+          enableCampaignGift
+        />
       </main>
     </div>
   );

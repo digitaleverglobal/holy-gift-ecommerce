@@ -59,6 +59,14 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
           select: "title images category_id",
         },
       })
+      .populate({
+        path: "gift_product.variant_id",
+        select: "SKU regular_price special_price product_id",
+        populate: {
+          path: "product_id",
+          select: "title images slug",
+        },
+      })
       .lean();
 
     if (!campaign) {
@@ -308,7 +316,29 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         status: formData.get("status") || "active",
         countdown_duration:
           (formData.get("countdown_duration") as string) || "",
+        gift_product: null,
       };
+
+      // Optional gift/bonus product (sent as a JSON string). Always assign
+      // (null when cleared) so removing the gift on edit works.
+      const rawGiftProduct = formData.get("gift_product");
+      if (
+        rawGiftProduct &&
+        typeof rawGiftProduct === "string" &&
+        rawGiftProduct.trim()
+      ) {
+        try {
+          const parsedGift = JSON.parse(rawGiftProduct);
+          if (parsedGift && parsedGift.variant_id) {
+            updateData.gift_product = {
+              variant_id: parsedGift.variant_id,
+              price: parseFloat(parsedGift.price) || 0,
+            };
+          }
+        } catch {
+          // Ignore malformed gift payloads
+        }
+      }
     } else {
       // Handle JSON request (backward compatibility)
       updateData = await validateRequestBody(request, updateCampaignSchema);

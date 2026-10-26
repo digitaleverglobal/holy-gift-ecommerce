@@ -57,6 +57,7 @@ export function OrderForm({
   onQuantityChange,
   campaign,
   selectedCampaignProduct,
+  campaignGift,
   currentProductSlug,
   onCampaignProductSelect,
   // Coupon props
@@ -74,6 +75,7 @@ export function OrderForm({
   onRemoveOffer,
   offerDiscountAmount,
   currentProductId,
+  onDeliveryAmountChange,
   // Spin & Win reward (server-evaluated)
   spinReward,
   // Product payment configuration
@@ -97,6 +99,7 @@ export function OrderForm({
     is_free_delivery: boolean;
     free_delivery_reason: "product" | "cart_total" | null;
     amount_remaining: number;
+    delivery_charges?: Record<"inside_dhaka" | "outside_dhaka", number>;
   } | null>(null);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [availableThanas, setAvailableThanas] = useState<string[]>([]);
@@ -180,10 +183,25 @@ export function OrderForm({
           product_variant_id: item.product_variant_id,
           quantity: item.quantity,
         }))
-      : currentProductId
-        ? [{ product_id: currentProductId, quantity }]
-        : [];
+      : selectedCampaignProduct
+        ? // Campaign page: the quote must price the SELECTED campaign
+          // product (by variant), not the page's product, so its
+          // per-product delivery charge is applied.
+          [{ product_variant_id: selectedCampaignProduct.variant_id, quantity }]
+        : currentProductId
+          ? [{ product_id: currentProductId, quantity }]
+          : [];
     if (items.length === 0) return;
+
+    // 🎁 The campaign gift is part of the checkout — the quote must price
+    // it at the gift price and know which campaign it belongs to.
+    if (campaignGift) {
+      items.push({
+        product_id: undefined as any,
+        product_variant_id: campaignGift.variant_id,
+        quantity: 1,
+      });
+    }
 
     const controller = new AbortController();
     const timer = setTimeout(async () => {
@@ -194,9 +212,11 @@ export function OrderForm({
           body: JSON.stringify({
             items,
             delivery_location: orderForm.courierOption,
+            campaign_id: campaignGift?.campaign_id,
             discounted_subtotal: Math.max(
               0,
-              totalPrice -
+              totalPrice +
+                (campaignGift?.price || 0) -
                 Number(appliedCoupon?.discount_amount || 0) -
                 (appliedOffer?.offer_type === "free_delivery"
                   ? 0
@@ -220,12 +240,14 @@ export function OrderForm({
   }, [
     appliedCoupon?.discount_amount,
     appliedOffer?.offer_type,
+    campaignGift,
     cartItems,
     currentProductId,
     isCheckoutMode,
     offerDiscountAmount,
     orderForm.courierOption,
     quantity,
+    selectedCampaignProduct,
     totalPrice,
   ]);
 
@@ -240,10 +262,16 @@ export function OrderForm({
   );
 
   const selectedDeliveryAmount = useMemo(() => {
+    // Prefer the server-resolved charge (global vs per-product, highest
+    // wins) from the quote; fall back to the global charge amount.
+    const resolved =
+      freeDeliveryQuote?.delivery_charges?.[
+        orderForm.courierOption as "inside_dhaka" | "outside_dhaka"
+      ];
     const match = deliveryOptions.find(
       (d) => d.location === orderForm.courierOption,
     );
-    const baseAmount = match ? match.amount : 0;
+    const baseAmount = resolved ?? (match ? match.amount : 0);
     // If free delivery offer is applied, delivery is free
     if (
       appliedOffer?.offer_type === "free_delivery" ||
@@ -262,8 +290,9 @@ export function OrderForm({
   ]);
 
   // Calculate effective subtotal after coupon and offer discounts
+  // (🎁 the campaign gift price is part of what the customer pays)
   const effectiveSubtotal = useMemo(() => {
-    let subtotal = totalPrice;
+    let subtotal = totalPrice + (campaignGift?.price || 0);
 
     // Apply coupon discount
     if (appliedCoupon && appliedCoupon.discount_amount) {
@@ -282,6 +311,7 @@ export function OrderForm({
     return Math.max(0, subtotal);
   }, [
     totalPrice,
+    campaignGift,
     appliedCoupon,
     appliedOffer,
     offerDiscountAmount,
@@ -291,6 +321,12 @@ export function OrderForm({
   const totalWithDelivery = useMemo(() => {
     return effectiveSubtotal + selectedDeliveryAmount;
   }, [effectiveSubtotal, selectedDeliveryAmount]);
+
+  // Report the effective delivery charge to the host page (order summary,
+  // analytics) so it always matches what this form displays.
+  useEffect(() => {
+    onDeliveryAmountChange?.(selectedDeliveryAmount);
+  }, [selectedDeliveryAmount, onDeliveryAmountChange]);
 
   // Calculate the correct final total including delivery
   const calculatedFinalTotal = useMemo(() => {
@@ -803,7 +839,10 @@ export function OrderForm({
                             : "Outside Dhaka"}
                         </span>
                         <span className="font-semibold text-blue-600">
-                          ৳{opt.amount}
+                          ৳
+                          {freeDeliveryQuote?.delivery_charges?.[
+                            opt.location as "inside_dhaka" | "outside_dhaka"
+                          ] ?? opt.amount}
                         </span>
                       </Label>
                     </div>
@@ -1084,11 +1123,46 @@ export function OrderForm({
                   </div>
                 )}
 
+                {/* 🎁 Campaign gift product — fixed bonus, cannot be removed */}
+                {campaignGift && (
+                  <div className="flex gap-2 p-2 border border-amber-200 rounded-lg bg-amber-50">
+                    <div className="relative w-12 h-12 rounded bg-white flex-shrink-0 overflow-hidden">
+                      {campaignGift.image ? (
+                        <Image
+                          src={getFullUrl(campaignGift.image)}
+                          alt={campaignGift.title}
+                          fill
+                          className="object-cover rounded"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-amber-500">
+                          <Gift className="w-5 h-5" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-medium text-xs line-clamp-1 flex items-center gap-1">
+                        <Gift className="w-3 h-3 text-amber-600" />
+                        {campaignGift.title}
+                      </h4>
+                      <p className="text-[10px] uppercase tracking-wide text-amber-700 font-semibold">
+                        Campaign Gift
+                      </p>
+                      <div className="flex items-center justify-between mt-1">
+                        <span className="text-xs text-gray-600">Qty: 1</span>
+                        <span className="font-semibold text-xs">
+                          {formatPrice(campaignGift.price)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-3">
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Subtotal:</span>
                     <span className="font-medium text-gray-900">
-                      {formatPrice(totalPrice)}
+                      {formatPrice(totalPrice + (campaignGift?.price || 0))}
                     </span>
                   </div>
 

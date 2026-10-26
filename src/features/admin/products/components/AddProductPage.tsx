@@ -109,6 +109,8 @@ export default function AddProductPage({
       partial_payment_amount: "",
       is_add_to_cart: false,
       free_delivery_eligible: false,
+      delivery_charge_inside_dhaka: "",
+      delivery_charge_outside_dhaka: "",
       combo_items: [],
     },
   });
@@ -883,6 +885,60 @@ export default function AddProductPage({
                               {...field}
                             />
                           </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2 items-start">
+                    <FormField
+                      control={form.control}
+                      name="delivery_charge_inside_dhaka"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Delivery Charge — Inside Dhaka (৳)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="Global charge"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Leave empty to use the global shipping charge. At
+                            checkout the highest charge (this product vs
+                            global) applies.
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="delivery_charge_outside_dhaka"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>
+                            Delivery Charge — Outside Dhaka (৳)
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="Global charge"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Leave empty to use the global shipping charge. At
+                            checkout the highest charge (this product vs
+                            global) applies.
+                          </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}

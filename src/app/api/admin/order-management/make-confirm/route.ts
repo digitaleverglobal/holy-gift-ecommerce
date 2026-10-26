@@ -27,7 +27,7 @@ import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGate
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { StatusCodes } from "http-status-codes";
 import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
-import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/deliveryChargeSchema";
+import { resolveDeliveryChargeForVariants } from "@/lib/delivery/freeDelivery";
 import { headers } from "next/headers";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { autoAssignNewOrder } from "@/features/admin/order-auto-assign/server/autoAssignOrder";
@@ -200,16 +200,14 @@ export async function POST(request: NextRequest) {
       0
     );
 
-    // Resolve the delivery charge from DB based on the selected delivery option
+    // Resolve the delivery charge from DB based on the selected delivery
+    // option, applying per-product overrides (highest wins)
     let shippingCharge = 0;
     if (reqBody.courierOption) {
-      const deliveryCharge = await DeliveryChargeModel.findOne({
-        location: reqBody.courierOption,
-        status: "active",
-      });
-      if (deliveryCharge) {
-        shippingCharge = deliveryCharge.amount;
-      }
+      shippingCharge = await resolveDeliveryChargeForVariants(
+        variantIds,
+        reqBody.courierOption,
+      );
     }
     // Fallback to client-sent shipping if the delivery option lookup failed
     if (!shippingCharge) {

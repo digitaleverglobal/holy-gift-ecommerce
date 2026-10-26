@@ -35,6 +35,7 @@ export interface HomeCampaignProduct {
 
 export interface HomeCampaign {
   _id: string;
+  slug: string;
   titles: string[]; // Changed from single title to array of titles
   cover_content_type?: "images" | "youtube"; // Added cover content type
   cover_images: string[]; // Added cover images

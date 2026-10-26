@@ -52,6 +52,10 @@ interface Category {
   short_description?: string;
   description?: string;
   image_url?: string;
+  // Hero banner for this page
+  banner_image?: string | null;
+  banner_title?: string | null;
+  banner_subtitle?: string | null;
 }
 
 interface Pagination {
@@ -248,46 +252,99 @@ export function CategoryProductsPage({
     is_add_to_cart: product.is_add_to_cart ?? false,
   });
 
-  return (
-    <div className="h-full bg-[url('/bg1.jpg')]  bg-cover bg-center bg-fixed ">
-      {/* Category Header */}
-      <div className="relative  bg-gradient-to-r from-white/90 to-white/60 py-4 ">
-        <div className=" w-full md:max-w-5/6 mx-auto px-4 md:px-0 ">
-          <Button
-            variant="ghost"
-            onClick={() => router.back()}
-            className="mb-4"
-          >
-            <ArrowLeft className="w-4 h-4 " />
-            Back
-          </Button>
+  // Hero banner: styled HTML title/subtitle fall back to the plain title
+  const hasHeroBanner = Boolean(category.banner_image);
+  const heroTitleHtml = category.banner_title || "";
+  const heroSubtitleHtml = category.banner_subtitle || "";
+  const heroAltText = heroTitleHtml.replace(/<[^>]*>/g, "") || category.title;
 
-          <div className="flex flex-col md:flex-row md:items-center gap-6">
-            {category.image_url && (
-              <div className="w-24 h-24 rounded-lg overflow-hidden bg-white shadow-sm">
-                <img
-                  src={getFullUrl(category.image_url || "/placeholder.svg")}
-                  alt={category.title}
-                  className="w-full h-full object-cover"
-                />
+  return (
+    <div className="h-full">
+      {/* Category Header — hero banner when set, plain header otherwise */}
+      {hasHeroBanner ? (
+        <div className="py-4">
+          <div className="w-full md:max-w-5/6 mx-auto px-4 md:px-0 space-y-5">
+            <Button
+              variant="ghost"
+              onClick={() => router.back()}
+              className="-ml-2"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back
+            </Button>
+
+            {/* Banner image — plain banner, no text overlay */}
+            <div className="overflow-hidden rounded-2xl shadow-md ring-1 ring-black/5">
+              <img
+                src={getFullUrl(category.banner_image || "")}
+                alt={heroAltText}
+                className="w-full h-[180px] md:h-[300px] lg:h-[360px] object-cover"
+              />
+            </div>
+
+            {/* Styled title & subtitle under the banner — same pattern as
+                the campaign/:slug page header (HTML keeps its inline
+                color/font-size styles from the admin editor) */}
+            {(heroTitleHtml || heroSubtitleHtml) && (
+              <div className="text-center space-y-2 pb-1">
+                {heroTitleHtml && (
+                  <div
+                    className="leading-snug break-words text-foreground"
+                    dangerouslySetInnerHTML={{ __html: heroTitleHtml }}
+                  />
+                )}
+                {heroSubtitleHtml && (
+                  <div
+                    className="leading-snug break-words text-muted-foreground"
+                    dangerouslySetInnerHTML={{ __html: heroSubtitleHtml }}
+                  />
+                )}
+                <p className="text-sm text-muted-foreground">
+                  {pagination.total} products available
+                </p>
               </div>
             )}
-            <div>
-              <h1 className="text-4xl font-bold text-foreground mb-2">
-                {category.title}
-              </h1>
-              {category.short_description && (
-                <p className="text-lg text-muted-foreground mb-2">
-                  {category.short_description}
-                </p>
+          </div>
+        </div>
+      ) : (
+        <div className="relative  bg-gradient-to-r from-white/90 to-white/60 py-4 ">
+          <div className=" w-full md:max-w-5/6 mx-auto px-4 md:px-0 ">
+            <Button
+              variant="ghost"
+              onClick={() => router.back()}
+              className="mb-4"
+            >
+              <ArrowLeft className="w-4 h-4 " />
+              Back
+            </Button>
+
+            <div className="flex flex-col md:flex-row md:items-center gap-6">
+              {category.image_url && (
+                <div className="w-24 h-24 rounded-lg overflow-hidden bg-white shadow-sm">
+                  <img
+                    src={getFullUrl(category.image_url || "/placeholder.svg")}
+                    alt={category.title}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               )}
-              <p className="text-sm text-muted-foreground">
-                {pagination.total} products available
-              </p>
+              <div>
+                <h1 className="text-4xl font-bold text-foreground mb-2">
+                  {category.title}
+                </h1>
+                {category.short_description && (
+                  <p className="text-lg text-muted-foreground mb-2">
+                    {category.short_description}
+                  </p>
+                )}
+                <p className="text-sm text-muted-foreground">
+                  {pagination.total} products available
+                </p>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Filters and Controls */}
       <div className="border-b bg-white  ">

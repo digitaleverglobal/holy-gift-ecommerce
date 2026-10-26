@@ -80,9 +80,16 @@ export async function PUT(
     const imageFile = formData.get("image_file") as File | null;
     const keepExistingImage = formData.get("keepExistingImage") === "true";
 
+    // Banner image fields (hero banner for /categories/[slug])
+    const bannerImageFile = formData.get("banner_image_file") as File | null;
+    const keepExistingBannerImage =
+      formData.get("keepExistingBannerImage") === "true";
+
     // Remove image-related fields from formData
     formData.delete("image_file");
     formData.delete("keepExistingImage");
+    formData.delete("banner_image_file");
+    formData.delete("keepExistingBannerImage");
 
     // Build category data from remaining form fields
     const categoryData: any = {};
@@ -91,6 +98,10 @@ export async function PUT(
         categoryData[key] = value;
       }
     });
+
+    // Banner title/subtitle are always applied, including when cleared
+    categoryData.banner_title = formData.get("banner_title") || "";
+    categoryData.banner_subtitle = formData.get("banner_subtitle") || "";
 
     // If updating slug, check for uniqueness
     if (categoryData.slug && categoryData.slug !== existingCategory.slug) {
@@ -144,6 +155,48 @@ export async function PUT(
       }
 
       categoryData.image_url = uploadResult.relativePath;
+    }
+
+    // Handle banner image updates
+    if (!keepExistingBannerImage && existingCategory.banner_image) {
+      // Banner was removed — delete it from Spaces
+      try {
+        await deleteFromSpaces(existingCategory.banner_image);
+        console.log(
+          `✅ Deleted old category banner: ${existingCategory.banner_image}`
+        );
+      } catch (error) {
+        console.error(`❌ Failed to delete old banner:`, error);
+      }
+      categoryData.banner_image = "";
+    }
+
+    // Upload new banner image if provided
+    if (bannerImageFile && bannerImageFile.size > 0) {
+      // Delete the old banner first if it exists
+      if (existingCategory.banner_image) {
+        try {
+          await deleteFromSpaces(existingCategory.banner_image);
+          console.log(
+            `✅ Deleted old category banner: ${existingCategory.banner_image}`
+          );
+        } catch (error) {
+          console.error(`❌ Failed to delete old banner:`, error);
+        }
+      }
+
+      const uploadResult = await uploadToSpaces({
+        file: bannerImageFile,
+        folderName: "categories/banners",
+      });
+
+      if (!uploadResult.success) {
+        throw new BadRequestError(
+          `Failed to upload banner image: ${uploadResult.error}`
+        );
+      }
+
+      categoryData.banner_image = uploadResult.relativePath;
     }
 
     // Update fields

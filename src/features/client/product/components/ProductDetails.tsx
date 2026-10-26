@@ -456,7 +456,9 @@ export function ProductDetails({
 
   const savings = originalPrice - currentPrice;
   const totalPrice = currentPrice * quantity;
-  const courierFee = orderForm.courierOption === "outside_dhaka" ? 120 : 60;
+  // Effective delivery charge — reported back by OrderForm (global vs
+  // per-product charges, highest wins, after free-delivery waivers).
+  const [courierFee, setCourierFee] = useState(0);
 
   // Calculate final prices with coupon and offer discounts
   const couponDiscount = appliedCoupon?.discount_amount || 0;
@@ -926,8 +928,6 @@ export function ProductDetails({
         }
 
         // Store purchase data for GTM event on success page
-        const courierFee =
-          orderForm.courierOption === "outside_dhaka" ? 120 : 60;
         storePendingPurchase({
           orderId: data.order_id,
           orderData: {
@@ -1671,6 +1671,7 @@ export function ProductDetails({
             orderForm={orderForm}
             onOrderFormChange={handleOrderFormChange}
             onPlaceOrder={handlePlaceOrder}
+            onDeliveryAmountChange={setCourierFee}
             onQuantityChange={handleQuantityChange}
             campaign={activeCampaign}
             selectedCampaignProduct={selectedCampaignProduct}

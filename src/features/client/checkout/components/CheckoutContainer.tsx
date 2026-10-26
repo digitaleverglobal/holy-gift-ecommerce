@@ -116,9 +116,9 @@ export function CheckoutContainer() {
     }, 0);
   }, [items]);
 
-  const courierFee = useMemo(() => {
-    return orderForm.courierOption === "outside_dhaka" ? 120 : 60;
-  }, [orderForm.courierOption]);
+  // Effective delivery charge — reported back by OrderForm (global vs
+  // per-product charges, highest wins, after free-delivery waivers).
+  const [courierFee, setCourierFee] = useState(0);
 
   // Note: couponDiscount and offerDiscountAmount are used in discountedSubtotal calculation
   // offerDiscountAmount is defined later in the component as a useMemo, so we reference appliedOffer here
@@ -603,6 +603,7 @@ export function CheckoutContainer() {
       orderForm={orderForm}
       onOrderFormChange={handleOrderFormChange}
       onPlaceOrder={handlePlaceOrder}
+      onDeliveryAmountChange={setCourierFee}
       // Coupon props
       couponInput={couponInput}
       setCouponInput={setCouponInput}

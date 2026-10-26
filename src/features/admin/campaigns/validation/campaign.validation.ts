@@ -38,6 +38,16 @@ const gallerySectionSchema = z.object({
   button_position: z.enum(["top", "bottom"]).optional().default("bottom"),
 });
 
+// Optional gift/bonus product attached to a campaign
+export const campaignGiftProductSchema = z.object({
+  variant_id: z
+    .string()
+    .min(1, "Gift product variant is required"),
+  price: z
+    .number()
+    .min(0, "Gift product price cannot be negative"),
+});
+
 export const createCampaignSchema = z
   .object({
     titles: z
@@ -108,6 +118,7 @@ export const createCampaignSchema = z
     product_variants: z
       .array(z.string())
       .min(1, "At least one product variant is required"),
+    gift_product: campaignGiftProductSchema.nullable().optional(),
     status: z.enum(["active", "inactive", "expired"]).default("active"),
   })
   .refine(
@@ -396,6 +407,7 @@ export const updateCampaignSchema = z
       .array(z.string())
       .min(1, "At least one product variant is required")
       .optional(),
+    gift_product: campaignGiftProductSchema.nullable().optional(),
     status: z.enum(["active", "inactive", "expired"]).optional(),
   })
   .refine(

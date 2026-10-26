@@ -139,6 +139,10 @@ export async function POST(request: NextRequest) {
       regular_price: comboData.regular_price,
       special_price: comboData.special_price,
       shipping_weight: comboData.shipping_weight,
+      // Per-product delivery charge overrides (empty = inherit global)
+      delivery_charge_inside_dhaka: comboData.delivery_charge_inside_dhaka ?? null,
+      delivery_charge_outside_dhaka:
+        comboData.delivery_charge_outside_dhaka ?? null,
       type: "combo",
       status: comboData.status || "active",
       payment_option: comboData.payment_option || "no-payment",
