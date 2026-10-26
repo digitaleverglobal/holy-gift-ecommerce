@@ -10,6 +10,13 @@ export interface GallerySection {
   button_position?: "top" | "bottom";
 }
 
+export interface ICampaignGiftProduct {
+  /** The variant handed out as the gift/bonus product. */
+  variant_id: mongoose.Types.ObjectId;
+  /** The (usually heavily reduced) price the customer pays for it. */
+  price: number;
+}
+
 export interface ICampaign extends Document {
   _id: mongoose.Types.ObjectId;
   titles: string[];
@@ -27,6 +34,8 @@ export interface ICampaign extends Document {
   ending_date: Date;
   countdown_duration?: string; // Duration format: "2d 3h" or "12h"
   product_variants: mongoose.Types.ObjectId[];
+  /** Optional gift/bonus product, included with any product bought from the campaign. */
+  gift_product?: ICampaignGiftProduct;
   status: "active" | "inactive" | "expired";
   views: number;
   clicks: number;

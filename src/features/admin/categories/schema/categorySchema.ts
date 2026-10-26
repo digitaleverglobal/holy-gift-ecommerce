@@ -29,6 +29,18 @@ const categorySchema = new Schema<ICategory>(
     image_url: {
       type: String,
     },
+    // Hero banner shown at the top of /categories/[slug] — image plus a
+    // styled title & subtitle (HTML with inline styles, edited with the
+    // same rich-text control the campaign form uses).
+    banner_image: {
+      type: String,
+    },
+    banner_title: {
+      type: String,
+    },
+    banner_subtitle: {
+      type: String,
+    },
   },
   {
     timestamps: true,

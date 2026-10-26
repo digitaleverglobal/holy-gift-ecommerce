@@ -125,6 +125,8 @@ export default function EditProductPage({
       partial_payment_amount: "",
       is_add_to_cart: false,
       free_delivery_eligible: false,
+      delivery_charge_inside_dhaka: "",
+      delivery_charge_outside_dhaka: "",
       combo_items: [],
     },
   });
@@ -288,6 +290,10 @@ export default function EditProductPage({
               foundProduct.partial_payment_amount?.toString() || "",
             is_add_to_cart: foundProduct.is_add_to_cart || false,
             free_delivery_eligible: foundProduct.free_delivery_eligible || false,
+            delivery_charge_inside_dhaka:
+              foundProduct.delivery_charge_inside_dhaka?.toString() ?? "",
+            delivery_charge_outside_dhaka:
+              foundProduct.delivery_charge_outside_dhaka?.toString() ?? "",
             combo_items: fetchedComboItems,
           });
         } else {
@@ -433,6 +439,16 @@ export default function EditProductPage({
       formData.append(
         "free_delivery_eligible",
         data.free_delivery_eligible ? "true" : "false",
+      );
+      // Always send the delivery charges — an empty value clears the
+      // product override so the global charge applies again.
+      formData.append(
+        "delivery_charge_inside_dhaka",
+        data.delivery_charge_inside_dhaka ?? "",
+      );
+      formData.append(
+        "delivery_charge_outside_dhaka",
+        data.delivery_charge_outside_dhaka ?? "",
       );
 
       // Add existing images to keep
@@ -842,6 +858,60 @@ export default function EditProductPage({
                           <FormControl>
                             <Input type="number" placeholder="0" {...field} />
                           </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="delivery_charge_inside_dhaka"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>
+                            Delivery Charge — Inside Dhaka (৳)
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="Global charge"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Leave empty to use the global shipping charge. At
+                            checkout the highest charge (this product vs
+                            global) applies.
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="delivery_charge_outside_dhaka"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>
+                            Delivery Charge — Outside Dhaka (৳)
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="Global charge"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Leave empty to use the global shipping charge. At
+                            checkout the highest charge (this product vs
+                            global) applies.
+                          </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}

@@ -10,6 +10,9 @@ const categoryValidationSchema = z.object({
   short_description: z.string().optional(),
   description: z.string().optional(),
   image_url: z.string().optional(),
+  // Hero banner (title/subtitle are HTML with inline styles)
+  banner_title: z.string().optional(),
+  banner_subtitle: z.string().optional(),
 });
 const updateCategorySchema = categoryValidationSchema.partial();
 

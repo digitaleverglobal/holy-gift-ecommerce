@@ -42,6 +42,9 @@ interface OfferProduct {
   images?: string[];
   regular_price: number;
   special_price?: number;
+  // Optional per-product delivery charge overrides (highest-wins vs global)
+  delivery_charge_inside_dhaka?: number | null;
+  delivery_charge_outside_dhaka?: number | null;
 }
 
 // Customer offer from OrderSuccess - matches the structure there
@@ -111,9 +114,20 @@ export function QuickOrderDialog({
   // Product price
   const productPrice = product.special_price || product.regular_price;
 
-  // Calculate delivery charge considering free delivery offer
-  const baseDeliveryCharge =
-    deliveryOptions.find((d) => d.location === selectedDelivery)?.amount || 0;
+  // Calculate delivery charge considering free delivery offer.
+  // Per-product overrides compete with the global amount — highest wins
+  // (mirrors calculateFreeDeliveryQuote on the server, which is
+  // authoritative for the amount actually charged).
+  const baseDeliveryCharge = useMemo(() => {
+    const globalAmount =
+      deliveryOptions.find((d) => d.location === selectedDelivery)?.amount || 0;
+    const override =
+      selectedDelivery === "inside_dhaka"
+        ? product.delivery_charge_inside_dhaka
+        : product.delivery_charge_outside_dhaka;
+    if (override === null || override === undefined) return globalAmount;
+    return Math.max(globalAmount, Number(override) || 0);
+  }, [deliveryOptions, selectedDelivery, product]);
   const isFreeDeliveryOffer = offer.offer_type === "free_delivery";
   const finalDeliveryCharge = isFreeDeliveryOffer ? 0 : baseDeliveryCharge;
 

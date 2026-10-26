@@ -138,6 +138,15 @@ export interface IOrderFormProps {
   onQuantityChange?: (newQuantity: number) => void;
   campaign?: ProductCampaign | null;
   selectedCampaignProduct?: ProductCampaignProduct | null;
+  // 🎁 Campaign gift product — fixed bonus line shown in the summary and
+  // included in the order; the price is re-validated server-side.
+  campaignGift?: {
+    campaign_id: string;
+    variant_id: string;
+    price: number;
+    title: string;
+    image?: string;
+  } | null;
   currentProductSlug?: string;
   onCampaignProductSelect?: (product: ProductCampaignProduct) => void;
   // Coupon props
@@ -155,6 +164,10 @@ export interface IOrderFormProps {
   onRemoveOffer?: () => void;
   offerDiscountAmount?: number;
   currentProductId?: string;
+  // Reports the effective delivery charge (global vs per-product, highest
+  // wins, after free-delivery waivers) back to the host page whenever it
+  // changes — used for order summaries / analytics outside the form.
+  onDeliveryAmountChange?: (amount: number) => void;
   // 🎁 Spin & Win reward — every value is computed by the server and
   // passed straight through for display.
   spinReward?: SpinRewardDisplay | null;
@@ -181,6 +194,8 @@ export interface Product {
   special_price?: number;
   is_campaigned_product: boolean;
   is_add_to_cart: boolean;
+  delivery_charge_inside_dhaka?: number | null;
+  delivery_charge_outside_dhaka?: number | null;
   images: string[];
   category_id:
     | {

@@ -25,15 +25,18 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
-import { Loader2, Upload, X } from "lucide-react";
+import { Loader2, Upload, X, ImagePlus } from "lucide-react";
 import { RichTextEditor } from "./RichTextEditor";
+import { FormattedTextInput } from "@/components/ui/formatted-text-input";
 import { ICategory } from "../types/categoryType";
 import { toast } from "sonner";
 import { useCategoriesMutations } from "../lib/useUpdateCategory";
 import { useRouter } from "next/navigation";
 import { getFullUrl } from "@/lib/uploadToCloud";
 
-// Validation schema
+// Validation schema — image_url is a relative Spaces path (not a full URL),
+// so it must not be validated with .url(); the Update button would silently
+// block on validation otherwise.
 const categoryValidationSchema = z.object({
   title: z.string().min(1, "Title is required"),
   slug: z
@@ -42,7 +45,7 @@ const categoryValidationSchema = z.object({
     .regex(/^[a-z0-9-]+$/, "Slug must be lowercase and hyphenated"),
   short_description: z.string().optional(),
   description: z.string().optional(),
-  image_url: z.string().url("Invalid image URL").optional().or(z.literal("")),
+  image_url: z.string().optional(),
 });
 
 type CategoryInput = z.infer<typeof categoryValidationSchema>;
@@ -62,6 +65,11 @@ export function EditCategoryDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [existingImageUrl, setExistingImageUrl] = useState<string>("");
+  // Hero banner (image + styled title/subtitle) for /categories/[slug]
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [existingBannerUrl, setExistingBannerUrl] = useState<string>("");
+  const [bannerTitle, setBannerTitle] = useState("");
+  const [bannerSubtitle, setBannerSubtitle] = useState("");
   const { updateCategories } = useCategoriesMutations();
 
   const form = useForm<CategoryInput>({
@@ -87,6 +95,10 @@ export function EditCategoryDialog({
       });
       setExistingImageUrl(category.image_url || "");
       setFiles([]);
+      setExistingBannerUrl(category.banner_image || "");
+      setBannerTitle(category.banner_title || "");
+      setBannerSubtitle(category.banner_subtitle || "");
+      setBannerFile(null);
     }
   }, [category, form]);
 
@@ -170,6 +182,19 @@ export function EditCategoryDialog({
         formData.append("image_file", files[0]);
       }
 
+      // Hero banner fields — always sent (empty clears the stored value)
+      formData.append("banner_title", bannerTitle || "");
+      formData.append("banner_subtitle", bannerSubtitle || "");
+      if (bannerFile) {
+        formData.append("banner_image_file", bannerFile);
+        formData.append("keepExistingBannerImage", "true");
+      } else {
+        formData.append(
+          "keepExistingBannerImage",
+          existingBannerUrl ? "true" : "false",
+        );
+      }
+
       // Send FormData to API
       const response = await fetch(`/api/admin/category/${category._id}`, {
         method: "PUT",
@@ -187,6 +212,8 @@ export function EditCategoryDialog({
       form.reset();
       setFiles([]);
       setExistingImageUrl("");
+      setBannerFile(null);
+      setExistingBannerUrl("");
       router.refresh();
       onOpenChange(false);
     } catch (error: any) {
@@ -205,6 +232,12 @@ export function EditCategoryDialog({
       setExistingImageUrl("");
     }
     onOpenChange(newOpen);
+  };
+
+  // Remove the current banner (deletes it from Spaces on save)
+  const removeExistingBanner = () => {
+    setExistingBannerUrl("");
+    setBannerFile(null);
   };
 
   if (!category) return null;
@@ -350,6 +383,105 @@ export function EditCategoryDialog({
                 Upload a new image to replace the current one. Only the first
                 new image will be used.
               </FormDescription>
+            </div>
+
+            {/* Hero Banner Section */}
+            <div className="rounded-lg border p-4 space-y-4">
+              <div className="flex items-center gap-2">
+                <ImagePlus className="h-5 w-5 text-primary" />
+                <h3 className="font-medium">Category Banner (Optional)</h3>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Shown as a hero at the top of the category page. Title &
+                subtitle support styling (bold, color, font size) just like
+                campaign titles.
+              </p>
+
+              {/* Existing banner */}
+              {existingBannerUrl && (
+                <div className="space-y-2">
+                  <FormLabel>Current Banner</FormLabel>
+                  <div className="relative w-full max-w-md h-28">
+                    <img
+                      src={getFullUrl(existingBannerUrl)}
+                      alt="Current category banner"
+                      className="w-full h-full object-cover rounded-md border"
+                    />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-1 right-1 h-6 w-6 rounded-full"
+                      onClick={removeExistingBanner}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {/* New banner upload */}
+              <div className="space-y-2">
+                <FormLabel>Banner Image</FormLabel>
+                <div className="flex gap-2">
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null;
+                      setBannerFile(file);
+                      e.target.value = "";
+                    }}
+                    className="max-w-sm"
+                    id="banner-file-input"
+                  />
+                  <Button
+                    type="button"
+                    onClick={() =>
+                      document.getElementById("banner-file-input")?.click()
+                    }
+                    size="sm"
+                  >
+                    <Upload className="h-4 w-4" />
+                  </Button>
+                </div>
+                {bannerFile && (
+                  <div className="relative w-full max-w-md h-28">
+                    <img
+                      src={URL.createObjectURL(bannerFile)}
+                      alt={bannerFile.name}
+                      className="w-full h-full object-cover rounded-md border"
+                    />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-1 right-1 h-6 w-6 rounded-full"
+                      onClick={() => setBannerFile(null)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <FormLabel>Banner Title</FormLabel>
+                <FormattedTextInput
+                  value={bannerTitle}
+                  onChange={setBannerTitle}
+                  placeholder="Enter banner title..."
+                />
+              </div>
+
+              <div className="space-y-2">
+                <FormLabel>Banner Subtitle</FormLabel>
+                <FormattedTextInput
+                  value={bannerSubtitle}
+                  onChange={setBannerSubtitle}
+                  placeholder="Enter banner subtitle..."
+                />
+              </div>
             </div>
 
             <FormField

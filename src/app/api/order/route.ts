@@ -25,6 +25,7 @@ import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
 import { OrderLimiterSettingsModel } from "@/features/admin/order-limit/schema/orderLimitSchema";
 import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
 import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
+import { CampaignModel } from "@/features/admin/campaigns/schema/campaign.schema";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { fetchFraudCheckSystem } from "@/lib/fraud-check/systemFraudCheck";
 import { calculateOrderTotals } from "@/lib/orders/orderTotals";
@@ -183,6 +184,8 @@ const orderValidationSchema = z.object({
         product_variant_id: z.string(),
         quantity: z.number().min(1),
         unit_price: z.number().min(0),
+        // Campaign gift line — the price is re-validated server-side
+        is_gift: z.boolean().optional(),
       }),
     )
     .min(1, "At least one item is required"),
@@ -220,6 +223,8 @@ const orderValidationSchema = z.object({
   // 🎁 Spin & Win — the code only. Every monetary value for this reward
   // is recomputed server-side; nothing the client sends about it is trusted.
   spin_reward_code: z.string().trim().max(32).optional(),
+  // 🎁 Campaign checkout — used to resolve the gift product offer
+  campaign_id: z.string().optional(),
   // Free delivery flag (from free_delivery offer type)
   free_delivery: z.boolean().optional(),
   // Facebook Ad Tracking fields
@@ -613,6 +618,70 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // ═══════════════════════════════════════════════════════════════
+    // 🎁 Campaign gift product — priced and enforced server-side
+    // ═══════════════════════════════════════════════════════════════
+    // When ordering from a campaign with a gift product, the gift is
+    // included at the campaign's configured price no matter which
+    // campaign product the customer picked. Nothing monetary the client
+    // sends about the gift is trusted.
+    let giftOverride: { variant_id: string; price: number } | undefined;
+    if (payload.campaign_id) {
+      const campaign = await CampaignModel.findById(payload.campaign_id)
+        .select("gift_product status ending_date")
+        .lean();
+      const gift = campaign ? (campaign as any).gift_product : null;
+      const campaignIsActive =
+        campaign &&
+        (campaign as any).status === "active" &&
+        (!(campaign as any).ending_date ||
+          new Date((campaign as any).ending_date) >= new Date());
+
+      if (gift?.variant_id && campaignIsActive) {
+        const giftVariantId = String(gift.variant_id);
+        const giftPrice = Number(gift.price) || 0;
+        let hasGiftLine = false;
+
+        // Normalize any gift line the client sent to the server price
+        for (const item of payload.items) {
+          if (item.is_gift) {
+            if (item.product_variant_id !== giftVariantId) {
+              return createSuccessResponse(
+                null,
+                StatusCodes.BAD_REQUEST,
+                "Gift product does not match the campaign offer",
+              );
+            }
+            item.unit_price = giftPrice;
+            item.quantity = 1;
+            hasGiftLine = true;
+          }
+        }
+
+        // If the client omitted the gift line, append it — unless the
+        // customer is already buying that variant as their main product.
+        const buysGiftVariant = payload.items.some(
+          (item) => item.product_variant_id === giftVariantId,
+        );
+        if (!hasGiftLine && !buysGiftVariant) {
+          payload.items.push({
+            product_variant_id: giftVariantId,
+            quantity: 1,
+            unit_price: giftPrice,
+            is_gift: true,
+          });
+          hasGiftLine = true;
+        }
+
+        // Only price the dedicated gift line at the gift price — never
+        // the customer's own main item, even if it happens to be the
+        // same variant.
+        if (hasGiftLine) {
+          giftOverride = { variant_id: giftVariantId, price: giftPrice };
+        }
+      }
+    }
+
     // The new permanent product/cart rules are evaluated from database data.
     // payload.free_delivery remains only for the separate earned customer gift.
     const deliveryQuote = await calculateFreeDeliveryQuote(
@@ -625,6 +694,7 @@ export async function POST(request: NextRequest) {
       // server's own discounted subtotal. Passing the client's number
       // here would let a raw (undiscounted) subtotal win free delivery.
       undefined,
+      giftOverride,
     );
     const computedSubtotal = deliveryQuote.merchandise_subtotal;
 
@@ -1100,6 +1170,8 @@ export async function POST(request: NextRequest) {
           is_spin_reward_item: isRewardItem,
           spin_reward_discount: isRewardItem ? freeProductDiscount : 0,
           spin_reward_free_quantity: isRewardItem ? freeProductQuantity : 0,
+          // 🎁 Campaign gift line — flags the special-price item in admin
+          is_campaign_gift: item.is_gift === true,
         });
       }),
     );

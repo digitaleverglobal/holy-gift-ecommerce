@@ -119,11 +119,14 @@ interface ProductDetailsProps {
       };
     };
   } | null;
+  /** Only the campaign page opts in — the gift attaches there, per product rules. */
+  enableCampaignGift?: boolean;
 }
 
 export function ProductLanding({
   product: initialProduct,
   campaignData,
+  enableCampaignGift = false,
 }: ProductDetailsProps) {
   const { data: session } = useSession();
 
@@ -431,7 +434,9 @@ export function ProductLanding({
 
   const savings = originalPrice - currentPrice;
   const totalPrice = currentPrice * quantity;
-  const courierFee = orderForm.courierOption === "outside_dhaka" ? 120 : 60;
+  // Effective delivery charge — reported back by OrderForm (global vs
+  // per-product charges, highest wins, after free-delivery waivers).
+  const [courierFee, setCourierFee] = useState(0);
 
   // Calculate final prices with coupon discount
   const couponDiscount = appliedCoupon?.discount_amount || 0;
@@ -453,6 +458,33 @@ export function ProductLanding({
   const spinReward = useSpinReward(orderForm.phoneNumber, spinRewardItems);
   const spinDiscount = spinDiscountOf(spinReward);
   const spinFreeDelivery = spinFreeDeliveryOf(spinReward);
+
+  // 🎁 Campaign gift product — a fixed bonus added with whichever campaign
+  // product the customer picks, at the campaign's configured price. Hidden
+  // when the customer picks the gift variant itself as their product (the
+  // server does the same).
+  const campaignGift = useMemo(() => {
+    if (!enableCampaignGift || !activeCampaign) return null;
+    const gift = (activeCampaign as any).gift_product;
+    if (!gift?.variant_id) return null;
+    const variant = gift.variant_id;
+    const isPopulated = typeof variant === "object";
+    const giftVariantId = isPopulated ? String(variant._id) : String(variant);
+    if (
+      selectedCampaignProduct &&
+      String(selectedCampaignProduct.variant_id) === giftVariantId
+    ) {
+      return null;
+    }
+    const giftProduct = isPopulated ? variant.product_id : null;
+    return {
+      campaign_id: String(activeCampaign._id),
+      variant_id: giftVariantId,
+      price: Number(gift.price) || 0,
+      title: giftProduct?.title || "Gift product",
+      image: giftProduct?.images?.[0] || "",
+    };
+  }, [enableCampaignGift, activeCampaign, selectedCampaignProduct]);
 
   const finalCourierFee = spinFreeDelivery ? 0 : courierFee;
   const finalTotal =
@@ -643,6 +675,18 @@ export function ProductLanding({
             quantity: quantity,
             unit_price: unitPrice,
           },
+          // 🎁 Campaign gift — the server re-validates the price from the
+          // campaign document, so this is display-only for the client.
+          ...(campaignGift
+            ? [
+                {
+                  product_variant_id: campaignGift.variant_id,
+                  quantity: 1,
+                  unit_price: campaignGift.price,
+                  is_gift: true,
+                },
+              ]
+            : []),
         ],
         order_source: null,
         order_tag: null,
@@ -650,7 +694,7 @@ export function ProductLanding({
         order_status: "pending",
         payment_method: orderForm.paymentMethod,
         payment_status: "unpaid",
-        subtotal: unitPrice * quantity,
+        subtotal: unitPrice * quantity + (campaignGift?.price || 0),
         delivery_location:
           orderForm.courierOption === "inside_dhaka"
             ? "inside_dhaka"
@@ -733,8 +777,6 @@ export function ProductLanding({
         }
 
         // Store purchase data for GTM event on success page
-        const courierFee =
-          orderForm.courierOption === "outside_dhaka" ? 120 : 60;
         storePendingPurchase({
           orderId: data.order_id,
           orderData: {
@@ -1423,7 +1465,9 @@ export function ProductLanding({
             orderForm={orderForm}
             onOrderFormChange={handleOrderFormChange}
             onPlaceOrder={handlePlaceOrder}
+            onDeliveryAmountChange={setCourierFee}
             onQuantityChange={handleQuantityChange}
+            campaignGift={campaignGift}
             campaign={activeCampaign}
             selectedCampaignProduct={selectedCampaignProduct}
             currentProductSlug={product.slug}

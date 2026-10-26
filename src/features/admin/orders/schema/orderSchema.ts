@@ -81,6 +81,10 @@ const OrderItemSchema = new Schema<IOrderItemDoc>(
     spin_reward_discount: { type: Number, default: 0, min: 0 },
     spin_reward_free_quantity: { type: Number, default: 0, min: 0 },
 
+    // 🎁 Campaign gift — marks the bonus product line added automatically
+    // with a campaign order at the campaign's configured gift price.
+    is_campaign_gift: { type: Boolean, default: false },
+
     // 🔹 Return tracking
     return_quantity: { type: Number, default: 0, min: 0 },
     return_reason: { type: String },

@@ -296,12 +296,13 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
             const firstProduct = campaign.products?.[0];
             if (!firstProduct) return null;
 
-            const isCampaignedProduct = Boolean(
-              firstProduct.product.is_campaigned_product
-            );
-            const productUrl = isCampaignedProduct
-              ? `/product/${firstProduct.product.slug}`
-              : `/products/${firstProduct.product.slug}`;
+            // Buy Now always opens the campaign landing page, matching the
+            // admin panel's preview/copy URL (/campaign/{slug}).
+            const productUrl = campaign.slug
+              ? `/campaign/${campaign.slug}`
+              : firstProduct.product.is_campaigned_product
+                ? `/product/${firstProduct.product.slug}`
+                : `/products/${firstProduct.product.slug}`;
 
             return (
               <motion.div

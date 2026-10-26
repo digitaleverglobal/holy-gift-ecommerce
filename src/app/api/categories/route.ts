@@ -54,6 +54,10 @@ export async function GET(request: NextRequest) {
       description: category.short_description || category.description || "",
       image_url: category.image_url || null,
       parent_category: category.parent_category || null,
+      // Hero banner fields for /categories/[slug]
+      banner_image: category.banner_image || null,
+      banner_title: category.banner_title || null,
+      banner_subtitle: category.banner_subtitle || null,
       productCount: category.productCount || 0,
     }));
 
