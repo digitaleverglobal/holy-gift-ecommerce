@@ -39,14 +39,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
           select: "title images category_id slug",
         },
       })
-      .populate({
-        path: "gift_product.variant_id",
-        select: "SKU regular_price special_price product_id",
-        populate: {
-          path: "product_id",
-          select: "title images slug",
-        },
-      })
+      .populate("gift_product.product_id", "title images slug")
+      .populate("gift_product.variant_ids", "SKU regular_price special_price")
       .lean();
 
     if (!campaign) {

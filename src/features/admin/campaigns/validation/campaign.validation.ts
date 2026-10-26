@@ -40,9 +40,10 @@ const gallerySectionSchema = z.object({
 
 // Optional gift/bonus product attached to a campaign
 export const campaignGiftProductSchema = z.object({
-  variant_id: z
-    .string()
-    .min(1, "Gift product variant is required"),
+  product_id: z.string().min(1, "Gift product is required"),
+  variant_ids: z
+    .array(z.string())
+    .min(1, "At least one gift variant is required"),
   price: z
     .number()
     .min(0, "Gift product price cannot be negative"),

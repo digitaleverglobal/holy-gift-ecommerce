@@ -11,8 +11,10 @@ export interface GallerySection {
 }
 
 export interface ICampaignGiftProduct {
-  /** The variant handed out as the gift/bonus product. */
-  variant_id: mongoose.Types.ObjectId;
+  /** The product handed out as the gift/bonus. */
+  product_id: mongoose.Types.ObjectId;
+  /** Variants the customer can choose from at checkout (e.g. M / XL / XXL). */
+  variant_ids: mongoose.Types.ObjectId[];
   /** The (usually heavily reduced) price the customer pays for it. */
   price: number;
 }

@@ -22,6 +22,8 @@ interface ProductSearchProps {
   onSelectMultiple?: (products: ProductWithVariant[]) => void;
   onClose: () => void;
   isBulkMode?: boolean;
+  /** Also list variants whose parent product is inactive (e.g. gift pickers). */
+  includeInactive?: boolean;
 }
 
 export default function ProductSearch({
@@ -29,6 +31,7 @@ export default function ProductSearch({
   onSelectMultiple,
   onClose,
   isBulkMode = false,
+  includeInactive = false,
 }: ProductSearchProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProducts, setSelectedProducts] = useState<
@@ -49,7 +52,8 @@ export default function ProductSearch({
         "created_at",
         "desc",
         undefined,
-        searchTerm
+        searchTerm,
+        includeInactive
       );
       console.log("Fetched products:", response.data.variants);
       setProducts(
@@ -318,6 +322,12 @@ export default function ProductSearch({
                             >
                               {product.product_unit}
                             </Badge>
+                            {(product.product_id as any)?.status ===
+                              "inactive" && (
+                              <Badge className="text-xs bg-red-500 text-white">
+                                Inactive
+                              </Badge>
+                            )}
                             {product.variant_attributes &&
                               product.variant_attributes.length > 0 && (
                                 <Badge

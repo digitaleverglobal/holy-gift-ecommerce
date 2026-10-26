@@ -272,9 +272,15 @@ export async function POST(request: NextRequest) {
       ) {
         try {
           const parsedGift = JSON.parse(rawGiftProduct);
-          if (parsedGift && parsedGift.variant_id) {
+          if (
+            parsedGift &&
+            parsedGift.product_id &&
+            Array.isArray(parsedGift.variant_ids) &&
+            parsedGift.variant_ids.length > 0
+          ) {
             campaignData.gift_product = {
-              variant_id: parsedGift.variant_id,
+              product_id: parsedGift.product_id,
+              variant_ids: parsedGift.variant_ids,
               price: parseFloat(parsedGift.price) || 0,
             };
           }

@@ -107,7 +107,8 @@ export const getProductVariants = async (
   sort = "created_at",
   order: "asc" | "desc" = "desc",
   productId?: string,
-  search?: string
+  search?: string,
+  includeInactive?: boolean
 ): Promise<ProductVariantsResponse> => {
   const params = new URLSearchParams({
     page: page.toString(),
@@ -122,6 +123,10 @@ export const getProductVariants = async (
 
   if (search) {
     params.append("search", search);
+  }
+
+  if (includeInactive) {
+    params.append("include_inactive", "true");
   }
 
   const response = await api.get(`/products/variants?${params.toString()}`);

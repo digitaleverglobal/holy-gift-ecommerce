@@ -625,7 +625,7 @@ export async function POST(request: NextRequest) {
     // included at the campaign's configured price no matter which
     // campaign product the customer picked. Nothing monetary the client
     // sends about the gift is trusted.
-    let giftOverride: { variant_id: string; price: number } | undefined;
+    let giftOverride: { variant_ids: string[]; price: number } | undefined;
     if (payload.campaign_id) {
       const campaign = await CampaignModel.findById(payload.campaign_id)
         .select("gift_product status ending_date")
@@ -637,15 +637,21 @@ export async function POST(request: NextRequest) {
         (!(campaign as any).ending_date ||
           new Date((campaign as any).ending_date) >= new Date());
 
-      if (gift?.variant_id && campaignIsActive) {
-        const giftVariantId = String(gift.variant_id);
+      // The giftable variants of the gift product — the customer picks one
+      const giftVariantIds: string[] = Array.isArray(gift?.variant_ids)
+        ? gift.variant_ids.map((id: any) => String(id))
+        : gift?.variant_id
+          ? [String(gift.variant_id)]
+          : [];
+
+      if (gift && giftVariantIds.length > 0 && campaignIsActive) {
         const giftPrice = Number(gift.price) || 0;
         let hasGiftLine = false;
 
         // Normalize any gift line the client sent to the server price
         for (const item of payload.items) {
           if (item.is_gift) {
-            if (item.product_variant_id !== giftVariantId) {
+            if (!giftVariantIds.includes(String(item.product_variant_id))) {
               return createSuccessResponse(
                 null,
                 StatusCodes.BAD_REQUEST,
@@ -658,14 +664,15 @@ export async function POST(request: NextRequest) {
           }
         }
 
-        // If the client omitted the gift line, append it — unless the
-        // customer is already buying that variant as their main product.
-        const buysGiftVariant = payload.items.some(
-          (item) => item.product_variant_id === giftVariantId,
+        // If the client omitted the gift line, append it with the first
+        // giftable variant — unless the customer is already buying the
+        // gift product itself as their main item.
+        const buysGiftVariant = payload.items.some((item) =>
+          giftVariantIds.includes(String(item.product_variant_id)),
         );
         if (!hasGiftLine && !buysGiftVariant) {
           payload.items.push({
-            product_variant_id: giftVariantId,
+            product_variant_id: giftVariantIds[0],
             quantity: 1,
             unit_price: giftPrice,
             is_gift: true,
@@ -677,7 +684,7 @@ export async function POST(request: NextRequest) {
         // the customer's own main item, even if it happens to be the
         // same variant.
         if (hasGiftLine) {
-          giftOverride = { variant_id: giftVariantId, price: giftPrice };
+          giftOverride = { variant_ids: giftVariantIds, price: giftPrice };
         }
       }
     }

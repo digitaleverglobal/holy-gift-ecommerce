@@ -139,14 +139,19 @@ export interface IOrderFormProps {
   campaign?: ProductCampaign | null;
   selectedCampaignProduct?: ProductCampaignProduct | null;
   // 🎁 Campaign gift product — fixed bonus line shown in the summary and
-  // included in the order; the price is re-validated server-side.
+  // included in the order; the price is re-validated server-side. The
+  // customer picks one of the giftable variants (e.g. M / XL / XXL).
   campaignGift?: {
     campaign_id: string;
-    variant_id: string;
+    product_id: string;
     price: number;
     title: string;
     image?: string;
+    variants: { variant_id: string; sku?: string; label?: string }[];
+    selected_variant_id?: string;
   } | null;
+  // Fires when the customer picks a different gift variant.
+  onGiftVariantSelect?: (variantId: string) => void;
   currentProductSlug?: string;
   onCampaignProductSelect?: (product: ProductCampaignProduct) => void;
   // Coupon props

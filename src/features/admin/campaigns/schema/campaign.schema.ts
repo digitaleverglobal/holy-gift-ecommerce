@@ -198,13 +198,25 @@ const campaignSchema = new Schema<ICampaign>(
       },
     },
     // Optional gift/bonus product — added to the order at `price` no matter
-    // which campaign product the customer picks (see /api/order).
+    // which campaign product the customer picks (see /api/order). The admin
+    // picks the product and which of its variants are giftable; the
+    // customer chooses one of those variants at checkout.
     gift_product: {
       type: {
-        variant_id: {
+        product_id: {
           type: Schema.Types.ObjectId,
+          ref: "Product",
+          required: [true, "Gift product is required"],
+        },
+        variant_ids: {
+          type: [Schema.Types.ObjectId],
           ref: "ProductVariant",
-          required: [true, "Gift product variant is required"],
+          validate: {
+            validator: function (variantIds: mongoose.Types.ObjectId[]) {
+              return variantIds.length >= 1;
+            },
+            message: "At least one gift variant is required",
+          },
         },
         price: {
           type: Number,

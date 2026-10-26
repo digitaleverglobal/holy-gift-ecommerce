@@ -460,31 +460,52 @@ export function ProductLanding({
   const spinFreeDelivery = spinFreeDeliveryOf(spinReward);
 
   // 🎁 Campaign gift product — a fixed bonus added with whichever campaign
-  // product the customer picks, at the campaign's configured price. Hidden
-  // when the customer picks the gift variant itself as their product (the
-  // server does the same).
+  // product the customer picks, at the campaign's configured price. The
+  // customer chooses one of the giftable variants (e.g. M / XL / XXL).
+  // Hidden when the customer picks the gift product itself as their item
+  // (the server does the same).
   const campaignGift = useMemo(() => {
     if (!enableCampaignGift || !activeCampaign) return null;
     const gift = (activeCampaign as any).gift_product;
-    if (!gift?.variant_id) return null;
-    const variant = gift.variant_id;
-    const isPopulated = typeof variant === "object";
-    const giftVariantId = isPopulated ? String(variant._id) : String(variant);
+    const rawVariants = Array.isArray(gift?.variant_ids)
+      ? gift.variant_ids
+      : gift?.variant_id
+        ? [gift.variant_id]
+        : [];
+    const variants = rawVariants
+      .map((v: any) => ({
+        variant_id: String(v?._id ?? v),
+        sku: v?.SKU || "",
+      }))
+      .filter((v: any) => v.variant_id && v.variant_id !== "undefined");
+    if (!variants.length) return null;
+    const giftProductId = String(
+      gift.product_id?._id ?? gift.product_id ?? "",
+    );
     if (
+      giftProductId &&
       selectedCampaignProduct &&
-      String(selectedCampaignProduct.variant_id) === giftVariantId
+      String(selectedCampaignProduct.product?._id) === giftProductId
     ) {
       return null;
     }
-    const giftProduct = isPopulated ? variant.product_id : null;
+    const giftProduct =
+      typeof gift.product_id === "object" ? gift.product_id : null;
     return {
       campaign_id: String(activeCampaign._id),
-      variant_id: giftVariantId,
+      product_id: giftProductId,
       price: Number(gift.price) || 0,
       title: giftProduct?.title || "Gift product",
       image: giftProduct?.images?.[0] || "",
+      variants,
     };
   }, [enableCampaignGift, activeCampaign, selectedCampaignProduct]);
+
+  // Which giftable variant the customer wants (defaults to the first one)
+  const [selectedGiftVariantId, setSelectedGiftVariantId] = useState("");
+  useEffect(() => {
+    setSelectedGiftVariantId(campaignGift?.variants?.[0]?.variant_id || "");
+  }, [campaignGift]);
 
   const finalCourierFee = spinFreeDelivery ? 0 : courierFee;
   const finalTotal =
@@ -675,12 +696,13 @@ export function ProductLanding({
             quantity: quantity,
             unit_price: unitPrice,
           },
-          // 🎁 Campaign gift — the server re-validates the price from the
-          // campaign document, so this is display-only for the client.
-          ...(campaignGift
+          // 🎁 Campaign gift — the server re-validates the variant and the
+          // price from the campaign document, so this is display-only for
+          // the client.
+          ...(campaignGift && selectedGiftVariantId
             ? [
                 {
-                  product_variant_id: campaignGift.variant_id,
+                  product_variant_id: selectedGiftVariantId,
                   quantity: 1,
                   unit_price: campaignGift.price,
                   is_gift: true,
@@ -1467,7 +1489,17 @@ export function ProductLanding({
             onPlaceOrder={handlePlaceOrder}
             onDeliveryAmountChange={setCourierFee}
             onQuantityChange={handleQuantityChange}
-            campaignGift={campaignGift}
+            campaignGift={
+              campaignGift
+                ? {
+                    ...campaignGift,
+                    selected_variant_id:
+                      selectedGiftVariantId ||
+                      campaignGift.variants?.[0]?.variant_id,
+                  }
+                : campaignGift
+            }
+            onGiftVariantSelect={setSelectedGiftVariantId}
             campaign={activeCampaign}
             selectedCampaignProduct={selectedCampaignProduct}
             currentProductSlug={product.slug}
