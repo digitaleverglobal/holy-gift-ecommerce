@@ -53,6 +53,7 @@ import { getFullUrl } from "@/lib/uploadToCloud";
 import { generateSlug } from "../lib/utils/slugGenerator";
 import { FormattedTextInput } from "@/components/ui/formatted-text-input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface FileWithPreview extends File {
   preview: string;
@@ -87,11 +88,19 @@ export default function CreateCampaignPage() {
     []
   );
   const [showProductSearch, setShowProductSearch] = useState(false);
-  // Optional gift/bonus product included with any campaign purchase
+  // Optional gift/bonus product included with any campaign purchase —
+  // admin picks the product + which of its variants are giftable; the
+  // customer chooses one of those variants at checkout.
   const [giftProduct, setGiftProduct] = useState<{
-    product: ProductVariant;
+    product_id: string;
+    title: string;
+    image: string;
+    variant_ids: string[];
     price: string;
   } | null>(null);
+  const [giftVariantOptions, setGiftVariantOptions] = useState<
+    { variant_id: string; label: string; price: number }[]
+  >([]);
   const [showGiftSearch, setShowGiftSearch] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [slugCopied, setSlugCopied] = useState(false);
@@ -272,6 +281,54 @@ export default function CreateCampaignPage() {
     setSelectedProducts((prev) => prev.filter((p) => p._id !== productId));
   };
 
+  // Load all variants of the gift product (labels + prices) for the
+  // giftable-variant checklist
+  const fetchGiftVariantOptions = async (productId: string) => {
+    const res = await fetch(
+      `/api/admin/products/variants?product_id=${productId}&limit=100&include_inactive=true`,
+      { cache: "no-store" },
+    );
+    const json = await res.json();
+    const variants = json?.data?.variants || [];
+    return variants.map((v: any) => ({
+      variant_id: String(v._id),
+      label:
+        (v.variant_attributes || []).filter(Boolean).join(" • ") || v.SKU,
+      price: Number(v.special_price || v.regular_price || 0),
+    }));
+  };
+
+  const handleGiftProductSelect = async (product: ProductVariant) => {
+    const productId = String(product.product_id?._id || "");
+    setShowGiftSearch(false);
+    if (!productId) return;
+    try {
+      const options = await fetchGiftVariantOptions(productId);
+      setGiftVariantOptions(options);
+      setGiftProduct({
+        product_id: productId,
+        title: product.product_id?.title || "",
+        image: product.product_id?.images?.[0] || "",
+        variant_ids: options.map((o: any) => o.variant_id),
+        price: "",
+      });
+    } catch {
+      toast.error("Failed to load product variants");
+    }
+  };
+
+  const toggleGiftVariant = (variantId: string) => {
+    setGiftProduct((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        variant_ids: prev.variant_ids.includes(variantId)
+          ? prev.variant_ids.filter((id) => id !== variantId)
+          : [...prev.variant_ids, variantId],
+      };
+    });
+  };
+
   // Handle form submission
   const onSubmit = async (data: CreateCampaignFormInput) => {
     // Clear empty gallery sections from form state before validation
@@ -325,15 +382,20 @@ export default function CreateCampaignPage() {
       return;
     }
 
-    // Validate the gift product price if a gift is configured
-    if (
-      giftProduct &&
-      (giftProduct.price.trim() === "" ||
+    // Validate the gift product if configured
+    if (giftProduct) {
+      if (giftProduct.variant_ids.length === 0) {
+        toast.error("Please select at least one gift variant");
+        return;
+      }
+      if (
+        giftProduct.price.trim() === "" ||
         isNaN(parseFloat(giftProduct.price)) ||
-        parseFloat(giftProduct.price) < 0)
-    ) {
-      toast.error("Please provide a valid gift product price");
-      return;
+        parseFloat(giftProduct.price) < 0
+      ) {
+        toast.error("Please provide a valid gift product price");
+        return;
+      }
     }
 
     // Validate gallery sections - if section exists, it must have titles and images
@@ -422,7 +484,8 @@ export default function CreateCampaignPage() {
         formData.append(
           "gift_product",
           JSON.stringify({
-            variant_id: giftProduct.product._id,
+            product_id: giftProduct.product_id,
+            variant_ids: giftProduct.variant_ids,
             price: parseFloat(giftProduct.price) || 0,
           }),
         );
@@ -1542,23 +1605,21 @@ export default function CreateCampaignPage() {
                     <div className="space-y-3">
                       <div className="flex items-center justify-between p-3 border rounded-lg">
                         <div className="flex items-center gap-3">
-                          {giftProduct.product.product_id.images &&
-                            giftProduct.product.product_id.images.length >
-                              0 && (
-                              <img
-                                src={getFullUrl(
-                                  giftProduct.product.product_id.images[0],
-                                )}
-                                alt={giftProduct.product.product_id.title}
-                                className="w-10 h-10 object-cover rounded"
-                              />
-                            )}
+                          {giftProduct.image && (
+                            <img
+                              src={getFullUrl(giftProduct.image)}
+                              alt={giftProduct.title}
+                              className="w-10 h-10 object-cover rounded"
+                            />
+                          )}
                           <div>
                             <p className="font-medium text-sm">
-                              {giftProduct.product.product_id.title}
+                              {giftProduct.title}
                             </p>
                             <p className="text-xs text-gray-500">
-                              SKU: {giftProduct.product.SKU}
+                              {giftProduct.variant_ids.length} giftable
+                              variant
+                              {giftProduct.variant_ids.length !== 1 ? "s" : ""}
                             </p>
                           </div>
                         </div>
@@ -1566,11 +1627,53 @@ export default function CreateCampaignPage() {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          onClick={() => setGiftProduct(null)}
+                          onClick={() => {
+                            setGiftProduct(null);
+                            setGiftVariantOptions([]);
+                          }}
                         >
                           <X className="h-4 w-4" />
                         </Button>
                       </div>
+
+                      {/* Giftable variants — the customer picks one at checkout */}
+                      {giftVariantOptions.length > 0 && (
+                        <div className="space-y-2">
+                          <Label className="text-sm font-medium">
+                            Giftable variants{" "}
+                            <span className="text-red-500">*</span>
+                          </Label>
+                          <p className="text-xs text-muted-foreground">
+                            Select which variants (e.g. M / XL / XXL) the
+                            customer can choose from.
+                          </p>
+                          <div className="space-y-1 max-h-44 overflow-y-auto border rounded-lg p-2">
+                            {giftVariantOptions.map((option) => (
+                              <label
+                                key={option.variant_id}
+                                className="flex items-center justify-between gap-3 p-2 rounded hover:bg-gray-50 cursor-pointer"
+                              >
+                                <span className="flex items-center gap-2 min-w-0">
+                                  <Checkbox
+                                    checked={giftProduct.variant_ids.includes(
+                                      option.variant_id,
+                                    )}
+                                    onCheckedChange={() =>
+                                      toggleGiftVariant(option.variant_id)
+                                    }
+                                  />
+                                  <span className="text-sm truncate">
+                                    {option.label}
+                                  </span>
+                                </span>
+                                <span className="text-xs text-gray-500 flex-shrink-0">
+                                  ৳{option.price}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                       <div className="space-y-1">
                         <Label htmlFor="gift_price">
                           Gift Price (৳) <span className="text-red-500">*</span>
@@ -1646,13 +1749,11 @@ export default function CreateCampaignPage() {
         />
       )}
 
-      {/* Gift Product Search Modal */}
+      {/* Gift Product Search Modal — inactive products included */}
       {showGiftSearch && (
         <ProductSearch
-          onSelect={(product) => {
-            setGiftProduct({ product, price: "" });
-            setShowGiftSearch(false);
-          }}
+          includeInactive
+          onSelect={handleGiftProductSelect}
           onClose={() => setShowGiftSearch(false)}
         />
       )}

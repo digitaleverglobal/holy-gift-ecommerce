@@ -33,13 +33,18 @@ async function resolveGiftOverride(campaignId?: string) {
     .lean()) as any;
   if (!campaign) return undefined;
   const gift = campaign.gift_product;
-  if (!gift?.variant_id) return undefined;
+  const variantIds: string[] = Array.isArray(gift?.variant_ids)
+    ? gift.variant_ids.map((id: any) => String(id))
+    : gift?.variant_id
+      ? [String(gift.variant_id)]
+      : [];
+  if (variantIds.length === 0) return undefined;
   if (campaign.status !== "active") return undefined;
   if (campaign.ending_date && new Date(campaign.ending_date) < new Date()) {
     return undefined;
   }
   return {
-    variant_id: String(gift.variant_id),
+    variant_ids: variantIds,
     price: Number(gift.price) || 0,
   };
 }

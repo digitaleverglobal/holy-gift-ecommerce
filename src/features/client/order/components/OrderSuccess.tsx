@@ -127,6 +127,8 @@ interface OrderDetails {
     };
     quantity: number;
     unit_price: number;
+    // Attribute names resolved server-side (e.g. ["M", "Red"])
+    variant_attribute_names?: string[];
   }>;
   createdAt?: string;
   created_at?: string;
@@ -692,7 +694,13 @@ export function OrderSuccess() {
                           {item.product_variant_id.product_id.title}
                         </h4>
                         <p className="text-sm text-gray-600 mb-2">
-                          SKU: {item.product_variant_id.SKU}
+                          {item.variant_attribute_names &&
+                          item.variant_attribute_names.filter(Boolean).length >
+                            0
+                            ? item.variant_attribute_names
+                                .filter(Boolean)
+                                .join(" • ")
+                            : `SKU: ${item.product_variant_id.SKU}`}
                         </p>
                         <div className="flex justify-between items-center">
                           <span className="text-sm text-gray-600">

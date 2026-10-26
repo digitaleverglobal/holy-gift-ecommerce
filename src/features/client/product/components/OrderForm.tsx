@@ -36,6 +36,7 @@ import {
 import { Check, ChevronsUpDown, Gift } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CampaignProductSelector } from "./CampaignProductSelector";
+import { getVariantAttributes } from "@/features/admin/products/lib/api/productService";
 import { bangladeshCities, thanasByCity } from "../lib/bangladesh-locations";
 import {
   IDeliveryCharge,
@@ -58,6 +59,7 @@ export function OrderForm({
   campaign,
   selectedCampaignProduct,
   campaignGift,
+  onGiftVariantSelect,
   currentProductSlug,
   onCampaignProductSelect,
   // Coupon props
@@ -103,12 +105,44 @@ export function OrderForm({
   } | null>(null);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [availableThanas, setAvailableThanas] = useState<string[]>([]);
+  // 🎁 Human-readable gift variant labels (e.g. "M • Red") — same source
+  // the campaign product selector uses.
+  const [giftVariantLabels, setGiftVariantLabels] = useState<
+    Record<string, string>
+  >({});
   const [districtOpen, setDistrictOpen] = useState(false);
   const [thanaOpen, setThanaOpen] = useState(false);
 
   // Fetch order form settings
   const { settings: formSettings, loading: loadingSettings } =
     useOrderFormSettings();
+
+  // Resolve gift variant labels once per gift
+  useEffect(() => {
+    if (!campaignGift?.variants?.length) return;
+    let cancelled = false;
+    (async () => {
+      const entries = await Promise.all(
+        campaignGift.variants.map(async (variant) => {
+          try {
+            const response = await getVariantAttributes(variant.variant_id);
+            const attributes = response.data.attributes || [];
+            const label = attributes
+              .map((attr: any) => attr.attribute_item_id?.item_name || "")
+              .filter(Boolean)
+              .join(" • ");
+            return [variant.variant_id, label || variant.sku || "Option"];
+          } catch {
+            return [variant.variant_id, variant.sku || "Option"];
+          }
+        }),
+      );
+      if (!cancelled) setGiftVariantLabels(Object.fromEntries(entries));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [campaignGift]);
 
   // Update available thanas when district changes
   useEffect(() => {
@@ -194,11 +228,15 @@ export function OrderForm({
     if (items.length === 0) return;
 
     // 🎁 The campaign gift is part of the checkout — the quote must price
-    // it at the gift price and know which campaign it belongs to.
-    if (campaignGift) {
+    // the customer's chosen gift variant at the gift price and know which
+    // campaign it belongs to.
+    const giftVariantId =
+      campaignGift?.selected_variant_id ||
+      campaignGift?.variants?.[0]?.variant_id;
+    if (campaignGift && giftVariantId) {
       items.push({
         product_id: undefined as any,
-        product_variant_id: campaignGift.variant_id,
+        product_variant_id: giftVariantId,
         quantity: 1,
       });
     }
@@ -1148,6 +1186,37 @@ export function OrderForm({
                       <p className="text-[10px] uppercase tracking-wide text-amber-700 font-semibold">
                         Campaign Gift
                       </p>
+                      {/* Customer picks their giftable variant (size etc.) */}
+                      {campaignGift.variants &&
+                        campaignGift.variants.length > 1 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {campaignGift.variants.map((variant) => {
+                              const isSelected =
+                                variant.variant_id ===
+                                (campaignGift.selected_variant_id ||
+                                  campaignGift.variants[0]?.variant_id);
+                              return (
+                                <button
+                                  key={variant.variant_id}
+                                  type="button"
+                                  onClick={() =>
+                                    onGiftVariantSelect?.(variant.variant_id)
+                                  }
+                                  className={`px-2 py-1 rounded-md text-[11px] font-medium border transition-all ${
+                                    isSelected
+                                      ? "bg-amber-600 text-white border-amber-600 shadow-sm"
+                                      : "bg-white text-gray-700 border-gray-200 hover:border-amber-400"
+                                  }`}
+                                >
+                                  {giftVariantLabels[variant.variant_id] ||
+                                    variant.label ||
+                                    variant.sku ||
+                                    "Option"}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
                       <div className="flex items-center justify-between mt-1">
                         <span className="text-xs text-gray-600">Qty: 1</span>
                         <span className="font-semibold text-xs">

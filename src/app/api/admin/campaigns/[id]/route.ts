@@ -59,14 +59,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
           select: "title images category_id",
         },
       })
-      .populate({
-        path: "gift_product.variant_id",
-        select: "SKU regular_price special_price product_id",
-        populate: {
-          path: "product_id",
-          select: "title images slug",
-        },
-      })
+      .populate("gift_product.product_id", "title images slug")
+      .populate("gift_product.variant_ids", "SKU regular_price special_price")
       .lean();
 
     if (!campaign) {
@@ -329,9 +323,15 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       ) {
         try {
           const parsedGift = JSON.parse(rawGiftProduct);
-          if (parsedGift && parsedGift.variant_id) {
+          if (
+            parsedGift &&
+            parsedGift.product_id &&
+            Array.isArray(parsedGift.variant_ids) &&
+            parsedGift.variant_ids.length > 0
+          ) {
             updateData.gift_product = {
-              variant_id: parsedGift.variant_id,
+              product_id: parsedGift.product_id,
+              variant_ids: parsedGift.variant_ids,
               price: parseFloat(parsedGift.price) || 0,
             };
           }

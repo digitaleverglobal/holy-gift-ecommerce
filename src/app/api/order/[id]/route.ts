@@ -85,6 +85,22 @@ export async function GET(
           },
         },
         {
+          $lookup: {
+            from: "variantattributes",
+            localField: "variant_details._id",
+            foreignField: "variant_id",
+            as: "variant_attribute_details",
+          },
+        },
+        {
+          $lookup: {
+            from: "attributeitems",
+            localField: "variant_attribute_details.attribute_item_id",
+            foreignField: "_id",
+            as: "attribute_item_details",
+          },
+        },
+        {
           $addFields: {
             items: {
               $map: {
@@ -158,9 +174,69 @@ export async function GET(
           },
         },
         {
+          // Per-item attribute names (e.g. M / XL / Red) so the customer
+          // sees which variant they ordered instead of a bare SKU
+          $addFields: {
+            items: {
+              $map: {
+                input: "$items",
+                as: "item",
+                in: {
+                  $mergeObjects: [
+                    "$$item",
+                    {
+                      variant_attribute_names: {
+                        $map: {
+                          input: {
+                            $filter: {
+                              input: "$variant_attribute_details",
+                              cond: {
+                                $eq: [
+                                  "$$this.variant_id",
+                                  "$$item.product_variant_id._id",
+                                ],
+                              },
+                            },
+                          },
+                          as: "va",
+                          in: {
+                            $let: {
+                              vars: {
+                                attrItem: {
+                                  $arrayElemAt: [
+                                    {
+                                      $filter: {
+                                        input: "$attribute_item_details",
+                                        cond: {
+                                          $eq: [
+                                            "$$this._id",
+                                            "$$va.attribute_item_id",
+                                          ],
+                                        },
+                                      },
+                                    },
+                                    0,
+                                  ],
+                                },
+                              },
+                              in: "$$attrItem.item_name",
+                            },
+                          },
+                        },
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+        {
           $project: {
             variant_details: 0,
             product_details: 0,
+            variant_attribute_details: 0,
+            attribute_item_details: 0,
             // Keep all other fields including earned_offers
           },
         },

@@ -89,6 +89,9 @@ export async function GET(request: NextRequest) {
     const max_stock = searchParams.get("max_stock");
     const has_sale = searchParams.get("has_sale");
     const search = searchParams.get("search");
+    // Opt-in escape hatch (e.g. campaign gift pickers) to also list
+    // variants whose parent product is inactive.
+    const includeInactive = searchParams.get("include_inactive") === "true";
 
     // Build filter object
     const filter: any = {};
@@ -161,7 +164,8 @@ export async function GET(request: NextRequest) {
           $match: {
             ...filter,
             // only include variants whose parent product is active
-            "product_info.status": "active",
+            // (unless include_inactive is requested)
+            ...(includeInactive ? {} : { "product_info.status": "active" }),
             $or: [
               { SKU: { $regex: searchRegex } },
               { "product_info.title": { $regex: searchRegex } },
@@ -205,7 +209,7 @@ export async function GET(request: NextRequest) {
       // Regular query without search
       [variants, total] = await Promise.all([
         ProductVariantModel.find(filter)
-          .populate("product_id", "title category_id brand SKU images")
+          .populate("product_id", "title category_id brand SKU images status")
           .sort(sortObj)
           .skip(skip)
           .limit(limit)
@@ -233,7 +237,8 @@ export async function GET(request: NextRequest) {
         if (productIds.length > 0) {
           const activeProducts = await ProductModel.find({
             _id: { $in: productIds },
-            status: "active",
+            // include_inactive skips the active-only filter entirely
+            ...(includeInactive ? {} : { status: "active" }),
           }).select("_id");
 
           const activeIdSet = new Set(

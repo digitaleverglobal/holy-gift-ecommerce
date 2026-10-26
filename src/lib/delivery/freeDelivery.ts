@@ -65,8 +65,8 @@ export async function calculateFreeDeliveryQuote(
   items: DeliveryQuoteItem[],
   location: DeliveryLocation,
   discountedSubtotal?: number,
-  /** Campaign gift: this variant is priced at `price` instead of its DB price. */
-  giftOverride?: { variant_id: string; price: number },
+  /** Campaign gift: these giftable variants are priced at `price` instead of their DB price. */
+  giftOverride?: { variant_ids: string[]; price: number },
 ): Promise<FreeDeliveryQuote> {
   const variantIds = items
     .map((item) => item.product_variant_id)
@@ -120,13 +120,15 @@ export async function calculateFreeDeliveryQuote(
     const productId =
       item.product_id || (variant ? String(variant.product_id) : "");
     const product = productMap.get(productId);
-    if (!product || product.status !== "active") {
+    // 🎁 Campaign gift lines may reference an inactive product — the admin
+    // chose it deliberately — so only regular items are status-checked.
+    const isGiftLine =
+      Boolean(giftOverride?.variant_ids.length) &&
+      giftOverride!.variant_ids.includes(String(item.product_variant_id));
+    if (!product || (!isGiftLine && product.status !== "active")) {
       throw new Error("A selected product is unavailable");
     }
     if (quantity === 0) throw new Error("Product quantity must be positive");
-    const isGiftLine =
-      Boolean(giftOverride) &&
-      item.product_variant_id === giftOverride?.variant_id;
     const price = isGiftLine
       ? Number(giftOverride?.price || 0)
       : variant
