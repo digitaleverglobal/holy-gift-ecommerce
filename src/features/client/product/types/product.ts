@@ -74,6 +74,22 @@ export interface ICustomerOffer {
   source_product_id: string;
 }
 
+/** 🎁 A product-level gift (configured in admin) resolved for display. */
+export interface ProductGiftDisplay {
+  /** The product that must be bought for this gift to apply. */
+  source_product_id: string;
+  gift_product_id: string;
+  price: number;
+  /** Buy X … */
+  required_quantity: number;
+  /** … get Y gift units. */
+  gift_quantity: number;
+  title: string;
+  image?: string;
+  variants: { variant_id: string; sku?: string; label?: string }[];
+  selected_variant_id?: string;
+}
+
 export interface IOrderFormData {
   userName: string;
   phoneNumber: string;
@@ -145,6 +161,8 @@ export interface IOrderFormProps {
     campaign_id: string;
     product_id: string;
     price: number;
+    required_quantity?: number;
+    gift_quantity?: number;
     title: string;
     image?: string;
     variants: { variant_id: string; sku?: string; label?: string }[];
@@ -152,6 +170,14 @@ export interface IOrderFormProps {
   } | null;
   // Fires when the customer picks a different gift variant.
   onGiftVariantSelect?: (variantId: string) => void;
+  // 🎁 Product-level gifts — shown wherever the product is bought
+  // (product pages + cart checkout); prices are re-validated server-side.
+  productGifts?: ProductGiftDisplay[] | null;
+  // Fires when the customer picks a different variant for a product gift.
+  onProductGiftVariantSelect?: (
+    sourceProductId: string,
+    variantId: string,
+  ) => void;
   currentProductSlug?: string;
   onCampaignProductSelect?: (product: ProductCampaignProduct) => void;
   // Coupon props

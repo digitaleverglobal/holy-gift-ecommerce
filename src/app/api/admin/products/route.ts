@@ -272,6 +272,7 @@ export async function GET(request: NextRequest) {
       ProductModel.find(filter)
         .populate("category_id", "title slug")
         .populate("brand", "title")
+        .populate("gift_product.product_id", "title images slug")
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
@@ -360,6 +361,29 @@ export async function POST(request: NextRequest) {
           !isNaN(parseFloat(value as string))
             ? parseFloat(value as string)
             : null;
+      } else if (key === "gift_product") {
+        // Optional product gift (sent as a JSON string)
+        try {
+          const parsedGift = JSON.parse(value as string);
+          if (
+            parsedGift &&
+            parsedGift.product_id &&
+            Array.isArray(parsedGift.variant_ids) &&
+            parsedGift.variant_ids.length > 0
+          ) {
+            productData.gift_product = {
+              product_id: parsedGift.product_id,
+              variant_ids: parsedGift.variant_ids,
+              price: parseFloat(parsedGift.price) || 0,
+              required_quantity:
+                Math.max(1, parseInt(parsedGift.required_quantity, 10) || 1),
+              gift_quantity:
+                Math.max(1, parseInt(parsedGift.gift_quantity, 10) || 1),
+            };
+          }
+        } catch {
+          // Ignore malformed gift payloads
+        }
       } else if (key === "combo_items") {
         // Parse JSON array for combo items
         try {

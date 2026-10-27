@@ -10,6 +10,7 @@ import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import { useCartStore } from "@/store/cart-store";
 import { useSession } from "next-auth/react";
 import {
+  Gift,
   ImageIcon,
   Loader2,
   ClipboardMinus,
@@ -460,6 +461,72 @@ export function ProductDetails({
   // per-product charges, highest wins, after free-delivery waivers).
   const [courierFee, setCourierFee] = useState(0);
 
+  // 🎁 Product-level gift — configured in admin; applies wherever this
+  // product is bought. Hidden when a campaign selection switched the
+  // ordered product, or when the gift would be the product itself.
+  const productGifts = useMemo(() => {
+    // 🎁 Product gifts don't apply on campaign checkout — campaigns run
+    // their own separate gift system.
+    if (activeCampaign) return null;
+    const gift = (product as any).gift_product;
+    const rawVariants = Array.isArray(gift?.variant_ids)
+      ? gift.variant_ids
+      : [];
+    const variants = rawVariants
+      .map((v: any) => ({
+        variant_id: String(v?._id ?? v),
+        sku: v?.SKU || "",
+      }))
+      .filter((v: any) => v.variant_id && v.variant_id !== "undefined");
+    if (!variants.length) return null;
+    const giftProductId = String(
+      gift.product_id?._id ?? gift.product_id ?? "",
+    );
+    if (!giftProductId || giftProductId === String(product._id)) return null;
+    const giftProduct =
+      typeof gift.product_id === "object" ? gift.product_id : null;
+    return [
+      {
+        source_product_id: String(product._id),
+        gift_product_id: giftProductId,
+        price: Number(gift.price) || 0,
+        required_quantity: Math.max(1, Number(gift.required_quantity) || 1),
+        gift_quantity: Math.max(1, Number(gift.gift_quantity) || 1),
+        title: giftProduct?.title || "Gift product",
+        image: giftProduct?.images?.[0] || "",
+        variants,
+      },
+    ];
+  }, [product, activeCampaign]);
+
+  // Chosen variant per product gift (defaults to the first one)
+  const [productGiftVariantMap, setProductGiftVariantMap] = useState<
+    Record<string, string>
+  >({});
+  useEffect(() => {
+    if (!productGifts) return;
+    setProductGiftVariantMap((prev) => {
+      const next = { ...prev };
+      productGifts.forEach((gift) => {
+        if (!next[gift.source_product_id]) {
+          next[gift.source_product_id] = gift.variants[0].variant_id;
+        }
+      });
+      return next;
+    });
+  }, [productGifts]);
+
+  // 🎁 Gift units the current quantity earns (buy X get Y) — the gift line
+  // is only ordered once this is above zero
+  const productGiftUnits = useMemo(() => {
+    if (!productGifts?.length) return 0;
+    const gift = productGifts[0];
+    return (
+      Math.floor(quantity / Math.max(1, gift.required_quantity || 1)) *
+      Math.max(1, gift.gift_quantity || 1)
+    );
+  }, [productGifts, quantity]);
+
   // Calculate final prices with coupon and offer discounts
   const couponDiscount = appliedCoupon?.discount_amount || 0;
 
@@ -799,6 +866,18 @@ export function ProductDetails({
             quantity: quantity,
             unit_price: unitPrice,
           },
+          // 🎁 Product gift lines — only when the buy-X condition is met;
+          // the server re-validates eligibility, quantity and price.
+          ...(productGifts && productGiftUnits > 0
+            ? productGifts.map((gift) => ({
+                product_variant_id:
+                  productGiftVariantMap[gift.source_product_id] ||
+                  gift.variants[0].variant_id,
+                quantity: productGiftUnits,
+                unit_price: gift.price,
+                is_gift: true,
+              }))
+            : []),
         ],
         order_source: null,
         order_tag: null,
@@ -806,12 +885,18 @@ export function ProductDetails({
         order_status: "pending",
         payment_method: orderForm.paymentMethod,
         payment_status: "unpaid",
-        subtotal: unitPrice * quantity,
+        subtotal:
+          unitPrice * quantity +
+          (productGifts && productGiftUnits > 0
+            ? productGifts[0].price * productGiftUnits
+            : 0),
         delivery_location:
           orderForm.courierOption === "inside_dhaka"
             ? "inside_dhaka"
             : "outside_dhaka",
         campaign_id: activeCampaign?._id || undefined,
+        product_gift_source_ids:
+          productGifts?.map((g) => g.source_product_id) || undefined,
         // Coupon fields
         coupon_id: appliedCoupon?._id,
         coupon_code: appliedCoupon?.coupon_code,
@@ -1108,6 +1193,37 @@ export function ProductDetails({
                       Variant: {selectedVariant?.SKU || "N/A"}
                     </span>
                   </div>
+
+                  {/* 🎁 Gift notice — highlighted so the buyer knows they'll
+                      get a gift with this product */}
+                  {productGifts && productGifts.length > 0 && (
+                    <div className="flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
+                      <div className="relative w-12 h-12 rounded-md overflow-hidden bg-white flex-shrink-0">
+                        {productGifts[0].image ? (
+                          <img
+                            src={getFullUrl(productGifts[0].image)}
+                            alt={productGifts[0].title}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-amber-500">
+                            <Gift className="w-5 h-5" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-amber-800 flex items-center gap-1.5">
+                          <Gift className="w-4 h-4 flex-shrink-0" />
+                          {productGifts[0].required_quantity > 1
+                            ? `Buy ${productGifts[0].required_quantity}, get ${productGifts[0].gift_quantity} gift${productGifts[0].gift_quantity > 1 ? "s" : ""}!`
+                            : "Get a gift with this product!"}
+                        </p>
+                        <p className="text-xs text-amber-700 truncate">
+                          {productGifts[0].title}
+                        </p>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Color Options */}
                   {variants.some((v) =>
@@ -1677,6 +1793,20 @@ export function ProductDetails({
             selectedCampaignProduct={selectedCampaignProduct}
             currentProductSlug={product.slug}
             onCampaignProductSelect={handleCampaignProductSelection}
+            productGifts={
+              productGifts?.map((gift) => ({
+                ...gift,
+                selected_variant_id:
+                  productGiftVariantMap[gift.source_product_id] ||
+                  gift.variants?.[0]?.variant_id,
+              })) ?? null
+            }
+            onProductGiftVariantSelect={(sourceId, variantId) =>
+              setProductGiftVariantMap((prev) => ({
+                ...prev,
+                [sourceId]: variantId,
+              }))
+            }
             // Coupon props
             couponInput={couponInput}
             setCouponInput={setCouponInput}

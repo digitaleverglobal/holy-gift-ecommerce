@@ -160,6 +160,18 @@ export async function POST(request: NextRequest) {
       throw new AlreadyExistsError("Admin with this email already exists");
     }
 
+    // Employee ID must be unique across all admins/employees
+    if (userData.employee_id) {
+      const existingId = await AdminModel.findOne({
+        employee_id: userData.employee_id,
+      });
+      if (existingId) {
+        throw new AlreadyExistsError(
+          `Employee ID "${userData.employee_id}" already exists`
+        );
+      }
+    }
+
     if (userData.email === env.SUPERADMIN_MAIL) {
       // Create superadmin user
       userData.role = "superadmin";

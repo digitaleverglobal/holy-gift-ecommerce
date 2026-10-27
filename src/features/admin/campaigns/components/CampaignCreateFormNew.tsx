@@ -97,6 +97,8 @@ export default function CreateCampaignPage() {
     image: string;
     variant_ids: string[];
     price: string;
+    required_quantity: string;
+    gift_quantity: string;
   } | null>(null);
   const [giftVariantOptions, setGiftVariantOptions] = useState<
     { variant_id: string; label: string; price: number }[]
@@ -311,6 +313,8 @@ export default function CreateCampaignPage() {
         image: product.product_id?.images?.[0] || "",
         variant_ids: options.map((o: any) => o.variant_id),
         price: "",
+        required_quantity: "1",
+        gift_quantity: "1",
       });
     } catch {
       toast.error("Failed to load product variants");
@@ -394,6 +398,13 @@ export default function CreateCampaignPage() {
         parseFloat(giftProduct.price) < 0
       ) {
         toast.error("Please provide a valid gift product price");
+        return;
+      }
+      if (
+        parseInt(giftProduct.required_quantity, 10) < 1 ||
+        parseInt(giftProduct.gift_quantity, 10) < 1
+      ) {
+        toast.error("Buy/gift quantities must be at least 1");
         return;
       }
     }
@@ -487,6 +498,8 @@ export default function CreateCampaignPage() {
             product_id: giftProduct.product_id,
             variant_ids: giftProduct.variant_ids,
             price: parseFloat(giftProduct.price) || 0,
+            required_quantity: parseInt(giftProduct.required_quantity, 10) || 1,
+            gift_quantity: parseInt(giftProduct.gift_quantity, 10) || 1,
           }),
         );
       }
@@ -1674,31 +1687,73 @@ export default function CreateCampaignPage() {
                           </div>
                         </div>
                       )}
-                      <div className="space-y-1">
-                        <Label htmlFor="gift_price">
-                          Gift Price (৳) <span className="text-red-500">*</span>
-                        </Label>
-                        <Input
-                          id="gift_price"
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={giftProduct.price}
-                          onChange={(e) =>
-                            setGiftProduct((prev) =>
-                              prev
-                                ? { ...prev, price: e.target.value }
-                                : prev,
-                            )
-                          }
-                          placeholder="0.00"
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          The customer pays this price — the gift is added
-                          automatically with whichever campaign product they
-                          choose.
-                        </p>
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <div className="space-y-1">
+                          <Label htmlFor="gift_price">
+                            Gift Price (৳){" "}
+                            <span className="text-red-500">*</span>
+                          </Label>
+                          <Input
+                            id="gift_price"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={giftProduct.price}
+                            onChange={(e) =>
+                              setGiftProduct((prev) =>
+                                prev
+                                  ? { ...prev, price: e.target.value }
+                                  : prev,
+                              )
+                            }
+                            placeholder="0.00"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor="gift_buy_qty">Buy Quantity (X)</Label>
+                          <Input
+                            id="gift_buy_qty"
+                            type="number"
+                            min="1"
+                            value={giftProduct.required_quantity}
+                            onChange={(e) =>
+                              setGiftProduct((prev) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      required_quantity: e.target.value,
+                                    }
+                                  : prev,
+                              )
+                            }
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor="gift_get_qty">
+                            Gift Quantity (Y)
+                          </Label>
+                          <Input
+                            id="gift_get_qty"
+                            type="number"
+                            min="1"
+                            value={giftProduct.gift_quantity}
+                            onChange={(e) =>
+                              setGiftProduct((prev) =>
+                                prev
+                                  ? { ...prev, gift_quantity: e.target.value }
+                                  : prev,
+                              )
+                            }
+                          />
+                        </div>
                       </div>
+                      <p className="text-xs text-muted-foreground">
+                        Buy X get Y: when a customer buys{" "}
+                        {parseInt(giftProduct.required_quantity, 10) || 1} of
+                        any campaign product, they get{" "}
+                        {parseInt(giftProduct.gift_quantity, 10) || 1} gift
+                        unit(s) at the gift price.
+                      </p>
                     </div>
                   ) : (
                     <div className="text-center py-6">

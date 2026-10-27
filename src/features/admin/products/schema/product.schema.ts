@@ -34,6 +34,13 @@ export interface IProduct extends Document {
   free_delivery_eligible: boolean;
   delivery_charge_inside_dhaka?: number | null;
   delivery_charge_outside_dhaka?: number | null;
+  gift_product?: {
+    product_id: mongoose.Types.ObjectId;
+    variant_ids: mongoose.Types.ObjectId[];
+    price: number;
+    required_quantity?: number;
+    gift_quantity?: number;
+  } | null;
   offer_products?: IOfferProduct;
   created_at: Date;
   updated_at: Date;
@@ -189,6 +196,46 @@ const productSchema = new Schema<IProduct>(
       type: Number,
       min: [0, "Outside Dhaka delivery charge must be at least 0"],
       default: null,
+    },
+    // Optional gift/bonus product — added to the order when this product is
+    // bought (product pages + cart checkout, see /api/order). The admin
+    // picks the gift product, which of its variants are giftable, one gift
+    // price, and the buy-X-get-Y quantity rule.
+    gift_product: {
+      type: {
+        product_id: {
+          type: Schema.Types.ObjectId,
+          ref: "Product",
+          required: [true, "Gift product is required"],
+        },
+        variant_ids: {
+          type: [Schema.Types.ObjectId],
+          ref: "ProductVariant",
+          validate: {
+            validator: function (variantIds: mongoose.Types.ObjectId[]) {
+              return variantIds.length >= 1;
+            },
+            message: "At least one gift variant is required",
+          },
+        },
+        price: {
+          type: Number,
+          required: [true, "Gift product price is required"],
+          min: [0, "Gift product price cannot be negative"],
+        },
+        required_quantity: {
+          type: Number,
+          min: [1, "Required quantity must be at least 1"],
+          default: 1,
+        },
+        gift_quantity: {
+          type: Number,
+          min: [1, "Gift quantity must be at least 1"],
+          default: 1,
+        },
+      },
+      default: null,
+      _id: false,
     },
     offer_products: {
       title: {

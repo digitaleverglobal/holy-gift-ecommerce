@@ -39,15 +39,23 @@ import { cn } from "@/lib/utils";
 const approveRequestSchema = z.object({
   assignedRole: z.string().optional(),
   basicSalary: z.number().optional(),
+  employee_id: z
+    .string()
+    .trim()
+    .min(1, "Employee ID is required")
+    .optional(),
   status: z.enum(["approved", "rejected"]),
   rejectionReason: z.string().max(500, "Rejection reason cannot exceed 500 characters").optional(),
 }).refine((data) => {
-  // If approving, assignedRole and basicSalary are required
+  // If approving, assignedRole, basicSalary and employee ID are required
   if (data.status === "approved") {
     if (!data.assignedRole || data.assignedRole.length === 0) {
       return false;
     }
     if (data.basicSalary === undefined || data.basicSalary === null) {
+      return false;
+    }
+    if (!data.employee_id || data.employee_id.trim().length === 0) {
       return false;
     }
   }
@@ -89,6 +97,7 @@ export default function ApproveRequestPage({
     defaultValues: {
       assignedRole: "",
       basicSalary: 0,
+      employee_id: "",
       status: "approved",
       rejectionReason: "",
     },
@@ -126,6 +135,7 @@ export default function ApproveRequestPage({
       const submitData: ApproveRequestData = {
         assignedRole: data.assignedRole,
         basicSalary: data.basicSalary,
+        employee_id: data.employee_id?.trim(),
         status: data.status,
         rejectionReason: data.rejectionReason,
       };
@@ -250,6 +260,37 @@ export default function ApproveRequestPage({
                     </div>
                     <input type="hidden" {...form.register("status")} />
                   </div>
+
+                  {/* Employee ID - Only for approval */}
+                  {selectedStatus === "approved" && (
+                    <div className="space-y-2">
+                      <Label
+                        htmlFor="employee_id"
+                        className="text-sm font-medium text-gray-700"
+                      >
+                        Employee ID *
+                      </Label>
+                      <Input
+                        id="employee_id"
+                        type="text"
+                        placeholder="e.g. EMP-001"
+                        className={cn(
+                          "bg-white",
+                          form.formState.errors.employee_id && "border-red-500"
+                        )}
+                        {...form.register("employee_id")}
+                      />
+                      <p className="text-xs text-gray-500">
+                        A unique code for this employee — must not match any
+                        existing employee ID
+                      </p>
+                      {form.formState.errors.employee_id && (
+                        <p className="text-red-600 text-xs">
+                          {form.formState.errors.employee_id.message}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   {/* Assigned Role - Only for approval */}
                   {selectedStatus === "approved" && (

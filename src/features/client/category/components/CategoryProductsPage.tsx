@@ -273,13 +273,15 @@ export function CategoryProductsPage({
               Back
             </Button>
 
-            {/* Banner image — plain banner, no text overlay */}
-            <div className="overflow-hidden rounded-2xl shadow-md ring-1 ring-black/5">
-              <img
-                src={getFullUrl(category.banner_image || "")}
-                alt={heroAltText}
-                className="w-full h-[180px] md:h-[300px] lg:h-[360px] object-cover"
-              />
+            {/* Banner image — rendered at its natural uploaded size */}
+            <div className="flex justify-center">
+              <div className="overflow-hidden rounded-2xl shadow-md ring-1 ring-black/5 max-w-full">
+                <img
+                  src={getFullUrl(category.banner_image || "")}
+                  alt={heroAltText}
+                  className="block max-w-full h-auto"
+                />
+              </div>
             </div>
 
             {/* Styled title & subtitle under the banner — same pattern as

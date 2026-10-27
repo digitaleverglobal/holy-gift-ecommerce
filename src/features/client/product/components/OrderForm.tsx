@@ -60,6 +60,8 @@ export function OrderForm({
   selectedCampaignProduct,
   campaignGift,
   onGiftVariantSelect,
+  productGifts,
+  onProductGiftVariantSelect,
   currentProductSlug,
   onCampaignProductSelect,
   // Coupon props
@@ -117,13 +119,22 @@ export function OrderForm({
   const { settings: formSettings, loading: loadingSettings } =
     useOrderFormSettings();
 
-  // Resolve gift variant labels once per gift
+  // Resolve gift variant labels once per gift (campaign + product gifts)
   useEffect(() => {
-    if (!campaignGift?.variants?.length) return;
+    const allVariants = [
+      ...(campaignGift?.variants || []),
+      ...(productGifts?.flatMap((gift) => gift.variants) || []),
+    ];
+    const unique = allVariants.filter(
+      (variant, index, arr) =>
+        variant.variant_id &&
+        arr.findIndex((v) => v.variant_id === variant.variant_id) === index,
+    );
+    if (unique.length === 0) return;
     let cancelled = false;
     (async () => {
       const entries = await Promise.all(
-        campaignGift.variants.map(async (variant) => {
+        unique.map(async (variant) => {
           try {
             const response = await getVariantAttributes(variant.variant_id);
             const attributes = response.data.attributes || [];
@@ -142,7 +153,7 @@ export function OrderForm({
     return () => {
       cancelled = true;
     };
-  }, [campaignGift]);
+  }, [campaignGift, productGifts]);
 
   // Update available thanas when district changes
   useEffect(() => {
@@ -209,6 +220,39 @@ export function OrderForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProductId, cartProductIds, isCheckoutMode]);
 
+  // 🎁 Campaign gift units follow the buy-X rule against the selected quantity
+  const campaignGiftUnits = useMemo(() => {
+    if (!campaignGift) return 0;
+    return (
+      Math.floor(
+        quantity / Math.max(1, campaignGift.required_quantity || 1),
+      ) * Math.max(1, campaignGift.gift_quantity || 1)
+    );
+  }, [campaignGift, quantity]);
+
+  // 🎁 Gift units apply only once the buy-X rule is met — computed from the
+  // quantity actually being bought (product-page quantity or cart quantities)
+  const productGiftsInCondition = useMemo(() => {
+    return (productGifts || [])
+      .map((gift) => {
+        const boughtQty = isCheckoutMode
+          ? cartItems
+              .filter(
+                (item: any) =>
+                  String(item.product_id?._id || item.product_id) ===
+                  gift.source_product_id,
+              )
+              .reduce((sum, item: any) => sum + (Number(item.quantity) || 0), 0)
+          : quantity;
+        const units =
+          Math.floor(boughtQty / Math.max(1, gift.required_quantity || 1)) *
+          Math.max(1, gift.gift_quantity || 1);
+        return { gift, units };
+      })
+      .filter((entry) => entry.units > 0)
+      .map((entry) => ({ ...entry.gift, gift_quantity: entry.units }));
+  }, [productGifts, isCheckoutMode, cartItems, quantity]);
+
   useEffect(() => {
     if (!orderForm.courierOption) return;
     const items = isCheckoutMode
@@ -233,13 +277,26 @@ export function OrderForm({
     const giftVariantId =
       campaignGift?.selected_variant_id ||
       campaignGift?.variants?.[0]?.variant_id;
-    if (campaignGift && giftVariantId) {
+    if (campaignGift && giftVariantId && campaignGiftUnits > 0) {
       items.push({
         product_id: undefined as any,
         product_variant_id: giftVariantId,
-        quantity: 1,
+        quantity: campaignGiftUnits,
       });
     }
+
+    // 🎁 Product-level gifts — only once the buy-X condition is met
+    productGiftsInCondition.forEach((gift) => {
+      const variantId =
+        gift.selected_variant_id || gift.variants?.[0]?.variant_id;
+      if (variantId) {
+        items.push({
+          product_id: undefined as any,
+          product_variant_id: variantId,
+          quantity: gift.gift_quantity,
+        });
+      }
+    });
 
     const controller = new AbortController();
     const timer = setTimeout(async () => {
@@ -251,6 +308,9 @@ export function OrderForm({
             items,
             delivery_location: orderForm.courierOption,
             campaign_id: campaignGift?.campaign_id,
+            gift_source_product_ids: productGiftsInCondition.length
+              ? productGiftsInCondition.map((g) => g.source_product_id)
+              : undefined,
             discounted_subtotal: Math.max(
               0,
               totalPrice +
@@ -279,11 +339,13 @@ export function OrderForm({
     appliedCoupon?.discount_amount,
     appliedOffer?.offer_type,
     campaignGift,
+    campaignGiftUnits,
     cartItems,
     currentProductId,
     isCheckoutMode,
     offerDiscountAmount,
     orderForm.courierOption,
+    productGiftsInCondition,
     quantity,
     selectedCampaignProduct,
     totalPrice,
@@ -327,10 +389,27 @@ export function OrderForm({
     spinFreeDelivery,
   ]);
 
+  // 🎁 Total cost of product gifts that currently meet their buy-X condition
+  const productGiftsTotal = useMemo(
+    () =>
+      productGiftsInCondition.reduce(
+        (sum, gift) =>
+          sum +
+          (Number(gift.price) || 0) * Math.max(1, gift.gift_quantity || 1),
+        0,
+      ),
+    [productGiftsInCondition],
+  );
+
   // Calculate effective subtotal after coupon and offer discounts
-  // (🎁 the campaign gift price is part of what the customer pays)
+  // (🎁 gift prices are part of what the customer pays)
   const effectiveSubtotal = useMemo(() => {
-    let subtotal = totalPrice + (campaignGift?.price || 0);
+    let subtotal =
+      totalPrice +
+      (campaignGift && campaignGiftUnits > 0
+        ? campaignGift.price * campaignGiftUnits
+        : 0) +
+      productGiftsTotal;
 
     // Apply coupon discount
     if (appliedCoupon && appliedCoupon.discount_amount) {
@@ -350,6 +429,8 @@ export function OrderForm({
   }, [
     totalPrice,
     campaignGift,
+    campaignGiftUnits,
+    productGiftsTotal,
     appliedCoupon,
     appliedOffer,
     offerDiscountAmount,
@@ -1161,8 +1242,9 @@ export function OrderForm({
                   </div>
                 )}
 
-                {/* 🎁 Campaign gift product — fixed bonus, cannot be removed */}
-                {campaignGift && (
+                {/* 🎁 Campaign gift product — fixed bonus, only once its
+                    buy-X condition is met */}
+                {campaignGift && campaignGiftUnits > 0 && (
                   <div className="flex gap-2 p-2 border border-amber-200 rounded-lg bg-amber-50">
                     <div className="relative w-12 h-12 rounded bg-white flex-shrink-0 overflow-hidden">
                       {campaignGift.image ? (
@@ -1218,20 +1300,107 @@ export function OrderForm({
                           </div>
                         )}
                       <div className="flex items-center justify-between mt-1">
-                        <span className="text-xs text-gray-600">Qty: 1</span>
+                        <span className="text-xs text-gray-600">
+                          Qty: {campaignGiftUnits}
+                        </span>
                         <span className="font-semibold text-xs">
-                          {formatPrice(campaignGift.price)}
+                          {formatPrice(campaignGift.price * campaignGiftUnits)}
                         </span>
                       </div>
                     </div>
                   </div>
                 )}
 
+                {/* 🎁 Product-level gifts — only when their condition is met */}
+                {productGiftsInCondition.map((gift) => {
+                  const selectedVariantId =
+                    gift.selected_variant_id ||
+                    gift.variants?.[0]?.variant_id;
+                  const giftQty = Math.max(1, gift.gift_quantity || 1);
+                  return (
+                    <div
+                      key={gift.source_product_id}
+                      className="flex gap-2 p-2 border border-amber-200 rounded-lg bg-amber-50"
+                    >
+                      <div className="relative w-12 h-12 rounded bg-white flex-shrink-0 overflow-hidden">
+                        {gift.image ? (
+                          <Image
+                            src={getFullUrl(gift.image)}
+                            alt={gift.title}
+                            fill
+                            className="object-cover rounded"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-amber-500">
+                            <Gift className="w-5 h-5" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-medium text-xs line-clamp-1 flex items-center gap-1">
+                          <Gift className="w-3 h-3 text-amber-600" />
+                          {gift.title}
+                        </h4>
+                        <p className="text-[10px] uppercase tracking-wide text-amber-700 font-semibold">
+                          Gift
+                          {gift.gift_quantity > 1
+                            ? ` × ${gift.gift_quantity}`
+                            : ""}
+                        </p>
+                        {gift.variants.length > 1 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {gift.variants.map((variant) => {
+                              const isSelected =
+                                variant.variant_id === selectedVariantId;
+                              return (
+                                <button
+                                  key={variant.variant_id}
+                                  type="button"
+                                  onClick={() =>
+                                    onProductGiftVariantSelect?.(
+                                      gift.source_product_id,
+                                      variant.variant_id,
+                                    )
+                                  }
+                                  className={`px-2 py-1 rounded-md text-[11px] font-medium border transition-all ${
+                                    isSelected
+                                      ? "bg-amber-600 text-white border-amber-600 shadow-sm"
+                                      : "bg-white text-gray-700 border-gray-200 hover:border-amber-400"
+                                  }`}
+                                >
+                                  {giftVariantLabels[variant.variant_id] ||
+                                    variant.label ||
+                                    variant.sku ||
+                                    "Option"}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between mt-1">
+                          <span className="text-xs text-gray-600">
+                            Qty: {giftQty}
+                          </span>
+                          <span className="font-semibold text-xs">
+                            {formatPrice((Number(gift.price) || 0) * giftQty)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
                 <div className="space-y-3">
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Subtotal:</span>
                     <span className="font-medium text-gray-900">
-                      {formatPrice(totalPrice + (campaignGift?.price || 0))}
+                      {formatPrice(
+                        totalPrice +
+                          (campaignGift && campaignGiftUnits > 0
+                            ? campaignGift.price * campaignGiftUnits
+                            : 0) +
+                          productGiftsTotal,
+                      )}
                     </span>
                   </div>
 

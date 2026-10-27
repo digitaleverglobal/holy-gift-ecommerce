@@ -89,6 +89,15 @@ const adminSchema = new Schema<IAdmin>(
       default: 0,
       min: [0, "Basic salary cannot be negative"],
     },
+    // Employee ID/code — a unique human identifier assigned when an
+    // employee request is approved (or via the employee create/edit pages).
+    // Sparse so admins without an ID (e.g. the superadmin) don't conflict.
+    employee_id: {
+      type: String,
+      trim: true,
+      unique: true,
+      sparse: true,
+    },
   },
   {
     timestamps: true,

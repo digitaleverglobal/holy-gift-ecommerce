@@ -227,14 +227,11 @@ function ProductCard({
     product.variant_price.special
   );
 
-  // Determine the correct URL path — prefer the campaign landing page,
-  // matching the admin panel's preview URL (/campaign/{slug}).
-  const isCampaignedProduct = Boolean(product.product.is_campaigned_product);
+  // Buy opens the campaign landing page when available, otherwise the
+  // regular product page.
   const productUrl = campaignSlug
     ? `/campaign/${campaignSlug}`
-    : isCampaignedProduct
-      ? `/product/${product.product.slug}`
-      : `/products/${product.product.slug}`;
+    : `/products/${product.product.slug}`;
 
   return (
     <div className="group">

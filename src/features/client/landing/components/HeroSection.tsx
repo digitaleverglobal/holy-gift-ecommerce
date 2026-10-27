@@ -55,11 +55,7 @@ function FeaturedProductCard({ product }: { product: Product }) {
   const image = product.images?.[0];
   return (
     <Link
-      href={`${
-        product.is_campaigned_product
-          ? `/product/${product.slug}`
-          : `/products/${product.slug}`
-      }`}
+      href={`/products/${product.slug}`}
     >
       <div className="group bg-card rounded-md px-4 py-3 mb-2 border border-border shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer hover:scale-[1.02] hover:border-primary/20">
         <div className="flex items-center space-x-4">

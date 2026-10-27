@@ -288,11 +288,7 @@ export function ProductCard({
                       {loadingVariants ? "..." : "Add to Cart"}
                     </Button>
                     <Link
-                      href={`${
-                        product.is_campaigned_product
-                          ? `/product/${product.slug}`
-                          : `/products/${product.slug}`
-                      }`}
+                      href={`/products/${product.slug}`}
                       className="flex-1"
                     >
                       <Button
@@ -312,11 +308,7 @@ export function ProductCard({
                   </div>
                 ) : (
                   <Link
-                    href={`${
-                      product.is_campaigned_product
-                        ? `/product/${product.slug}`
-                        : `/products/${product.slug}`
-                    }`}
+                    href={`/products/${product.slug}`}
                   >
                     <Button
                       size="sm"

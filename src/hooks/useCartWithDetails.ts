@@ -20,6 +20,14 @@ export interface CartProductDetails {
   is_add_to_cart: boolean;
   payment_option?: "full-payment" | "partial-payment" | "no-payment";
   partial_payment_amount?: number;
+  // 🎁 Optional product gift configured in admin
+  gift_product?: {
+    product_id: string | { _id: string; title: string; images?: string[] };
+    variant_ids: string[];
+    price: number;
+    required_quantity?: number;
+    gift_quantity?: number;
+  } | null;
 }
 
 export interface CartItemWithDetails {
@@ -120,6 +128,7 @@ export function useCartWithDetails() {
                 is_add_to_cart: product.is_add_to_cart,
                 payment_option: product.payment_option,
                 partial_payment_amount: product.partial_payment_amount,
+                gift_product: product.gift_product ?? null,
               },
               quantity: cartItem.quantity,
               variant_price: variant.regular_price,

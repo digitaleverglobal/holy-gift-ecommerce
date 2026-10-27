@@ -47,6 +47,8 @@ export const campaignGiftProductSchema = z.object({
   price: z
     .number()
     .min(0, "Gift product price cannot be negative"),
+  required_quantity: z.number().int().min(1).optional(),
+  gift_quantity: z.number().int().min(1).optional(),
 });
 
 export const createCampaignSchema = z

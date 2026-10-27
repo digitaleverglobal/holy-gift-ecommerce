@@ -333,6 +333,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
               product_id: parsedGift.product_id,
               variant_ids: parsedGift.variant_ids,
               price: parseFloat(parsedGift.price) || 0,
+              required_quantity:
+                Math.max(1, parseInt(parsedGift.required_quantity, 10) || 1),
+              gift_quantity:
+                Math.max(1, parseInt(parsedGift.gift_quantity, 10) || 1),
             };
           }
         } catch {

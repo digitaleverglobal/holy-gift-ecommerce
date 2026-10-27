@@ -9,6 +9,11 @@ const createAdminSchema = z.object({
   role: z.string().min(1, "Role is required").optional(), // Foreign key to roles._id
   admin_role: z.string().optional(), // Foreign key to admin_roles._id
   basic_salary: z.number().min(0, "Salary must be 0 or greater").optional(),
+  employee_id: z
+    .string()
+    .trim()
+    .min(1, "Employee ID cannot be empty")
+    .optional(),
   password: z.string().min(8, "Password must be at least 8 characters"),
   isActive: z.boolean().optional(),
 });
@@ -22,6 +27,11 @@ const updateAdminSchema = z.object({
   role: z.string().min(1, "Role is required").optional(),
   admin_role: z.string().optional(),
   basic_salary: z.number().min(0, "Salary must be 0 or greater").optional(),
+  employee_id: z
+    .string()
+    .trim()
+    .min(1, "Employee ID cannot be empty")
+    .optional(),
   password: z
     .string()
     .min(8, "Password must be at least 8 characters")
