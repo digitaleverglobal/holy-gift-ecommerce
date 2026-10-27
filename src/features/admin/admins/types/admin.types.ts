@@ -17,6 +17,8 @@ export interface IAdmin extends Document {
   current_agent_type?: "CS" | "TS" | null;
   agent_status?: "active" | "inactive";
   basic_salary?: number;
+  /** Unique employee ID/code assigned at approval or via employee pages */
+  employee_id?: string;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;

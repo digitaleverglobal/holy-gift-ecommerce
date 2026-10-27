@@ -223,6 +223,17 @@ const campaignSchema = new Schema<ICampaign>(
           required: [true, "Gift product price is required"],
           min: [0, "Gift product price cannot be negative"],
         },
+        // Buy X get Y — X campaign-product units unlock Y gift units
+        required_quantity: {
+          type: Number,
+          min: [1, "Required quantity must be at least 1"],
+          default: 1,
+        },
+        gift_quantity: {
+          type: Number,
+          min: [1, "Gift quantity must be at least 1"],
+          default: 1,
+        },
       },
       default: null,
       _id: false,

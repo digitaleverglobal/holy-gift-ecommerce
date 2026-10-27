@@ -77,11 +77,7 @@ export function ProductCard2({
               {/* Image Container */}
               <div className="relative w-32 h-32 flex-shrink-0 overflow-hidden">
                 <Link
-                  href={`${
-                    product.is_campaigned_product
-                      ? `/product/${product.slug}`
-                      : `/products/${product.slug}`
-                  }`}
+                  href={`/products/${product.slug}`}
                 >
                   <Image
                     src={getFullUrl(product.images?.[0])}
@@ -143,11 +139,7 @@ export function ProductCard2({
                   </div>
 
                   <Link
-                    href={`${
-                      product.is_campaigned_product
-                        ? `/product/${product.slug}`
-                        : `/products/${product.slug}`
-                    }`}
+                    href={`/products/${product.slug}`}
                   >
                     <Button
                       size="sm"
@@ -213,11 +205,7 @@ export function ProductCard2({
 
             {/* Title - Always 2 lines with truncation */}
             <Link
-              href={`${
-                product.is_campaigned_product
-                  ? `/product/${product.slug}`
-                  : `/products/${product.slug}`
-              }`}
+              href={`/products/${product.slug}`}
             >
               <h3
                 className="font-medium text-sm  hover:text-amber-400 transition-colors mb-3 line-clamp-2"
@@ -245,11 +233,7 @@ export function ProductCard2({
 
             {/* Buy Now Button - Full width */}
             <Link
-              href={`${
-                product.is_campaigned_product
-                  ? `/product/${product.slug}`
-                  : `/products/${product.slug}`
-              }`}
+              href={`/products/${product.slug}`}
               className="block"
             >
               <Button

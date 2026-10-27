@@ -61,6 +61,7 @@ export interface CreateRequestData {
 export interface ApproveRequestData {
   assignedRole?: string;
   basicSalary?: number;
+  employee_id?: string;
   status: "approved" | "rejected";
   rejectionReason?: string;
 }

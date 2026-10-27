@@ -47,10 +47,11 @@ const createEmployeeRequestSchema = z.object({
 const approveRequestSchema = z.object({
   assignedRole: z.string().optional(),
   basicSalary: z.number().optional(),
+  employee_id: z.string().trim().optional(),
   status: z.enum(["approved", "rejected"]),
   rejectionReason: z.string().max(500, "Rejection reason cannot exceed 500 characters").optional(),
 }).refine((data) => {
-  // If approving, assignedRole and basicSalary are required
+  // If approving, assignedRole, basicSalary and a unique employee ID are required
   if (data.status === "approved") {
     if (!data.assignedRole || data.assignedRole.length === 0) {
       return false;
@@ -58,10 +59,13 @@ const approveRequestSchema = z.object({
     if (data.basicSalary === undefined || data.basicSalary === null || data.basicSalary < 0) {
       return false;
     }
+    if (!data.employee_id || data.employee_id.length === 0) {
+      return false;
+    }
   }
   return true;
 }, {
-  message: "Please select a role and enter salary for approval",
+  message: "Please select a role, enter salary and an employee ID for approval",
 }).refine((data) => {
   if (data.status === "rejected") {
     return data.rejectionReason && data.rejectionReason.length > 0;

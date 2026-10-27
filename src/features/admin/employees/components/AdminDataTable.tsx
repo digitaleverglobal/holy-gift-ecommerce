@@ -52,6 +52,7 @@ interface IAdminData {
   isActive: boolean;
   image?: string;
   phone?: string;
+  employee_id?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -250,6 +251,11 @@ export function AdminDataTable({
                 <p className="font-medium text-gray-900">
                   {admin.name || "No Name"}
                 </p>
+                {admin.employee_id && (
+                  <p className="text-xs font-mono font-semibold text-blue-700 bg-blue-50 border border-blue-100 rounded px-1.5 py-0.5 w-fit">
+                    {admin.employee_id}
+                  </p>
+                )}
                 <p className="text-sm text-gray-500">{admin.email}</p>
                 {admin.phone && (
                   <p className="text-xs text-gray-400">{admin.phone}</p>

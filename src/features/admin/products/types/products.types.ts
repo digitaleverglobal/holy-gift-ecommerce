@@ -22,6 +22,13 @@ export interface Product {
   free_delivery_eligible: boolean;
   delivery_charge_inside_dhaka?: number | null;
   delivery_charge_outside_dhaka?: number | null;
+  gift_product?: {
+    product_id: string | { _id: string; title: string; images?: string[] };
+    variant_ids: string[];
+    price: number;
+    required_quantity?: number;
+    gift_quantity?: number;
+  } | null;
   offer_products?: ProductOffer;
   created_at: string;
   updated_at: string;
@@ -91,6 +98,13 @@ export interface CreateProductData {
   free_delivery_eligible?: boolean;
   delivery_charge_inside_dhaka?: number | null;
   delivery_charge_outside_dhaka?: number | null;
+  gift_product?: {
+    product_id: string;
+    variant_ids: string[];
+    price: number;
+    required_quantity?: number;
+    gift_quantity?: number;
+  } | null;
   combo_items?: { product_id: string }[];
   offer_products?: ProductOffer;
 }
@@ -114,6 +128,13 @@ export interface UpdateProductData {
   free_delivery_eligible?: boolean;
   delivery_charge_inside_dhaka?: number | null;
   delivery_charge_outside_dhaka?: number | null;
+  gift_product?: {
+    product_id: string;
+    variant_ids: string[];
+    price: number;
+    required_quantity?: number;
+    gift_quantity?: number;
+  } | null;
 }
 
 export interface ProductVariant {

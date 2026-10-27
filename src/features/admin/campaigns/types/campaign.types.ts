@@ -17,6 +17,10 @@ export interface ICampaignGiftProduct {
   variant_ids: mongoose.Types.ObjectId[];
   /** The (usually heavily reduced) price the customer pays for it. */
   price: number;
+  /** Buy X get Y — X campaign-product units unlock the gift. */
+  required_quantity?: number;
+  /** …Y gift units per multiple of X. */
+  gift_quantity?: number;
 }
 
 export interface ICampaign extends Document {

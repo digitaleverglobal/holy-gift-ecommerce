@@ -4,6 +4,7 @@ import {
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
 import {
+  AlreadyExistsError,
   AuthorizationError,
   NotFoundError,
   ValidationError,
@@ -88,6 +89,19 @@ export async function POST(
       );
     }
 
+    // The employee ID is required on approval and must be unique
+    if (!approvalData.employee_id) {
+      throw new ValidationError("Employee ID is required for approval");
+    }
+    const existingEmployeeId = await AdminModel.findOne({
+      employee_id: approvalData.employee_id,
+    });
+    if (existingEmployeeId) {
+      throw new AlreadyExistsError(
+        `Employee ID "${approvalData.employee_id}" already exists`
+      );
+    }
+
     // Create new admin
     const newAdmin = new AdminModel({
       name: employeeRequest.fullName,
@@ -99,6 +113,7 @@ export async function POST(
       role: "admin",
       admin_role: approvalData.assignedRole,
       basic_salary: approvalData.basicSalary,
+      employee_id: approvalData.employee_id,
       isActive: true,
     });
 

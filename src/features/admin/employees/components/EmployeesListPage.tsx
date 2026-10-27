@@ -68,6 +68,7 @@ export default function EmployeesListPage({
     isActive: admin.isActive,
     image: admin.image,
     phone: admin.phone,
+    employee_id: (admin as any).employee_id,
     createdAt:
       admin.createdAt instanceof Date
         ? admin.createdAt.toISOString()

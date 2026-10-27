@@ -10,6 +10,7 @@ export interface Admin {
   lastSeen: string;
   isActive: boolean;
   avatar: string;
+  employee_id?: string;
   createdAt: string;
   updatedAt: string;
 }

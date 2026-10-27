@@ -58,6 +58,8 @@ import {
 } from "../../attributes/types/attribute.types";
 import { ProductValidation } from "../validation/product.validation";
 import RichTextEditor2 from "@/components/RichTextEditor";
+import ProductSearch from "../../purchase/components/ProductSearch";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 type ProductInput = z.infer<typeof ProductValidation.productValidationSchema>;
 
@@ -85,6 +87,21 @@ export default function AddProductPage({
   const [offerImageFile, setOfferImageFile] = useState<File | undefined>(
     undefined,
   );
+  // 🎁 Optional product gift — admin picks the gift product + giftable
+  // variants + one price and a buy-X-get-Y rule
+  const [giftProduct, setGiftProduct] = useState<{
+    product_id: string;
+    title: string;
+    image: string;
+    variant_ids: string[];
+    price: string;
+    required_quantity: string;
+    gift_quantity: string;
+  } | null>(null);
+  const [giftVariantOptions, setGiftVariantOptions] = useState<
+    { variant_id: string; label: string; price: number }[]
+  >([]);
+  const [showGiftSearch, setShowGiftSearch] = useState(false);
   const barcodeCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const form = useForm<ProductInput>({
@@ -235,6 +252,55 @@ export default function AddProductPage({
     });
   };
 
+  // 🎁 Load all variants of the gift product for the giftable checklist
+  const fetchGiftVariantOptions = async (productId: string) => {
+    const res = await fetch(
+      `/api/admin/products/variants?product_id=${productId}&limit=100&include_inactive=true`,
+      { cache: "no-store" },
+    );
+    const json = await res.json();
+    const variants = json?.data?.variants || [];
+    return variants.map((v: any) => ({
+      variant_id: String(v._id),
+      label:
+        (v.variant_attributes || []).filter(Boolean).join(" • ") || v.SKU,
+      price: Number(v.special_price || v.regular_price || 0),
+    }));
+  };
+
+  const handleGiftProductSelect = async (product: any) => {
+    const productId = String(product.product_id?._id || "");
+    setShowGiftSearch(false);
+    if (!productId) return;
+    try {
+      const options = await fetchGiftVariantOptions(productId);
+      setGiftVariantOptions(options);
+      setGiftProduct({
+        product_id: productId,
+        title: product.product_id?.title || "",
+        image: product.product_id?.images?.[0] || "",
+        variant_ids: options.map((o: any) => o.variant_id),
+        price: "",
+        required_quantity: "1",
+        gift_quantity: "1",
+      });
+    } catch {
+      toast.error("Failed to load product variants");
+    }
+  };
+
+  const toggleGiftVariant = (variantId: string) => {
+    setGiftProduct((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        variant_ids: prev.variant_ids.includes(variantId)
+          ? prev.variant_ids.filter((id) => id !== variantId)
+          : [...prev.variant_ids, variantId],
+      };
+    });
+  };
+
   const handleSubmit = async (data: ProductInput) => {
     setIsLoading(true);
 
@@ -249,6 +315,29 @@ export default function AddProductPage({
       if (!data.barcode || data.barcode.trim() === "") {
         toast.error("Please generate a barcode for the product");
         return;
+      }
+
+      // 🎁 Validate the gift product if configured
+      if (giftProduct) {
+        if (giftProduct.variant_ids.length === 0) {
+          toast.error("Please select at least one gift variant");
+          return;
+        }
+        if (
+          giftProduct.price.trim() === "" ||
+          isNaN(parseFloat(giftProduct.price)) ||
+          parseFloat(giftProduct.price) < 0
+        ) {
+          toast.error("Please provide a valid gift product price");
+          return;
+        }
+        if (
+          parseInt(giftProduct.required_quantity, 10) < 1 ||
+          parseInt(giftProduct.gift_quantity, 10) < 1
+        ) {
+          toast.error("Buy/gift quantities must be at least 1");
+          return;
+        }
       }
 
       // Create FormData
@@ -300,6 +389,20 @@ export default function AddProductPage({
       // Add offer image file if present
       if (offerImageFile) {
         formData.append("offer_image_file", offerImageFile);
+      }
+
+      // 🎁 Add product gift if configured
+      if (giftProduct) {
+        formData.append(
+          "gift_product",
+          JSON.stringify({
+            product_id: giftProduct.product_id,
+            variant_ids: giftProduct.variant_ids,
+            price: parseFloat(giftProduct.price) || 0,
+            required_quantity: parseInt(giftProduct.required_quantity, 10) || 1,
+            gift_quantity: parseInt(giftProduct.gift_quantity, 10) || 1,
+          }),
+        );
       }
 
       // Add image files
@@ -1114,10 +1217,193 @@ export default function AddProductPage({
                   />
                 </CardContent>
               </Card>
+
+              {/* 🎁 Gift Product (Bonus) */}
+              <Card className="border-2 border-amber-100 dark:border-amber-900">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <span className="flex items-center gap-2">
+                      <Package className="h-5 w-5 text-amber-600" />
+                      Gift Product (Bonus)
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowGiftSearch(true)}
+                    >
+                      {giftProduct ? "Change Gift" : "Add Gift"}
+                    </Button>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {giftProduct ? (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between p-3 border rounded-lg">
+                        <div className="flex items-center gap-3">
+                          {giftProduct.image && (
+                            <img
+                              src={getFullUrl(giftProduct.image)}
+                              alt={giftProduct.title}
+                              className="w-10 h-10 object-cover rounded"
+                            />
+                          )}
+                          <div>
+                            <p className="font-medium text-sm">
+                              {giftProduct.title}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {giftProduct.variant_ids.length} giftable
+                              variant
+                              {giftProduct.variant_ids.length !== 1 ? "s" : ""}
+                            </p>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setGiftProduct(null);
+                            setGiftVariantOptions([]);
+                          }}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+
+                      {giftVariantOptions.length > 0 && (
+                        <div className="space-y-2">
+                          <span className="text-sm font-medium">
+                            Giftable variants{" "}
+                            <span className="text-red-500">*</span>
+                          </span>
+                          <p className="text-xs text-muted-foreground">
+                            Select which variants (e.g. M / XL / XXL) the
+                            customer can choose from.
+                          </p>
+                          <div className="space-y-1 max-h-44 overflow-y-auto border rounded-lg p-2">
+                            {giftVariantOptions.map((option) => (
+                              <label
+                                key={option.variant_id}
+                                className="flex items-center justify-between gap-3 p-2 rounded hover:bg-gray-50 cursor-pointer"
+                              >
+                                <span className="flex items-center gap-2 min-w-0">
+                                  <Checkbox
+                                    checked={giftProduct.variant_ids.includes(
+                                      option.variant_id,
+                                    )}
+                                    onCheckedChange={() =>
+                                      toggleGiftVariant(option.variant_id)
+                                    }
+                                  />
+                                  <span className="text-sm truncate">
+                                    {option.label}
+                                  </span>
+                                </span>
+                                <span className="text-xs text-gray-500 flex-shrink-0">
+                                  ৳{option.price}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <div className="space-y-1">
+                          <span className="text-sm font-medium">
+                            Gift Price (৳){" "}
+                            <span className="text-red-500">*</span>
+                          </span>
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={giftProduct.price}
+                            onChange={(e) =>
+                              setGiftProduct((prev) =>
+                                prev
+                                  ? { ...prev, price: e.target.value }
+                                  : prev,
+                              )
+                            }
+                            placeholder="0.00"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <span className="text-sm font-medium">
+                            Buy Quantity (X)
+                          </span>
+                          <Input
+                            type="number"
+                            min="1"
+                            value={giftProduct.required_quantity}
+                            onChange={(e) =>
+                              setGiftProduct((prev) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      required_quantity: e.target.value,
+                                    }
+                                  : prev,
+                              )
+                            }
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <span className="text-sm font-medium">
+                            Gift Quantity (Y)
+                          </span>
+                          <Input
+                            type="number"
+                            min="1"
+                            value={giftProduct.gift_quantity}
+                            onChange={(e) =>
+                              setGiftProduct((prev) =>
+                                prev
+                                  ? { ...prev, gift_quantity: e.target.value }
+                                  : prev,
+                              )
+                            }
+                          />
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Buy X get Y: when a customer buys{" "}
+                        {parseInt(giftProduct.required_quantity, 10) || 1} of
+                        this product, they get{" "}
+                        {parseInt(giftProduct.gift_quantity, 10) || 1} gift
+                        unit(s) at the gift price.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="text-center py-6">
+                      <Package className="mx-auto h-10 w-10 text-gray-400 mb-3" />
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        No gift product selected
+                      </p>
+                      <p className="text-xs text-gray-400 dark:text-gray-500">
+                        Optional: a bonus product added with this product
+                        (product pages + cart checkout) at a special price.
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </div>
           </div>
         </form>
       </Form>
+
+      {/* Gift Product Search Modal — inactive products included */}
+      {showGiftSearch && (
+        <ProductSearch
+          includeInactive
+          onSelect={handleGiftProductSelect}
+          onClose={() => setShowGiftSearch(false)}
+        />
+      )}
     </div>
   );
 }

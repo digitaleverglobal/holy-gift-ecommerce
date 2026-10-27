@@ -138,6 +138,16 @@ export const createProductSchema = z
       .min(0, "Outside Dhaka delivery charge must be at least 0")
       .nullable()
       .optional(),
+    gift_product: z
+      .object({
+        product_id: z.string(),
+        variant_ids: z.array(z.string()).min(1),
+        price: z.number().min(0),
+        required_quantity: z.number().int().min(1).optional(),
+        gift_quantity: z.number().int().min(1).optional(),
+      })
+      .nullable()
+      .optional(),
   })
   .refine(
     (data) => {
@@ -233,6 +243,16 @@ const baseUpdateSchema = z
     delivery_charge_outside_dhaka: z
       .number()
       .min(0, "Outside Dhaka delivery charge must be at least 0")
+      .nullable()
+      .optional(),
+    gift_product: z
+      .object({
+        product_id: z.string(),
+        variant_ids: z.array(z.string()).min(1),
+        price: z.number().min(0),
+        required_quantity: z.number().int().min(1).optional(),
+        gift_quantity: z.number().int().min(1).optional(),
+      })
       .nullable()
       .optional(),
   })

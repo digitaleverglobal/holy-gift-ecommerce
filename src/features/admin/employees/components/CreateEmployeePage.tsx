@@ -66,6 +66,7 @@ const createAdminSchema = z
       .max(200, "Address must be less than 200 characters"),
     admin_role: z.string().min(1, "Please select a role"),
     basic_salary: z.number().min(0, "Salary must be 0 or greater").optional(),
+    employee_id: z.string().trim().optional(),
     isActive: z.boolean(),
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirmPassword: z.string(),
@@ -95,6 +96,7 @@ export default function CreateEmployeePage({
       address: "",
       admin_role: "",
       basic_salary: 0,
+      employee_id: "",
       isActive: true,
       password: "",
       confirmPassword: "",
@@ -300,6 +302,30 @@ export default function CreateEmployeePage({
                                 />
                               </div>
                             </FormControl>
+                            <FormMessage className="text-xs text-red-600" />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="employee_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-gray-700">
+                              Employee ID
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder="e.g. EMP-001"
+                                className="border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md transition-colors"
+                                {...field}
+                              />
+                            </FormControl>
+                            <p className="text-xs text-gray-600 mt-1">
+                              A unique code for this employee — duplicates are
+                              rejected
+                            </p>
                             <FormMessage className="text-xs text-red-600" />
                           </FormItem>
                         )}

@@ -39,6 +39,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const product = await ProductModel.findById(id)
       .populate("category_id", "title")
       .populate("brand", "title")
+      .populate("gift_product.product_id", "title images slug")
+      .populate("gift_product.variant_ids", "SKU")
       .lean();
 
     if (!product) {
@@ -150,6 +152,35 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
           updateData[key] = null;
         } else if (!isNaN(parseFloat(value as string))) {
           updateData[key] = parseFloat(value as string);
+        }
+        return;
+      }
+
+      // Product gift — always applied (null when cleared so removing the
+      // gift on edit works)
+      if (key === "gift_product") {
+        try {
+          const parsedGift = JSON.parse(value as string);
+          if (
+            parsedGift &&
+            parsedGift.product_id &&
+            Array.isArray(parsedGift.variant_ids) &&
+            parsedGift.variant_ids.length > 0
+          ) {
+            updateData.gift_product = {
+              product_id: parsedGift.product_id,
+              variant_ids: parsedGift.variant_ids,
+              price: parseFloat(parsedGift.price) || 0,
+              required_quantity:
+                Math.max(1, parseInt(parsedGift.required_quantity, 10) || 1),
+              gift_quantity:
+                Math.max(1, parseInt(parsedGift.gift_quantity, 10) || 1),
+            };
+          } else {
+            updateData.gift_product = null;
+          }
+        } catch {
+          updateData.gift_product = null;
         }
         return;
       }

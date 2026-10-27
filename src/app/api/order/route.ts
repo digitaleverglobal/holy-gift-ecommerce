@@ -14,6 +14,7 @@ import {
 } from "@/features/admin/orders/schema/orderSchema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
+import { ProductVariantModel as OrderVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { connectToDatabase } from "@/database/db";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
 import { calculateFreeDeliveryQuote } from "@/lib/delivery/freeDelivery";
@@ -225,6 +226,8 @@ const orderValidationSchema = z.object({
   spin_reward_code: z.string().trim().max(32).optional(),
   // 🎁 Campaign checkout — used to resolve the gift product offer
   campaign_id: z.string().optional(),
+  // 🎁 Product gifts — products whose configured gift should apply
+  product_gift_source_ids: z.array(z.string()).max(20).optional(),
   // Free delivery flag (from free_delivery offer type)
   free_delivery: z.boolean().optional(),
   // Facebook Ad Tracking fields
@@ -625,7 +628,7 @@ export async function POST(request: NextRequest) {
     // included at the campaign's configured price no matter which
     // campaign product the customer picked. Nothing monetary the client
     // sends about the gift is trusted.
-    let giftOverride: { variant_ids: string[]; price: number } | undefined;
+    const giftOverrides: Array<{ variant_ids: string[]; price: number }> = [];
     if (payload.campaign_id) {
       const campaign = await CampaignModel.findById(payload.campaign_id)
         .select("gift_product status ending_date")
@@ -646,6 +649,9 @@ export async function POST(request: NextRequest) {
 
       if (gift && giftVariantIds.length > 0 && campaignIsActive) {
         const giftPrice = Number(gift.price) || 0;
+        // Buy X get Y — X campaign-product units unlock Y gift units
+        const required = Math.max(1, Number(gift.required_quantity) || 1);
+        const giftQtyPerRule = Math.max(1, Number(gift.gift_quantity) || 1);
         let hasGiftLine = false;
 
         // Normalize any gift line the client sent to the server price
@@ -659,33 +665,161 @@ export async function POST(request: NextRequest) {
               );
             }
             item.unit_price = giftPrice;
-            item.quantity = 1;
             hasGiftLine = true;
           }
         }
 
-        // If the client omitted the gift line, append it with the first
-        // giftable variant — unless the customer is already buying the
-        // gift product itself as their main item.
-        const buysGiftVariant = payload.items.some((item) =>
-          giftVariantIds.includes(String(item.product_variant_id)),
-        );
-        if (!hasGiftLine && !buysGiftVariant) {
-          payload.items.push({
-            product_variant_id: giftVariantIds[0],
-            quantity: 1,
-            unit_price: giftPrice,
-            is_gift: true,
-          });
-          hasGiftLine = true;
+        // Campaign product units bought (gift lines excluded)
+        const mainQty = payload.items
+          .filter(
+            (item) =>
+              !item.is_gift &&
+              !giftVariantIds.includes(String(item.product_variant_id)),
+          )
+          .reduce((sum, item) => sum + item.quantity, 0);
+        const eligibleUnits = Math.floor(mainQty / required) * giftQtyPerRule;
+
+        if (eligibleUnits > 0) {
+          for (const item of payload.items) {
+            if (item.is_gift) {
+              item.quantity = eligibleUnits;
+            }
+          }
+          if (!hasGiftLine) {
+            // Append with the first giftable variant — unless the customer
+            // is already buying the gift product itself as their main item
+            const buysGiftVariant = payload.items.some((item) =>
+              giftVariantIds.includes(String(item.product_variant_id)),
+            );
+            if (!buysGiftVariant) {
+              payload.items.push({
+                product_variant_id: giftVariantIds[0],
+                quantity: eligibleUnits,
+                unit_price: giftPrice,
+                is_gift: true,
+              });
+              hasGiftLine = true;
+            }
+          }
+        } else {
+          // Condition not met — drop any client-sent gift lines so an
+          // ineligible gift is never charged or fulfilled
+          payload.items = payload.items.filter(
+            (item) =>
+              !(
+                item.is_gift &&
+                giftVariantIds.includes(String(item.product_variant_id))
+              ),
+          );
+          hasGiftLine = false;
         }
 
         // Only price the dedicated gift line at the gift price — never
         // the customer's own main item, even if it happens to be the
         // same variant.
         if (hasGiftLine) {
-          giftOverride = { variant_ids: giftVariantIds, price: giftPrice };
+          giftOverrides.push({
+            variant_ids: giftVariantIds,
+            price: giftPrice,
+          });
         }
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // 🎁 Product-level gifts — configured on the product in admin
+    // ═══════════════════════════════════════════════════════════════
+    // Applies wherever the product is bought (product pages + cart
+    // checkout): the client says which source products the order is for;
+    // eligibility, quantity and price are recomputed here from the DB.
+    // Product gifts never combine with campaign checkout — a campaign
+    // order gets only the campaign's own gift.
+    if (payload.product_gift_source_ids?.length && !payload.campaign_id) {
+      const sourceIds = [
+        ...new Set(payload.product_gift_source_ids),
+      ].slice(0, 20);
+      const allVariantIds = payload.items.map(
+        (item) => item.product_variant_id,
+      );
+      const variants = await OrderVariantModel.find({
+        _id: { $in: allVariantIds },
+      })
+        .select("product_id")
+        .lean();
+      const variantToProduct = new Map(
+        variants.map((variant) => [
+          String(variant._id),
+          String(variant.product_id),
+        ]),
+      );
+      const sourceProducts = (await ProductModel.find({
+        _id: { $in: sourceIds },
+      })
+        .select("gift_product")
+        .lean()) as any[];
+
+      for (const product of sourceProducts) {
+        const gift = product.gift_product;
+        const giftVariantIds: string[] = Array.isArray(gift?.variant_ids)
+          ? gift.variant_ids.map((id: any) => String(id))
+          : [];
+        if (!gift || giftVariantIds.length === 0) continue;
+
+        // How many units of THIS product were bought (gift lines excluded)
+        const mainQty = payload.items
+          .filter(
+            (item) =>
+              !item.is_gift &&
+              variantToProduct.get(String(item.product_variant_id)) ===
+                String(product._id),
+          )
+          .reduce((sum, item) => sum + item.quantity, 0);
+        const required = Math.max(1, Number(gift.required_quantity) || 1);
+        const giftQty = Math.max(1, Number(gift.gift_quantity) || 1);
+        const eligible = Math.floor(mainQty / required) * giftQty;
+        if (eligible <= 0) {
+          // Condition not met — drop any client-sent gift lines for this
+          // gift so an ineligible gift is never charged or fulfilled
+          payload.items = payload.items.filter(
+            (item) =>
+              !(
+                item.is_gift &&
+                giftVariantIds.includes(String(item.product_variant_id))
+              ),
+          );
+          continue;
+        }
+
+        const giftPrice = Number(gift.price) || 0;
+        let hasGiftLine = false;
+        for (const item of payload.items) {
+          if (
+            item.is_gift &&
+            giftVariantIds.includes(String(item.product_variant_id))
+          ) {
+            item.unit_price = giftPrice;
+            item.quantity = eligible;
+            hasGiftLine = true;
+          }
+        }
+
+        if (!hasGiftLine) {
+          // Don't double-gift when the gift product itself is a main item
+          const buysGiftVariant = payload.items.some(
+            (item) =>
+              !item.is_gift &&
+              giftVariantIds.includes(String(item.product_variant_id)),
+          );
+          if (buysGiftVariant) continue;
+          payload.items.push({
+            product_variant_id: giftVariantIds[0],
+            quantity: eligible,
+            unit_price: giftPrice,
+            is_gift: true,
+          });
+        }
+
+        giftOverrides.push({ variant_ids: giftVariantIds, price: giftPrice });
       }
     }
 
@@ -701,7 +835,7 @@ export async function POST(request: NextRequest) {
       // server's own discounted subtotal. Passing the client's number
       // here would let a raw (undiscounted) subtotal win free delivery.
       undefined,
-      giftOverride,
+      giftOverrides.length > 0 ? giftOverrides : undefined,
     );
     const computedSubtotal = deliveryQuote.merchandise_subtotal;
 

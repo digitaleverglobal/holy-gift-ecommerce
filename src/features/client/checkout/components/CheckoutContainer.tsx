@@ -120,6 +120,77 @@ export function CheckoutContainer() {
   // per-product charges, highest wins, after free-delivery waivers).
   const [courierFee, setCourierFee] = useState(0);
 
+  // 🎁 Product gifts — any cart product with a configured gift contributes
+  // one (the customer picks the variant here)
+  const productGifts = useMemo(() => {
+    return items
+      .map((item) => {
+        const gift = (item.product_id as any).gift_product;
+        const rawVariants = Array.isArray(gift?.variant_ids)
+          ? gift.variant_ids
+          : [];
+        const variants = rawVariants
+          .map((v: any) => ({
+            variant_id: String(v?._id ?? v),
+            sku: v?.SKU || "",
+          }))
+          .filter((v: any) => v.variant_id && v.variant_id !== "undefined");
+        if (!variants.length) return null;
+        const giftProductId = String(
+          gift.product_id?._id ?? gift.product_id ?? "",
+        );
+        if (!giftProductId || giftProductId === String(item.product_id._id))
+          return null;
+        const giftProduct =
+          typeof gift.product_id === "object" ? gift.product_id : null;
+        return {
+          source_product_id: String(item.product_id._id),
+          gift_product_id: giftProductId,
+          price: Number(gift.price) || 0,
+          required_quantity: Math.max(1, Number(gift.required_quantity) || 1),
+          gift_quantity: Math.max(1, Number(gift.gift_quantity) || 1),
+          title: giftProduct?.title || "Gift product",
+          image: giftProduct?.images?.[0] || "",
+          variants,
+        };
+      })
+      .filter((gift): gift is NonNullable<typeof gift> => gift !== null);
+  }, [items]);
+
+  // Chosen variant per product gift (defaults to the first one)
+  const [productGiftVariantMap, setProductGiftVariantMap] = useState<
+    Record<string, string>
+  >({});
+  useEffect(() => {
+    if (productGifts.length === 0) return;
+    setProductGiftVariantMap((prev) => {
+      const next = { ...prev };
+      productGifts.forEach((gift) => {
+        if (!next[gift.source_product_id]) {
+          next[gift.source_product_id] = gift.variants[0].variant_id;
+        }
+      });
+      return next;
+    });
+  }, [productGifts]);
+
+  // 🎁 Total cost of product gifts that currently meet their buy-X condition
+  const productGiftsTotal = useMemo(
+    () =>
+      productGifts.reduce((sum, gift) => {
+        const bought = items
+          .filter(
+            (item) => String(item.product_id._id) === gift.source_product_id,
+          )
+          .reduce((s, item) => s + item.quantity, 0);
+        const units =
+          Math.floor(bought / Math.max(1, gift.required_quantity || 1)) *
+          Math.max(1, gift.gift_quantity || 1);
+        return sum + (Number(gift.price) || 0) * units;
+      }, 0),
+    [productGifts, items],
+  );
+
   // Note: couponDiscount and offerDiscountAmount are used in discountedSubtotal calculation
   // offerDiscountAmount is defined later in the component as a useMemo, so we reference appliedOffer here
   const couponDiscount = appliedCoupon?.discount_amount || 0;
@@ -398,7 +469,9 @@ export function CheckoutContainer() {
   const finalCourierFee =
     isFreeDeliveryOffer || spinFreeDelivery ? 0 : courierFee;
   const finalTotal =
-    Math.max(0, discountedSubtotal - spinDiscount) + finalCourierFee;
+    Math.max(0, discountedSubtotal - spinDiscount) +
+    finalCourierFee +
+    productGiftsTotal;
 
   const handlePlaceOrder = async () => {
     // Validate required fields based on settings
@@ -448,6 +521,32 @@ export function CheckoutContainer() {
           item.product_id.regular_price,
       }));
 
+      // 🎁 Product gift lines — only when the buy-X condition is met;
+      // the server re-validates eligibility, quantity and price.
+      const productGiftLines = productGifts
+        .map((gift) => {
+          const bought = items
+            .filter(
+              (item) =>
+                String(item.product_id._id) === gift.source_product_id,
+            )
+            .reduce((sum, item) => sum + item.quantity, 0);
+          const units =
+            Math.floor(
+              bought / Math.max(1, gift.required_quantity || 1),
+            ) * Math.max(1, gift.gift_quantity || 1);
+          return { gift, units };
+        })
+        .filter((entry) => entry.units > 0)
+        .map((entry) => ({
+          product_variant_id:
+            productGiftVariantMap[entry.gift.source_product_id] ||
+            entry.gift.variants[0].variant_id,
+          quantity: entry.units,
+          unit_price: entry.gift.price,
+          is_gift: true,
+        }));
+
       const payload = {
         phone: orderForm.phoneNumber,
         email: "",
@@ -455,14 +554,14 @@ export function CheckoutContainer() {
         district: orderForm.district,
         thana: orderForm.thana,
         name: orderForm.userName,
-        items: orderItems,
+        items: [...orderItems, ...productGiftLines],
         order_source: null,
         order_tag: null,
         customer_tag: null,
         order_status: "pending",
         payment_method: orderForm.paymentMethod,
         payment_status: "unpaid",
-        subtotal: discountedSubtotal,
+        subtotal: discountedSubtotal + productGiftsTotal,
         delivery_location:
           orderForm.courierOption === "inside_dhaka"
             ? "inside_dhaka"
@@ -479,6 +578,8 @@ export function CheckoutContainer() {
         // 🎁 Spin & Win — the code only. The server re-validates the
         // reward and recomputes the discount from database prices.
         spin_reward_code: spinRewardCodeOf(spinReward),
+        // 🎁 Product gifts — products whose configured gift applies
+        product_gift_source_ids: productGifts.map((g) => g.source_product_id),
       };
 
       // Get device fingerprint
@@ -604,6 +705,18 @@ export function CheckoutContainer() {
       onOrderFormChange={handleOrderFormChange}
       onPlaceOrder={handlePlaceOrder}
       onDeliveryAmountChange={setCourierFee}
+      productGifts={productGifts.map((gift) => ({
+        ...gift,
+        selected_variant_id:
+          productGiftVariantMap[gift.source_product_id] ||
+          gift.variants[0].variant_id,
+      }))}
+      onProductGiftVariantSelect={(sourceId, variantId) =>
+        setProductGiftVariantMap((prev) => ({
+          ...prev,
+          [sourceId]: variantId,
+        }))
+      }
       // Coupon props
       couponInput={couponInput}
       setCouponInput={setCouponInput}

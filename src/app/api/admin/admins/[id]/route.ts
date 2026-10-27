@@ -93,6 +93,22 @@ export async function PUT(
       }
     }
 
+    // Employee ID must stay unique (excluding this admin itself)
+    if (
+      adminData.employee_id &&
+      adminData.employee_id !== existingAdmin.employee_id
+    ) {
+      const idExists = await AdminModel.findOne({
+        employee_id: adminData.employee_id,
+        _id: { $ne: adminId },
+      });
+      if (idExists) {
+        throw new AlreadyExistsError(
+          `Employee ID "${adminData.employee_id}" already exists`
+        );
+      }
+    }
+
     // If password is being updated, hash it
     if (adminData.password) {
       // const salt = await bcrypt.genSalt(12);

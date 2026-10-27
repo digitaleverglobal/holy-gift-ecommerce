@@ -217,6 +217,7 @@ export async function GET(request: NextRequest) {
       ProductModel.find(filter)
         .populate("category_id", "title slug")
         .populate("brand", "title")
+        .populate("gift_product.product_id", "title images slug")
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
