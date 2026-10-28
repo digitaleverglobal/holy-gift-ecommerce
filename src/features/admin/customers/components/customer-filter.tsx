@@ -15,7 +15,8 @@ import {
 import { Filter, RotateCcw, Search } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import { DatePickerWithRange } from "@/components/Shared/DatePickerWithRange";
-import { districts, getCustomerLevelTitle } from "../utils/customer";
+import { getCustomerLevelTitle } from "../utils/customer";
+import { DistrictSelect } from "@/components/ui/district-select";
 import { useDebounce } from "@/hook/useDebounce";
 
 interface CustomerFiltersProps {
@@ -302,22 +303,12 @@ export function CustomerFilters({
               {/* District */}
               <div className="space-y-2">
                 <label className="text-sm font-medium">District</label>
-                <Select
+                <DistrictSelect
                   value={filters.district || "all"}
-                  onValueChange={(value) => updateFilter("district", value)}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select district" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Districts</SelectItem>
-                    {districts.map((district) => (
-                      <SelectItem key={district} value={district}>
-                        {district}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  onChange={(value) => updateFilter("district", value)}
+                  allowAll
+                  allLabel="All Districts"
+                />
               </div>
 
               {/* Tag */}

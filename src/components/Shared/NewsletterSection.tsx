@@ -13,7 +13,6 @@ export function NewsletterSection() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // Handle newsletter signup
-    console.log("Newsletter signup:", email);
     setEmail("");
   };
 

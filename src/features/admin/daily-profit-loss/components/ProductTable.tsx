@@ -41,7 +41,6 @@ export function ProductTable({
     if (field === "costPrice") {
       updates.costPrice = numericValue;
       const product = selectedProducts.find((p) => p._id === productId);
-      console.log("Updating product:", product);
       if (product) {
         updates.totalRevenue = product.special_price * product.unitsSold;
         updates.totalCost = numericValue * product.unitsSold;

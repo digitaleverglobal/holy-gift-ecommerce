@@ -47,9 +47,9 @@ import { CompletedOrdersModal } from "./CompletedOrdersModal";
 import { PathaoLocationField } from "./PathaoLocationField";
 import { ICustomerTag, IOrderSource, IOrderTag } from "../lib";
 import {
-  bangladeshCities,
   thanasByCity,
 } from "@/features/client/product/lib/bangladesh-locations";
+import { DistrictSelect } from "@/components/ui/district-select";
 import { cn } from "@/lib/utils";
 
 // API response interfaces
@@ -109,7 +109,6 @@ export const ShippingInformationCard = forwardRef<
     dropdownData.orderTags
   );
   const [isLoading, setIsLoading] = useState(false);
-  const [districtOpen, setDistrictOpen] = useState(false);
   const [thanaOpen, setThanaOpen] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
@@ -415,56 +414,12 @@ export const ShippingInformationCard = forwardRef<
             <Label className="text-sm font-medium text-gray-700">
               District
             </Label>
-            <Popover open={districtOpen} onOpenChange={setDistrictOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  aria-expanded={districtOpen}
-                  className="w-full justify-between"
-                >
-                  {formData.shippingAddress.district || "Select district..."}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[300px] p-0" align="start">
-                <Command>
-                  <CommandInput placeholder="Search district..." />
-                  <CommandList>
-                    <CommandEmpty>No district found.</CommandEmpty>
-                    <CommandGroup>
-                      {bangladeshCities.map((city) => (
-                        <CommandItem
-                          key={city}
-                          value={city}
-                          onSelect={(currentValue) => {
-                            handleInputChange(
-                              "shippingAddress",
-                              "district",
-                              currentValue ===
-                                formData.shippingAddress.district.toLowerCase()
-                                ? ""
-                                : city
-                            );
-                            setDistrictOpen(false);
-                          }}
-                        >
-                          <Check
-                            className={cn(
-                              "mr-2 h-4 w-4",
-                              formData.shippingAddress.district === city
-                                ? "opacity-100"
-                                : "opacity-0"
-                            )}
-                          />
-                          {city}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
+            <DistrictSelect
+              value={formData.shippingAddress.district}
+              onChange={(district) =>
+                handleInputChange("shippingAddress", "district", district)
+              }
+            />
           </div>
 
           {/* Thana */}

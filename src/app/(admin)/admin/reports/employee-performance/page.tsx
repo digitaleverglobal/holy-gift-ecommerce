@@ -36,8 +36,7 @@ export default async function Page({
       getAdmins({ role: "" }), // Initial employees data - will fetch all client-side
     ]);
 
-    console.log("Performance Response:", performanceResponse);
-    console.log("Employees Response:", employeesResponse);
+   
 
     const breadcrumbsItems = [
       { label: "Dashboard", href: "/admin/dashboard" },

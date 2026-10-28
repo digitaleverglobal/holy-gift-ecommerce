@@ -877,3 +877,32 @@ export const bangladeshCitiesBn: Record<BangladeshCity, string> = {
   Tangail: "টাঙ্গাইল",
   Thakurgaon: "ঠাকুরগাঁও",
 };
+
+/** Districts served as "inside Dhaka" for delivery purposes. */
+export const INSIDE_DHAKA_DISTRICTS = ["Dhaka City", "Dhaka Sub-Urban"] as const;
+
+export type DhakaZone = "inside_dhaka" | "outside_dhaka";
+
+export const DHAKA_ZONE_LABELS: Record<DhakaZone, string> = {
+  inside_dhaka: "Inside Dhaka",
+  outside_dhaka: "Outside Dhaka",
+};
+
+const isInsideDhaka = (district: string) =>
+  (INSIDE_DHAKA_DISTRICTS as readonly string[]).includes(district);
+
+/** Resolves which zone a district belongs to; null when no district is given. */
+export function getDhakaZone(
+  district: string | null | undefined,
+): DhakaZone | null {
+  if (!district) return null;
+  return isInsideDhaka(district) ? "inside_dhaka" : "outside_dhaka";
+}
+
+/** Districts for a zone; null zone returns the full list. */
+export function getDistrictsByZone(zone: DhakaZone | null | undefined): string[] {
+  if (zone === "inside_dhaka") return [...INSIDE_DHAKA_DISTRICTS];
+  if (zone === "outside_dhaka")
+    return bangladeshCities.filter((district) => !isInsideDhaka(district));
+  return [...bangladeshCities];
+}

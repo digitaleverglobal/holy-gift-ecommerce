@@ -14,7 +14,6 @@ import {
   ClipboardMinus,
   MessageCircle,
   Copy,
-  Gift,
 } from "lucide-react";
 import {
   Product as AdminProduct,
@@ -28,6 +27,7 @@ import {
 } from "@/features/admin/products/lib/api/productService";
 import { toast } from "sonner";
 import { OrderForm } from "./OrderForm";
+import { GiftHighlight } from "./GiftHighlight";
 import {
   ProductCampaign,
   ProductCampaignProduct,
@@ -38,8 +38,7 @@ import { IOrderFormData } from "../types/product";
 import { formatPrice, calculatePriceRange } from "../util";
 import ProductDetailsSkeleton from "./ProductDetailsSkeleton";
 import { getFullUrl } from "@/lib/uploadToCloud";
-import { trackProductView, trackPurchase } from "@/lib/gtm-events";
-import { storePendingPurchase } from "@/lib/gtm-purchase-storage";
+import { trackProductView } from "@/lib/gtm-events";
 import { useOrderFormSettings } from "@/features/admin/order-form-settings/hooks/useOrderFormSettings";
 import {
   useSpinReward,
@@ -899,23 +898,6 @@ export function ProductLanding({
           await trackCampaignConversion(activeCampaign._id);
         }
 
-        // Store purchase data for GTM event on success page
-        storePendingPurchase({
-          orderId: data.order_id,
-          orderData: {
-            ...orderForm,
-            quantity,
-            customer_type: undefined, // Set to 'new' or 'returning' if you track this
-          },
-          product,
-          variant: selectedVariant,
-          totalPrice: unitPrice * quantity,
-          deliveryFee: courierFee,
-          coupon: appliedCoupon,
-          transactionId: data.order_id,
-          customerId: data.customer_id,
-        });
-
         // For COD orders, redirect to success page
         // Offers are stored in the order document and fetched by the success page
         if (orderForm.paymentMethod === "cod") {
@@ -1054,6 +1036,25 @@ export function ProductLanding({
                 )}
               </div>
 
+              {/* 🎁 Gift highlight — shown outside the variant block so it
+                  stays visible for products without variants too */}
+              {productGifts && productGifts.length > 0 && (
+                <GiftHighlight
+                  image={productGifts[0].image}
+                  title={productGifts[0].title}
+                  headline={
+                    productGifts[0].required_quantity > 1
+                      ? `Buy ${productGifts[0].required_quantity}, get ${productGifts[0].gift_quantity} gift${productGifts[0].gift_quantity > 1 ? "s" : ""}!`
+                      : "Get a gift with this product!"
+                  }
+                  priceText={
+                    Number(productGifts[0].price) > 0
+                      ? formatPrice(productGifts[0].price)
+                      : undefined
+                  }
+                />
+              )}
+
               {/* Variant Selection */}
               {!activeCampaign && variants.length > 0 && (
                 <div className="space-y-3">
@@ -1062,37 +1063,6 @@ export function ProductLanding({
                       Variant: {selectedVariant?.SKU || "N/A"}
                     </span>
                   </div>
-
-                  {/* 🎁 Gift notice — highlighted so the buyer knows they'll
-                      get a gift with this product */}
-                  {productGifts && productGifts.length > 0 && (
-                    <div className="flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
-                      <div className="relative w-12 h-12 rounded-md overflow-hidden bg-white flex-shrink-0">
-                        {productGifts[0].image ? (
-                          <img
-                            src={getFullUrl(productGifts[0].image)}
-                            alt={productGifts[0].title}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-amber-500">
-                            <Gift className="w-5 h-5" />
-                          </div>
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-amber-800 flex items-center gap-1.5">
-                          <Gift className="w-4 h-4 flex-shrink-0" />
-                          {productGifts[0].required_quantity > 1
-                            ? `Buy ${productGifts[0].required_quantity}, get ${productGifts[0].gift_quantity} gift${productGifts[0].gift_quantity > 1 ? "s" : ""}!`
-                            : "Get a gift with this product!"}
-                        </p>
-                        <p className="text-xs text-amber-700 truncate">
-                          {productGifts[0].title}
-                        </p>
-                      </div>
-                    </div>
-                  )}
 
                   {/* Color Options */}
                   {variants.some((v) =>

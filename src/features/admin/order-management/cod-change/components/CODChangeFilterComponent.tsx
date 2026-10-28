@@ -17,11 +17,11 @@ import {
   allCourierCharged,
   allCourierStatus,
   allCourierSuccessRate,
-  allDistricts,
   allPaymentStatus,
   allStatus,
 } from "../../orders/utils/constant";
 import { thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
+import { DistrictSelect } from "@/components/ui/district-select";
 import {
   getCODChangeDefaultFilters,
   useCODChangeQueryStore,
@@ -394,12 +394,12 @@ const CODChangeFilterComponent = ({
               {/* District */}
               <div>
                 <h5 className="mb-1">District</h5>
-                <ReusableSelect
-                  options={allDistricts}
-                  placeholder="Select District"
+                <DistrictSelect
                   value={query.district}
                   onChange={(data) => updateQuery({ district: data })}
-                  className="w-full"
+                  allowAll
+                  allValue="All District"
+                  allLabel="All District"
                 />
               </div>
 

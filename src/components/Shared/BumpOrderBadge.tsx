@@ -33,12 +33,7 @@ export function BumpOrderBadge({
   parentOrderInvoiceId,
 }: BumpOrderBadgeProps) {
   // Debug: Log props to see what we're receiving
-  console.log("🔍 BumpOrderBadge props:", {
-    isBumpOrder,
-    parentOrderId,
-    parentOrderId_type: typeof parentOrderId,
-    parentOrderInvoiceId,
-  });
+  
 
   // Only show badge for bump orders
   if (!isBumpOrder) {

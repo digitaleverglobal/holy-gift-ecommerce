@@ -10,29 +10,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import { DistrictSelect } from "@/components/ui/district-select";
 import {
   Phone,
   User,
   MapPin,
   Calculator,
   Loader2,
-  Check,
-  ChevronsUpDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { CartItemType } from "../types/pos.types";
@@ -43,7 +29,6 @@ import { IInvoiceSettings } from "../../invoice/types/invoice.types";
 import { printInvoice } from "../../invoice/lib/printInvoice";
 import { IPrintInvoiceData } from "../../invoice/lib/invoiceUtils";
 import { useRouter } from "next/navigation";
-import { districts } from "../../customers/utils/customer";
 import { getLastPackagingNoteForInvoice } from "../../invoice/server/getLastPackagingNoteForInvoice";
 
 interface OrderModalProps {
@@ -79,7 +64,6 @@ export function OrderModal({
   const [staffNote, setStaffNote] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [openDistrictPopover, setOpenDistrictPopover] = useState(false);
   const router = useRouter();
 
   // Calculate totals
@@ -411,55 +395,17 @@ export function OrderModal({
                     <Label htmlFor="district" className="text-sm font-medium">
                       District*
                     </Label>
-                    <Popover
-                      open={openDistrictPopover}
-                      onOpenChange={setOpenDistrictPopover}
-                    >
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          aria-expanded={openDistrictPopover}
-                          className="w-full justify-between"
-                          disabled={isProcessing}
-                        >
-                          {customerData.district || "Select District"}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-full p-0 max-h-[300px]">
-                        <Command>
-                          <CommandInput placeholder="Search district..." />
-                          <CommandList className="max-h-[250px] overflow-y-auto">
-                            <CommandEmpty>No district found.</CommandEmpty>
-                            <CommandGroup>
-                              {districts.map((district) => (
-                                <CommandItem
-                                  key={district}
-                                  value={district}
-                                  onSelect={(currentValue) => {
-                                    setCustomerData((prev) => ({
-                                      ...prev,
-                                      district: currentValue,
-                                    }));
-                                    setOpenDistrictPopover(false);
-                                  }}
-                                >
-                                  <Check
-                                    className={`mr-2 h-4 w-4 ${
-                                      customerData.district === district
-                                        ? "opacity-100"
-                                        : "opacity-0"
-                                    }`}
-                                  />
-                                  {district}
-                                </CommandItem>
-                              ))}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
+                    <DistrictSelect
+                      value={customerData.district}
+                      onChange={(district) =>
+                        setCustomerData((prev) => ({
+                          ...prev,
+                          district,
+                        }))
+                      }
+                      disabled={isProcessing}
+                      placeholder="Select District"
+                    />
                   </div>
 
                   <div className="space-y-2">

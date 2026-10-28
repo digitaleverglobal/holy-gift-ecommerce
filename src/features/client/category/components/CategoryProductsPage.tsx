@@ -291,13 +291,13 @@ export function CategoryProductsPage({
               <div className="text-center space-y-2 pb-1">
                 {heroTitleHtml && (
                   <div
-                    className="leading-snug break-words text-foreground"
+                    className="leading-snug break-words text-foreground [&_img]:max-w-full [&_img]:h-auto max-md:[&_*]:text-2xl! max-md:[&_*]:leading-normal! max-md:[&_*]:whitespace-normal!"
                     dangerouslySetInnerHTML={{ __html: heroTitleHtml }}
                   />
                 )}
                 {heroSubtitleHtml && (
                   <div
-                    className="leading-snug break-words text-muted-foreground"
+                    className="leading-snug break-words text-muted-foreground [&_img]:max-w-full [&_img]:h-auto max-md:[&_*]:text-sm! max-md:[&_*]:leading-normal! max-md:[&_*]:whitespace-normal!"
                     dangerouslySetInnerHTML={{ __html: heroSubtitleHtml }}
                   />
                 )}
@@ -352,8 +352,8 @@ export function CategoryProductsPage({
       <div className="border-b bg-white  ">
         <div className=" w-full md:max-w-5/6  mx-auto md:px-0 px-4 py-4">
           <div className="flex flex-col lg:flex-row gap-4 lg:items-center lg:justify-between">
-            {/* Search */}
-            <div className="flex-1 max-w-md">
+            {/* Search — hidden on mobile to keep the bar compact */}
+            <div className="hidden md:block flex-1 max-w-md">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                 <Input
@@ -365,10 +365,11 @@ export function CategoryProductsPage({
               </div>
             </div>
 
-            {/* Filters */}
-            <div className="flex flex-wrap gap-4 items-center">
-              {/* Sort */}
-              <div className="flex gap-2 items-center">
+            {/* Filters — on mobile only sort + view toggle, one row */}
+            <div className="flex flex-wrap gap-4 items-center justify-between lg:justify-start w-full lg:w-auto">
+              {/* Sort — stretches full width on mobile, view toggle takes
+                  the rest of the row */}
+              <div className="flex gap-2 items-center flex-1 md:flex-none">
                 <ArrowUpDown className="w-4 h-4 text-muted-foreground" />
                 <Select
                   value={
@@ -392,7 +393,10 @@ export function CategoryProductsPage({
                     fetchProducts(1);
                   }}
                 >
-                  <SelectTrigger className="w-[140px]" size="sm">
+                  <SelectTrigger
+                    className="w-full md:w-[140px]"
+                    size="sm"
+                  >
                     <SelectValue placeholder="Sort by" />
                   </SelectTrigger>
                   <SelectContent>
@@ -403,8 +407,8 @@ export function CategoryProductsPage({
                 </Select>
               </div>
 
-              {/* Price Filter */}
-              <div className="flex gap-2 items-center">
+              {/* Price Filter — hidden on mobile */}
+              <div className="hidden md:flex gap-2 items-center">
                 <Input
                   placeholder="Min price"
                   value={minPrice}

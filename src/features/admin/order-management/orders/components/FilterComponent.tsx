@@ -18,13 +18,13 @@ import {
   allCourierStatus,
   allCourierSuccessRate,
   allCourierUnlinkStatus,
-  allDistricts,
   allPaymentStatus,
   allRewardTypes,
 } from "../utils/constant";
 import { useOrderStatuses } from "@/hooks/useOrderStatuses";
 import { FacebookTrackingFilter } from "./FacebookTrackingFilter";
 import { thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
+import { DistrictSelect } from "@/components/ui/district-select";
 import {
   getDefaultFilters,
   useOrderQueryStore,
@@ -549,12 +549,12 @@ const FilterComponent = ({
               {/* District */}
               <div>
                 <h5 className="mb-1">District</h5>
-                <ReusableSelect
-                  options={allDistricts}
-                  placeholder="Select District"
+                <DistrictSelect
                   value={query.district}
                   onChange={(data) => updateQuery({ district: data })}
-                  className="w-full"
+                  allowAll
+                  allValue="All District"
+                  allLabel="All District"
                 />
               </div>
 

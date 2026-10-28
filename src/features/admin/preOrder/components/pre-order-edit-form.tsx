@@ -69,9 +69,7 @@ import ProductSearch from "@/features/admin/purchase/components/ProductSearch";
 import Image from "next/image";
 import { getFullUrl } from "@/lib/uploadToCloud";
 import { thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
-import { districts } from "../../orders/data/order";
-
-// Bangladesh districts - same as create form
+import { DistrictSelect } from "@/components/ui/district-select";
 
 interface PreOrderEditFormProps {
   preOrderData: {
@@ -95,7 +93,6 @@ export default function PreOrderEditForm({
   const [existingCustomer, setExistingCustomer] = useState<any>(null);
   const [phoneSearchValue, setPhoneSearchValue] = useState("");
   const [showProductSearch, setShowProductSearch] = useState(false);
-  const [districtOpen, setDistrictOpen] = useState(false);
   const [thanaOpen, setThanaOpen] = useState(false);
   const router = useRouter();
   const { preOrder, items } = preOrderData;
@@ -502,67 +499,13 @@ export default function PreOrderEditForm({
                         <FormLabel className="text-sm font-medium mb-1">
                           District *
                         </FormLabel>
-                        <Popover
-                          open={districtOpen}
-                          onOpenChange={setDistrictOpen}
-                        >
-                          <PopoverTrigger asChild>
-                            <FormControl>
-                              <Button
-                                variant="outline"
-                                role="combobox"
-                                aria-expanded={districtOpen}
-                                className="w-full justify-between"
-                              >
-                                {form.watch("customer.district")
-                                  ? districts.find(
-                                      (district) =>
-                                        district ===
-                                        form.watch("customer.district")
-                                    )
-                                  : "Select District"}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                              </Button>
-                            </FormControl>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-full p-0">
-                            <Command>
-                              <CommandInput placeholder="Search district..." />
-                              <CommandList>
-                                <CommandEmpty>No district found.</CommandEmpty>
-                                <CommandGroup>
-                                  {districts.map((district) => (
-                                    <CommandItem
-                                      key={district}
-                                      value={district}
-                                      onSelect={(currentValue) => {
-                                        form.setValue(
-                                          "customer.district",
-                                          currentValue ===
-                                            form.watch("customer.district")
-                                            ? ""
-                                            : district
-                                        );
-                                        form.setValue("customer.thana", "");
-                                        setDistrictOpen(false);
-                                      }}
-                                    >
-                                      <Check
-                                        className={`mr-2 h-4 w-4 ${
-                                          form.watch("customer.district") ===
-                                          district
-                                            ? "opacity-100"
-                                            : "opacity-0"
-                                        }`}
-                                      />
-                                      {district}
-                                    </CommandItem>
-                                  ))}
-                                </CommandGroup>
-                              </CommandList>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
+                        <DistrictSelect
+                          value={field.value}
+                          onChange={(value) => {
+                            field.onChange(value);
+                            form.setValue("customer.thana", "");
+                          }}
+                        />
                         <FormMessage />
                       </FormItem>
                     )}

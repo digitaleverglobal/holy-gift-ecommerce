@@ -45,6 +45,7 @@ import {
 } from "../types/product";
 import { formatPrice, validatePhoneNumber } from "../util";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { GiftHighlight } from "./GiftHighlight";
 import { useOrderFormSettings } from "@/features/admin/order-form-settings/hooks/useOrderFormSettings";
 
 export function OrderForm({
@@ -1245,70 +1246,51 @@ export function OrderForm({
                 {/* 🎁 Campaign gift product — fixed bonus, only once its
                     buy-X condition is met */}
                 {campaignGift && campaignGiftUnits > 0 && (
-                  <div className="flex gap-2 p-2 border border-amber-200 rounded-lg bg-amber-50">
-                    <div className="relative w-12 h-12 rounded bg-white flex-shrink-0 overflow-hidden">
-                      {campaignGift.image ? (
-                        <Image
-                          src={getFullUrl(campaignGift.image)}
-                          alt={campaignGift.title}
-                          fill
-                          className="object-cover rounded"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-amber-500">
-                          <Gift className="w-5 h-5" />
+                  <GiftHighlight
+                    image={campaignGift.image}
+                    title={campaignGift.title}
+                    badge="Campaign Gift"
+                  >
+                    {/* Customer picks their giftable variant (size etc.) */}
+                    {campaignGift.variants &&
+                      campaignGift.variants.length > 1 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {campaignGift.variants.map((variant) => {
+                            const isSelected =
+                              variant.variant_id ===
+                              (campaignGift.selected_variant_id ||
+                                campaignGift.variants[0]?.variant_id);
+                            return (
+                              <button
+                                key={variant.variant_id}
+                                type="button"
+                                onClick={() =>
+                                  onGiftVariantSelect?.(variant.variant_id)
+                                }
+                                className={`px-2 py-1 rounded-md text-[11px] font-medium border transition-all ${
+                                  isSelected
+                                    ? "bg-amber-600 text-white border-amber-600 shadow-sm"
+                                    : "bg-white text-gray-700 border-gray-200 hover:border-amber-400"
+                                }`}
+                              >
+                                {giftVariantLabels[variant.variant_id] ||
+                                  variant.label ||
+                                  variant.sku ||
+                                  "Option"}
+                              </button>
+                            );
+                          })}
                         </div>
                       )}
+                    <div className="flex items-center justify-between mt-1.5">
+                      <span className="text-xs text-gray-600">
+                        Qty: {campaignGiftUnits}
+                      </span>
+                      <span className="font-semibold text-xs">
+                        {formatPrice(campaignGift.price * campaignGiftUnits)}
+                      </span>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-medium text-xs line-clamp-1 flex items-center gap-1">
-                        <Gift className="w-3 h-3 text-amber-600" />
-                        {campaignGift.title}
-                      </h4>
-                      <p className="text-[10px] uppercase tracking-wide text-amber-700 font-semibold">
-                        Campaign Gift
-                      </p>
-                      {/* Customer picks their giftable variant (size etc.) */}
-                      {campaignGift.variants &&
-                        campaignGift.variants.length > 1 && (
-                          <div className="mt-1.5 flex flex-wrap gap-1.5">
-                            {campaignGift.variants.map((variant) => {
-                              const isSelected =
-                                variant.variant_id ===
-                                (campaignGift.selected_variant_id ||
-                                  campaignGift.variants[0]?.variant_id);
-                              return (
-                                <button
-                                  key={variant.variant_id}
-                                  type="button"
-                                  onClick={() =>
-                                    onGiftVariantSelect?.(variant.variant_id)
-                                  }
-                                  className={`px-2 py-1 rounded-md text-[11px] font-medium border transition-all ${
-                                    isSelected
-                                      ? "bg-amber-600 text-white border-amber-600 shadow-sm"
-                                      : "bg-white text-gray-700 border-gray-200 hover:border-amber-400"
-                                  }`}
-                                >
-                                  {giftVariantLabels[variant.variant_id] ||
-                                    variant.label ||
-                                    variant.sku ||
-                                    "Option"}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      <div className="flex items-center justify-between mt-1">
-                        <span className="text-xs text-gray-600">
-                          Qty: {campaignGiftUnits}
-                        </span>
-                        <span className="font-semibold text-xs">
-                          {formatPrice(campaignGift.price * campaignGiftUnits)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                  </GiftHighlight>
                 )}
 
                 {/* 🎁 Product-level gifts — only when their condition is met */}
@@ -1318,75 +1300,53 @@ export function OrderForm({
                     gift.variants?.[0]?.variant_id;
                   const giftQty = Math.max(1, gift.gift_quantity || 1);
                   return (
-                    <div
+                    <GiftHighlight
                       key={gift.source_product_id}
-                      className="flex gap-2 p-2 border border-amber-200 rounded-lg bg-amber-50"
+                      image={gift.image}
+                      title={gift.title}
+                      badge={
+                        gift.gift_quantity > 1 ? `Gift × ${giftQty}` : "Gift"
+                      }
                     >
-                      <div className="relative w-12 h-12 rounded bg-white flex-shrink-0 overflow-hidden">
-                        {gift.image ? (
-                          <Image
-                            src={getFullUrl(gift.image)}
-                            alt={gift.title}
-                            fill
-                            className="object-cover rounded"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-amber-500">
-                            <Gift className="w-5 h-5" />
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-medium text-xs line-clamp-1 flex items-center gap-1">
-                          <Gift className="w-3 h-3 text-amber-600" />
-                          {gift.title}
-                        </h4>
-                        <p className="text-[10px] uppercase tracking-wide text-amber-700 font-semibold">
-                          Gift
-                          {gift.gift_quantity > 1
-                            ? ` × ${gift.gift_quantity}`
-                            : ""}
-                        </p>
-                        {gift.variants.length > 1 && (
-                          <div className="mt-1.5 flex flex-wrap gap-1.5">
-                            {gift.variants.map((variant) => {
-                              const isSelected =
-                                variant.variant_id === selectedVariantId;
-                              return (
-                                <button
-                                  key={variant.variant_id}
-                                  type="button"
-                                  onClick={() =>
-                                    onProductGiftVariantSelect?.(
-                                      gift.source_product_id,
-                                      variant.variant_id,
-                                    )
-                                  }
-                                  className={`px-2 py-1 rounded-md text-[11px] font-medium border transition-all ${
-                                    isSelected
-                                      ? "bg-amber-600 text-white border-amber-600 shadow-sm"
-                                      : "bg-white text-gray-700 border-gray-200 hover:border-amber-400"
-                                  }`}
-                                >
-                                  {giftVariantLabels[variant.variant_id] ||
-                                    variant.label ||
-                                    variant.sku ||
-                                    "Option"}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                        <div className="flex items-center justify-between mt-1">
-                          <span className="text-xs text-gray-600">
-                            Qty: {giftQty}
-                          </span>
-                          <span className="font-semibold text-xs">
-                            {formatPrice((Number(gift.price) || 0) * giftQty)}
-                          </span>
+                      {gift.variants.length > 1 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {gift.variants.map((variant) => {
+                            const isSelected =
+                              variant.variant_id === selectedVariantId;
+                            return (
+                              <button
+                                key={variant.variant_id}
+                                type="button"
+                                onClick={() =>
+                                  onProductGiftVariantSelect?.(
+                                    gift.source_product_id,
+                                    variant.variant_id,
+                                  )
+                                }
+                                className={`px-2 py-1 rounded-md text-[11px] font-medium border transition-all ${
+                                  isSelected
+                                    ? "bg-amber-600 text-white border-amber-600 shadow-sm"
+                                    : "bg-white text-gray-700 border-gray-200 hover:border-amber-400"
+                                }`}
+                              >
+                                {giftVariantLabels[variant.variant_id] ||
+                                  variant.label ||
+                                  variant.sku ||
+                                  "Option"}
+                              </button>
+                            );
+                          })}
                         </div>
+                      )}
+                      <div className="flex items-center justify-between mt-1.5">
+                        <span className="text-xs text-gray-600">
+                          Qty: {giftQty}
+                        </span>
+                        <span className="font-semibold text-xs">
+                          {formatPrice((Number(gift.price) || 0) * giftQty)}
+                        </span>
                       </div>
-                    </div>
+                    </GiftHighlight>
                   );
                 })}
 

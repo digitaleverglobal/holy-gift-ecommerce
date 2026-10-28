@@ -27,14 +27,9 @@ import { getEffectivePrice } from "@/features/admin/order-details/types/product-
 
 // Import SAME data as OrderForm
 import {
-  bangladeshCities,
   thanasByCity,
 } from "@/features/client/product/lib/bangladesh-locations";
-
-const districtOptions = bangladeshCities.map((city) => ({
-  value: city,
-  label: city,
-}));
+import { DistrictSelect } from "@/components/ui/district-select";
 
 // ---------------- Validation Schema ----------------
 const orderFormSchema = z.object({
@@ -366,13 +361,9 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
                 name="district"
                 control={control}
                 render={({ field }) => (
-                  <SelectComboWithSearch
-                    options={districtOptions}
-                    placeholder="Select district..."
+                  <DistrictSelect
                     value={field.value}
                     onChange={field.onChange}
-                    buttonClassName="w-full"
-                    popoverClassName="w-full"
                   />
                 )}
               />
