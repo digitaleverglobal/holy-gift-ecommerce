@@ -6,9 +6,12 @@ import { loadOrderDetails } from "../utils/loadOrderDetails";
 // Reconcile a fresh server list with previously loaded detail rows: summary
 // fields come from the fresh list, heavy fields (items, staff notes...) stay
 // from the cache so a refresh does not re-request details already on screen.
-// Summary stubs carry `items: []`, so a cached items array means the full
-// details for that order are already here.
-function mergeSourceRows(
+// Summary stubs also carry `items: []`, so the `details_pending` flag — not
+// the items array — tells a cached stub apart from loaded details. Treating
+// a cached stub as "has details" used to flip `details_pending` to false on
+// every router.refresh(), leaving rows as invoice-only with no products and
+// no retry until a full page reload.
+export function mergeSourceRows(
   source: OrderDetailsProps[],
   cachedRows: Record<string, OrderDetailsProps>,
 ): Record<string, OrderDetailsProps> {
@@ -19,7 +22,8 @@ function mergeSourceRows(
       rows[stub._id] = stub;
       continue;
     }
-    const hasDetails = Array.isArray(cached.items);
+    const hasDetails =
+      Array.isArray(cached.items) && cached.details_pending !== true;
     rows[stub._id] = {
       ...cached,
       ...stub,
