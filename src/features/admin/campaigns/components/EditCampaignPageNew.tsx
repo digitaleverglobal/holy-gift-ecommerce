@@ -664,11 +664,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
           // Get images from REACT state
           const reactSection = gallerySections[sectionIndex];
 
-          console.log(`Section ${sectionIndex}:`, {
-            validTitles,
-            existingImagesCount: reactSection?.existingImages?.length || 0,
-            newImagesCount: reactSection?.images?.length || 0,
-          });
+         
 
           if (validTitles.length > 0) {
             // Add section titles from form state
@@ -695,12 +691,6 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
             // Add new section images (File objects) from React state
             if (reactSection?.images && reactSection.images.length > 0) {
               reactSection.images.forEach((image, idx) => {
-                console.log(`Image ${idx}:`, {
-                  name: image.name,
-                  type: image.type,
-                  size: image.size,
-                  isFile: image instanceof File,
-                });
                 // Just append the original File object directly
                 formData.append(
                   `gallery_sections[${sectionIndex}][image_files]`,

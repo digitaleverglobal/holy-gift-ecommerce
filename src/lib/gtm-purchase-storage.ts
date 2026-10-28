@@ -1,78 +1,13 @@
 /**
- * Utility functions to manage GTM purchase event data in localStorage
- * This ensures purchase events are only triggered once per order
+ * Deduplication for GTM purchase events.
+ *
+ * The purchase event itself is built from the saved order on the
+ * success page (see trackPurchaseFromOrder in gtm-events.ts). This
+ * module only remembers which order ids already fired so a refresh or
+ * a second visit doesn't double-count the conversion.
  */
 
-const STORAGE_KEY = "gtm_pending_purchase";
 const TRIGGERED_ORDERS_KEY = "gtm_triggered_orders";
-
-export interface PendingPurchaseData {
-  orderId: string;
-  orderData: any;
-  product: any;
-  variant: any;
-  totalPrice: number;
-  deliveryFee: number;
-  coupon?: any;
-  transactionId: string;
-  customerId?: string;
-  timestamp: number;
-}
-
-/**
- * Store purchase data in localStorage for later triggering on success page
- */
-export const storePendingPurchase = (
-  data: Omit<PendingPurchaseData, "timestamp">
-) => {
-  try {
-    const purchaseData: PendingPurchaseData = {
-      ...data,
-      timestamp: Date.now(),
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(purchaseData));
-    console.log("Stored pending purchase data for order:", data.orderId);
-  } catch (error) {
-    console.error("Error storing pending purchase data:", error);
-  }
-};
-
-/**
- * Retrieve and remove pending purchase data from localStorage
- */
-export const getPendingPurchase = (): PendingPurchaseData | null => {
-  try {
-    const data = localStorage.getItem(STORAGE_KEY);
-    if (!data) return null;
-
-    const purchaseData: PendingPurchaseData = JSON.parse(data);
-
-    // Check if data is older than 1 hour (stale data cleanup)
-    const ONE_HOUR = 60 * 60 * 1000;
-    if (Date.now() - purchaseData.timestamp > ONE_HOUR) {
-      localStorage.removeItem(STORAGE_KEY);
-      console.log("Removed stale purchase data");
-      return null;
-    }
-
-    return purchaseData;
-  } catch (error) {
-    console.error("Error retrieving pending purchase data:", error);
-    return null;
-  }
-};
-
-/**
- * Clear pending purchase data from localStorage
- */
-export const clearPendingPurchase = () => {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-    console.log("Cleared pending purchase data");
-  } catch (error) {
-    console.error("Error clearing pending purchase data:", error);
-  }
-};
 
 /**
  * Check if an order has already triggered a purchase event

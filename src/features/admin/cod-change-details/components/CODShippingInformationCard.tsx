@@ -14,10 +14,8 @@ import {
 } from "@/components/ui/select";
 import { Phone, Mail, MapPin, User, Copy } from "lucide-react";
 import { copyToClipboard } from "@/utils/copyUtils";
-import {
-  bangladeshCities,
-  thanasByCity,
-} from "@/features/client/product/lib/bangladesh-locations";
+import { thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
+import { DistrictSelect } from "@/components/ui/district-select";
 
 interface ICustomerTag {
   _id: string;
@@ -298,23 +296,12 @@ export const CODShippingInformationCard = forwardRef<
             <Label className="text-sm font-medium text-gray-700">
               District
             </Label>
-            <Select
+            <DistrictSelect
               value={formData.shippingAddress.district}
-              onValueChange={(value) =>
+              onChange={(value) =>
                 handleInputChange("shippingAddress", "district", value)
               }
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select district" />
-              </SelectTrigger>
-              <SelectContent>
-                {bangladeshCities.map((city) => (
-                  <SelectItem key={city} value={city}>
-                    {city}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
           </div>
 
           {/* Thana */}

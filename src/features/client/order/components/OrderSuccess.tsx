@@ -30,10 +30,8 @@ import { QuickOrderDialog } from "./QuickOrderDialog";
 import Link from "next/link";
 import { FaPrint, FaTruck } from "react-icons/fa";
 import { getFullUrl } from "@/lib/uploadToCloud";
-import { trackPurchase } from "@/lib/gtm-events";
+import { trackPurchaseFromOrder } from "@/lib/gtm-events";
 import {
-  getPendingPurchase,
-  clearPendingPurchase,
   hasOrderTriggered,
   markOrderAsTriggered,
 } from "@/lib/gtm-purchase-storage";
@@ -389,9 +387,12 @@ export function OrderSuccess() {
       : `${minutes} মিনিট ${seconds} সেকেন্ড`;
   };
 
-  // Trigger GTM purchase event once per order
+  // Trigger GTM purchase event once per order. Built from the saved
+  // order (not localStorage hand-off) so it fires for every flow that
+  // reaches this page: single-product form, cart checkout, quick order
+  // and payment-gateway returns.
   useEffect(() => {
-    if (!orderId) return;
+    if (!orderId || !orderDetails) return;
 
     // Check if this order has already triggered a purchase event
     if (hasOrderTriggered(orderId)) {
@@ -399,33 +400,13 @@ export function OrderSuccess() {
       return;
     }
 
-    // Get pending purchase data from localStorage
-    const pendingPurchase = getPendingPurchase();
+    trackPurchaseFromOrder(orderDetails);
 
-    if (pendingPurchase && pendingPurchase.orderId === orderId) {
-      // Trigger the purchase event
-      trackPurchase({
-        orderData: pendingPurchase.orderData,
-        product: pendingPurchase.product,
-        variant: pendingPurchase.variant,
-        totalPrice: pendingPurchase.totalPrice,
-        deliveryFee: pendingPurchase.deliveryFee,
-        coupon: pendingPurchase.coupon,
-        transactionId: pendingPurchase.transactionId,
-        customerId: pendingPurchase.customerId,
-      });
+    // Mark this order as triggered to prevent duplicate events
+    markOrderAsTriggered(orderId);
 
-      // Clear the pending purchase data
-      clearPendingPurchase();
-
-      // Mark this order as triggered to prevent duplicate events
-      markOrderAsTriggered(orderId);
-
-      console.log("GTM purchase event triggered for order:", orderId);
-    } else {
-      console.log("No pending purchase data found for order:", orderId);
-    }
-  }, [orderId]);
+    console.log("GTM purchase event triggered for order:", orderId);
+  }, [orderId, orderDetails]);
 
   useEffect(() => {
     if (!orderId) {

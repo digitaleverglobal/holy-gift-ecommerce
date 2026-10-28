@@ -65,74 +65,7 @@ import {
 import { ProductSearch } from "./product-search";
 import { getFullUrl } from "@/lib/uploadToCloud";
 import { thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
-
-// Bangladesh districts - same as POS OrderModal
-const districts = [
-  "Dhaka",
-  "Chittagong",
-  "Rajshahi",
-  "Sylhet",
-  "Barisal",
-  "Khulna",
-  "Rangpur",
-  "Mymensingh",
-  "Comilla",
-  "Feni",
-  "Brahmanbaria",
-  "Rangamati",
-  "Noakhali",
-  "Chandpur",
-  "Lakshmipur",
-  "Chattogram",
-  "Coxs Bazar",
-  "Bandarban",
-  "Khagrachhari",
-  "Bogura",
-  "Joypurhat",
-  "Naogaon",
-  "Natore",
-  "Nawabganj",
-  "Pabna",
-  "Sirajganj",
-  "Dinajpur",
-  "Gaibandha",
-  "Kurigram",
-  "Lalmonirhat",
-  "Nilphamari",
-  "Panchagarh",
-  "Thakurgaon",
-  "Habiganj",
-  "Moulvibazar",
-  "Sunamganj",
-  "Narsingdi",
-  "Gazipur",
-  "Shariatpur",
-  "Narayanganj",
-  "Tangail",
-  "Kishoreganj",
-  "Manikganj",
-  "Munshiganj",
-  "Faridpur",
-  "Gopalganj",
-  "Madaripur",
-  "Rajbari",
-  "Jhalokati",
-  "Patuakhali",
-  "Pirojpur",
-  "Barguna",
-  "Bagerhat",
-  "Chuadanga",
-  "Jessore",
-  "Jhenaidah",
-  "Kushtia",
-  "Magura",
-  "Meherpur",
-  "Narail",
-  "Satkhira",
-  "Jamalpur",
-  "Netrokona",
-  "Sherpur",
-];
+import { DistrictSelect } from "@/components/ui/district-select";
 
 interface ProductVariant {
   _id: string;
@@ -178,7 +111,6 @@ export default function PreOrderForm({
   );
   const [phoneSearchValue, setPhoneSearchValue] = useState("");
   const [showProductSearch, setShowProductSearch] = useState(false);
-  const [districtOpen, setDistrictOpen] = useState(false);
   const [thanaOpen, setThanaOpen] = useState(false);
   const router = useRouter();
 
@@ -503,59 +435,12 @@ export default function PreOrderForm({
                   >
                     District *
                   </Label>
-                  <Popover open={districtOpen} onOpenChange={setDistrictOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        role="combobox"
-                        aria-expanded={districtOpen}
-                        className="w-full justify-between"
-                      >
-                        {form.watch("customer.district")
-                          ? districts.find(
-                              (district) =>
-                                district === form.watch("customer.district")
-                            )
-                          : "Select District"}
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-full p-0">
-                      <Command>
-                        <CommandInput placeholder="Search district..." />
-                        <CommandList>
-                          <CommandEmpty>No district found.</CommandEmpty>
-                          <CommandGroup>
-                            {districts.map((district) => (
-                              <CommandItem
-                                key={district}
-                                value={district}
-                                onSelect={(currentValue) => {
-                                  form.setValue(
-                                    "customer.district",
-                                    currentValue ===
-                                      form.watch("customer.district")
-                                      ? ""
-                                      : district
-                                  );
-                                  setDistrictOpen(false);
-                                }}
-                              >
-                                <Check
-                                  className={`mr-2 h-4 w-4 ${
-                                    form.watch("customer.district") === district
-                                      ? "opacity-100"
-                                      : "opacity-0"
-                                  }`}
-                                />
-                                {district}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
+                  <DistrictSelect
+                    value={form.watch("customer.district")}
+                    onChange={(value) =>
+                      form.setValue("customer.district", value)
+                    }
+                  />
                   {form.formState.errors.customer?.district && (
                     <p className="text-sm text-red-600">
                       {form.formState.errors.customer.district.message}

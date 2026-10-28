@@ -50,9 +50,9 @@ import { FaWhatsapp } from "react-icons/fa";
 import { toast } from "sonner";
 import { OrderFormData } from "../types/order-form";
 import {
-  bangladeshCities,
   thanasByCity,
 } from "@/features/client/product/lib/bangladesh-locations";
+import { DistrictSelect } from "@/components/ui/district-select";
 import CopyComponent from "../../order-management/incomplete-order/components/CopyComponent";
 import { cn } from "@/lib/utils";
 
@@ -108,7 +108,6 @@ export default function CustomerInformationCard({
   const [customerTags, setCustomerTags] = useState<CustomerTag[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [availableThanas, setAvailableThanas] = useState<string[]>([]);
-  const [districtOpen, setDistrictOpen] = useState(false);
   const [thanaOpen, setThanaOpen] = useState(false);
 
   const mobile = watch("mobile");
@@ -525,52 +524,10 @@ export default function CustomerInformationCard({
 
             <div className="space-y-2">
               <Label htmlFor="district">District</Label>
-              <Popover open={districtOpen} onOpenChange={setDistrictOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={districtOpen}
-                    className="w-full justify-between"
-                  >
-                    {district
-                      ? bangladeshCities.find((city) => city === district)
-                      : "Select district"}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-full p-0">
-                  <Command>
-                    <CommandInput placeholder="Search district..." />
-                    <CommandList>
-                      <CommandEmpty>No district found.</CommandEmpty>
-                      <CommandGroup>
-                        {bangladeshCities.map((city) => (
-                          <CommandItem
-                            key={city}
-                            value={city}
-                            onSelect={(currentValue) => {
-                              setValue(
-                                "district",
-                                currentValue === district ? "" : currentValue
-                              );
-                              setDistrictOpen(false);
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                "mr-2 h-4 w-4",
-                                district === city ? "opacity-100" : "opacity-0"
-                              )}
-                            />
-                            {city}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
+              <DistrictSelect
+                value={district}
+                onChange={(value) => setValue("district", value)}
+              />
             </div>
 
             <div className="space-y-2">

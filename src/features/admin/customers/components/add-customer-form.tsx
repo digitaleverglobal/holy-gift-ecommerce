@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createCustomer } from "../lib/api/customerClient";
-import { districts } from "../utils/customer";
+import { DistrictSelect } from "@/components/ui/district-select";
 import { toast } from "sonner";
 import { z } from "zod";
 import { customerValidationSchema } from "../validation/customerValidation";
@@ -185,23 +185,10 @@ export default function AddCustomerForm({
               <Label htmlFor="district">
                 District <span className="text-red-500">*</span>
               </Label>
-              <Select
+              <DistrictSelect
                 value={formData.district}
-                onValueChange={(value) => handleInputChange("district", value)}
-              >
-                <SelectTrigger
-                  className={validationErrors.district ? "border-red-500" : ""}
-                >
-                  <SelectValue placeholder="Select district" />
-                </SelectTrigger>
-                <SelectContent>
-                  {districts.map((district) => (
-                    <SelectItem key={district} value={district}>
-                      {district}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={(value) => handleInputChange("district", value)}
+              />
               {validationErrors.district && (
                 <p className="text-sm text-red-500 mt-1">
                   {validationErrors.district}

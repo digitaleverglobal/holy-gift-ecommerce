@@ -175,6 +175,66 @@ export const trackPurchase = ({
 };
 
 /**
+ * Track a purchase event from the saved order document (fetched by the
+ * success page). Unlike trackPurchase — which relies on a localStorage
+ * hand-off from the single-product form — this works for every flow
+ * that lands on /order/success: cart checkout, quick order, and
+ * payment-gateway returns (SSLCommerz/bKash). Supports multi-item
+ * orders.
+ */
+export const trackPurchaseFromOrder = (order: any) => {
+  try {
+    const items = (order.items || []).map((item: any) => {
+      const variant = item.product_variant_id || {};
+      const product = variant.product_id || {};
+      return {
+        id: variant.SKU || variant._id,
+        item_id: variant.SKU || variant._id,
+        item_name: product.title,
+        currency: "BDT",
+        price: item.unit_price,
+        item_variant: item.variant_attribute_names?.join(", ") || undefined,
+        quantity: item.quantity,
+      };
+    });
+
+    sendGTMEvent({
+      event: "purchase",
+      pageType: "order-received",
+      ecommerce: {
+        transaction_id: order.reference_no || order.invoice_id || order._id,
+        value: order.subtotal,
+        tax: 0,
+        shipping: order.delivery_charge,
+        currency: "BDT",
+        coupon: order.coupon_code || undefined,
+        items,
+        customer: order.name
+          ? {
+              first_name: order.name?.split(" ")[0] || "",
+              last_name: order.name?.split(" ").slice(1).join(" ") || "",
+              billing_phone: order.phone || "",
+              billing_address_1: order.address || "",
+              billing_city: order.district || "",
+              billing_state: order.thana || "",
+              billing_country: "BD",
+            }
+          : undefined,
+      },
+    });
+
+    console.log("GTM Event - purchase:", {
+      transaction_id: order.reference_no || order.invoice_id || order._id,
+      value: order.subtotal,
+      shipping: order.delivery_charge,
+      items,
+    });
+  } catch (error) {
+    console.error("Error tracking purchase from order:", error);
+  }
+};
+
+/**
  * Track when user starts filling order form (begin_checkout)
  * @param product - The product
  * @param variant - The selected variant

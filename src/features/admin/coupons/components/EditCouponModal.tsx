@@ -210,11 +210,7 @@ export function EditCouponDialog({
         "/api/admin/products?limit=100&status=active&page=1"
       );
       const json = await res.json();
-      console.log(
-        "EditCouponModal products response:",
-        json?.success ? "success" : "failed",
-        json?.data?.products?.length || 0
-      );
+     
       if (json?.success && json?.data?.products) {
         setProducts(json.data.products);
       } else {

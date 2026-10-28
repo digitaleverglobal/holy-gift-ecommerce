@@ -106,7 +106,6 @@ export default function AgentIncentiveReports() {
         Array.isArray(response.data.users)
       ) {
         setAgents(response.data.users);
-        console.log("Fetched agents:", response.data.users);
       } else {
         setAgents([]);
       }

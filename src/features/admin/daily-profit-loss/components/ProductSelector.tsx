@@ -33,12 +33,6 @@ export function ProductSelector({
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
 
-  // Debug log to see what products are being passed
-  useEffect(() => {
-    console.log("ProductSelector received products:", products);
-    console.log("Available products count:", products.length);
-  }, [products]);
-
   const availableProducts = products.filter(
     (p) => !selectedProductIds.includes(p._id),
   );
