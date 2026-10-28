@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { createRequestQueue } from "./requestQueue";
 import { loadOrderDetails } from "./loadOrderDetails";
 import { parseDetailIds, summarizeOrderFacet } from "../server/summaryOrders";
+import { mergeSourceRows } from "../hooks/useProgressiveOrders";
+import type { OrderDetailsProps } from "../types";
 
 test("detail IDs are bounded and reject empty/malformed input", () => {
   const id = "a".repeat(24);
@@ -10,6 +12,34 @@ test("detail IDs are bounded and reject empty/malformed input", () => {
   assert.deepEqual(parseDetailIds(`${id},${id}`), [id]);
   for (const value of ["", "bad", Array(21).fill(id).join(",")])
     assert.throws(() => parseDetailIds(value));
+});
+
+test("a router.refresh() during detail loading keeps rows pending instead of freezing them as invoice-only", () => {
+  const id = "a".repeat(24);
+  const stub = {
+    _id: id,
+    items: [],
+    details_pending: true,
+  } as unknown as OrderDetailsProps;
+  const summarySource = [stub];
+  const cachedRows = mergeSourceRows(summarySource, {});
+
+  // Second server list (router.refresh / filter change) while details are
+  // still loading — the cached row is still a summary stub.
+  const merged = mergeSourceRows([{ ...stub }], cachedRows);
+  assert.equal(merged[id].details_pending, true);
+
+  // Once real details are cached, a refresh keeps them and clears the flag.
+  const loadedRows = {
+    [id]: {
+      _id: id,
+      items: [{ quantity: 1 }],
+      details_pending: false,
+    } as unknown as OrderDetailsProps,
+  };
+  const refreshed = mergeSourceRows([{ ...stub }], loadedRows);
+  assert.equal(refreshed[id].details_pending, false);
+  assert.deepEqual(refreshed[id].items, [{ quantity: 1 }]);
 });
 
 test("summary keeps count and filter stages and removes only deferred display data", () => {
