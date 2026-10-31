@@ -24,7 +24,7 @@ import { autoAssignNewOrder } from "@/features/admin/order-auto-assign/server/au
 import { checkBlacklist } from "@/features/admin/ip-mobile-blocked/actions/checkBlackListed";
 import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
 import { OrderLimiterSettingsModel } from "@/features/admin/order-limit/schema/orderLimitSchema";
-import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
+import { generateInvoiceId } from "@/lib/orders/invoiceId";
 import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
 import { CampaignModel } from "@/features/admin/campaigns/schema/campaign.schema";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
@@ -42,24 +42,6 @@ import {
   resolveSpinRewardForOrder,
   type ResolvedSpinReward,
 } from "@/features/admin/spin-and-win/lib/orderRewardApplication";
-
-// Helper function to generate invoice ID
-async function generateInvoiceId(): Promise<string> {
-  try {
-    const invoiceSettings = await InvoiceSettingsModel.findOne();
-    const orderPrefix = invoiceSettings?.order_prefix || "";
-    const timestamp = Date.now().toString().slice(-6);
-
-    if (orderPrefix && orderPrefix.trim() !== "") {
-      return `${orderPrefix}-${timestamp}`;
-    }
-
-    return timestamp;
-  } catch (error) {
-    console.error("Error fetching invoice settings:", error);
-    return Date.now().toString().slice(-6);
-  }
-}
 
 // Helper function to fetch courier history and calculate success rate
 // const fetchCourierHistory = async (

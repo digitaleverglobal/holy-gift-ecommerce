@@ -1,7 +1,11 @@
 "use client";
 import { useState, useEffect } from "react";
 import { runOrderRequest } from "../utils/requestQueue";
-import { FraudCheckResult, fetchFreshFraudCheck } from "@/lib/api/fraud-check";
+import {
+  FraudCheckResult,
+  fetchFreshFraudCheck,
+  getCachedFraudCheck,
+} from "@/lib/api/fraud-check";
 
 interface CourierHistoryDisplayProps {
   fresh?: boolean;
@@ -16,7 +20,11 @@ interface CourierHistoryDisplayProps {
  * Falls back to client-side fetch if data is not provided (for backward compatibility)
  */
 export function CourierHistoryDisplay({ phone, historyData, fresh = false, refreshKey }: CourierHistoryDisplayProps) {
-  const [fallbackHistory, setFallbackHistory] = useState<FraudCheckResult | null>(null);
+  // Rows are unmounted while scrolled out of view; start from the shared
+  // cache so remounting does not flash "Loading..." or refetch.
+  const [fallbackHistory, setFallbackHistory] = useState<FraudCheckResult | null>(
+    () => (phone ? getCachedFraudCheck(phone) : null),
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
 
@@ -33,10 +41,11 @@ export function CourierHistoryDisplay({ phone, historyData, fresh = false, refre
 
   useEffect(() => {
     const controller = new AbortController();
-    setFallbackHistory(null);
+    const cached = phone && !historyData ? getCachedFraudCheck(phone) : null;
+    setFallbackHistory(cached);
     setError(false);
-    setLoading(Boolean(phone && !historyData));
-    if (phone && !historyData) {
+    setLoading(Boolean(phone && !historyData && !cached));
+    if (phone && !historyData && !cached) {
       const task = async () => {
         if (fresh) return fetchFreshFraudCheck(phone, controller.signal);
         const { fetchFraudCheck } = await import("@/lib/api/fraud-check");

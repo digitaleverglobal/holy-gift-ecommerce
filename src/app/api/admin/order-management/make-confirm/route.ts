@@ -26,28 +26,11 @@ import { connectToDatabase } from "@/database/db";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { StatusCodes } from "http-status-codes";
-import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
+import { generateInvoiceId } from "@/lib/orders/invoiceId";
 import { resolveDeliveryChargeForVariants } from "@/lib/delivery/freeDelivery";
 import { headers } from "next/headers";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { autoAssignNewOrder } from "@/features/admin/order-auto-assign/server/autoAssignOrder";
-
-async function generateInvoiceId(): Promise<string> {
-  try {
-    const invoiceSettings = await InvoiceSettingsModel.findOne();
-    const orderPrefix = invoiceSettings?.order_prefix || "";
-    const timestamp = Date.now().toString().slice(-6);
-
-    if (orderPrefix && orderPrefix.trim() !== "") {
-      return `${orderPrefix}-${timestamp}`;
-    }
-
-    return timestamp;
-  } catch (error) {
-    console.error("Error fetching invoice settings:", error);
-    return Date.now().toString().slice(-6);
-  }
-}
 
 const orderFormSchema = z.object({
   mobile: z.string().min(11, "Mobile number must be at least 11 digits"),

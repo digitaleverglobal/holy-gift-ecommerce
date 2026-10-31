@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequestQueue } from "./requestQueue";
 import { loadOrderDetails } from "./loadOrderDetails";
 import { parseDetailIds, summarizeOrderFacet } from "../server/summaryOrders";
-import { mergeSourceRows } from "../hooks/useProgressiveOrders";
+import { idsToLoad, mergeSourceRows } from "../hooks/useProgressiveOrders";
 import type { OrderDetailsProps } from "../types";
 
 test("detail IDs are bounded and reject empty/malformed input", () => {
@@ -156,4 +156,13 @@ test("a page change cancelling a bulk read prevents completion even if a respons
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("scrolling back never re-requests loaded, in-flight or failed rows", () => {
+  const pending = new Set(["a", "b", "c", "d"]);
+  const loaded = { a: {} };
+  const skip = new Set(["b", "c"]); // b in flight, c failed (awaiting Retry)
+  assert.deepEqual(idsToLoad(["a", "b", "c", "d", "e"], pending, loaded, skip), [
+    "d",
+  ]);
 });

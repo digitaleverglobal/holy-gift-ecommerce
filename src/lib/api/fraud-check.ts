@@ -285,12 +285,26 @@ export const clearFraudCheckCache = () => {
   fraudCheckCache.clear();
 };
 
-/** Fresh, cancellable read for visible order rows; does not use shared caches. */
+/** A cached result younger than CACHE_DURATION, without any request. */
+export function getCachedFraudCheck(phone: string): FraudCheckResult | null {
+  const cached = fraudCheckCache.get(phone);
+  return cached && Date.now() - cached.timestamp < CACHE_DURATION
+    ? cached.data
+    : null;
+}
+
+/**
+ * Validated, cancellable read for visible order rows. The result is cached
+ * like fetchFraudCheck's, so a row scrolled back into view (or re-rendered by
+ * router.refresh()) does not call the courier APIs again for 5 minutes.
+ */
 export async function fetchFreshFraudCheck(phone: string, signal: AbortSignal): Promise<FraudCheckResult> {
   const response = await fetch(`/api/fraud-check?phone=${encodeURIComponent(phone)}`, { cache: "no-store", signal });
   if (!response.ok) throw new Error("Unable to load courier history");
   const result = await response.json();
   const data = result.data || result;
   if (!Array.isArray(data.results)) throw new Error("Invalid courier history response");
-  return aggregateFraudCheckResults(data, phone);
+  const aggregated = aggregateFraudCheckResults(data, phone);
+  fraudCheckCache.set(phone, { data: aggregated, timestamp: Date.now() });
+  return aggregated;
 }

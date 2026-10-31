@@ -197,6 +197,44 @@ ten-order page.
 The repository-wide TypeScript baseline still needs unrelated repairs; no new
 diagnostics were introduced by these changes.
 
+## Stage 3: chunked large pages and stable row data (2026-10-31)
+
+Problems fixed:
+
+- **"No data found" at 5,000 rows, intermittently.** The server page fetched
+  the whole page in one request with a 10-second abort and rendered any
+  failure as an empty list. Requests near the limit sometimes finished and
+  sometimes did not.
+- **Re-fetching on scroll.** The virtual table unmounts off-screen rows, and
+  notes/courier history lived in row state with caches bypassed, so scrolling
+  back re-read them. Detail batches were also cancelled and restarted on every
+  visible-range change.
+- **Unstable sort.** `createdAt` alone has ties, so rows could repeat or be
+  skipped between pages.
+
+Behaviour now:
+
+- Pages above `ORDER_CHUNK_SIZE` (500) render the first 500 rows on the
+  server; `useChunkedOrders` loads the rest in 500-row chunks via the API's
+  new `offset` parameter, with progress and Retry. Rows are de-duplicated by
+  `_id`. Header "select all" is disabled until the page is complete. A
+  `router.refresh()` of the same query keeps the old rows past the reloaded
+  part so the table does not shrink. The courier-success-rate filter is
+  applied per page and is not chunked.
+- A failed or timed-out list request (timeout now 30 s, first chunk only)
+  shows an error with Retry instead of an empty table.
+- The API caps `limit` at `MAX_ORDER_PAGE_SIZE` (5,000) and sorts by
+  `{ createdAt: -1, _id: -1 }`.
+- `useProgressiveOrders` requests only visible rows that are not loaded, not
+  in flight and not failed; scrolling never cancels a running request. Failed
+  rows wait for Retry.
+- Notes are cached per server result (`generationCache.ts`); a refresh reads
+  them again. Courier history uses the shared 5-minute per-phone cache, now
+  also filled by the order table's validated reads.
+
+Tests: `utils/chunkedOrders.test.ts`, `utils/generationCache.test.ts`, and the
+`idsToLoad` case in `utils/progressiveOrders.test.ts`.
+
 ## Rollback and remaining work
 
 Set `ORDER_MANAGEMENT_PROGRESSIVE=false` in the server environment and restart

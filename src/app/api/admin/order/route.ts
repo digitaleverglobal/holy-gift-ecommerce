@@ -27,7 +27,7 @@ import { ProductVariantModel } from "@/features/admin/products/schema/productVar
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
 import { OrderPaymentModel } from "@/features/admin/orders/schema/orderPaymentSchema";
 import { OrderNoteHelper } from "@/features/admin/orders/schema/noteSchema";
-import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
+import { generateInvoiceId } from "@/lib/orders/invoiceId";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { z } from "zod";
 
@@ -35,23 +35,6 @@ import { uploadToSpaces } from "@/lib/uploadToCloud";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
-
-async function generateInvoiceId(): Promise<string> {
-  try {
-    const invoiceSettings = await InvoiceSettingsModel.findOne();
-    const orderPrefix = invoiceSettings?.order_prefix || "";
-    const timestamp = Date.now().toString().slice(-6);
-
-    if (orderPrefix && orderPrefix.trim() !== "") {
-      return `${orderPrefix}-${timestamp}`;
-    }
-
-    return timestamp;
-  } catch (error) {
-    console.error("Error fetching invoice settings:", error);
-    return Date.now().toString().slice(-6);
-  }
-}
 
 function parseDate(dateStr: string | null | undefined, fallback: Date) {
   if (!dateStr) return fallback;

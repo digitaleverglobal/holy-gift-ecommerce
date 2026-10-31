@@ -35,6 +35,7 @@ interface QuickSearchResult {
   // Present for type === "order"
   invoice_id?: string;
   order_status?: string;
+  createdAt?: string;
   // Present for type === "incomplete"
   phone?: string;
   status?: string;
@@ -58,7 +59,7 @@ export const Topbar: React.FC<TopbarProps> = ({
   const [page, setPage] = useState<number>(1);
   const [limit, setLimit] = useState<number>(10);
   const [resultSource, setResultSource] = useState<
-    "order" | "incomplete" | "none"
+    "invoice" | "order" | "incomplete" | "none"
   >("none");
   const [showDropdown, setShowDropdown] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -246,6 +247,12 @@ export const Topbar: React.FC<TopbarProps> = ({
                   No matching order — showing Incomplete Orders
                 </div>
               )}
+              {resultSource === "invoice" && totalResults > 1 && (
+                <div className="px-3 py-1.5 text-[11px] uppercase tracking-wide text-red-100 bg-red-500/30 border-b border-white/10">
+                  {totalResults} orders share this invoice number — check the
+                  customer and date
+                </div>
+              )}
               {searchResults.map((o) =>
                 o.type === "incomplete" ? (
                   <button
@@ -289,6 +296,8 @@ export const Topbar: React.FC<TopbarProps> = ({
                     </span>
                     <span className="text-xs text-white/70">
                       {o.customer?.name ?? "Unknown"} • {o.customer?.phone ?? "-"}
+                      {o.createdAt &&
+                        ` • ${new Date(o.createdAt).toLocaleDateString("en-GB")}`}
                     </span>
                     <span className="capitalize">
                       {(o.order_status ?? "").replace("_", " ")}

@@ -1,7 +1,9 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { OrderDetailsProps } from "../types";
 import { loadOrderDetails } from "../utils/loadOrderDetails";
+
+const DETAIL_BATCH_SIZE = 20;
 
 // Reconcile a fresh server list with previously loaded detail rows: summary
 // fields come from the fresh list, heavy fields (items, staff notes...) stay
@@ -33,79 +35,114 @@ export function mergeSourceRows(
   return rows;
 }
 
-export function useProgressiveOrders(source: OrderDetailsProps[]) {
+/**
+ * Ids that still need a detail request: visible, still pending, not loaded,
+ * and not skipped (already being loaded, or failed and waiting for Retry).
+ * Scrolling therefore never re-requests a row, and never cancels a request
+ * that is already running.
+ */
+export function idsToLoad(
+  visibleIds: string[],
+  pendingIds: Set<string>,
+  loaded: Record<string, unknown>,
+  skip: Set<string>,
+): string[] {
+  return visibleIds.filter(
+    (id) => pendingIds.has(id) && !loaded[id] && !skip.has(id),
+  );
+}
+
+/**
+ * `source` is the full row list (it grows while chunks load). `generation`
+ * changes only when the server sends a new result (filter change or
+ * router.refresh()), which is when loaded details are pruned.
+ */
+export function useProgressiveOrders(
+  source: OrderDetailsProps[],
+  generation: unknown,
+) {
   const [visibleIds, setVisibleIds] = useState<string[]>([]);
-  const [revision, setRevision] = useState(0);
-  const [state, setState] = useState<{
-    source: typeof source;
-    rows: Record<string, OrderDetailsProps>;
-  }>({ source, rows: {} });
+  const [details, setDetails] = useState<Record<string, OrderDetailsProps>>(
+    {},
+  );
   const [error, setError] = useState("");
-  // Render-phase adjustment (React re-renders before effects run, so the
-  // batched detail fetch below never sees half-merged rows). Merging instead
-  // of wiping keeps loaded details alive across server refreshes — previously
-  // every router.refresh() threw the cache away and re-fetched all visible
-  // rows, which was a large part of the database load on this page.
-  if (state.source !== source) {
-    setState({ source, rows: mergeSourceRows(source, state.rows) });
-  }
-  const lifetime = useMemo(
-    () => ({ controller: new AbortController() }),
-    [source],
-  );
+  const [revision, setRevision] = useState(0);
+  const inFlight = useRef(new Set<string>());
+  const failed = useRef(new Set<string>());
+  // Aborted on unmount only - not on scroll, chunk arrival or refresh.
+  const lifetime = useRef(new AbortController());
   useEffect(() => {
-    if (lifetime.controller.signal.aborted)
-      lifetime.controller = new AbortController();
-    return () => lifetime.controller.abort();
-  }, [lifetime]);
-  const rows =
-    state.source === source ? state.rows : mergeSourceRows(source, state.rows);
-  const data = useMemo(
-    () => source.map((row) => rows[row._id] || row),
-    [source, rows],
+    if (lifetime.current.signal.aborted) {
+      // Remount (React strict mode): requests of the old controller were
+      // cancelled, so their ids must be requestable again.
+      lifetime.current = new AbortController();
+      inFlight.current.clear();
+    }
+    const controller = lifetime.current;
+    return () => controller.abort();
+  }, []);
+
+  // Keep loaded details for orders that are still listed after a refresh;
+  // drop the rest so a long session does not accumulate old pages.
+  const [seenGeneration, setSeenGeneration] = useState(generation);
+  if (seenGeneration !== generation) {
+    setSeenGeneration(generation);
+    const listed = new Set(source.map((row) => row._id));
+    setDetails((previous) =>
+      Object.fromEntries(
+        Object.entries(previous).filter(([id]) => listed.has(id)),
+      ),
+    );
+  }
+
+  const data = useMemo(() => {
+    const rows = mergeSourceRows(source, details);
+    return source.map((row) => rows[row._id] || row);
+  }, [source, details]);
+
+  const pending = useMemo(
+    () =>
+      new Set(data.filter((row) => row.details_pending).map((row) => row._id)),
+    [data],
   );
-  const pendingIds = data
-    .filter((row) => row.details_pending && visibleIds.includes(row._id))
-    .map((row) => row._id)
-    .join(",");
 
   useEffect(() => {
-    setError("");
-    if (!pendingIds) return;
-    const controller = new AbortController();
-    const abort = () => controller.abort();
-    lifetime.controller.signal.addEventListener("abort", abort, { once: true });
-    void (async () => {
-      try {
-        const ids = pendingIds.split(",");
-        for (let i = 0; i < ids.length; i += 20) {
-          const loaded = await loadOrderDetails(
-            ids.slice(i, i + 20),
-            controller.signal,
-          );
-          if (controller.signal.aborted) return;
-          setState((previous) => ({
-            source,
-            rows: {
-              ...(previous.source === source ? previous.rows : {}),
-              ...Object.fromEntries(loaded.map((row) => [row._id, row])),
-            },
+    const ids = idsToLoad(
+      visibleIds,
+      pending,
+      details,
+      new Set([...inFlight.current, ...failed.current]),
+    );
+    if (!ids.length) return;
+    const signal = lifetime.current.signal;
+    for (let i = 0; i < ids.length; i += DETAIL_BATCH_SIZE) {
+      const batch = ids.slice(i, i + DETAIL_BATCH_SIZE);
+      batch.forEach((id) => inFlight.current.add(id));
+      setError("");
+      loadOrderDetails(batch, signal)
+        .then((loaded) => {
+          if (signal.aborted) return;
+          setDetails((previous) => ({
+            ...previous,
+            ...Object.fromEntries(loaded.map((row) => [row._id, row])),
           }));
-        }
-      } catch (error) {
-        if (!controller.signal.aborted)
+        })
+        .catch((loadError) => {
+          if (signal.aborted) return;
+          batch.forEach((id) => failed.current.add(id));
           setError(
-            error instanceof Error
-              ? error.message
+            loadError instanceof Error
+              ? loadError.message
               : "Unable to load order details",
           );
-      }
-    })();
-    return () => {
-      controller.abort();
-      lifetime.controller.signal.removeEventListener("abort", abort);
-    };
-  }, [pendingIds, source, revision, lifetime]);
+        })
+        .finally(() => {
+          if (!signal.aborted)
+            batch.forEach((id) => inFlight.current.delete(id));
+        });
+    }
+    // `revision` lets Retry re-run this after a failed batch.
+  }, [visibleIds, pending, details, revision]);
 
   const onVisibleOrdersChange = useCallback((ids: string[]) => {
     setVisibleIds((previous) =>
@@ -115,20 +152,25 @@ export function useProgressiveOrders(source: OrderDetailsProps[]) {
   const ensureCompleteOrders = useCallback(
     async (selection: OrderDetailsProps[]) => {
       // Fresh detail reads for every selected order, including offscreen ones.
+      const signal = lifetime.current.signal;
       const complete = await loadOrderDetails(
         selection.map((row) => row._id),
-        lifetime.controller.signal,
+        signal,
       );
-      lifetime.controller.signal.throwIfAborted();
+      signal.throwIfAborted();
       return complete;
     },
-    [lifetime],
+    [],
   );
   return {
     data,
     onVisibleOrdersChange,
     ensureCompleteOrders,
     error,
-    retry: () => setRevision((value) => value + 1),
+    retry: useCallback(() => {
+      failed.current.clear();
+      setError("");
+      setRevision((value) => value + 1);
+    }, []),
   };
 }

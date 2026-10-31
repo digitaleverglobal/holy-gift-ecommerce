@@ -87,6 +87,9 @@ interface DataTableProps {
   onVisibleOrdersChange?: (ids: string[]) => void;
   ensureCompleteOrders?: (orders: OrderDetailsProps[]) => Promise<OrderDetailsProps[]>;
   refreshKey?: unknown;
+  // True while a large page is still loading chunks: "select all" would
+  // silently leave out the orders that have not arrived yet.
+  selectAllDisabled?: boolean;
   employee: IOrderSelectorProps[];
   data: OrderDetailsProps[];
   total: number;
@@ -111,6 +114,7 @@ export function OrderDetailsTable({
   onVisibleOrdersChange,
   ensureCompleteOrders,
   refreshKey,
+  selectAllDisabled = false,
 }: DataTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -1260,7 +1264,13 @@ export function OrderDetailsTable({
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() && "indeterminate")
           }
-          className="cursor-pointer border-primary"
+          className="cursor-pointer border-primary disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={selectAllDisabled}
+          title={
+            selectAllDisabled
+              ? "Available once every order on this page has loaded"
+              : undefined
+          }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
           aria-label="Select all"
         />
@@ -1830,7 +1840,7 @@ Due: ${row.original.due_amount}
         );
       },
     },
-  ], [resolve, expandedRowId, setExpandedRowId, CopyButton, refreshKey, courierHistoryData, orderDetailsBasePath]);
+  ], [resolve, expandedRowId, setExpandedRowId, CopyButton, refreshKey, courierHistoryData, orderDetailsBasePath, selectAllDisabled]);
   const table = useReactTable({
     data,
     columns,

@@ -17,13 +17,10 @@ import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/s
 import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/ordertagModel";
 import OrderNoteModel from "@/features/admin/orders/schema/noteSchema";
 import { getToken } from "next-auth/jwt";
-import { checkUserPermission } from "@/lib/permissions/checkPermission";
-import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { env } from "@/config";
 import {
   AuthenticationError,
   NotFoundError,
-  AuthorizationError,
 } from "@/lib/errors/custom-errors";
 import {
   createSuccessResponse,
@@ -60,11 +57,9 @@ export async function GET(
 
     const currentUser = token.user as any;
 
-    // Check user permission - First layer of permission check
-    const permissionCheck = await checkUserPermission(
-      currentUser._id,
-      PERMISSIONS.ORDER.ALL,
-    );
+    // Any logged-in admin user may view order details - no permission or
+    // assignment check here, by design (agents open orders from the navbar
+    // search regardless of who they are assigned to).
     const { id } = await params;
 
     // Fetch order with all populated relations
@@ -143,33 +138,6 @@ export async function GET(
 
     if (!order) {
       throw new NotFoundError("Order not found");
-    }
-
-    // 🔹 PERMISSION-BASED ACCESS CHECK (First Layer)
-    // If user is not superadmin and doesn't have ORDER_ALL permission,
-    // verify the order is assigned to them
-    if (!permissionCheck.isSuperAdmin && !permissionCheck.hasPermission) {
-      // Handle both populated (object with _id) and non-populated (ObjectId) assigned_to
-      const assignedTo = order.assigned_to as any;
-      const assignedToId = assignedTo?._id
-        ? assignedTo._id.toString()
-        : assignedTo?.toString();
-      const currentUserId = currentUser._id.toString();
-
-      if (!assignedToId) {
-        throw new AuthorizationError(
-          "This order is not assigned to anyone. You need ORDER_ALL permission to view unassigned orders.",
-        );
-      }
-
-      if (assignedToId !== currentUserId) {
-        throw new AuthorizationError(
-          "You do not have permission to view this order. You can only view orders assigned to you.",
-        );
-      }
-      console.log("🔒 Permission Check: User can only view assigned order");
-    } else {
-      console.log("✅ Permission Check: User can view any order");
     }
 
     // Fetch order items and order notes concurrently - order notes don't
