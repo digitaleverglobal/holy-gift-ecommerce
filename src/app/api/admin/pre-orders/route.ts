@@ -20,30 +20,12 @@ import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { UserModel } from "@/features/auth/schema/user.schema";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
-import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
+import { generateInvoiceId } from "@/lib/orders/invoiceId";
 import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import mongoose from "mongoose";
 import handleZodError from "@/utils/handleZodError";
-
-// Generate invoice ID with prefix from settings
-async function generateInvoiceId(): Promise<string> {
-  try {
-    const invoiceSettings = await InvoiceSettingsModel.findOne();
-    const orderPrefix = invoiceSettings?.order_prefix || "";
-    const timestamp = Date.now().toString().slice(-6);
-
-    if (orderPrefix && orderPrefix.trim() !== "") {
-      return `${orderPrefix}-${timestamp}`;
-    }
-
-    return timestamp;
-  } catch (error) {
-    console.error("Error fetching invoice settings:", error);
-    return Date.now().toString().slice(-6);
-  }
-}
 
 const createPreOrderSchema = z.object({
   customer: z.object({

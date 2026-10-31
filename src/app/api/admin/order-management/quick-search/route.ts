@@ -12,6 +12,10 @@ import {
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { checkUserPermission } from "@/lib/permissions/checkPermission";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  escapeRegex,
+  exactInvoicePattern,
+} from "@/features/admin/order-management/orders/utils/quickSearchMatch";
 
 // ═══════════════════════════════════════════════════════════════
 // NAVBAR QUICK SEARCH — a dedicated, lightweight typeahead endpoint.
@@ -35,8 +39,38 @@ import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 //      real Order matches, respecting the same permission and
 //      per-employee visibility rules as the Incomplete Orders page.
 
-function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+//   3. Checks for an exact invoice-number match first. Without it, the
+//      substring search below made a full invoice number also match longer
+//      invoices containing it, plus any phone, address or consignment id
+//      with the same digits - burying the one order being looked up.
+
+const ORDER_SEARCH_FIELDS =
+  "_id invoice_id order_status createdAt customer customer_snapshot";
+
+async function findOrderPage(match: any, skip: number, limit: number) {
+  const orders = await OrderModel.find(match)
+    .select(ORDER_SEARCH_FIELDS)
+    .populate({
+      path: "customer",
+      select: "name phone",
+      options: { strictPopulate: false },
+    })
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit)
+    .lean();
+
+  return orders.map((o: any) => ({
+    type: "order" as const,
+    _id: o._id.toString(),
+    invoice_id: o.invoice_id || "",
+    order_status: o.order_status || "",
+    createdAt: o.createdAt,
+    customer: {
+      name: o.customer?.name || o.customer_snapshot?.name || "Guest customer",
+      phone: o.customer?.phone || o.customer_snapshot?.phone || "",
+    },
+  }));
 }
 
 export async function GET(request: NextRequest) {
@@ -82,6 +116,26 @@ export async function GET(request: NextRequest) {
     const regex = { $regex: keyword, $options: "i" };
     const normalizedRegex = { $regex: normalizedKeyword, $options: "i" };
 
+    // ─── Step 0: exact invoice number ─────────────────────────────
+    // An invoice number identifies an order, so an exact hit is the answer.
+    // Several results here mean several orders really share that invoice id
+    // (legacy ids repeated every ~16.7 min - see lib/orders/invoiceId.ts);
+    // they are all shown so none is hidden, and the UI flags them.
+    const exactInvoiceMatch = {
+      invoice_id: { $regex: exactInvoicePattern(rawQuery), $options: "i" },
+    };
+    const exactInvoiceTotal = await OrderModel.countDocuments(exactInvoiceMatch);
+
+    if (exactInvoiceTotal > 0) {
+      return createSuccessResponse({
+        results: await findOrderPage(exactInvoiceMatch, skip, limit),
+        total: exactInvoiceTotal,
+        page,
+        limit,
+        source: "invoice",
+      });
+    }
+
     // ─── Step 1: search real Orders ───────────────────────────────
     // Filter the smaller `customers` collection first (bounded to 200 ids)
     // instead of joining every order onto customers before filtering.
@@ -126,32 +180,8 @@ export async function GET(request: NextRequest) {
     const orderTotal = await OrderModel.countDocuments(orderMatch);
 
     if (orderTotal > 0) {
-      const orders = await OrderModel.find(orderMatch)
-        .select("_id invoice_id order_status createdAt customer customer_snapshot")
-        .populate({
-          path: "customer",
-          select: "name phone",
-          options: { strictPopulate: false },
-        })
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .lean();
-
-      const results = orders.map((o: any) => ({
-        type: "order" as const,
-        _id: o._id.toString(),
-        invoice_id: o.invoice_id || "",
-        order_status: o.order_status || "",
-        customer: {
-          name:
-            o.customer?.name || o.customer_snapshot?.name || "Guest customer",
-          phone: o.customer?.phone || o.customer_snapshot?.phone || "",
-        },
-      }));
-
       return createSuccessResponse({
-        results,
+        results: await findOrderPage(orderMatch, skip, limit),
         total: orderTotal,
         page,
         limit,

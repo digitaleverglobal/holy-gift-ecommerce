@@ -11,7 +11,9 @@
 8. [Client Features](#client-features)
 9. [Key Libraries & Utilities](#key-libraries--utilities)
 10. [Environment Configuration](#environment-configuration)
-11. [Completed Features](#completed-features-recent)
+11. [Development Workflow](#development-workflow)
+12. [Working with Claude Code](#working-with-claude-code)
+13. [Completed Features](#completed-features-recent)
 
 ---
 
@@ -50,19 +52,22 @@
 - **Drag & Drop**: @hello-pangea/dnd 18.0.1
 
 ### Backend
-- **Runtime**: Next.js API Routes
+- **Runtime**: Next.js API Routes (~390 `route.ts` handlers under `src/app/api/`) plus some Server Actions
 - **Database**: MongoDB (via Mongoose 8.16.5)
-- **Authentication**: NextAuth 4.24.11
-- **File Storage**: AWS S3 (@aws-sdk/client-s3 3.940.0)
-- **Email**: Nodemailer 6.10.1
-- **SMS**: Custom integration
-- **Payment**: SSLCOMMERZ (sslcommerz-lts 1.2.0)
+- **Authentication**: NextAuth 4.24.11 (JWT strategy, 12-hour sessions)
+- **Queues / Cache**: Redis + BullMQ (`src/integrations/core/`, workers in `src/workers/`)
+- **File Storage**: S3-compatible storage — AWS S3 SDK against DigitalOcean Spaces; Cloudinary for some uploads
+- **Email**: Nodemailer 6.10.1 (sent through a BullMQ email queue)
+- **SMS / IVR**: Custom SMS gateway integration, EchoReach IVR
+- **Payment**: SSLCOMMERZ (sslcommerz-lts 1.2.0), bKash
+- **Couriers**: Steadfast, Pathao, RedX, Paperfly (`src/lib/couriers/`)
+- **Commerce sync**: Shopify and WooCommerce (`src/integrations/`)
 
 ### Development
-- **Language**: TypeScript 5
-- **Package Manager**: npm
+- **Language**: TypeScript 5 (`strict`, path alias `@/*` → `src/*`)
+- **Package Manager**: pnpm (`pnpm-lock.yaml`)
 - **Linting**: ESLint 9, Prettier
-- **Testing**: (Not configured)
+- **Testing**: Node's built-in `node:test` runner, executed through `tsx` (`*.test.ts` files co-located with the code; no `test` script — run `pnpm exec tsx --test <file>`)
 
 ---
 
@@ -79,38 +84,52 @@ src/
 │   ├── (home)/                  # Public-facing pages
 │   ├── (product-details)/      # Product detail pages
 │   └── api/                     # API routes
-│       ├── admin/               # Admin-specific APIs
+│       ├── admin/               # Admin-specific APIs (largest area)
 │       ├── auth/                # Authentication APIs
-│       ├── customer/             # Customer APIs
-│       └── [various]/           # Feature-specific APIs
+│       ├── customer/            # Customer APIs
+│       ├── v1/                  # External API (see docs/external-api.md)
+│       ├── webhook/             # Courier & payment webhooks (steadfast, pathao, ssl)
+│       ├── webhooks/            # EchoReach IVR webhook
+│       ├── integrations/        # Shopify / WooCommerce inbound webhooks & OAuth
+│       ├── internal/            # Internal integration endpoints
+│       └── [various]/           # Public storefront APIs
 ├── components/                  # Shared React components
-│   ├── ui/                      # Base UI components
+│   ├── ui/                      # shadcn/ui (new-york) primitives
 │   ├── Shared/                  # Shared complex components
+│   ├── Layout/                  # Admin layout & sidebar
 │   └── [feature]/               # Feature-specific components
-├── config/                      # Configuration files
-├── context/                     # React contexts
-├── data/                        # Static data (menuData, etc.)
+├── config/index.ts              # Typed `env` object (read env vars through this)
+├── context/                     # React contexts (AuthProvider)
+├── data/                        # menuData.ts (admin sidebar) + JSON seed files
 ├── database/                    # Database connection & models
-│   ├── db.ts                    # MongoDB connection
-│   └── models.ts                # Model registry
+│   ├── db.ts                    # Cached Mongoose connection (connectToDatabase)
+│   └── models.ts                # Central model registry
 ├── features/                    # Feature-based architecture
-│   ├── admin/                   # Admin features
+│   ├── admin/                   # Admin features (~60 modules)
 │   ├── auth/                    # Authentication logic
-│   ├── client/                  # Client-facing features
-│   ├── customer/                # Customer features
-│   └── customer-user/           # Customer user management
-├── hook/                        # Custom hooks
-├── hooks/                       # More custom hooks
+│   ├── client/                  # Storefront features (cart, checkout, product, ...)
+│   ├── customer/                # Customer dashboard features
+│   ├── customer-user/           # Customer user management
+│   └── external-api/            # External API v1 implementation
+├── hook/                        # Custom hooks (permissions, debounce, FB tracking)
+├── hooks/                       # Custom hooks (order statuses, cart, courier history)
+├── integrations/                # Shopify, WooCommerce, fulfillment, Redis/BullMQ core
 ├── lib/                         # Utility libraries
-│   ├── api/                     # API utilities
-│   ├── permissions/             # Permission helpers
-│   ├── payment/                 # Payment logic
-│   └── utils.ts                 # General utilities
-├── middleware.ts                # Next.js middleware
-├── permissions/                 # Permission definitions
+│   ├── api.ts                   # Shared axios instance (normalizes API errors)
+│   ├── authOptions.ts           # NextAuth config + getServerAuthSession()
+│   ├── couriers/                # Steadfast, Pathao, RedX, Paperfly
+│   ├── errors/                  # AppError classes, handleApiError, createSuccessResponse
+│   ├── permissions/             # hasPermission (server), checkUserPermission
+│   ├── payment/                 # SSLCommerz, bKash
+│   ├── security/                # Safe-mode checks
+│   └── utils.ts                 # cn() and general utilities
+├── middleware.ts                # Route protection by role
+├── permissions/                 # HR-module role/permission matrix
+├── queues/                      # BullMQ queue producers (email)
+├── workers/                     # Standalone BullMQ workers (integrations, email)
 ├── store/                       # Zustand stores
 ├── types/                       # TypeScript type definitions
-└── utils/                       # Utility functions
+└── utils/                       # Utility functions (validation, formatting, ...)
 ```
 
 ---
@@ -160,11 +179,12 @@ PERMISSIONS = {
 ```
 
 #### Permission Check Flow
-1. User's `admin_role` contains array of Permission IDs
-2. Permission stored in session (minimal to avoid JWT bloat)
-3. `checkPermission()` utility verifies access
-4. Client-side components use `usePermissions` hook
-5. Server-side routes use `checkServerPermission()`
+1. Admin's `admin_role` references a Role, whose `permissions` reference Permission documents (`permission_code`)
+2. The JWT session holds only minimal user data (to avoid JWT bloat); permissions are loaded on demand
+3. Server-side routes call `hasPermission(code | codes[])` from [`src/lib/permissions/server.ts`](src/lib/permissions/server.ts)
+4. Client-side components use `useHasPermission` ([`src/hook/useHasPermission.ts`](src/hook/useHasPermission.ts)) or `usePermission` ([`src/hook/usePermission.ts`](src/hook/usePermission.ts))
+5. `superadmin` and `masteradmin` bypass all permission checks
+6. New codes in `PERMISSIONS` are written to the database with `pnpm sync:permissions`
 
 ### Middleware Protection
 
@@ -172,6 +192,7 @@ PERMISSIONS = {
 - Route protection based on user role
 - Automatic redirects for authenticated/unauthenticated users
 - Separation of admin and customer areas
+- Adds permissive CORS headers (`Access-Control-Allow-Origin: *`) to every `/api/*` response — it does **not** authenticate API routes, so every admin route handler must check the session and permission itself
 
 ---
 
@@ -773,8 +794,6 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - `PATCH /api/admin/followups/[id]` - Update follow-up tag
 
 **Documentation:**
-- [Follow-up System Upgrade](./FOLLOW_UP_SYSTEM_UPGRADE.md) - Complete feature documentation
-- [Follow-up Testing Guide](./FOLLOW_UP_TESTING_GUIDE.md) - Testing procedures and scripts
 - [Cron-free Follow-up Automation](./docs/FOLLOW_UP_AUTOMATION.md) - Runtime behavior and production setup
 
 ### 7. **Employee Management**
@@ -906,22 +925,42 @@ Multiple setting categories:
 
 ### Permission System
 - **Location**: [`src/lib/permissions/`](src/lib/permissions/)
-- **Client**: `checkPermission.ts`
-- **Server**: `server.ts`
+- **Server (session-based)**: `hasPermission()` in `server.ts`, used by API routes
+- **Server (by user ID)**: `checkUserPermission(userId, code)` in `checkPermission.ts`
+- **Client**: `useHasPermission` hook in `src/hook/useHasPermission.ts`
 - Usage:
 ```typescript
-import { checkPermission } from "@/lib/permissions/checkPermission";
+import { hasPermission } from "@/lib/permissions/server";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
-const canView = checkPermission("PRODUCT_VIEW");
+const canView = await hasPermission(PERMISSIONS.PRODUCT.VIEW);
 ```
 
 ### API Helper
 - **Location**: [`src/lib/api.ts`](src/lib/api.ts)
-- Provides standardized API calls with error handling
+- Shared axios instance; its interceptor turns `{ error: { message, details } }` responses into an `Error` whose message is the first validation detail
+
+### Safe Mode
+- **Location**: [`src/lib/security/`](src/lib/security/)
+- `isSafeModeActive()` (1-minute cache) — when a masteradmin enables safe mode, read endpoints return empty data
+- See [MASTERADMIN-SAFE-MODE-IMPLEMENTATION.md](./MASTERADMIN-SAFE-MODE-IMPLEMENTATION.md)
+
+### Background Jobs (Redis + BullMQ)
+- **Connections**: [`src/integrations/core/redis.ts`](src/integrations/core/redis.ts) — keys namespaced by `NODE_ENV`
+- **Queues**: integration jobs (`src/integrations/core/jobQueue.ts`), email (`src/queues/emailQueue.ts`)
+- **Workers**: `pnpm worker:integrations` starts both the integration and email workers outside Next.js
+- Local Redis: see [DOCKER.md](./DOCKER.md); production: [docs/redis-digitalocean-droplet-setup.md](./docs/redis-digitalocean-droplet-setup.md)
+
+### Commerce Integrations
+- **Shopify / WooCommerce**: catalog sync, order sync, webhook registration and receivers in [`src/integrations/`](src/integrations/)
+- Setup guides: [Shopify](./docs/SHOPIFY_INTEGRATION_SETUP.md), [WooCommerce](./docs/WOOCOMMERCE_INTEGRATION_SETUP.md), [Store reconnect](./docs/store-reconnect.md)
+
+### Invoice Numbers
+- [`src/lib/orders/invoiceId.ts`](src/lib/orders/invoiceId.ts) — every order-creation path (checkout, admin create, make-confirm, bulk-confirm, pre-orders, POS) draws from one atomic MongoDB counter (`counters` collection), so invoice numbers are unique across concurrent requests and replicas. New numbers start at `1000001`; legacy numbers were the last 6 digits of `Date.now()` and repeated roughly every 16.7 minutes.
 
 ### Payment Integration
-- **SSLCOMMERZ**: [`src/lib/payment/`](src/lib/payment/)
-- Payment initiation and IPN handling
+- **SSLCOMMERZ** and **bKash**: [`src/lib/payment/`](src/lib/payment/)
+- Payment initiation and IPN handling (`/api/webhook/ssl`)
 
 ### SMS Service
 - **Location**: [`src/features/admin/sms/utils/smsService.ts`](src/features/admin/sms/utils/smsService.ts)
@@ -935,10 +974,11 @@ const canView = checkPermission("PRODUCT_VIEW");
 - Template support
 
 ### Courier Integration
-- **Steadfast**: API integration for booking/tracking
-- **Pathao**: Courier service
-- **EC**: Courier service
-- **RedX**: Courier service
+- **Location**: [`src/lib/couriers/`](src/lib/couriers/) (`PathaoService`, `SteadfastService`, `RedxService`, `PaperflyService` exported from `index.ts`)
+- **Steadfast**: booking, tracking, status webhooks (`/api/webhook/steadfast`)
+- **Pathao**: booking and webhooks (`/api/webhook/pathao`) — see [docs/PATHAO_INTEGRATION.md](./docs/PATHAO_INTEGRATION.md)
+- **RedX**, **Paperfly**: courier clients
+- Background status sync: `src/lib/services/courierStatusSync.ts`
 
 ### Fraud Detection
 - **Location**: [`src/lib/fraud-check/`](src/lib/fraud-check/)
@@ -979,6 +1019,8 @@ const canView = checkPermission("PRODUCT_VIEW");
 ## Environment Configuration
 
 ### Required Environment Variables
+
+Local values live in `.env.local` (git-ignored, contains real credentials — never commit or paste it). Read variables through the typed `env` object in [`src/config/index.ts`](src/config/index.ts) where possible. The list below covers the core variables; the code also reads `REDIS_URL`, `DO_SPACE_NAME` / `DO_REGION` / `DO_SPACES_KEY` / `DO_SPACES_SECRET` / `NEXT_PUBLIC_BUCKET_URL`, `CLOUDINARY_*`, `BKASH_*`, `SMTP_*`, `SHOPIFY_API_KEY` / `SHOPIFY_API_SECRET`, `INTEGRATION_WORKER_SECRET`, `INTEGRATION_WORKER_CONCURRENCY`, `EMAIL_WORKER_CONCURRENCY`, `ORDER_CONFIRMATION_SECRET`, and `FRAUD_CHECKER_API_KEY`. Run `grep -rhoE "process\.env\.[A-Z_0-9]+" src scripts | sort -u` for the authoritative list.
 
 ```env
 # Database
@@ -1033,22 +1075,33 @@ IVR_CONFIRM_TEXT_EN=Your order is confirmed
 ### Running the Project
 
 ```bash
+# Local Redis (needed for queues/workers) — see DOCKER.md
+docker compose up -d
+
 # Development
-npm run dev
+pnpm dev                     # Next.js dev server (turbopack)
+pnpm worker:integrations     # Integration + email BullMQ workers (separate terminal)
 
 # Production Build
-npm run build
-npm start
+pnpm build
+pnpm start
 
 # Type Checking
-npm run type-check
+pnpm type-check              # tsc --noEmit
 
-# Linting
-npm run lint
+# Tests (node:test via tsx — no `test` script)
+pnpm exec tsx --test src/path/to/file.test.ts
 
-# Formatting
-npm run format
+# Linting / Formatting
+pnpm lint
+pnpm format
+
+# Database & permissions maintenance
+pnpm build-indexes           # create MongoDB indexes
+pnpm sync:permissions        # upsert PERMISSIONS constants into the Permission collection
 ```
+
+> **Type-check baseline:** the full project currently has ~215 existing `tsc` errors (measured 2026-10-31), and `next.config.ts` sets `typescript.ignoreBuildErrors` and `eslint.ignoreDuringBuilds`. A successful `pnpm build` therefore does **not** mean the code type-checks. Check changed files with `pnpm exec tsc --noEmit 2>&1 | grep <changed-file>`.
 
 ### Database Connection
 
@@ -1076,62 +1129,85 @@ src/app/api/admin/your-feature/
 ```
 
 3. **Update Permissions**
-Add to [`src/features/admin/permission/lib/constants.ts`](src/features/admin/permission/lib/constants.ts)
+Add to [`src/features/admin/permission/lib/constants.ts`](src/features/admin/permission/lib/constants.ts), keeping the existing indentation (`scripts/sync-permissions.js` parses the file with a regex), then run `pnpm sync:permissions`.
 
 4. **Add to Menu**
-Update [`src/data/menuData.ts`](src/data/menuData.ts)
+Update [`src/data/menuData.ts`](src/data/menuData.ts) and gate the item with its `PERMISSIONS` code.
 
 5. **Register Models**
-Add to [`src/database/models.ts`](src/database/models.ts)
+Define the model with the `mongoose.models.X || mongoose.model(...)` guard and add it to [`src/database/models.ts`](src/database/models.ts).
 
 ---
 
 ## Common Patterns
 
 ### API Response Format
+Produced by `createSuccessResponse` / `handleApiError` in [`src/lib/errors/error-handler.ts`](src/lib/errors/error-handler.ts):
 ```typescript
 {
   success: boolean,
-  data?: any,
+  data?: T,
   message?: string,
   error?: {
     message: string,
-    code?: string
+    code: number,        // ErrorCodes enum (HTTP-like)
+    details?: any        // e.g. Zod field errors [{ field, message, code }]
+  },
+  timestamp: string
+}
+```
+Some older routes still use `src/utils/sendResponse.ts` (`{ status, message, data, meta }`). When editing such a route, keep the shape its callers expect.
+
+### Standard API Route Handler
+```typescript
+import type { NextRequest } from "next/server";
+import { StatusCodes } from "http-status-codes";
+import { handleApiError, createSuccessResponse } from "@/lib/errors/error-handler";
+import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { getServerAuthSession } from "@/lib/authOptions";
+import { hasPermission } from "@/lib/permissions/server";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import { connectToDatabase } from "@/database/db";
+import { validateRequestBody } from "@/utils/validation";
+
+export async function POST(req: NextRequest) {
+  try {
+    const session = await getServerAuthSession();
+    if (!session?.user) throw new AuthorizationError("Unauthorized");
+    if (!(await hasPermission(PERMISSIONS.PRODUCT.CREATE))) {
+      throw new AuthorizationError();
+    }
+
+    await connectToDatabase();
+    const body = await validateRequestBody(req, ProductCreateSchema); // Zod
+    const doc = await ProductModel.create(body);
+    return createSuccessResponse(doc, StatusCodes.CREATED, "Product created");
+  } catch (error) {
+    return handleApiError(error); // ZodError → 400, AppError → its status, Mongo 11000 → 400
   }
 }
 ```
+- Read endpoints should honour safe mode: `if (await isSafeModeActive()) return createSuccessResponse([]);`
+- Dynamic route params are a Promise in Next 15: `{ params }: { params: Promise<{ id: string }> }` → `const { id } = await params;`
 
 ### Permission-Guarded Component
 ```typescript
-import { usePermissions } from "@/hook/usePermissions";
+import { useSession } from "next-auth/react";
+import { useHasPermission } from "@/hook/useHasPermission";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 function MyComponent() {
-  const { checkPermission } = usePermissions();
-  
-  if (!checkPermission("FEATURE_ACTION")) {
-    return <AccessDenied />;
-  }
-  
-  return <ProtectedContent />;
-}
-```
-
-### Server-Side Permission Check
-```typescript
-import { checkServerPermission } from "@/lib/permissions/server";
-
-export async function GET(req: NextRequest) {
-  const session = await getServerSession();
-  const hasPermission = await checkServerPermission(
-    session,
-    "PERMISSION_CODE"
+  const { data: session } = useSession();
+  const { hasPermission, isLoading } = useHasPermission(
+    session?.user as any,
+    PERMISSIONS.PRODUCT.VIEW
   );
-  
-  if (!hasPermission) {
-    return NextResponse.json({ message: "Forbidden" }, { status: 403 });
-  }
-  
-  // Proceed with request
+
+  if (isLoading) return null;
+  if (!hasPermission) return <AccessDenied />;
+
+  return <ProtectedContent />;
 }
 ```
 
@@ -1140,18 +1216,83 @@ export async function GET(req: NextRequest) {
 import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/database/models";
 
-export async function GET() {
-  await connectToDatabase();
-  
-  const orders = await OrderModel
-    .find({ order_status: "pending" })
-    .populate("customer")
-    .sort({ createdAt: -1 })
-    .lean();
-    
-  return Response.json({ success: true, data: orders });
-}
+await connectToDatabase();
+
+const orders = await OrderModel
+  .find({ order_status: "pending" })
+  .populate("customer")
+  .sort({ createdAt: -1 })
+  .skip((page - 1) * limit)
+  .limit(limit)
+  .lean();
 ```
+Order queries run against a large collection. See [docs/order-management-performance.md](./docs/order-management-performance.md) before changing order filters or aggregations, and don't hard-code order statuses — use the order status registry.
+
+---
+
+## Working with Claude Code
+
+This project is set up for AI-assisted development with [Claude Code](https://claude.com/claude-code). This section explains how the setup works and the practices the team should follow.
+
+### How project context reaches Claude
+
+| File | Loaded | Purpose |
+|---|---|---|
+| `CLAUDE.md` (repo root) | **Automatically, at the start of every session** | Short, high-signal rules: commands, code map, conventions, verification, gotchas |
+| `CLAUDE.local.md` (repo root, optional) | Automatically | Personal notes that only apply to you |
+| `~/.claude/CLAUDE.md` | Automatically, in every project | Your personal global preferences |
+| `.claude/settings.json` | By the harness | Permissions (allowed commands), hooks, env |
+| This file, `docs/*.md` | **On demand**, when Claude reads them | Deep reference |
+
+> `CLAUDE.md` and `.claude/` are currently in `.gitignore`, so each developer keeps their own copy. To share one team-wide `CLAUDE.md`, remove `CLAUDE.md` from `.gitignore` and commit it. Keep personal notes in `CLAUDE.local.md`.
+
+### Keeping CLAUDE.md effective
+- **Keep it short (≈100–200 lines).** It is sent with every session, so every line costs context. Link to long docs instead of copying them in.
+- **Write rules, not descriptions.** "Use `hasPermission()` in every admin route" helps more than a paragraph about RBAC.
+- **Include what Claude can't infer from code:** the pnpm-only rule, the dirty `tsc` baseline, the regex-parsed permissions file, and the fact that `.env.local` is off-limits.
+- **Update it in the same PR** as any change that makes a rule wrong (new command, moved helper, new convention).
+- To add a rule mid-session, ask Claude to add it to `CLAUDE.md` (or edit the file directly). `/memory` opens the memory files for editing.
+- Don't `@import` large docs into `CLAUDE.md`. Imported files load every session too.
+
+### Recommended workflow
+1. **Explore → Plan → Code → Verify.** For anything bigger than a small fix, ask Claude to read the relevant feature folder first and propose a plan (use plan mode with Shift+Tab) before it edits.
+2. **Give precise scope.** Name the feature folder, route, or file (`src/features/admin/orders/...`, `/api/admin/order-management/...`). Paste error messages, stack traces, or screenshots directly.
+3. **Point to an example.** "Follow the pattern in `src/app/api/admin/order-tag/route.ts`" gives more consistent results than describing the pattern.
+4. **Make it verify.** Ask Claude to run `pnpm exec tsc --noEmit` filtered to the changed files, and the related `*.test.ts`, before it reports done. For UI work, check it in the browser yourself or ask Claude to run the app.
+5. **Keep changes small.** One concern per session or PR. Use `/clear` between unrelated tasks so old context doesn't leak in. Long sessions are compacted automatically, and `/compact` can be run manually.
+6. **Review every diff.** Treat Claude like a fast junior developer: read the diff, and run `/code-review` for a second pass on risky changes (orders, payments, stock, webhooks).
+7. **Use Git as the safety net.** Work on a feature branch and commit at good checkpoints. Claude commits, pushes, or opens PRs only when asked.
+
+### Prompts that work well here
+- "Read `src/features/admin/followups` and `docs/FOLLOW_UP_AUTOMATION.md`, then explain how a follow-up is created when an order is delivered."
+- "Add a `SUPPLIER.EXPORT` permission: update constants, gate the menu item and the API route, and tell me to run `pnpm sync:permissions`."
+- "The order list is slow when filtering by district. Profile the pipeline in `order-management/orders/server/orderFilterPipeline.ts` and propose an index or pipeline change. Plan only, no edits yet."
+- "Write `node:test` tests for `lib/orders/orderTotals.ts` covering coupon + partial payment, then run them with `pnpm exec tsx --test`."
+
+### Settings and permissions
+- Commit-safe, read-only commands (`pnpm exec tsc`, `pnpm lint`, `git status`/`diff`/`log`, `pnpm exec tsx --test`) can be pre-approved in `.claude/settings.json` → `permissions.allow` to cut down permission prompts. `/fewer-permission-prompts` suggests a list based on your history.
+- **Never** pre-approve destructive or outward-facing commands (`git push`, `rm -rf`, database migration scripts, `pnpm sync:permissions` against production).
+- Add `Read(./.env*)` to `permissions.deny` so secrets aren't read into context by accident.
+- Hooks (in `settings.json`) can enforce rules automatically, for example running Prettier on each edited file. Use `/hooks` or ask Claude to configure one.
+
+### Safety rules for this codebase
+- **Production data:** `.env.local` may point at a real MongoDB. Don't let Claude run migration, seed, backfill, or index scripts without confirming which database they target.
+- **Money and stock paths** (checkout, order totals, payments, stock adjustments, courier submission, webhooks) need human review and tests. Webhooks must stay idempotent.
+- **Secrets:** never paste API keys or credentials into prompts or docs. Refer to them by env var name.
+- **Sibling repo:** `kafela-mart-ecommerce` shares most of this code. Ask Claude to port a fix explicitly; don't let it edit both repos implicitly.
+
+### Handy commands
+| Command | Use |
+|---|---|
+| `/init` | Regenerate a starting `CLAUDE.md` from the codebase (merge by hand) |
+| `/memory` | Edit CLAUDE.md / memory files |
+| `/clear` | Start fresh between unrelated tasks |
+| `/compact` | Summarize a long session to free up context |
+| `/code-review` | Review the current diff for bugs |
+| `/security-review` | Security pass on pending changes (auth, webhooks, payments) |
+| `/simplify` | Clean up the changed code (reuse, efficiency) |
+| `Shift+Tab` | Cycle permission modes, including plan mode |
+| `Esc` / `Esc Esc` | Interrupt / rewind to an earlier message |
 
 ---
 
@@ -1336,8 +1477,7 @@ The checkout supports two permanent free-delivery qualification rules:
   - Debug scripts for troubleshooting
 
 **Documentation:**
-- [Follow-up System Upgrade](./FOLLOW_UP_SYSTEM_UPGRADE.md)
-- [Follow-up Testing Guide](./FOLLOW_UP_TESTING_GUIDE.md)
+- [Cron-free Follow-up Automation](./docs/FOLLOW_UP_AUTOMATION.md)
 
 - **Facebook Ad Tracking** (v1.0.1 - August 21, 2026)
   - Automatic tracking via URL parameters
@@ -1369,8 +1509,6 @@ The checkout supports two permanent free-delivery qualification rules:
     - Sell type filter in FilterComponent
     - Updated type definitions
 
-**Documentation:**
-- [Bump & Cross Order Tracking](./docs/BUMP_CROSS_ORDER_TRACKING.md) - Complete feature documentation
 
 ---
 
@@ -1379,16 +1517,19 @@ The checkout supports two permanent free-delivery qualification rules:
 ### Key Contact Points
 - Database issues: Check [`src/database/db.ts`](src/database/db.ts)
 - Auth issues: Check [`src/lib/authOptions.ts`](src/lib/authOptions.ts)
-- Permission issues: Check [`src/features/admin/permission/lib/constants.ts`](src/features/admin/permission/lib/constants.ts)
+- Permission issues: Check [`src/features/admin/permission/lib/constants.ts`](src/features/admin/permission/lib/constants.ts) and [`src/lib/permissions/server.ts`](src/lib/permissions/server.ts)
 - API issues: Check relevant route in [`src/app/api/`](src/app/api/)
+- Queue/worker issues: Check Redis (`REDIS_URL`) and that `pnpm worker:integrations` is running
 
 ### Common Issues
 1. **Cloudflare 502 errors**: Often due to JWT token size - reduce session data
 2. **Database connection**: Check MONGODB_URI and connection pooling
-3. **Permission denied**: Verify user has required permissions in Role
-4. **File upload fails**: Check AWS S3 configuration
+3. **Permission denied**: Verify the user's Role has the permission, and that `pnpm sync:permissions` was run after adding new codes
+4. **File upload fails**: Check S3 / DigitalOcean Spaces configuration
+5. **"Schema hasn't been registered for model"**: Import models from `@/database/models` (the central registry) instead of individual schema files
+6. **Integration jobs or emails not processing**: The BullMQ worker isn't running, or Redis is unreachable
 
 ---
 
 *Documentation generated on August 15, 2026*
-*Last updated: September 4, 2026 - Follow-up automation no longer requires cron jobs or cron environment variables*
+*Last updated: October 31, 2026 - Corrected tech stack (pnpm, Redis/BullMQ, couriers, integrations), permission/response patterns, commands and broken links; added the Working with Claude Code guide and root `CLAUDE.md`*

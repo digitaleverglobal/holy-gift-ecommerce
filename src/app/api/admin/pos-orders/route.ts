@@ -25,6 +25,7 @@ import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
 import mongoose from "mongoose";
+import { generateInvoiceId } from "@/lib/orders/invoiceId";
 
 const createPOSOrderSchema = z.object({
   pos_session_id: z.string().min(1, "POS session ID is required"),
@@ -209,7 +210,7 @@ async function handleCreateOrder(request: NextRequest, session: any) {
             customer: customer._id,
             shipping_address: orderData.customer.address,
             district: orderData.customer.district,
-            invoice_id: `HG-${Date.now().toString().slice(-6)}`,
+            invoice_id: await generateInvoiceId({ prefix: "HG" }),
             order_type: "pos",
             pos_id: orderData.pos_session_id,
             order_status: "confirmed",

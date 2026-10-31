@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { OrderModel } from "@/database/models";
 import OrderPage from "@/features/admin/order-management/orders/components/OrderPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
+import { ORDER_CHUNK_SIZE } from "@/features/admin/order-management/orders/utils/chunkedOrders";
 import {
   buildOrderFilterStages,
   readOrderFilterParams,
@@ -34,6 +35,10 @@ export const metadata: Metadata = {
 interface OrdersData {
   queryString: string;
   ordersApiData: any;
+  // True when the order list request failed or timed out - shown as an
+  // error with Retry, never as an empty "No data found" table.
+  loadFailed: boolean;
+  chunked: boolean;
   employees: { label: string; value: string }[];
   products: { label: string; value: string }[];
   orderTags: { label: string; value: string }[];
@@ -47,6 +52,7 @@ async function fetchOrdersData(
   searchParams: Record<string, string | string[] | undefined>
 ): Promise<OrdersData> {
   let queryString = "";
+  let chunked = false;
   try {
     // Get session to check user role
     const session = await getServerAuthSession();
@@ -72,6 +78,21 @@ async function fetchOrdersData(
       )
       .join("&");
 
+    const firstValue = (value: string | string[] | undefined) =>
+      Array.isArray(value) ? value[0] : value;
+    const pageNumber = Math.max(Number(firstValue(searchParams.page)) || 1, 1);
+    const limitNumber = Number(firstValue(searchParams.limit)) || 10;
+    const progressive =
+      limitNumber > 100 && process.env.ORDER_MANAGEMENT_PROGRESSIVE !== "false";
+    // The courier-success-rate filter is applied per returned page (it calls
+    // the courier APIs), so it cannot be split into chunks.
+    const courierRateFilterActive = Boolean(
+      searchParams.courierSuccessRate &&
+        searchParams.courierSuccessRate !== "All",
+    );
+    chunked =
+      progressive && limitNumber > ORDER_CHUNK_SIZE && !courierRateFilterActive;
+
     // Execute all queries in parallel for better performance
     // Wrap each promise with error handling to prevent Promise.all rejection issues
     const [
@@ -90,14 +111,20 @@ async function fetchOrdersData(
           const cookieStore = await cookies();
           const cookieHeader = cookieStore.toString();
 
-          const progressive =
-            Number(searchParams.limit) > 100 &&
-            process.env.ORDER_MANAGEMENT_PROGRESSIVE !== "false";
-          const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management?${queryString}${progressive ? "&view=summary" : ""}`;
+          const apiQuery = new URLSearchParams(queryString);
+          if (progressive) apiQuery.set("view", "summary");
+          // Large pages: only the first chunk here, the browser loads the rest
+          // (useChunkedOrders). A single 5000-row request regularly outlived
+          // the timeout below and rendered as an empty table.
+          if (chunked) {
+            apiQuery.set("offset", String((pageNumber - 1) * limitNumber));
+            apiQuery.set("limit", String(ORDER_CHUNK_SIZE));
+          }
+          const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management?${apiQuery}`;
 
           // Add timeout to prevent hanging requests
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+          const timeoutId = setTimeout(() => controller.abort(), 30000);
 
           const response = await fetch(apiUrl, {
             headers: {
@@ -179,7 +206,7 @@ async function fetchOrdersData(
               phonePipeline.push({ $match: matchStage });
             }
             phonePipeline.push(
-              { $sort: { createdAt: -1 } },
+              { $sort: { createdAt: -1, _id: -1 } },
               { $skip: (page - 1) * limit },
               { $limit: limit },
               {
@@ -354,6 +381,8 @@ async function fetchOrdersData(
     return {
       queryString,
       ordersApiData: apiResponse,
+      loadFailed: !apiResponse?.success,
+      chunked,
       employees: employees,
       products: products,
       orderTags: orderTags,
@@ -369,6 +398,8 @@ async function fetchOrdersData(
     return {
       queryString,
       ordersApiData: null,
+      loadFailed: true,
+      chunked: false,
       employees: [],
       products: [],
       orderTags: [],
@@ -390,6 +421,8 @@ async function OrdersContent({
   const {
     queryString,
     ordersApiData,
+    loadFailed,
+    chunked,
     employees,
     products,
     orderTags,
@@ -404,6 +437,15 @@ async function OrdersContent({
       data={ordersApiData?.data?.data || []}
       total={ordersApiData?.data?.total || 0}
       page={ordersApiData?.data?.page || 1}
+      limit={
+        Number(
+          Array.isArray(searchParams.limit)
+            ? searchParams.limit[0]
+            : searchParams.limit,
+        ) || 10
+      }
+      chunked={chunked}
+      loadFailed={loadFailed}
       orderStatusCount={orderStatusCount}
       employee={employees}
       allProductOptions={products}

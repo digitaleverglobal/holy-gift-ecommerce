@@ -1,4 +1,5 @@
 import { parseDetailIds, summarizeOrderFacet } from "@/features/admin/order-management/orders/server/summaryOrders";
+import { MAX_ORDER_PAGE_SIZE } from "@/features/admin/order-management/orders/utils/chunkedOrders";
 import type { NextRequest } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
@@ -130,8 +131,14 @@ export async function GET(request: NextRequest) {
 
     // Pagination
     const page = Number(merged.page) || 1;
-    const limit = Number(merged.limit) || 10;
-    const skip = (page - 1) * limit;
+    const limit = Math.min(Number(merged.limit) || 10, MAX_ORDER_PAGE_SIZE);
+    // `offset` lets the table load a large page in chunks (see
+    // utils/chunkedOrders.ts); without it, skip follows page/limit as before.
+    const offset = Number(params.get("offset"));
+    const skip =
+      params.get("offset") !== null && Number.isInteger(offset) && offset >= 0
+        ? offset
+        : (page - 1) * limit;
 
     // ⚡ OPTIMIZED PIPELINE: filter first, expensive lookups after pagination
     const pipeline: any[] = [];
@@ -161,7 +168,10 @@ export async function GET(request: NextRequest) {
       $facet: {
         metadata: [{ $count: "total" }],
         data: [
-          { $sort: { createdAt: -1 } },
+          // `_id` breaks createdAt ties (bulk imports, store sync), so the
+          // order is identical across requests and chunks/pages never repeat
+          // or skip a row.
+          { $sort: { createdAt: -1, _id: -1 } },
           { $skip: skip },
           { $limit: limit },
           // 🎯 NOW do expensive lookups ONLY on the paginated subset

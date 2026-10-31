@@ -10,12 +10,17 @@ import FilterComponent from "./FilterComponent";
 import { OrderDetailsTable } from "./OrderDetailsTable";
 import OrderStatusButtons from "./OrderStatusButtons";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useProgressiveOrders } from "../hooks/useProgressiveOrders";
+import { useChunkedOrders } from "../hooks/useChunkedOrders";
 
 const OrderPage = ({
   data,
   total,
   page,
+  limit = 10,
+  chunked = false,
+  loadFailed = false,
   employee,
   allProductOptions,
   allOrderTag,
@@ -28,6 +33,11 @@ const OrderPage = ({
   data: OrderDetailsProps[];
   total: number;
   page: number;
+  limit?: number;
+  // The server rendered only the first chunk of a large page.
+  chunked?: boolean;
+  // The order list request failed or timed out on the server.
+  loadFailed?: boolean;
   employee: IOrderSelectorProps[];
   allProductOptions: IOrderSelectorProps[];
   allOrderTag: IOrderSelectorProps[];
@@ -38,7 +48,16 @@ const OrderPage = ({
   queryString?: any;
 }) => {
   const [mounted, setMounted] = useState(false);
-  const progressive = useProgressiveOrders(data);
+  const router = useRouter();
+  const chunks = useChunkedOrders({
+    initial: data,
+    total,
+    page,
+    limit,
+    queryString: queryString || "",
+    enabled: chunked && !loadFailed,
+  });
+  const progressive = useProgressiveOrders(chunks.rows, data);
 
   useEffect(() => {
     setMounted(true);
@@ -59,6 +78,36 @@ const OrderPage = ({
         queryString={queryString}
       />
       <OrderStatusButtons orderStatusCount={orderStatusCount} />
+      {chunks.loading && (
+        <div role="status" className="px-3 py-2 text-sm text-gray-700">
+          <div className="flex justify-between">
+            <span>
+              Loading orders… {chunks.loaded} of {chunks.expected}
+            </span>
+            <span className="text-xs text-gray-500">
+              Select all is available once every order has loaded
+            </span>
+          </div>
+          <div className="mt-1 h-1.5 w-full rounded bg-gray-200">
+            <div
+              className="h-1.5 rounded bg-primary transition-all"
+              style={{
+                width: `${Math.round(
+                  (chunks.loaded / Math.max(chunks.expected, 1)) * 100,
+                )}%`,
+              }}
+            />
+          </div>
+        </div>
+      )}
+      {chunks.error && (
+        <div role="alert" className="p-3 text-red-700">
+          {chunks.error} ({chunks.loaded} of {chunks.expected} loaded){" "}
+          <button onClick={chunks.retry} className="underline">
+            Retry
+          </button>
+        </div>
+      )}
       {progressive.error && (
         <div role="alert" className="p-3 text-red-700">
           {progressive.error}{" "}
@@ -67,17 +116,37 @@ const OrderPage = ({
           </button>
         </div>
       )}
-      <OrderDetailsTable
-        data={progressive.data}
-        employee={employee}
-        total={total}
-        page={page}
-        invoiceSettings={invoiceSettings}
-        siteConfig={siteConfig}
-        refreshKey={data}
-        onVisibleOrdersChange={progressive.onVisibleOrdersChange}
-        ensureCompleteOrders={progressive.ensureCompleteOrders}
-      />
+      {loadFailed ? (
+        <div
+          role="alert"
+          className="rounded-md border bg-white/70 p-6 text-center text-red-700"
+        >
+          <p className="font-medium">Couldn&apos;t load orders.</p>
+          <p className="mt-1 text-sm text-gray-600">
+            The request failed or took too long. This does not mean there are
+            no orders.
+          </p>
+          <button
+            onClick={() => router.refresh()}
+            className="mt-3 rounded border px-3 py-1 text-sm underline"
+          >
+            Retry
+          </button>
+        </div>
+      ) : (
+        <OrderDetailsTable
+          data={progressive.data}
+          employee={employee}
+          total={total}
+          page={page}
+          invoiceSettings={invoiceSettings}
+          siteConfig={siteConfig}
+          refreshKey={data}
+          onVisibleOrdersChange={progressive.onVisibleOrdersChange}
+          ensureCompleteOrders={progressive.ensureCompleteOrders}
+          selectAllDisabled={!chunks.complete}
+        />
+      )}
     </div>
   );
 };

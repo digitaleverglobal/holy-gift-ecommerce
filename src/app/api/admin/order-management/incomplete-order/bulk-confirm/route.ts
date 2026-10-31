@@ -22,27 +22,10 @@ import {
   CustomerModel,
 } from "@/database/models";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
-import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
+import { generateInvoiceId } from "@/lib/orders/invoiceId";
 import { resolveDeliveryChargeForVariants } from "@/lib/delivery/freeDelivery";
 import mongoose from "mongoose";
 import { StatusCodes } from "http-status-codes";
-
-async function generateInvoiceId(): Promise<string> {
-  try {
-    const invoiceSettings = await InvoiceSettingsModel.findOne();
-    const orderPrefix = invoiceSettings?.order_prefix || "";
-    const timestamp = Date.now().toString().slice(-6);
-
-    if (orderPrefix && orderPrefix.trim() !== "") {
-      return `${orderPrefix}-${timestamp}`;
-    }
-
-    return timestamp;
-  } catch (error) {
-    console.error("Error fetching invoice settings:", error);
-    return Date.now().toString().slice(-6);
-  }
-}
 
 const orderFormSchema = z.object({
   mobile: z.string().min(11, "Mobile number must be at least 11 digits"),
