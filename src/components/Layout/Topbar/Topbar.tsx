@@ -21,6 +21,7 @@ import { getFullUrl } from "@/lib/uploadToCloud";
 import { useDebounce } from "@/hook/useDebounce";
 import { ISiteConfig } from "@/features/admin/content-management/types/navbar.types";
 import { NotificationBell } from "@/features/admin/notifications/components/NotificationBell";
+import { WooWebhookHealthIndicator } from "@/features/admin/integrations/components/WooWebhookHealthIndicator";
 
 interface TopbarProps {
   className?: string;
@@ -383,6 +384,7 @@ export const Topbar: React.FC<TopbarProps> = ({
           <Search className="h-4 w-4" />
         </Button>
 
+        <WooWebhookHealthIndicator />
         <NotificationBell />
 
         {/* User Profile */}

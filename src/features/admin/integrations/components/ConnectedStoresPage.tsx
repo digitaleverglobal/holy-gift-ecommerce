@@ -8,8 +8,11 @@ import {
   type FormEvent,
 } from "react";
 import {
+  Activity,
   AlertCircle,
   Boxes,
+  History,
+  Wrench,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -92,6 +95,28 @@ interface StoreRecord {
   webhook_count: number;
   last_error_code?: string;
   last_error_message?: string;
+  webhook_health?: {
+    checked_at?: string;
+    healthy?: boolean;
+    problems?: Array<{ topic: string; state: string }>;
+    error_message?: string;
+    repair_queued_at?: string;
+  };
+  last_order_backfill?: {
+    status: "queued" | "running" | "completed" | "failed";
+    from: string;
+    to: string;
+    queued_at?: string;
+    finished_at?: string;
+    fetched: number;
+    created: number;
+    updated: number;
+    skipped: number;
+    ignored_inactive_products: number;
+    failed: number;
+    failures?: Array<{ external_order_id: string; message: string }>;
+    error_message?: string;
+  };
 }
 
 interface ProductRecord {
@@ -120,6 +145,104 @@ type Feedback = { tone: "success" | "error"; text: string } | null;
 type Channel = StoreRecord["platform"];
 
 const enabled = (item: { is_active?: boolean }) => item.is_active !== false;
+
+const backfillBusy = (store: StoreRecord) =>
+  store.last_order_backfill?.status === "queued" ||
+  store.last_order_backfill?.status === "running";
+
+// Woo disables a webhook after repeated failed deliveries; order topics
+// being off means new orders silently stop arriving.
+const orderWebhookProblems = (store: StoreRecord) =>
+  (store.webhook_health?.problems || []).filter((problem) =>
+    problem.topic.startsWith("order."),
+  );
+
+function toDateInput(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function WebhookHealthCell({ store }: { store: StoreRecord }) {
+  const health = store.webhook_health;
+  const count = store.webhook_count || 0;
+  if (store.platform !== "woocommerce" || !health?.checked_at) {
+    return <span>{count}</span>;
+  }
+  if (health.healthy === false && health.problems?.length) {
+    return (
+      <div className="flex flex-col items-end gap-1">
+        <Badge
+          variant="outline"
+          className="border-red-200 bg-red-50 text-red-700"
+        >
+          {health.problems.length} not active
+        </Badge>
+        <p className="max-w-48 text-right text-xs text-red-700">
+          {health.problems
+            .map((problem) => `${problem.topic}: ${problem.state.replaceAll("_", " ")}`)
+            .join(", ")}
+        </p>
+      </div>
+    );
+  }
+  if (health.error_message) {
+    return (
+      <Badge
+        variant="outline"
+        className="border-amber-200 bg-amber-50 text-amber-700"
+        title={health.error_message}
+      >
+        Check failed
+      </Badge>
+    );
+  }
+  return (
+    <Badge
+      variant="outline"
+      className="border-emerald-200 bg-emerald-50 text-emerald-700"
+      title={`Checked ${formatDate(health.checked_at)}`}
+    >
+      {count} active
+    </Badge>
+  );
+}
+
+function BackfillSummary({ store }: { store: StoreRecord }) {
+  const run = store.last_order_backfill;
+  if (!run) return null;
+  const range = `${new Date(run.from).toLocaleDateString()} – ${new Date(run.to).toLocaleDateString()}`;
+  if (run.status === "queued" || run.status === "running") {
+    return (
+      <p className="flex items-center gap-1 text-xs text-blue-700">
+        <Loader2 className="size-3 animate-spin" />
+        Importing missed orders ({range}): {run.fetched} checked,{" "}
+        {run.created} imported
+      </p>
+    );
+  }
+  if (run.status === "failed") {
+    return (
+      <p className="text-xs text-destructive">
+        Order backfill ({range}) failed: {run.error_message}
+      </p>
+    );
+  }
+  return (
+    <p
+      className="text-xs text-muted-foreground"
+      title={(run.failures || [])
+        .map((failure) => `#${failure.external_order_id}: ${failure.message}`)
+        .join("\n")}
+    >
+      Last backfill ({range}): {run.created} imported, {run.updated} updated,{" "}
+      {run.skipped} skipped
+      {run.ignored_inactive_products
+        ? `, ${run.ignored_inactive_products} with inactive products`
+        : ""}
+      {run.failed ? `, ${run.failed} failed` : ""}
+    </p>
+  );
+}
 
 function formatDate(value?: string) {
   if (!value) return "Not yet";
@@ -205,8 +328,23 @@ export default function ConnectedStoresPage() {
   const [editName, setEditName] = useState("");
   const [editPrice, setEditPrice] = useState("");
   const [savingProduct, setSavingProduct] = useState(false);
+  const [checkingHealthStoreId, setCheckingHealthStoreId] = useState<
+    string | null
+  >(null);
+  const [repairingStoreId, setRepairingStoreId] = useState<string | null>(null);
+  const [backfillStore, setBackfillStore] = useState<StoreRecord | null>(null);
+  const [backfillFrom, setBackfillFrom] = useState("");
+  const [backfillTo, setBackfillTo] = useState("");
+  const [backfillError, setBackfillError] = useState<string | null>(null);
+  const [queueingBackfill, setQueueingBackfill] = useState(false);
   const hasBusyStore = stores.some(
-    (store) => store.status === "connecting" || store.status === "syncing",
+    (store) =>
+      store.status === "connecting" ||
+      store.status === "syncing" ||
+      backfillBusy(store),
+  );
+  const unhealthyStores = stores.filter(
+    (store) => orderWebhookProblems(store).length > 0,
   );
   const selectedStorePlatform = stores.find(
     (store) => store._id === selectedStoreId,
@@ -287,6 +425,27 @@ export default function ConnectedStoresPage() {
     const interval = window.setInterval(() => void loadStores(), 5_000);
     return () => window.clearInterval(interval);
   }, [hasBusyStore, loadStores]);
+
+  // Ask WooCommerce for live webhook status once per page visit; the stored
+  // result only changes when someone checks or repairs.
+  const [healthChecked, setHealthChecked] = useState(false);
+  useEffect(() => {
+    if (loadingStores || healthChecked) return;
+    setHealthChecked(true);
+    const wooStores = stores.filter(
+      (store) =>
+        store.platform === "woocommerce" &&
+        !["connecting", "disconnected", "auth_error"].includes(store.status),
+    );
+    if (!wooStores.length) return;
+    void Promise.allSettled(
+      wooStores.map((store) =>
+        fetch(`/api/admin/connected-stores/${store._id}/webhook-health`, {
+          cache: "no-store",
+        }),
+      ),
+    ).then(() => loadStores());
+  }, [healthChecked, loadStores, loadingStores, stores]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -392,6 +551,117 @@ export default function ConnectedStoresPage() {
       });
     } finally {
       setSyncingStoreId(null);
+    }
+  }
+
+  async function checkWebhooks(store: StoreRecord) {
+    setCheckingHealthStoreId(store._id);
+    try {
+      const response = await fetch(
+        `/api/admin/connected-stores/${store._id}/webhook-health`,
+        { cache: "no-store" },
+      );
+      const body = await response.json();
+      if (!response.ok)
+        throw new Error(body.message || "Unable to check webhooks");
+      setFeedback(
+        body.data.healthy
+          ? { tone: "success", text: "All webhooks are active." }
+          : {
+              tone: "error",
+              text: `Webhooks not active: ${body.data.problems
+                .map(
+                  (problem: { topic: string; state: string }) =>
+                    `${problem.topic} (${problem.state.replaceAll("_", " ")})`,
+                )
+                .join(", ")}`,
+            },
+      );
+    } catch (error) {
+      setFeedback({
+        tone: "error",
+        text:
+          error instanceof Error ? error.message : "Unable to check webhooks",
+      });
+    } finally {
+      setCheckingHealthStoreId(null);
+      void loadStores();
+    }
+  }
+
+  async function repairWebhooks(store: StoreRecord) {
+    setRepairingStoreId(store._id);
+    try {
+      const response = await fetch(
+        `/api/admin/connected-stores/${store._id}/webhook-health`,
+        { method: "POST" },
+      );
+      const body = await response.json();
+      if (!response.ok)
+        throw new Error(body.message || "Unable to queue webhook repair");
+      setFeedback({
+        tone: "success",
+        text: "Webhook repair queued. Check again in a minute, then import the orders missed while they were off.",
+      });
+    } catch (error) {
+      setFeedback({
+        tone: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Unable to queue webhook repair",
+      });
+    } finally {
+      setRepairingStoreId(null);
+      void loadStores();
+    }
+  }
+
+  function openBackfill(store: StoreRecord) {
+    const today = new Date();
+    const weekAgo = new Date(today);
+    weekAgo.setDate(today.getDate() - 7);
+    setBackfillFrom(toDateInput(weekAgo));
+    setBackfillTo(toDateInput(today));
+    setBackfillError(null);
+    setBackfillStore(store);
+  }
+
+  async function queueBackfill(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!backfillStore) return;
+    setQueueingBackfill(true);
+    setBackfillError(null);
+    try {
+      // Whole local days: start of `from` through end of `to`
+      const from = new Date(`${backfillFrom}T00:00:00`);
+      const to = new Date(`${backfillTo}T23:59:59.999`);
+      const response = await fetch(
+        `/api/admin/connected-stores/${backfillStore._id}/order-backfill`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: from.toISOString(),
+            to: to.toISOString(),
+          }),
+        },
+      );
+      const body = await response.json();
+      if (!response.ok)
+        throw new Error(body.message || "Unable to queue order backfill");
+      setFeedback({
+        tone: "success",
+        text: "Missed-order import queued. Progress is shown under the store.",
+      });
+      setBackfillStore(null);
+      void loadStores();
+    } catch (error) {
+      setBackfillError(
+        error instanceof Error ? error.message : "Unable to queue order backfill",
+      );
+    } finally {
+      setQueueingBackfill(false);
     }
   }
 
@@ -659,6 +929,48 @@ export default function ConnectedStoresPage() {
             </CardContent>
           </Card>
 
+          {unhealthyStores.map((store) => (
+            <Alert key={store._id} variant="destructive">
+              <AlertCircle />
+              <AlertDescription className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <span>
+                  <strong>{store.display_name}</strong>: WooCommerce has turned
+                  off{" "}
+                  {orderWebhookProblems(store)
+                    .map((problem) => problem.topic)
+                    .join(" and ")}
+
+                  , so new orders are not reaching this panel. Repair the
+                  webhooks, then import the orders missed while they were
+                  off.
+                </span>
+                <span className="flex shrink-0 gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={repairingStoreId === store._id}
+                    onClick={() => void repairWebhooks(store)}
+                  >
+                    {repairingStoreId === store._id ? (
+                      <Loader2 className="animate-spin" />
+                    ) : (
+                      <Wrench />
+                    )}
+                    Repair webhooks
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={backfillBusy(store)}
+                    onClick={() => openBackfill(store)}
+                  >
+                    <History /> Import missed orders
+                  </Button>
+                </span>
+              </AlertDescription>
+            </Alert>
+          ))}
+
           <Card className="gap-0 overflow-hidden py-0 shadow-none">
             <CardHeader className="border-b py-5">
               <CardTitle className="text-lg">Connected stores</CardTitle>
@@ -715,6 +1027,7 @@ export default function ConnectedStoresPage() {
                                 {store.last_error_message}
                               </p>
                             ) : null}
+                            <BackfillSummary store={store} />
                           </div>
                         </TableCell>
                         <TableCell>
@@ -724,7 +1037,7 @@ export default function ConnectedStoresPage() {
                           {store.product_count || 0}
                         </TableCell>
                         <TableCell className="text-right">
-                          {store.webhook_count || 0}
+                          <WebhookHealthCell store={store} />
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                           {formatDate(store.product_last_sync_at)}
@@ -769,6 +1082,35 @@ export default function ConnectedStoresPage() {
                                 />{" "}
                                 Sync products
                               </DropdownMenuItem>
+                              {store.platform === "woocommerce" && (
+                                <>
+                                  <DropdownMenuItem
+                                    disabled={checkingHealthStoreId === store._id}
+                                    onSelect={() => void checkWebhooks(store)}
+                                  >
+                                    <Activity
+                                      className={
+                                        checkingHealthStoreId === store._id
+                                          ? "animate-pulse"
+                                          : undefined
+                                      }
+                                    />
+                                    Check webhooks
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    disabled={repairingStoreId === store._id}
+                                    onSelect={() => void repairWebhooks(store)}
+                                  >
+                                    <Wrench /> Repair webhooks
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    disabled={backfillBusy(store)}
+                                    onSelect={() => openBackfill(store)}
+                                  >
+                                    <History /> Import missed orders
+                                  </DropdownMenuItem>
+                                </>
+                              )}
                               <DropdownMenuItem
                                 disabled={store.platform === "custom" || Boolean(reconnectingStoreId)}
                                 onSelect={() => {
@@ -1104,6 +1446,76 @@ export default function ConnectedStoresPage() {
               <Button type="submit" disabled={savingProduct}>
                 {savingProduct && <Loader2 className="animate-spin" />} Save to
                 {selectedStore?.platform === "shopify" ? "Shopify" : "WooCommerce"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(backfillStore)}
+        onOpenChange={(open) => {
+          if (!open && !queueingBackfill) setBackfillStore(null);
+        }}
+      >
+        <DialogContent>
+          <form onSubmit={queueBackfill} className="space-y-5">
+            <DialogHeader>
+              <DialogTitle>Import missed orders</DialogTitle>
+              <DialogDescription>
+                Fetches orders created in this date range directly from{" "}
+                {backfillStore?.display_name || "WooCommerce"} and imports any
+                that are missing here. Orders already in the panel are
+                refreshed, not duplicated. Orders with inactive products are
+                skipped, as they are for webhooks.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="backfill-from">From</Label>
+                <Input
+                  id="backfill-from"
+                  type="date"
+                  value={backfillFrom}
+                  max={backfillTo || undefined}
+                  onChange={(event) => setBackfillFrom(event.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="backfill-to">To</Label>
+                <Input
+                  id="backfill-to"
+                  type="date"
+                  value={backfillTo}
+                  min={backfillFrom || undefined}
+                  max={toDateInput(new Date())}
+                  onChange={(event) => setBackfillTo(event.target.value)}
+                  required
+                />
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Up to 92 days per run. Runs in the background worker; progress
+              appears under the store.
+            </p>
+            {backfillError && (
+              <p role="alert" className="text-sm text-destructive">
+                {backfillError}
+              </p>
+            )}
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={queueingBackfill}
+                onClick={() => setBackfillStore(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={queueingBackfill}>
+                {queueingBackfill && <Loader2 className="animate-spin" />}
+                Import orders
               </Button>
             </DialogFooter>
           </form>

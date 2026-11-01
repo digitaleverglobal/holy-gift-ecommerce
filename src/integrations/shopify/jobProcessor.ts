@@ -121,8 +121,9 @@ async function validateConnection(
         currency: data.shop.currencyCode,
         timezone: data.shop.ianaTimezone,
         status: "syncing",
-        connected_at: new Date(),
       },
+      // Keep the first connection time (see the WooCommerce validator)
+      $min: { connected_at: new Date() },
       $unset: { last_error_code: 1, last_error_message: 1 },
     },
   );
