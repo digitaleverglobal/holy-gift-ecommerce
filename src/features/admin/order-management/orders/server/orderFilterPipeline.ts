@@ -1,7 +1,10 @@
 import mongoose from "mongoose";
 import { AdminModel } from "@/database/models";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
-import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
+import {
+  ORDER_SOURCE_CHANNEL_PREFIX,
+  orderManagementQueryKeysName,
+} from "@/features/admin/order-management/orders/utils/constant";
 
 // ═══════════════════════════════════════════════════════════════
 // ORDER FILTER PIPELINE — single source of truth for "which orders"
@@ -67,6 +70,44 @@ function toObjectIds(value: string): (mongoose.Types.ObjectId | string)[] {
         return id;
       }
     });
+}
+
+/**
+ * The Order Source filter mixes OrderSource ids with "channel:<name>" values
+ * for synced store orders, which have no order_source and are matched on
+ * source_channel instead. Selecting both kinds matches either.
+ */
+export function buildOrderSourceMatch(
+  value: string,
+): Record<string, any> | null {
+  const values = value
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+  const channels = values
+    .filter((v) => v.startsWith(ORDER_SOURCE_CHANNEL_PREFIX))
+    .map((v) => v.slice(ORDER_SOURCE_CHANNEL_PREFIX.length))
+    .filter(Boolean);
+  const sourceIds = toObjectIds(
+    values.filter((v) => !v.startsWith(ORDER_SOURCE_CHANNEL_PREFIX)).join(","),
+  );
+
+  const conditions: Record<string, any>[] = [];
+  if (sourceIds.length > 0) {
+    conditions.push({
+      order_source: sourceIds.length === 1 ? sourceIds[0] : { $in: sourceIds },
+    });
+  }
+  if (channels.length > 0) {
+    conditions.push({
+      source_channel: channels.length === 1 ? channels[0] : { $in: channels },
+    });
+  }
+
+  if (conditions.length === 0) return null;
+  if (conditions.length === 1) return conditions[0];
+  // $and-wrapped so it never collides with the employee filter's $or
+  return { $and: [{ $or: conditions }] };
 }
 
 /**
@@ -195,12 +236,8 @@ export function buildOrderMatchStage(
   }
 
   if (params.orderSource) {
-    const sourceIds = toObjectIds(params.orderSource);
-    if (sourceIds.length === 1) {
-      matchStage.order_source = sourceIds[0];
-    } else if (sourceIds.length > 1) {
-      matchStage.order_source = { $in: sourceIds };
-    }
+    const sourceMatch = buildOrderSourceMatch(params.orderSource);
+    if (sourceMatch) Object.assign(matchStage, sourceMatch);
   }
 
   if (params.orderCourier && params.orderCourier !== "All Courier") {

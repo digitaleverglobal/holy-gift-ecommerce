@@ -152,6 +152,17 @@ export const orderManagementQueryKeysName = [
   "rewardType",
 ];
 
+/**
+ * Synced store orders (WooCommerce, Shopify) carry no order_source reference — they are
+ * identified by source_channel. These extra Order Source filter options use a
+ * "channel:" prefix so the filter pipeline can tell them apart from source ids.
+ */
+export const ORDER_SOURCE_CHANNEL_PREFIX = "channel:";
+export const channelOrderSourceOptions = [
+  { label: "WooCommerce", value: `${ORDER_SOURCE_CHANNEL_PREFIX}woocommerce` },
+  { label: "Shopify", value: `${ORDER_SOURCE_CHANNEL_PREFIX}shopify` },
+];
+
 /** Order Source / Reward filter options for the order list. */
 export const allRewardTypes = [
   { value: "all", label: "All Orders" },

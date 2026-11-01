@@ -2,7 +2,10 @@ import { connectToDatabase } from "@/database/db";
 import { unstable_cache } from "next/cache";
 import { OrderModel } from "@/database/models";
 import OrderPage from "@/features/admin/order-management/orders/components/OrderPage";
-import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
+import {
+  channelOrderSourceOptions,
+  orderManagementQueryKeysName,
+} from "@/features/admin/order-management/orders/utils/constant";
 import { ORDER_CHUNK_SIZE } from "@/features/admin/order-management/orders/utils/chunkedOrders";
 import {
   buildOrderFilterStages,
@@ -386,7 +389,7 @@ async function fetchOrdersData(
       employees: employees,
       products: products,
       orderTags: orderTags,
-      orderSources: orderSources,
+      orderSources: [...orderSources, ...channelOrderSourceOptions],
       orderStatusCount: orderStatusCount || [],
       invoiceSettings: invoiceSettings.data,
       siteConfig: siteConfig || null,
