@@ -9,6 +9,35 @@ export type ConnectedStoreStatus =
   | "sync_error"
   | "disconnected";
 
+/** Last result of comparing our webhooks with the store's own webhook list. */
+export interface IWebhookHealth {
+  checked_at?: Date;
+  healthy?: boolean;
+  problems?: Array<{ topic: string; state: string }>;
+  error_message?: string;
+  repair_queued_at?: Date;
+}
+
+/** Progress and outcome of the latest missed-order backfill run. */
+export interface IOrderBackfillRun {
+  run_id: string;
+  status: "queued" | "running" | "completed" | "failed";
+  from: Date;
+  to: Date;
+  requested_by?: mongoose.Types.ObjectId;
+  queued_at?: Date;
+  started_at?: Date;
+  finished_at?: Date;
+  fetched: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  ignored_inactive_products: number;
+  failed: number;
+  failures?: Array<{ external_order_id: string; message: string }>;
+  error_message?: string;
+}
+
 export interface IConnectedStore extends Document {
   _id: mongoose.Types.ObjectId;
   display_name: string;
@@ -35,6 +64,8 @@ export interface IConnectedStore extends Document {
   last_reconciled_at?: Date;
   last_error_code?: string;
   last_error_message?: string;
+  webhook_health?: IWebhookHealth;
+  last_order_backfill?: IOrderBackfillRun;
   connected_by?: mongoose.Types.ObjectId;
   connected_at?: Date;
   disconnected_at?: Date;
@@ -107,6 +138,42 @@ const connectedStoreSchema = new Schema<IConnectedStore>(
     last_reconciled_at: Date,
     last_error_code: { type: String, maxlength: 100 },
     last_error_message: { type: String, maxlength: 1000 },
+    webhook_health: {
+      _id: false,
+      type: {
+        checked_at: Date,
+        healthy: Boolean,
+        problems: [{ _id: false, topic: String, state: String }],
+        error_message: { type: String, maxlength: 1000 },
+        repair_queued_at: Date,
+      },
+    },
+    last_order_backfill: {
+      _id: false,
+      type: {
+        run_id: String,
+        status: {
+          type: String,
+          enum: ["queued", "running", "completed", "failed"],
+        },
+        from: Date,
+        to: Date,
+        requested_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+        queued_at: Date,
+        started_at: Date,
+        finished_at: Date,
+        fetched: { type: Number, default: 0 },
+        created: { type: Number, default: 0 },
+        updated: { type: Number, default: 0 },
+        skipped: { type: Number, default: 0 },
+        ignored_inactive_products: { type: Number, default: 0 },
+        failed: { type: Number, default: 0 },
+        failures: [
+          { _id: false, external_order_id: String, message: String },
+        ],
+        error_message: { type: String, maxlength: 1000 },
+      },
+    },
     connected_by: { type: Schema.Types.ObjectId, ref: "Admins" },
     connected_at: Date,
     disconnected_at: Date,

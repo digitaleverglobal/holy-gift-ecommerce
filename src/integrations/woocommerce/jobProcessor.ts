@@ -6,7 +6,6 @@ import { StoreConnectionAttemptModel } from "@/features/admin/integrations/schem
 import { StoreCredentialModel } from "@/features/admin/integrations/schema/storeCredential.schema";
 import { StoreWebhookModel } from "@/features/admin/integrations/schema/storeWebhook.schema";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
-import { WooCommerceProductModel } from "@/features/admin/integrations/schema/channelCatalog.schema";
 import { enqueueIntegrationJob } from "@/integrations/core/jobQueue";
 import { integrationLog } from "@/integrations/core/logger";
 import { loadWooCredentials } from "./credentials";
@@ -21,7 +20,8 @@ import {
   syncWooCatalog,
   syncWooProduct,
 } from "./catalogSync";
-import { importWooOrder } from "./orderSync";
+import { importWooOrder, inactiveOrderProductIds } from "./orderSync";
+import { runWooOrderBackfill } from "./orderBackfill";
 
 function orderFromWebhookPayload(
   payload: unknown,
@@ -73,30 +73,6 @@ async function completeIgnoredOrderEvent(input: {
   });
 }
 
-async function inactiveOrderProductIds(
-  connectedStoreId: string,
-  order: WooOrder,
-) {
-  const productIds = [
-    ...new Set(
-      (order.line_items || [])
-        .map((item) => Number(item.product_id))
-        .filter((id) => Number.isSafeInteger(id) && id > 0)
-        .map(String),
-    ),
-  ];
-  if (!productIds.length) return ["missing-product-reference"];
-
-  const activeProducts = await WooCommerceProductModel.find({
-    connected_store_id: connectedStoreId,
-    external_product_id: { $in: productIds },
-    archived_at: null,
-    is_active: { $ne: false },
-  }).distinct("external_product_id");
-  const activeSet = new Set(activeProducts.map(String));
-  return productIds.filter((id) => !activeSet.has(id));
-}
-
 async function validateConnection(
   connectedStoreId: string,
   connectionRunId: string,
@@ -140,8 +116,11 @@ async function validateConnection(
         wc_version: status.environment?.version,
         wp_version: status.environment?.wp_version,
         status: "syncing",
-        connected_at: new Date(),
       },
+      // Keep the FIRST connection time: orders created before it are never
+      // imported, so moving it forward on a reconnect would stop updates to
+      // existing orders and make missed orders unrecoverable by backfill.
+      $min: { connected_at: new Date() },
       $unset: { last_error_code: 1, last_error_message: 1 },
     },
   );
@@ -353,6 +332,9 @@ export async function processWooIntegrationJob(job: IIntegrationJob) {
       return;
     case "woocommerce_webhook_event":
       await processWebhookEvent(job);
+      return;
+    case "woocommerce_order_backfill":
+      await runWooOrderBackfill(job);
       return;
     default:
       throw new Error(`Unsupported integration job: ${job.job_type}`);

@@ -17,7 +17,7 @@ export const WOO_WEBHOOK_TOPICS = [
   "product.deleted",
 ] as const;
 
-interface WooWebhookRecord {
+export interface WooWebhookRecord {
   id: number;
   name: string;
   status: "active" | "paused" | "disabled";
@@ -25,21 +25,11 @@ interface WooWebhookRecord {
   delivery_url: string;
 }
 
-export async function registerWooWebhooks(connectedStoreId: string) {
-  const store = await ConnectedStoreModel.findById(connectedStoreId).select(
-    "+public_webhook_key",
-  );
-  if (!store) throw new Error("Connected store not found");
-  const deliveryUrl = `${getPublicIntegrationOrigin()}/api/integrations/woocommerce/webhooks/${store.public_webhook_key}`;
-  integrationLog("woocommerce.webhook_registration_started", {
-    store_id: connectedStoreId,
-    delivery_origin: new URL(deliveryUrl).origin,
-    required_topics: WOO_WEBHOOK_TOPICS.length,
-  });
-  const client = new WooCommerceClient(
-    store.normalized_url,
-    await loadWooCredentials(connectedStoreId),
-  );
+export function wooWebhookDeliveryUrl(publicWebhookKey: string) {
+  return `${getPublicIntegrationOrigin()}/api/integrations/woocommerce/webhooks/${publicWebhookKey}`;
+}
+
+export async function listRemoteWooWebhooks(client: WooCommerceClient) {
   const remoteWebhooks: WooWebhookRecord[] = [];
   let page = 1;
   let totalPages = 1;
@@ -52,6 +42,25 @@ export async function registerWooWebhooks(connectedStoreId: string) {
     totalPages = Number(current.headers.get("x-wp-totalpages") || 1);
     page++;
   } while (page <= totalPages);
+  return remoteWebhooks;
+}
+
+export async function registerWooWebhooks(connectedStoreId: string) {
+  const store = await ConnectedStoreModel.findById(connectedStoreId).select(
+    "+public_webhook_key",
+  );
+  if (!store) throw new Error("Connected store not found");
+  const deliveryUrl = wooWebhookDeliveryUrl(store.public_webhook_key);
+  integrationLog("woocommerce.webhook_registration_started", {
+    store_id: connectedStoreId,
+    delivery_origin: new URL(deliveryUrl).origin,
+    required_topics: WOO_WEBHOOK_TOPICS.length,
+  });
+  const client = new WooCommerceClient(
+    store.normalized_url,
+    await loadWooCredentials(connectedStoreId),
+  );
+  const remoteWebhooks = await listRemoteWooWebhooks(client);
   integrationLog("woocommerce.remote_webhooks_received", {
     store_id: connectedStoreId,
     remote_webhooks: remoteWebhooks.length,
@@ -114,6 +123,30 @@ export async function registerWooWebhooks(connectedStoreId: string) {
       status: remote.data.status,
     });
   }
+  // Registration just set every topic's remote status, so it doubles as a
+  // fresh health check (clears a "disabled" warning after a repair).
+  const problems = (
+    await StoreWebhookModel.find({
+      connected_store_id: store._id,
+      topic: { $in: WOO_WEBHOOK_TOPICS },
+    })
+      .select("topic status")
+      .lean()
+  )
+    .filter((hook) => hook.status !== "active")
+    .map((hook) => ({ topic: hook.topic, state: hook.status }));
+  await ConnectedStoreModel.updateOne(
+    { _id: store._id },
+    {
+      $set: {
+        webhook_health: {
+          checked_at: new Date(),
+          healthy: problems.length === 0,
+          problems,
+        },
+      },
+    },
+  );
   integrationLog("woocommerce.webhook_registration_succeeded", {
     store_id: connectedStoreId,
     registered_topics: WOO_WEBHOOK_TOPICS.length,

@@ -6,6 +6,7 @@ export type IntegrationJobType =
   | "woocommerce_catalog_full_sync"
   | "woocommerce_webhook_event"
   | "woocommerce_product_reconciliation"
+  | "woocommerce_order_backfill"
   | "shopify_validate_connection"
   | "shopify_register_webhooks"
   | "shopify_catalog_full_sync"

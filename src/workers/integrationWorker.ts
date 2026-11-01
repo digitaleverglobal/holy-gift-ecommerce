@@ -35,7 +35,9 @@ async function recordStoreFailure(
     !record ||
     record.job_type === "woocommerce_webhook_event" ||
     record.job_type === "shopify_webhook_event" ||
-    record.job_type === "order_fulfillment"
+    record.job_type === "order_fulfillment" ||
+    // A backfill reports its own outcome on last_order_backfill
+    record.job_type === "woocommerce_order_backfill"
   ) return;
   const message =
     error instanceof Error ? error.message : "Unknown integration error";

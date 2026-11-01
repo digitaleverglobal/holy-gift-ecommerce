@@ -1,7 +1,10 @@
 import "server-only";
 import mongoose from "mongoose";
 import { ConnectedStoreModel } from "@/features/admin/integrations/schema/connectedStore.schema";
-import { WooCommerceVariationModel } from "@/features/admin/integrations/schema/channelCatalog.schema";
+import {
+  WooCommerceProductModel,
+  WooCommerceVariationModel,
+} from "@/features/admin/integrations/schema/channelCatalog.schema";
 import { WooCommerceProductMappingModel } from "@/features/admin/integrations/schema/channelProductMapping.schema";
 import { ExternalCustomerIdentityModel } from "@/features/admin/integrations/schema/externalCustomerIdentity.schema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
@@ -154,6 +157,35 @@ async function resolveLine(
     grand_total: total,
     total_tax: numberValue(line.total_tax),
   };
+}
+
+/**
+ * Woo product ids on the order that are not active in our synced catalog.
+ * Such orders are skipped (webhook and backfill alike) rather than imported
+ * with unmapped lines.
+ */
+export async function inactiveOrderProductIds(
+  connectedStoreId: string,
+  order: WooOrder,
+) {
+  const productIds = [
+    ...new Set(
+      (order.line_items || [])
+        .map((item) => Number(item.product_id))
+        .filter((id) => Number.isSafeInteger(id) && id > 0)
+        .map(String),
+    ),
+  ];
+  if (!productIds.length) return ["missing-product-reference"];
+
+  const activeProducts = await WooCommerceProductModel.find({
+    connected_store_id: connectedStoreId,
+    external_product_id: { $in: productIds },
+    archived_at: null,
+    is_active: { $ne: false },
+  }).distinct("external_product_id");
+  const activeSet = new Set(activeProducts.map(String));
+  return productIds.filter((id) => !activeSet.has(id));
 }
 
 export async function importWooOrder(
