@@ -30,8 +30,10 @@ export const getCachedEmployees = unstable_cache(
 );
 
 /**
- * Cache active product variants list for 10 minutes
- * Limit to 1000 variants to prevent memory issues
+ * Cache product variants list (active and inactive products) for 10 minutes.
+ * Inactive products are included because old orders still reference them.
+ * Limit to 1000 variants to prevent memory issues; active ones sort first so
+ * the limit never drops them.
  * Includes variant attributes for rich display in filter dropdowns
  */
 export const getCachedProducts = unstable_cache(
@@ -40,17 +42,14 @@ export const getCachedProducts = unstable_cache(
     const { ProductVariantModel } = await import("@/features/admin/products/schema/productVariant.schema");
 
     const variants = await ProductVariantModel.aggregate([
-      // Lookup active product details
+      // Lookup product details
       {
         $lookup: {
           from: "products",
           localField: "product_id",
           foreignField: "_id",
           as: "productData",
-          pipeline: [
-            { $match: { status: "active" } },
-            { $project: { title: 1, status: 1 } },
-          ],
+          pipeline: [{ $project: { title: 1, status: 1 } }],
         },
       },
       {
@@ -85,12 +84,15 @@ export const getCachedProducts = unstable_cache(
           ],
         },
       },
-      { $sort: { created_at: -1 } },
+      // "active" sorts before "inactive"
+      { $sort: { "productData.status": 1, created_at: -1 } },
       { $limit: 1000 },
     ]);
 
     return variants.map((variant: any) => ({
-      label: `${variant.productData.title} - ${variant.SKU}`,
+      label: `${variant.productData.title} - ${variant.SKU}${
+        variant.productData.status === "active" ? "" : " (Inactive)"
+      }`,
       value: variant._id.toString(),
       sku: variant.SKU as string,
       stock: variant.stock as number,
@@ -99,7 +101,7 @@ export const getCachedProducts = unstable_cache(
         .filter(Boolean),
     }));
   },
-  ["products-list"],
+  ["products-list-with-inactive"],
   {
     revalidate: 600, // 10 minutes
     tags: ["products"],
