@@ -152,8 +152,11 @@ export default function EditProductPage({
   const watchBarcode = form.watch("barcode");
   const watchPaymentOption = form.watch("payment_option");
 
-  // Auto-generate slug from title
+  // Auto-generate slug from title, only for a product saved without one.
+  // An existing slug is kept: rewriting it would break the product's URL, and
+  // a non-English title generates an empty slug that fails validation.
   useEffect(() => {
+    if (!product || product.slug) return;
     if (watchTitle && !form.formState.dirtyFields.slug) {
       const slug = watchTitle
         .toLowerCase()
@@ -161,9 +164,9 @@ export default function EditProductPage({
         .replace(/\s+/g, "-")
         .replace(/-+/g, "-")
         .trim();
-      form.setValue("slug", slug);
+      if (slug) form.setValue("slug", slug);
     }
-  }, [watchTitle, form]);
+  }, [watchTitle, form, product]);
 
   // Generate barcode based on title and current timestamp
   const generateBarcode = () => {
