@@ -1,0 +1,39 @@
+name: Deploy
+
+# Push to main -> deploy to production. The `production` environment can
+# require an approval click (repo Settings -> Environments -> production ->
+# Required reviewers). Also runnable by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy per server at a time; a newer push waits instead of interleaving
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SSH_TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+          APP_DIR: ${{ vars.APP_DIR }}
+          PM2_APPS: ${{ vars.PM2_APPS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # The script comes from this commit's checkout, not the server's copy
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "$SSH_TARGET" \
+            "APP_DIR='$APP_DIR' PM2_APPS='$PM2_APPS' bash -s -- '$GITHUB_SHA'" \
+            < scripts/deploy.sh
