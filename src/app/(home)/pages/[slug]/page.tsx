@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { StaticPageImage } from "@/components/Shared/StaticPageImage";
 import { getVideoEmbedUrl } from "@/lib/video-utils";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { siteUrl } from "@/config/site";
 export const dynamic = "force-dynamic";
 async function getStaticPageBySlug(slug: string) {
   try {
@@ -195,8 +196,8 @@ export async function generateMetadata({ params }: StaticPageProps) {
     .filter(Boolean)
     .join(", ");
 
-  const siteUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://holygift.com.bd";
-  const pageUrl = `${siteUrl}/pages/${page.slug}`;
+  const baseUrl = siteUrl();
+  const pageUrl = `${baseUrl}/pages/${page.slug}`;
 
   return {
     title: `${page.page_title} - Holy Gift`,
@@ -226,7 +227,7 @@ export async function generateMetadata({ params }: StaticPageProps) {
           ]
         : [
             {
-              url: `${siteUrl}/logo.png`,
+              url: `${baseUrl}/logo.png`,
               width: 800,
               height: 600,
               alt: "Holy Gift Logo",
@@ -245,7 +246,7 @@ export async function generateMetadata({ params }: StaticPageProps) {
       card: "summary_large_image",
       title: `${page.page_title} - Holy Gift`,
       description: cleanContent || `${page.page_title} - Holy Gift`,
-      images: page.cover_image ? [page.cover_image] : [`${siteUrl}/logo.png`],
+      images: page.cover_image ? [page.cover_image] : [`${baseUrl}/logo.png`],
       creator: "@holygiftbd",
       site: "@holygiftbd",
     },

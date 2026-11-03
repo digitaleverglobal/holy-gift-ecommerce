@@ -1,3 +1,5 @@
+import { siteUrl } from "@/config/site";
+
 export type ApiField = [name: string, type: string, description: string];
 const pagination = {
   page: 1,
@@ -123,7 +125,7 @@ export const apiEndpoints = [
         "Compatibility filters: customer_type=repeat; courier_success_rate=100 or gt_50, for example. all disables either filter.",
       ],
     ] as ApiField[],
-    request: `curl --get 'https://holygift.com.bd/api/v1/customers/history' \\\n  --header "Authorization: Bearer $HOLYGIFT_API_SECRET" \\\n  --header 'Accept: application/json' \\\n  --data-urlencode 'search=+8801700000000' \\\n  --data-urlencode 'page=1' \\\n  --data-urlencode 'limit=10'`,
+    request: `curl --get '${siteUrl()}/api/v1/customers/history' \\\n  --header "Authorization: Bearer $HOLYGIFT_API_SECRET" \\\n  --header 'Accept: application/json' \\\n  --data-urlencode 'search=+8801700000000' \\\n  --data-urlencode 'page=1' \\\n  --data-urlencode 'limit=10'`,
     response: {
       success: true,
       data: {
@@ -264,7 +266,7 @@ export const apiEndpoints = [
         "Default performancePercentage. Also name, totalAssigned or completedOrders.",
       ],
     ] as ApiField[],
-    request: `curl --get 'https://holygift.com.bd/api/v1/agents/performance' \\\n  --header "Authorization: Bearer $HOLYGIFT_API_SECRET" \\\n  --header 'Accept: application/json' \\\n  --data-urlencode 'search=Example' \\\n  --data-urlencode 'startDate=2026-09-01' \\\n  --data-urlencode 'endDate=2026-09-12' \\\n  --data-urlencode 'page=1' \\\n  --data-urlencode 'limit=10'`,
+    request: `curl --get '${siteUrl()}/api/v1/agents/performance' \\\n  --header "Authorization: Bearer $HOLYGIFT_API_SECRET" \\\n  --header 'Accept: application/json' \\\n  --data-urlencode 'search=Example' \\\n  --data-urlencode 'startDate=2026-09-01' \\\n  --data-urlencode 'endDate=2026-09-12' \\\n  --data-urlencode 'page=1' \\\n  --data-urlencode 'limit=10'`,
     response: {
       success: true,
       data: {

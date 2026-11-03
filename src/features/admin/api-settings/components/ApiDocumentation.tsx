@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { siteUrl } from "@/config/site";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -104,7 +105,7 @@ export default function ApiDocumentation() {
           </p>
           <dl className="grid gap-3 rounded-lg border bg-muted/30 p-4 text-sm sm:grid-cols-[auto_1fr]">
             <dt className="font-medium">Production</dt>
-            <dd className="break-all font-mono">https://holygift.com.bd</dd>
+            <dd className="break-all font-mono">{siteUrl()}</dd>
             <dt className="font-medium">Local development</dt>
             <dd className="font-mono">http://localhost:3000</dd>
             <dt className="font-medium">Header</dt>
