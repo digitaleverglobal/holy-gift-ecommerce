@@ -63,6 +63,7 @@ export interface ISiteConfig {
   whatsapp_number?: string;
   footer_sub_header?: string;
   office_address?: string;
+  support_email?: string;
   // Color Configuration Fields
   navbar_bg_color?: string;
   navbar_text_primary_color?: string;
@@ -85,6 +86,7 @@ export interface ISiteConfigDocument extends Document {
   whatsapp_number?: string;
   footer_sub_header?: string;
   office_address?: string;
+  support_email?: string;
   // Color Configuration Fields
   navbar_bg_color?: string;
   navbar_text_primary_color?: string;

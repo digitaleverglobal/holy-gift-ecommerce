@@ -21,6 +21,9 @@ import { OrderStatusTimeline } from "./OrderStatusTimeline";
 interface OrderDetailsViewProps {
   order: any;
   items: any[];
+  // This site's contact from Site Configuration (see getSiteSettings)
+  supportPhone: string;
+  supportEmail: string;
 }
 
 // Helper function to get product image from variant
@@ -87,7 +90,12 @@ const getPaymentStatusColor = (status: string) => {
   return statusColors[status] || "bg-gray-100 text-gray-800";
 };
 
-export function OrderDetailsView({ order, items }: OrderDetailsViewProps) {
+export function OrderDetailsView({
+  order,
+  items,
+  supportPhone,
+  supportEmail,
+}: OrderDetailsViewProps) {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className=" mx-auto px-4 py-4 space-y-5">
@@ -346,7 +354,10 @@ export function OrderDetailsView({ order, items }: OrderDetailsViewProps) {
                 If you have questions about your order, contact us.
               </p>
               <div className="flex flex-col gap-2">
-                <a href="tel:+8801700000000" className="w-full">
+                <a
+                  href={`tel:${supportPhone.replace(/[^\d+]/g, "")}`}
+                  className="w-full"
+                >
                   <Button
                     variant="outline"
                     size="sm"
@@ -356,7 +367,7 @@ export function OrderDetailsView({ order, items }: OrderDetailsViewProps) {
                     Call Support
                   </Button>
                 </a>
-                <a href="mailto:support@holygift.com" className="w-full">
+                <a href={`mailto:${supportEmail}`} className="w-full">
                   <Button
                     variant="outline"
                     size="sm"
