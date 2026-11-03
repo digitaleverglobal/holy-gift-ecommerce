@@ -13,6 +13,7 @@ import {
   buildOrderFilterStages,
   readOrderFilterParams,
   resolveOrderAccessScope,
+  resolveSearchCustomerIds,
 } from "@/features/admin/order-management/orders/server/orderFilterPipeline";
 
 // ═══════════════════════════════════════════════════════════════
@@ -64,11 +65,16 @@ export async function GET(request: NextRequest) {
     }
 
     const currentUser = token.user as any;
-    const scope = await resolveOrderAccessScope(currentUser);
-
     // Exactly the same filter state the order table and the status counts use
     const params = readOrderFilterParams(new URL(request.url).searchParams);
-    const { stages } = buildOrderFilterStages(params, scope);
+    const [accessScope, searchCustomerIds] = await Promise.all([
+      resolveOrderAccessScope(currentUser),
+      resolveSearchCustomerIds(params.query),
+    ]);
+    const { stages } = buildOrderFilterStages(params, {
+      ...accessScope,
+      searchCustomerIds,
+    });
 
     // The stored flag wins whenever the item carries one (everything written
     // since OrderItem.is_cross_sell exists does). Items predating it fall back

@@ -6,11 +6,16 @@ import {
   channelOrderSourceOptions,
   orderManagementQueryKeysName,
 } from "@/features/admin/order-management/orders/utils/constant";
-import { ORDER_CHUNK_SIZE } from "@/features/admin/order-management/orders/utils/chunkedOrders";
+import {
+  MAX_ORDER_PAGE_SIZE,
+  ORDER_CHUNK_SIZE,
+} from "@/features/admin/order-management/orders/utils/chunkedOrders";
+import { redirect } from "next/navigation";
 import {
   buildOrderFilterStages,
   readOrderFilterParams,
   resolveOrderAccessScope,
+  resolveSearchCustomerIds,
 } from "@/features/admin/order-management/orders/server/orderFilterPipeline";
 import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/invoiceSettingsServer";
 import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
@@ -175,9 +180,15 @@ async function fetchOrdersData(
         });
 
         const computeStatusCounts = async () => {
+          // Resolved inside the cached function so the id list stays out of
+          // the cache key; the key's countParams already carries the query.
+          const searchCustomerIds = await resolveSearchCustomerIds(
+            countParams.query,
+          );
           const { stages, matchStage, customerHydrated } =
             buildOrderFilterStages(countParams, {
               ...scope,
+              searchCustomerIds,
               // Counts fall back to the last 30 days when no range is selected
               fallbackCreatedAtDays: 30,
             });
@@ -340,7 +351,11 @@ async function fetchOrdersData(
 
         // Execute aggregation
         try {
-          return await OrderModel.aggregate(pipeline);
+          // Bounded like the order table query: an abandoned count must not
+          // keep running on the database after the page has given up on it.
+          return await OrderModel.aggregate(pipeline).option({
+            maxTimeMS: 25_000,
+          });
         } catch (err) {
           console.error("Order status count aggregation failed:", err);
           return [];
@@ -468,6 +483,25 @@ export default async function OrdersPage({
 }) {
   // Await the searchParams promise
   const resolvedSearchParams = await searchParams;
+
+  // Old bookmarks/links may still carry limit=5000. Every reader of the page
+  // size (server render, chunk loader, table) takes it from the URL, so fix
+  // the URL itself rather than clamping in each place.
+  const requestedLimit = Number(
+    Array.isArray(resolvedSearchParams.limit)
+      ? resolvedSearchParams.limit[0]
+      : resolvedSearchParams.limit,
+  );
+  if (requestedLimit > MAX_ORDER_PAGE_SIZE) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(resolvedSearchParams)) {
+      for (const v of Array.isArray(value) ? value : [value ?? ""]) {
+        query.append(key, v);
+      }
+    }
+    query.set("limit", String(MAX_ORDER_PAGE_SIZE));
+    redirect(`/admin/order-management?${query}`);
+  }
 
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },

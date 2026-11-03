@@ -2,7 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequestQueue } from "./requestQueue";
 import { loadOrderDetails } from "./loadOrderDetails";
-import { parseDetailIds, summarizeOrderFacet } from "../server/summaryOrders";
+import {
+  parseDetailIds,
+  splitFacetPipeline,
+  summarizeOrderFacet,
+} from "../server/summaryOrders";
 import { idsToLoad, mergeSourceRows } from "../hooks/useProgressiveOrders";
 import type { OrderDetailsProps } from "../types";
 
@@ -60,6 +64,27 @@ test("summary keeps count and filter stages and removes only deferred display da
     $set: { items: [], details_pending: true },
   });
   assert.equal(stages.length, 7);
+});
+
+test("facet pipeline splits into count and page queries that both keep the filter", () => {
+  const match = { $match: { order_status: "pending" } };
+  const search = { $lookup: { from: "customers", as: "customer" } };
+  const metadata = [{ $count: "total" }];
+  const data = [
+    { $sort: { createdAt: -1, _id: -1 } },
+    { $skip: 0 },
+    { $limit: 10 },
+    { $lookup: { from: "admins", as: "assigned_to" } },
+  ];
+  const { countPipeline, dataPipeline } = splitFacetPipeline([
+    match,
+    search,
+    { $facet: { metadata, data } },
+  ]);
+  assert.deepEqual(countPipeline, [match, search, ...metadata]);
+  // The sort must follow the filter directly so MongoDB can use the index.
+  assert.deepEqual(dataPipeline, [match, search, ...data]);
+  assert.throws(() => splitFacetPipeline([match]));
 });
 
 test("queue limits concurrency and skips cancelled work before it starts", async () => {
