@@ -65,7 +65,7 @@ import {
   getSteadfastAccounts,
 } from "@/features/admin/order-details/actions/sendToSteadFast";
 import { sendBulkToSteadFast } from "@/features/admin/order-details/actions/sendToSteadFastBulk";
-import { Download, RefreshCw } from "lucide-react";
+import { Download, Loader2, RefreshCw } from "lucide-react";
 import { copyWithFeedback } from "@/utils/copyUtils";
 import { getLastPackagingNoteForInvoice } from "@/features/admin/invoice/server/getLastPackagingNoteForInvoice";
 import { CourierHistoryDisplay } from "./CourierHistoryDisplay";
@@ -86,11 +86,17 @@ import { MAX_ORDER_PAGE_SIZE } from "../utils/chunkedOrders";
 
 interface DataTableProps {
   onVisibleOrdersChange?: (ids: string[]) => void;
-  ensureCompleteOrders?: (orders: OrderDetailsProps[]) => Promise<OrderDetailsProps[]>;
+  ensureCompleteOrders?: (
+    orders: OrderDetailsProps[],
+    onProgress?: (loaded: number, total: number) => void,
+  ) => Promise<OrderDetailsProps[]>;
   refreshKey?: unknown;
   // True while a large page is still loading chunks: "select all" would
   // silently leave out the orders that have not arrived yet.
   selectAllDisabled?: boolean;
+  // A tab/filter/search/page change is loading new orders (see OrderPage)
+  isNavigating?: boolean;
+  startNavigation?: React.TransitionStartFunction;
   employee: IOrderSelectorProps[];
   data: OrderDetailsProps[];
   total: number;
@@ -116,6 +122,8 @@ export function OrderDetailsTable({
   ensureCompleteOrders,
   refreshKey,
   selectAllDisabled = false,
+  isNavigating = false,
+  startNavigation = (navigate) => navigate(),
 }: DataTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -256,7 +264,7 @@ export function OrderDetailsTable({
       params.delete("query");
     }
     params.set("page", "1");
-    router.replace(`?${params.toString()}`);
+    startNavigation(() => router.replace(`?${params.toString()}`));
   };
 
   // Replace effect-based debounce with explicit debounce inside input handler.
@@ -327,6 +335,25 @@ export function OrderDetailsTable({
     );
   }, [copiedItems]);
 
+  // Print and Export re-read every selected order first (offscreen rows only
+  // have summary data). For a large selection that takes a while, so show
+  // progress in a toast — the old status line sat below the table, unseen.
+  const loadCompleteSelection = async (selection: OrderDetailsProps[]) => {
+    if (!ensureCompleteOrders) return selection;
+    const toastId = toast.loading(
+      `Loading ${selection.length} selected orders…`,
+    );
+    try {
+      return await ensureCompleteOrders(selection, (loaded, total) =>
+        toast.loading(`Loading selected orders… ${loaded} / ${total}`, {
+          id: toastId,
+        }),
+      );
+    } finally {
+      toast.dismiss(toastId);
+    }
+  };
+
   // Print Selected Functionality
   const handlePrintSelected = async () => {
     if (actionLock.current) return;
@@ -344,7 +371,7 @@ export function OrderDetailsTable({
     actionLock.current = true;
     setPreparingAction(true);
     try {
-      const selectedRows = ensureCompleteOrders ? await ensureCompleteOrders(selection) : selection;
+      const selectedRows = await loadCompleteSelection(selection);
       if (selectedRows.some((order) => order.details_pending)) throw new Error("Order details are still loading");
       // Update print status in database first
       const orderIds = selectedRows.map((row) => row._id);
@@ -572,7 +599,7 @@ export function OrderDetailsTable({
     setPreparingAction(true);
     const selection = selectedRows;
     try {
-      const complete = ensureCompleteOrders ? await ensureCompleteOrders(selection) : selection;
+      const complete = await loadCompleteSelection(selection);
       if (complete.some((order) => order.details_pending)) throw new Error("Order details are still loading");
       setExportOrders(complete);
       setIsExportDialogOpen(true);
@@ -2002,10 +2029,14 @@ Due: ${row.original.due_amount}
         </div>
       </div>
       <div className="overflow-hidden rounded-md border bg-white/70 relative">
-        {/* Loading overlay when changing limit */}
-        {isChangingLimit && (
-          <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center z-10 rounded-md">
-            <div className="flex flex-col items-center gap-3">
+        {/* Loading overlay while new orders load (tab, filter, search, page, limit) */}
+        {(isChangingLimit || isNavigating) && (
+          <div
+            role="status"
+            className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-start justify-center z-10 rounded-md"
+          >
+            {/* Sticky so the spinner stays in view on a long (500+ row) page */}
+            <div className="sticky top-32 my-16 flex flex-col items-center gap-3">
               <div className="animate-spin rounded-full h-8 w-8 border-3 border-primary border-t-transparent"></div>
               <p className="text-sm font-medium text-gray-600">
                 Loading orders...
@@ -2144,7 +2175,7 @@ Due: ${row.original.due_amount}
         updateQuery={(key, value) => {
           const params = new URLSearchParams(window.location.search);
           params.set(key, value);
-          router.replace(`?${params.toString()}`);
+          startNavigation(() => router.replace(`?${params.toString()}`));
         }}
       />
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -2195,10 +2226,12 @@ Due: ${row.original.due_amount}
               <Button
                 variant="ghost"
                 className="bg-blue-600 hover:bg-blue-700 text-white hover:text-white"
+                disabled={preparingAction}
                 onClick={() =>
                   handleActionClick("printSelected", handlePrintSelected)
                 }
               >
+                {preparingAction && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Print Selected
               </Button>
             </StrictUserPermissionsWrapper>
@@ -2225,10 +2258,12 @@ Due: ${row.original.due_amount}
               <Button
                 variant="outline"
                 className="border-rose-600 text-white bg-rose-500"
+                disabled={preparingAction}
                 onClick={() =>
                   handleActionClick("export", handleExportSelected)
                 }
               >
+                {preparingAction && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Export
               </Button>
             </StrictUserPermissionsWrapper>
@@ -2519,8 +2554,6 @@ Due: ${row.original.due_amount}
         </section>
         <OrderTableSummaryCard summary={tableSummary} orderCount={data.length} />
       </div>
-
-      {preparingAction && <p role="status" className="p-3">Loading complete data for selected orders…</p>}
 
       {/* Export Dialog */}
       <ExportDialog

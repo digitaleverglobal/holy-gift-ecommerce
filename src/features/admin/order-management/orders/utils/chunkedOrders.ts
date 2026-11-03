@@ -13,6 +13,13 @@ export const ORDER_CHUNK_SIZE = 500;
  */
 export const MAX_ORDER_PAGE_SIZE = 2000;
 
+/**
+ * Most order IDs one `detailIds` request may carry. Print/Export of a full
+ * 2000-row selection is 20 requests at this size (it was 100 at 20 per request,
+ * which took minutes). Kept at 100 so the API stays on its per-page item join.
+ */
+export const MAX_DETAIL_IDS = 100;
+
 /** Rows the current page should contain once every chunk has loaded. */
 export function expectedPageRows(total: number, page: number, limit: number) {
   return Math.max(0, Math.min(limit, total - (page - 1) * limit));

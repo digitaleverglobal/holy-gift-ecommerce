@@ -14,7 +14,11 @@ test("detail IDs are bounded and reject empty/malformed input", () => {
   const id = "a".repeat(24);
   assert.equal(parseDetailIds(null), null);
   assert.deepEqual(parseDetailIds(`${id},${id}`), [id]);
-  for (const value of ["", "bad", Array(21).fill(id).join(",")])
+  const hundred = Array.from({ length: 100 }, (_, index) =>
+    index.toString(16).padStart(24, "0"),
+  );
+  assert.equal(parseDetailIds(hundred.join(","))!.length, 100);
+  for (const value of ["", "bad", [...hundred, id].join(",")])
     assert.throws(() => parseDetailIds(value));
 });
 
@@ -113,15 +117,16 @@ test("queue limits concurrency and skips cancelled work before it starts", async
 
 test("bulk detail loading includes offscreen IDs in bounded batches and restores selection order", async () => {
   const originalFetch = globalThis.fetch;
-  const ids = Array.from({ length: 45 }, (_, index) =>
+  const ids = Array.from({ length: 205 }, (_, index) =>
     index.toString(16).padStart(24, "0"),
   );
   const requests: string[][] = [];
+  const progress: number[] = [];
   globalThis.fetch = async (url, options) => {
-    const batch = new URL(String(url), "http://localhost").searchParams
-      .get("detailIds")!
-      .split(",");
+    const search = new URL(String(url), "http://localhost").searchParams;
+    const batch = search.get("detailIds")!.split(",");
     requests.push(batch);
+    assert.equal(search.get("limit"), String(batch.length));
     assert.equal(options?.cache, "no-store");
     return Response.json({
       data: {
@@ -132,15 +137,46 @@ test("bulk detail loading includes offscreen IDs in bounded batches and restores
     });
   };
   try {
-    const result = await loadOrderDetails(ids, new AbortController().signal);
+    const result = await loadOrderDetails(
+      ids,
+      new AbortController().signal,
+      (loaded, total) => {
+        assert.equal(total, 205);
+        progress.push(loaded);
+      },
+    );
     assert.deepEqual(
       result.map((row) => row._id),
       ids,
     );
     assert.deepEqual(
       requests.map((batch) => batch.length),
-      [20, 20, 5],
+      [100, 100, 5],
     );
+    // One report per batch, ending with everything loaded
+    assert.deepEqual(progress, [100, 200, 205]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("one failed detail batch fails the whole read and stops batches that have not started", async () => {
+  const originalFetch = globalThis.fetch;
+  const ids = Array.from({ length: 450 }, (_, index) =>
+    index.toString(16).padStart(24, "0"),
+  );
+  let requests = 0;
+  globalThis.fetch = async () => {
+    requests++;
+    return new Response(null, { status: 500 });
+  };
+  try {
+    await assert.rejects(
+      loadOrderDetails(ids, new AbortController().signal),
+      /Unable to load complete orders/,
+    );
+    // Two run at a time; the three still queued never start
+    assert.equal(requests, 2);
   } finally {
     globalThis.fetch = originalFetch;
   }
