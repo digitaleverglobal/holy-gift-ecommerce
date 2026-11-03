@@ -75,6 +75,15 @@ export const siteConfigSchema = z.object({
     .string()
     .max(1000, "Office address cannot exceed 1000 characters")
     .optional(),
+  support_email: z
+    .string()
+    .trim()
+    .max(254, "Support email cannot exceed 254 characters")
+    .optional()
+    .refine(
+      (val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val),
+      "Please enter a valid email address"
+    ),
   // Color Configuration Fields
   navbar_bg_color: z
     .string()

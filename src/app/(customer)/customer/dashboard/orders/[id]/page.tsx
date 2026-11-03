@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getOrderDetails } from "@/features/customer/orders/lib/api/ordersServer";
 import { OrderDetailsView } from "@/features/customer/orders/components/OrderDetailsView";
 import { notFound } from "next/navigation";
+import { getSiteSettings } from "@/lib/site-settings/server";
 
 export default async function OrderDetailsPage({
   params,
@@ -38,10 +39,14 @@ export default async function OrderDetailsPage({
     );
   }
 
+  const { supportPhone, supportEmail } = await getSiteSettings();
+
   return (
     <OrderDetailsView
       order={orderResponse.data!.order}
       items={orderResponse.data!.items}
+      supportPhone={supportPhone}
+      supportEmail={supportEmail}
     />
   );
 }

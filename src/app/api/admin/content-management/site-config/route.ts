@@ -8,6 +8,9 @@ import { sendResponse } from "@/utils/sendResponse";
 import { siteConfigSchema } from "@/features/admin/content-management/validation/navbar.validation";
 import { uploadToSpaces, deleteFromSpaces } from "@/lib/uploadToCloud";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import { hasPermission } from "@/lib/permissions/server";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { invalidateSiteSettingsCache } from "@/lib/site-settings/server";
 
 export async function GET() {
   try {
@@ -55,6 +58,12 @@ export async function POST(request: NextRequest) {
     if (!session?.user?.id) {
       return NextResponse.json(sendResponse(false, "Unauthorized", null), {
         status: 401,
+      });
+    }
+    // Same permission that shows the Site Configuration page in the menu
+    if (!(await hasPermission(PERMISSIONS.CONTENT_MANAGEMENT.MANAGE))) {
+      return NextResponse.json(sendResponse(false, "Access denied", null), {
+        status: 403,
       });
     }
 
@@ -143,6 +152,7 @@ export async function POST(request: NextRequest) {
       whatsapp_number,
       footer_sub_header,
       office_address,
+      support_email,
       navbar_bg_color,
       navbar_text_primary_color,
       navbar_text_secondary_color,
@@ -177,6 +187,7 @@ export async function POST(request: NextRequest) {
       siteConfig.whatsapp_number = whatsapp_number;
       siteConfig.footer_sub_header = footer_sub_header;
       siteConfig.office_address = office_address;
+      siteConfig.support_email = support_email;
       siteConfig.navbar_bg_color = navbar_bg_color;
       siteConfig.navbar_text_primary_color = navbar_text_primary_color;
       siteConfig.navbar_text_secondary_color = navbar_text_secondary_color;
@@ -188,6 +199,7 @@ export async function POST(request: NextRequest) {
       siteConfig.updatedBy = session.user.id;
 
       await siteConfig.save();
+      invalidateSiteSettingsCache();
     } else {
       // Create new configuration
       siteConfig = new SiteConfig({
@@ -198,6 +210,7 @@ export async function POST(request: NextRequest) {
         whatsapp_number,
         footer_sub_header,
         office_address,
+        support_email,
         navbar_bg_color,
         navbar_text_primary_color,
         navbar_text_secondary_color,
@@ -210,6 +223,7 @@ export async function POST(request: NextRequest) {
       });
 
       await siteConfig.save();
+      invalidateSiteSettingsCache();
     }
 
     return NextResponse.json(
@@ -237,6 +251,12 @@ export async function PUT(request: NextRequest) {
     if (!session?.user?.id) {
       return NextResponse.json(sendResponse(false, "Unauthorized", null), {
         status: 401,
+      });
+    }
+    // Same permission that shows the Site Configuration page in the menu
+    if (!(await hasPermission(PERMISSIONS.CONTENT_MANAGEMENT.MANAGE))) {
+      return NextResponse.json(sendResponse(false, "Access denied", null), {
+        status: 403,
       });
     }
 
@@ -352,6 +372,7 @@ export async function PUT(request: NextRequest) {
       whatsapp_number,
       footer_sub_header,
       office_address,
+      support_email,
       navbar_bg_color,
       navbar_text_primary_color,
       navbar_text_secondary_color,
@@ -373,6 +394,7 @@ export async function PUT(request: NextRequest) {
         whatsapp_number,
         footer_sub_header,
         office_address,
+        support_email,
         navbar_bg_color,
         navbar_text_primary_color,
         navbar_text_secondary_color,
@@ -388,6 +410,7 @@ export async function PUT(request: NextRequest) {
         upsert: true, // Create if doesn't exist
       }
     );
+    invalidateSiteSettingsCache();
 
     return NextResponse.json(
       sendResponse(true, "Site configuration updated successfully", {
