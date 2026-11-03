@@ -92,9 +92,17 @@ type MongoDuplicateError = {
 };
 
 export function handleApiError(error: unknown): NextResponse<ApiResponse> {
-  // Log all unexpected errors in production
+  // Log errors outside development. Refused or invalid requests (4xx) are
+  // routine, e.g. staff without a permission opening a page, so they get one
+  // line instead of a full stack trace.
   if (process.env.NODE_ENV !== "development") {
-    console.error("API Error:", error);
+    if (error instanceof AppError && error.statusCode < 500) {
+      console.warn(`API ${error.statusCode}: ${error.message}`);
+    } else if (error instanceof ZodError) {
+      console.warn(`API 400: validation failed (${error.issues.length} issues)`);
+    } else {
+      console.error("API Error:", error);
+    }
   }
 
   // Handle Zod validation errors

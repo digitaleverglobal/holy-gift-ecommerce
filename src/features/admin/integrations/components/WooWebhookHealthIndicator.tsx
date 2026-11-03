@@ -29,6 +29,8 @@ const POLL_MS = 5 * 60 * 1000;
  */
 export function WooWebhookHealthIndicator() {
   const [issues, setIssues] = useState<StoreHealthIssue[]>([]);
+  // Set once the API refuses this viewer; stops the polling for this page
+  const [forbidden, setForbidden] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -36,6 +38,10 @@ export function WooWebhookHealthIndicator() {
         "/api/admin/connected-stores/health-summary",
         { cache: "no-store" },
       );
+      if (response.status === 401 || response.status === 403) {
+        setForbidden(true);
+        return setIssues([]);
+      }
       if (!response.ok) return setIssues([]);
       const body = await response.json();
       setIssues(body.data?.issues || []);
@@ -45,6 +51,7 @@ export function WooWebhookHealthIndicator() {
   }, []);
 
   useEffect(() => {
+    if (forbidden) return;
     void load();
     const interval = window.setInterval(() => void load(), POLL_MS);
     const onFocus = () => void load();
@@ -53,7 +60,7 @@ export function WooWebhookHealthIndicator() {
       window.clearInterval(interval);
       window.removeEventListener("focus", onFocus);
     };
-  }, [load]);
+  }, [load, forbidden]);
 
   if (!issues.length) return null;
 
