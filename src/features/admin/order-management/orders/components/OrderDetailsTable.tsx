@@ -82,6 +82,7 @@ import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 import { BumpOrderBadge } from "@/components/Shared/BumpOrderBadge";
 import { SpinWinBadge } from "@/components/Shared/SpinWinBadge";
 import { calculateOrderTableSummary } from "../utils/orderTableSummary";
+import { MAX_ORDER_PAGE_SIZE } from "../utils/chunkedOrders";
 
 interface DataTableProps {
   onVisibleOrdersChange?: (ids: string[]) => void;
@@ -121,7 +122,7 @@ export function OrderDetailsTable({
   const currentLimit = Number(searchParams?.get("limit")) || 10;
   const limitOptions = [
     10, 25, 30, 40, 50, 100, 250, 500, 1000, 2000, 3000, 4000, 5000,
-  ];
+  ].filter((option) => option <= MAX_ORDER_PAGE_SIZE);
   const { query, setQuery } = useOrderQueryStore();
   useEffect(() => {
     if (!shouldUseVirtualized(data.length)) {

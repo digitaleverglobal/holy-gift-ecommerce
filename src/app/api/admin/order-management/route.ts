@@ -1,4 +1,8 @@
-import { parseDetailIds, summarizeOrderFacet } from "@/features/admin/order-management/orders/server/summaryOrders";
+import {
+  parseDetailIds,
+  splitFacetPipeline,
+  summarizeOrderFacet,
+} from "@/features/admin/order-management/orders/server/summaryOrders";
 import { MAX_ORDER_PAGE_SIZE } from "@/features/admin/order-management/orders/utils/chunkedOrders";
 import type { NextRequest } from "next/server";
 import { connectToDatabase } from "@/database/db";
@@ -23,6 +27,7 @@ import {
   buildOrderFilterStages,
   readOrderFilterParams,
   resolveOrderAccessScope,
+  resolveSearchCustomerIds,
 } from "@/features/admin/order-management/orders/server/orderFilterPipeline";
 
 // ⚡ CRITICAL PERFORMANCE INDEXES - Ensure these exist in MongoDB:
@@ -61,6 +66,26 @@ import {
 // ⚡ COURIER HISTORY MOVED TO FRONTEND
 // fetchCourierHistory has been moved to frontend for better API performance
 // See: src/lib/api/courier-history.ts and src/hooks/useCourierHistory.ts
+
+// The orders page gives up on this API after 30s; without a server-side limit
+// MongoDB kept running the abandoned query while a Retry started another, and
+// stacked queries took the (single-node) database down. Stop first.
+const ORDER_QUERY_MAX_TIME_MS = 25_000;
+
+// Runs the count and the page as two queries — see splitFacetPipeline — and
+// returns the `[{ metadata, data }]` shape the $facet used to produce.
+async function runOrderPipeline(pipeline: any[]) {
+  const { countPipeline, dataPipeline } = splitFacetPipeline(pipeline);
+  const [metadata, data] = await Promise.all([
+    OrderModel.aggregate(countPipeline).option({
+      maxTimeMS: ORDER_QUERY_MAX_TIME_MS,
+    }),
+    OrderModel.aggregate(dataPipeline).option({
+      maxTimeMS: ORDER_QUERY_MAX_TIME_MS,
+    }),
+  ]);
+  return [{ metadata, data }];
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -115,8 +140,12 @@ export async function GET(request: NextRequest) {
     // The order table, the status tab counts and the Order Items dialog all
     // build their order selection with buildOrderFilterStages, so a filter
     // added to orderFilterPipeline.ts reaches every one of them at once.
-    const scope = await resolveOrderAccessScope(currentUser);
     const filterParams = readOrderFilterParams(params);
+    const [accessScope, searchCustomerIds] = await Promise.all([
+      resolveOrderAccessScope(currentUser),
+      resolveSearchCustomerIds(filterParams.query),
+    ]);
+    const scope = { ...accessScope, searchCustomerIds };
     const {
       stages: filterStages,
       matchStage,
@@ -545,7 +574,7 @@ export async function GET(request: NextRequest) {
     const aggregationStartedAt = performance.now();
     let aggregationMs = 0;
     try {
-      result = await OrderModel.aggregate(pipeline);
+      result = await runOrderPipeline(pipeline);
       aggregationMs = performance.now() - aggregationStartedAt;
       if (useBatchedItems) {
         let hydrated = false;
@@ -582,7 +611,7 @@ export async function GET(request: NextRequest) {
               : stage,
           );
           const retryStartedAt = performance.now();
-          result = await OrderModel.aggregate(legacyPipeline);
+          result = await runOrderPipeline(legacyPipeline);
           aggregationMs += performance.now() - retryStartedAt;
         }
       }

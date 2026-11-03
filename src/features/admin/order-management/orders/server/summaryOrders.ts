@@ -13,6 +13,27 @@ export function parseDetailIds(value: string | null): string[] | null {
   return [...new Set(ids)];
 }
 
+/**
+ * Splits a `[...filter, { $facet: { metadata, data } }]` pipeline into a count
+ * pipeline and a page pipeline that run as two queries.
+ *
+ * Stages inside `$facet` cannot use indexes, so executing the facet made
+ * MongoDB fetch and sort EVERY matching order just to return one page — on the
+ * "All" tab, the whole collection on every load. Run separately, the page's
+ * `$sort/$skip/$limit` sit directly after the `$match` and walk the
+ * `{ createdAt: -1, _id: -1 }` index, reading only the rows it returns.
+ */
+export function splitFacetPipeline(pipeline: any[]) {
+  const index = pipeline.findIndex((stage) => stage.$facet);
+  if (index === -1) throw new Error("Pipeline has no $facet stage");
+  const prefix = pipeline.slice(0, index);
+  const { metadata, data } = pipeline[index].$facet;
+  return {
+    countPipeline: [...prefix, ...metadata],
+    dataPipeline: [...prefix, ...data],
+  };
+}
+
 /** Removes display-only joins after pagination. Filter joins stay untouched. */
 export function summarizeOrderFacet(stage: any) {
   const deferred = new Set([

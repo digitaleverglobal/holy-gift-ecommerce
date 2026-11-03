@@ -155,6 +155,29 @@ db.orders.createIndex(
 );
 print("✅ Created: idx_status_source_created\n");
 
+// The order table sorts by { createdAt: -1, _id: -1 } (the _id tie-break keeps
+// chunked pages stable). Without _id in the index MongoDB cannot walk the
+// index for that sort and fetches every matching order to sort it in memory.
+// Not declared in orderSchema.ts on purpose: Mongoose autoIndex would build
+// them on app start, under traffic. Run this script at a quiet hour instead.
+db.orders.createIndex(
+  { createdAt: -1, _id: -1 },
+  { name: "idx_created_id_desc" }
+);
+print("✅ Created: idx_created_id_desc");
+
+db.orders.createIndex(
+  { order_status: 1, createdAt: -1, _id: -1 },
+  { name: "idx_status_created_id" }
+);
+print("✅ Created: idx_status_created_id");
+
+db.orders.createIndex(
+  { assigned_to: 1, createdAt: -1, _id: -1 },
+  { name: "idx_assigned_created_id" }
+);
+print("✅ Created: idx_assigned_created_id\n");
+
 // ==========================================
 // RELATED COLLECTIONS
 // ==========================================

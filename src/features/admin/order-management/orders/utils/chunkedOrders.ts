@@ -5,8 +5,13 @@
 // rendered as "No data found"; each chunk stays well inside it.
 export const ORDER_CHUNK_SIZE = 500;
 
-/** Largest page the table offers; the API never returns more per request. */
-export const MAX_ORDER_PAGE_SIZE = 5000;
+/**
+ * Largest page the table offers; the API never returns more per request, and
+ * the orders page redirects larger `limit` values down to it. Was 5000 — every
+ * row of a page is loaded (chunked, but all of it) and re-loaded on refresh,
+ * which was too much for the database.
+ */
+export const MAX_ORDER_PAGE_SIZE = 2000;
 
 /** Rows the current page should contain once every chunk has loaded. */
 export function expectedPageRows(total: number, page: number, limit: number) {

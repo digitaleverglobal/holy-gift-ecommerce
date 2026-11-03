@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { AdminModel } from "@/database/models";
+import { AdminModel, CustomerModel } from "@/database/models";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import {
   ORDER_SOURCE_CHANNEL_PREFIX,
@@ -37,6 +37,12 @@ export interface OrderFilterScope {
    * explicit from/to — the status counts use 30, the order table uses none.
    */
   fallbackCreatedAtDays?: number;
+  /**
+   * Customers matching the search keyword, from resolveSearchCustomerIds.
+   * When set, search matches orders by `customer: { $in }` (indexed) instead
+   * of joining every order to its customer first. Omit to keep the old join.
+   */
+  searchCustomerIds?: mongoose.Types.ObjectId[];
 }
 
 export interface OrderFilterBuild {
@@ -181,6 +187,75 @@ export async function resolveOrderAccessScope(currentUser: {
     allowEmployeeFilter: false,
     restrictToAssignee: hasEveryoneAll ? null : currentUser._id,
   };
+}
+
+/** Upper bound on customers a single search keyword may expand to. */
+export const SEARCH_CUSTOMER_LIMIT = 5000;
+
+function searchKeywords(query: string) {
+  const trimmed = query.trim();
+  // Customers are stored with and without the +880 prefix. Strip it before
+  // escaping: once escaped, a leading "+" is "\+" and the prefix never matched.
+  return {
+    keyword: escapeRegex(trimmed),
+    normalizedKeyword: escapeRegex(trimmed.replace(/^\+?880/, "")),
+  };
+}
+
+/** Customer-document conditions the order search has always matched. */
+export function buildCustomerSearchFilter(query: string) {
+  const { keyword, normalizedKeyword } = searchKeywords(query);
+  return {
+    $or: [
+      { name: { $regex: keyword, $options: "i" } },
+      { phone: { $regex: keyword, $options: "i" } },
+      { phone: { $regex: normalizedKeyword, $options: "i" } },
+      { alternative_phone: { $regex: keyword, $options: "i" } },
+      { alternative_phone: { $regex: normalizedKeyword, $options: "i" } },
+    ],
+  };
+}
+
+/**
+ * Order-level search match given the customers that already matched: the
+ * customer conditions collapse into `customer: { $in }`, the order's own
+ * fields (invoice, address) are matched directly.
+ */
+export function buildOrderSearchMatch(
+  query: string,
+  customerIds: mongoose.Types.ObjectId[],
+) {
+  const { keyword } = searchKeywords(query);
+  const conditions: Record<string, any>[] = [
+    { invoice_id: { $regex: keyword, $options: "i" } },
+    { shipping_address: { $regex: keyword, $options: "i" } },
+  ];
+  if (customerIds.length > 0) {
+    conditions.unshift({ customer: { $in: customerIds } });
+  }
+  return { $or: conditions };
+}
+
+/**
+ * Searches the customers collection once for the keyword. Previously every
+ * matching ORDER was joined to its customer and then regex-filtered, which
+ * scanned and joined the whole order collection per search request.
+ */
+export async function resolveSearchCustomerIds(
+  query: string | undefined,
+): Promise<mongoose.Types.ObjectId[] | undefined> {
+  if (!query?.trim()) return undefined;
+  const customers = await CustomerModel.find(buildCustomerSearchFilter(query))
+    .select("_id")
+    .limit(SEARCH_CUSTOMER_LIMIT)
+    .maxTimeMS(10_000)
+    .lean();
+  if (customers.length === SEARCH_CUSTOMER_LIMIT) {
+    console.warn(
+      `Order search "${query}" matched ${SEARCH_CUSTOMER_LIMIT}+ customers; results are limited to those`,
+    );
+  }
+  return customers.map((customer) => customer._id as mongoose.Types.ObjectId);
 }
 
 /**
@@ -411,8 +486,21 @@ export function buildOrderFilterStages(
     stages.push({ $match: matchStage });
   }
 
-  // Search and customer level both read the customer document
-  const customerHydrated = Boolean(params.query || params.customerLevel);
+  // Search with pre-resolved customers needs no join at all
+  const searchByCustomerIds = Boolean(
+    params.query && scope.searchCustomerIds,
+  );
+  if (searchByCustomerIds) {
+    // Adjacent to the field $match, so MongoDB merges the two into one
+    stages.push({
+      $match: buildOrderSearchMatch(params.query, scope.searchCustomerIds!),
+    });
+  }
+
+  // Legacy search and customer level both read the customer document
+  const customerHydrated = Boolean(
+    (params.query && !searchByCustomerIds) || params.customerLevel,
+  );
 
   if (customerHydrated) {
     stages.push(
@@ -439,10 +527,8 @@ export function buildOrderFilterStages(
     );
   }
 
-  if (params.query) {
-    const keyword = escapeRegex(params.query.trim());
-    // Customers are stored with and without the +880 prefix
-    const normalizedKeyword = keyword.replace(/^\+?880/, "");
+  if (params.query && !searchByCustomerIds) {
+    const { keyword, normalizedKeyword } = searchKeywords(params.query);
 
     stages.push({
       $match: {
