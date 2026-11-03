@@ -13,11 +13,27 @@ function queueRedisUrl() {
   return value;
 }
 
-export function redisNamespace() {
-  // REDIS_URL is the single source of environment isolation. The web process
-  // and standalone worker must never derive different queue prefixes from
-  // NODE_ENV because Next.js forces its own value in development.
-  return "holy-gift";
+const DEFAULT_REDIS_NAMESPACE = "holy-gift";
+
+/**
+ * Prefix for every Redis key, BullMQ queue and pub/sub channel of this site.
+ * Set REDIS_NAMESPACE in the server env file when two sites share one Redis.
+ * The web process and the standalone worker read the same env files, so they
+ * agree; never derive it from NODE_ENV (Next.js forces its own value in dev).
+ *
+ * Changing it on a running site orphans queued jobs under the old prefix:
+ * drain the queues first (queue depth 0).
+ */
+export function redisNamespace(
+  value: string | undefined = process.env.REDIS_NAMESPACE,
+) {
+  const namespace = value?.trim() || DEFAULT_REDIS_NAMESPACE;
+  if (!/^[a-z0-9][a-z0-9_-]*$/i.test(namespace)) {
+    throw new Error(
+      `REDIS_NAMESPACE "${namespace}" may only contain letters, digits, "-" and "_"`,
+    );
+  }
+  return namespace;
 }
 
 function options(
