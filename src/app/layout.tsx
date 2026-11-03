@@ -8,6 +8,7 @@ import { PermissionInitializer } from "@/components/PermissionInitializer";
 import { FacebookTrackingInitializer } from "@/components/FacebookTrackingInitializer";
 import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { getSiteSettings } from "@/lib/site-settings/server";
 
 // Force dynamic rendering for root layout since it uses cookies
 export const dynamic = "force-dynamic";
@@ -27,11 +28,12 @@ export async function generateMetadata(): Promise<Metadata> {
         ? siteConfigResponse.data.site_config
         : null;
 
+    const siteName =
+      siteConfig?.site_name || (await getSiteSettings()).siteName;
+
     return {
-      title: siteConfig?.site_name || "Holy Gift",
-      description: `${
-        siteConfig?.site_name || "Holy Gift"
-      } - Your One-Stop Shop for All Your Needs`,
+      title: siteName,
+      description: `${siteName} - Your One-Stop Shop for All Your Needs`,
       icons: {
         icon: siteConfig?.favicon ? getFullUrl(siteConfig.favicon) : "/favicon.ico",
         shortcut: siteConfig?.favicon ? getFullUrl(siteConfig.favicon) : "/favicon.ico",
@@ -40,9 +42,11 @@ export async function generateMetadata(): Promise<Metadata> {
     };
   } catch (error) {
     console.error("Error generating metadata:", error);
+    // Reads the database directly and never throws
+    const { siteName } = await getSiteSettings();
     return {
-      title: "Holy Gift",
-      description: "Holy Gift - Your One-Stop Shop for All Your Needs",
+      title: siteName,
+      description: `${siteName} - Your One-Stop Shop for All Your Needs`,
     };
   }
 }

@@ -2,6 +2,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BrandProductsPage } from "@/features/client/brands/components/BrandProductsPage";
+import { getSiteSettings } from "@/lib/site-settings/server";
 
 // Lightweight skeleton while products stream
 function ProductsSkeleton() {
@@ -158,7 +159,7 @@ export async function generateMetadata({
       return { title: "Brand Not Found" };
     }
     return {
-      title: `${brand.title} - Products | Holy Gift`,
+      title: `${brand.title} - Products | ${(await getSiteSettings()).siteName}`,
       description: brand.description || `Shop products from ${brand.title}`,
     };
   } catch {

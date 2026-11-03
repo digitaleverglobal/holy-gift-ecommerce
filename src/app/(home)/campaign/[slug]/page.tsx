@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getCampaignBySlug } from "@/features/admin/campaigns/lib/api/getCampaignsServer";
 import { ProductLanding } from "@/features/client/product/components/ProductLanding";
 import { getProductBySlug } from "@/features/admin/products/lib/api/productService";
+import { getSiteSettings } from "@/lib/site-settings/server";
 
 // Force dynamic rendering
 export const dynamic = "force-dynamic";
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: CampaignPageProps) {
   const title = stripHtml(rawTitle).trim() || "Campaign";
 
   return {
-    title: `${title} - HolyGift Campaign`,
+    title: `${title} - ${(await getSiteSettings()).siteName} Campaign`,
     description: `Special campaign: ${title}`,
   };
 }

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getProductCampaignServer } from "@/lib/api/getProductCampaignServer";
 import { ProductLanding } from "@/features/client/product/components/ProductLanding";
 import { RelatedProducts } from "@/features/client/product/components/RelatedProducts";
+import { getSiteSettings } from "@/lib/site-settings/server";
 
 interface ProductPageProps {
   params: Promise<{
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: ProductPageProps) {
   }
 
   return {
-    title: `${product.title} - HolyGift`,
+    title: `${product.title} - ${(await getSiteSettings()).siteName}`,
     description: product.short_description || product.long_description || "",
   };
 }

@@ -2,6 +2,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CategoryProductsPage } from "@/features/client/category/components/CategoryProductsPage";
+import { getSiteSettings } from "@/lib/site-settings/server";
 
 // Lightweight skeleton while products stream
 function ProductsSkeleton() {
@@ -166,7 +167,7 @@ export async function generateMetadata({
     );
     if (!category) return { title: "Category Not Found" };
     return {
-      title: `${category.title} - Holy Gift Ecommerce`,
+      title: `${category.title} - ${(await getSiteSettings()).siteName} Ecommerce`,
       description:
         category.short_description ||
         category.description ||

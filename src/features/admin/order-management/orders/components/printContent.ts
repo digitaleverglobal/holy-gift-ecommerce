@@ -205,7 +205,7 @@ export const printContent = (selectedRows: OrderDetailsProps[]) => {
           </table>
 
           <div class="print-footer">
-            <p>Generated from HolyGift Order Management System</p>
+            <p>Generated from Order Management System</p>
             <p>Total Selected Records: ${selectedRows.length}</p>
           </div>
 

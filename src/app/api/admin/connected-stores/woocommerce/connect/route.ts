@@ -10,6 +10,7 @@ import { sha256 } from "@/integrations/core/hash";
 import { getPublicIntegrationOrigin } from "@/integrations/core/publicIntegrationOrigin";
 import { assertSafePublicStoreUrl } from "@/integrations/woocommerce/safeStoreUrl";
 import { invalidateConnectedStoresCache } from "@/features/admin/integrations/storeCache";
+import { getSiteSettings } from "@/lib/site-settings/server";
 
 const inputSchema = z.object({
   reconnect_store_id: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
@@ -97,7 +98,13 @@ export async function POST(request: Request) {
     });
 
     const authorizeUrl = new URL("/wc-auth/v1/authorize", normalizedUrl);
-    authorizeUrl.searchParams.set("app_name", "Holy Gift Commerce");
+    // Shown to the store owner on WooCommerce's approval screen. (Webhook
+    // names keep their fixed "Holy Gift Commerce:" prefix: it is how
+    // existing webhooks are found again, not a display name.)
+    authorizeUrl.searchParams.set(
+      "app_name",
+      `${(await getSiteSettings()).siteName} Commerce`,
+    );
     authorizeUrl.searchParams.set("scope", "read_write");
     authorizeUrl.searchParams.set("user_id", connectionToken);
     authorizeUrl.searchParams.set(
