@@ -1,50 +1,44 @@
 name: Deploy
 
-# Push to main -> deploy to production. The `production` environment can
-# require an approval click (repo Settings -> Environments -> production ->
-# Required reviewers). Also runnable by hand from the Actions tab.
+# Push to main -> deploy Holy Gift, then Kafela with the same commit.
+# Kafela only deploys after Holy Gift succeeded, so a bad commit stops at the
+# first site. Kafela is skipped until the repo variable KAFELA_DEPLOY is
+# "true" (Settings -> Secrets and variables -> Actions -> Variables).
+# Also runnable by hand from the Actions tab, for both sites or just one.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      site:
+        description: Which site to deploy
+        type: choice
+        options: [both, holygift, kafela]
+        default: both
 
-# One deploy per server at a time; a newer push waits instead of interleaving
+# One deploy at a time; a newer push waits instead of interleaving
 concurrency:
   group: deploy-production
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    environment: production
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
+  holygift:
+    name: Holy Gift
+    if: inputs.site != 'kafela'
+    uses: ./.github/workflows/deploy-site.yml
+    with:
+      environment: production
+    secrets: inherit
 
-      - name: Deploy over SSH
-        env:
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          SSH_TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
-          APP_DIR: ${{ vars.APP_DIR }}
-          PM2_APPS: ${{ vars.PM2_APPS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          # The secret may hold the key file as-is, or as one base64 line
-          # (`base64 -w0 key`), which survives copying from a terminal intact.
-          # Terminal copies of the plain key gain CRs and trailing spaces.
-          if printf '%s' "$SSH_KEY" | grep -q -- '-----BEGIN'; then
-            printf '%s\n' "$SSH_KEY" | tr -d '\r' | sed 's/[[:space:]]*$//' > ~/.ssh/deploy_key
-          else
-            printf '%s' "$SSH_KEY" | tr -d '\r\n\t ' | base64 -d > ~/.ssh/deploy_key
-          fi
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null || {
-            echo "::error::DEPLOY_SSH_KEY is not a valid private key. Re-copy it (see the base64 option above)."
-            exit 1
-          }
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          # The script comes from this commit's checkout, not the server's copy
-          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "$SSH_TARGET" \
-            "APP_DIR='$APP_DIR' PM2_APPS='$PM2_APPS' bash -s -- '$GITHUB_SHA'" \
-            < scripts/deploy.sh
+  kafela:
+    name: Kafela
+    needs: holygift
+    # always() so a by-hand Kafela-only run still starts when Holy Gift was skipped
+    if: >-
+      always() && vars.KAFELA_DEPLOY == 'true' &&
+      (needs.holygift.result == 'success' ||
+       (needs.holygift.result == 'skipped' && inputs.site == 'kafela'))
+    uses: ./.github/workflows/deploy-site.yml
+    with:
+      environment: kafela
+    secrets: inherit

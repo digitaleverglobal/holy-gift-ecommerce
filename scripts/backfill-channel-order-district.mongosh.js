@@ -14,7 +14,7 @@
 //
 // How to run: open the database in MongoDB Compass, open the mongosh tab
 // (">_MONGOSH" at the bottom), make sure it is on the right database
-// (`use holy-gift`), paste this whole file and press Enter.
+// (`use <database name>`), paste this whole file and press Enter.
 // Run it once with DRY_RUN = true and check the summary, then set it to false.
 
 const DRY_RUN = true;
