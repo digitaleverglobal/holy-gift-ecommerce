@@ -5,11 +5,13 @@
 # the copy on the server, because this script updates the checkout it would be
 # read from.
 #
-# Steps: update the checkout to one exact commit, install, build into
-# .next-build (NOT the live .next), check the build, swap it in, restart PM2,
-# check the site. The live site keeps running its current build until the swap,
-# so a failed install/build never touches it. If the site is unhealthy after
-# the restart, the previous build (.next-prev) and commit are put back.
+# Steps: update the checkout to one exact commit, install, save a copy of the
+# live build (.next-prev), build in place, restart PM2, check the site. If the
+# build fails or the site is unhealthy after the restart, the saved build and
+# the previous commit are put back and PM2 is restarted on them.
+#
+# Builds run in place in .next: Next.js writes its build folder name into the
+# compiled pages, so a build made in another folder cannot be renamed to .next.
 #
 # Required env: APP_DIR, PM2_APPS ("web-name worker-name")
 # Optional env: HEALTH_URL (default http://127.0.0.1:3000/api/health)
@@ -25,17 +27,26 @@ SHA="${1:?usage: deploy.sh <commit-sha>}"
 : "${PM2_APPS:?PM2_APPS is not set}"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3000/api/health}"
 HOME_URL="${HOME_URL:-http://127.0.0.1:3000/}"
-BUILD_DIR=.next-build
 PREV_DIR=.next-prev
 
 log() { printf '\n==> %s\n' "$*"; }
 
 # Where a failure leaves things, so the ERR trap knows what to undo:
 #   start   - nothing changed yet
-#   source  - checkout/node_modules updated, live site still on its old build
-#   swapped - new build is live
+#   source  - checkout/node_modules updated, .next untouched
+#   build   - .next being rebuilt (live site may misbehave until restored)
+#   live    - new build running
 STAGE=start
 PREV_SHA=""
+
+restore_build() {
+  log "Restoring the previous build from $PREV_DIR"
+  rm -rf .next-failed
+  [ -d .next ] && mv .next .next-failed
+  mv "$PREV_DIR" .next
+  # Keep the build cache for the next attempt
+  [ -d .next-failed/cache ] && mv .next-failed/cache .next/cache
+}
 
 restore_source() {
   log "Restoring code to $PREV_SHA"
@@ -50,15 +61,11 @@ on_error() {
   echo "DEPLOY FAILED at line $line (stage: $STAGE)" >&2
   case "$STAGE" in
     source)
-      rm -rf "$BUILD_DIR"
       restore_source
-      echo "Live site was not touched; it is still running the previous build." >&2
+      echo "The live build was not touched." >&2
       ;;
-    swapped)
-      echo "Rolling back to the previous build" >&2
-      rm -rf .next-failed
-      mv .next .next-failed
-      mv "$PREV_DIR" .next
+    build|live)
+      restore_build
       restore_source
       # shellcheck disable=SC2086
       pm2 restart $PM2_APPS --update-env
@@ -100,35 +107,23 @@ git merge --ff-only --quiet "$SHA"
 log "Installing dependencies"
 pnpm install --frozen-lockfile
 
-log "Building into $BUILD_DIR (the live site keeps running .next)"
-rm -rf "$BUILD_DIR"
-# Reuse the build cache so the side-folder build is not a cold build
-if [ -d .next/cache ]; then
-  mkdir -p "$BUILD_DIR"
-  cp -a .next/cache "$BUILD_DIR/cache"
+if [ -f .next/BUILD_ID ]; then
+  log "Saving the live build to $PREV_DIR (without the build cache)"
+  rm -rf "$PREV_DIR" .next-failed .next-build
+  mkdir "$PREV_DIR"
+  tar -C .next --exclude=./cache -cf - . | tar -C "$PREV_DIR" -xf -
+  STAGE=build
+else
+  # Nothing to roll back to; a failed build leaves the code restored only
+  log "No existing build in .next; skipping the backup"
 fi
+
+log "Building"
 # 3 GB heap leaves room for the running site on the same machine
-NEXT_DIST_DIR="$BUILD_DIR" NODE_OPTIONS="--max-old-space-size=3072" pnpm build
-
-[ -f "$BUILD_DIR/BUILD_ID" ] || { echo "Build produced no $BUILD_DIR/BUILD_ID" >&2; false; }
-# The build is renamed to .next below; files the server reads at runtime must
-# not have the side-folder name baked in. (Trace and standalone-only files
-# are expected to mention it and are not used by `next start`.)
-BAKED=$(grep -rlF "$BUILD_DIR" "$BUILD_DIR" --include='*.js' --include='*.json' \
-  --exclude='*.nft.json' --exclude='required-server-files.json' \
-  --exclude-dir=cache 2>/dev/null | head -5 || true)
-if [ -n "$BAKED" ]; then
-  echo "Build output refers to $BUILD_DIR and cannot be renamed to .next:" >&2
-  echo "$BAKED" >&2
-  false
-fi
-echo "$SHA" > "$BUILD_DIR/DEPLOYED_SHA"
-
-log "Swapping in the new build"
-rm -rf "$PREV_DIR" .next-failed
-[ -d .next ] && mv .next "$PREV_DIR"
-mv "$BUILD_DIR" .next
-STAGE=swapped
+NODE_OPTIONS="--max-old-space-size=3072" pnpm build
+[ -f .next/BUILD_ID ] || { echo "Build produced no .next/BUILD_ID" >&2; false; }
+echo "$SHA" > .next/DEPLOYED_SHA
+[ "$STAGE" = build ] && STAGE=live
 
 log "Restarting: $PM2_APPS"
 # shellcheck disable=SC2086

@@ -15,9 +15,9 @@
 
 # next.js
 /.next/
-# scripts/deploy.sh: build in progress / previous release kept for rollback
-/.next-build/
+# scripts/deploy.sh: previous build kept for rollback / failed build kept for inspection
 /.next-prev/
+/.next-failed/
 /out/
 
 # production
