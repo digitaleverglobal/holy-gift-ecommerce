@@ -291,10 +291,12 @@ export class SteadfastService {
       } catch (error: any) {
         lastError = error;
 
-        // Don't retry on auth errors or validation errors
+        // Don't retry on auth/validation errors, or "not found" (another
+        // account may own the consignment; retrying cannot change the answer)
         if (
           error.response?.status === 401 ||
           error.response?.status === 400 ||
+          error.response?.status === 404 ||
           error.response?.status === 422
         ) {
           throw error;
@@ -323,9 +325,13 @@ export class SteadfastService {
    * Steadfast webhook delivers (pending, delivered, returned, ...).
    */
   async checkStatus(consignmentId: number | string): Promise<SteadfastStatusResponse> {
+    // Documented status API: GET /status_by_cid/{id} →
+    // { "status": 200, "delivery_status": "delivered" }. (`/get_status/data/`
+    // answered 404 for every consignment.) The HTTP-style `status` is not the
+    // parcel status; `delivery_status` is, and it uses the webhook's values.
     const response = await this.retryWithBackoff(async () =>
-      axios.get<SteadfastStatusResponse>(
-        `${SteadfastService.BASE_URL}/get_status/data/${consignmentId}`,
+      axios.get<{ status?: number; delivery_status?: string; message?: string }>(
+        `${SteadfastService.BASE_URL}/status_by_cid/${consignmentId}`,
         {
           headers: this.getAuthHeaders(),
           timeout: 30000,
@@ -333,12 +339,14 @@ export class SteadfastService {
         }
       )
     );
-    if (!response.data?.status) {
+    const deliveryStatus = response.data?.delivery_status;
+    if (!deliveryStatus) {
       throw new Error(
-        response.data?.message || "Steadfast did not return a status"
+        response.data?.message || "Steadfast did not return a delivery status"
       );
     }
-    return response.data;
+    // No event time or charge in this response; the sync falls back to now
+    return { status: deliveryStatus, message: response.data?.message };
   }
 
   /**
