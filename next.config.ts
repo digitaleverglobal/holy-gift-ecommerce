@@ -2,10 +2,6 @@ import type { NextConfig } from "next";
 
 // /** @type {import('next').NextConfig} */
 const nextConfig: NextConfig = {
-  // scripts/deploy.sh builds into a side folder (NEXT_DIST_DIR=.next-build)
-  // and swaps it in for .next only after the build succeeded, so a failed
-  // build never touches the live site. `next start` / `next dev` use .next.
-  distDir: process.env.NEXT_DIST_DIR || ".next",
   experimental: {
     // example — check Next.js docs for the exact option name for your version
     serverActions: {
