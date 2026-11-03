@@ -178,6 +178,14 @@ db.orders.createIndex(
 );
 print("✅ Created: idx_assigned_created_id\n");
 
+// Every Steadfast webhook and courier sync looks orders up by consignment ID;
+// without this each one scans the whole orders collection.
+db.orders.createIndex(
+  { steadfast_consignment_id: 1 },
+  { name: "idx_steadfast_consignment", sparse: true }
+);
+print("✅ Created: idx_steadfast_consignment\n");
+
 // ==========================================
 // RELATED COLLECTIONS
 // ==========================================

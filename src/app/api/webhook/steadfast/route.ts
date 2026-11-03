@@ -122,10 +122,16 @@ export async function POST(request: NextRequest) {
       invoice: payload.invoice,
     });
 
-    // Find order
+    // Find order. Bulk "Send to Steadfast" books orders under a generated
+    // invoice (SteadfastService.generateInvoiceId), stored in
+    // steadfast_invoice_id; single sends use our own invoice_id. Matching
+    // only invoice_id dropped every webhook for bulk-sent orders (404).
     const order = await OrderModel.findOne({
       steadfast_consignment_id: payload.consignment_id,
-      invoice_id: payload.invoice,
+      $or: [
+        { invoice_id: payload.invoice },
+        { steadfast_invoice_id: payload.invoice },
+      ],
     });
 
     if (!order) {
