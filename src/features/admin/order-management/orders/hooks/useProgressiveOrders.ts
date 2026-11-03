@@ -150,12 +150,16 @@ export function useProgressiveOrders(
     );
   }, []);
   const ensureCompleteOrders = useCallback(
-    async (selection: OrderDetailsProps[]) => {
+    async (
+      selection: OrderDetailsProps[],
+      onProgress?: (loaded: number, total: number) => void,
+    ) => {
       // Fresh detail reads for every selected order, including offscreen ones.
       const signal = lifetime.current.signal;
       const complete = await loadOrderDetails(
         selection.map((row) => row._id),
         signal,
+        onProgress,
       );
       signal.throwIfAborted();
       return complete;

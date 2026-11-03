@@ -150,6 +150,15 @@ const buildQueryString = (query: any) => {
   return params.toString();
 };
 
+/** Same params regardless of order, e.g. "a=1&b=2" and "?b=2&a=1". */
+const sameParams = (a: string, b: string) => {
+  const left = new URLSearchParams(a);
+  const right = new URLSearchParams(b);
+  left.sort();
+  right.sort();
+  return left.toString() === right.toString();
+};
+
 const FilterComponent = ({
   employee,
   allProductOptions,
@@ -157,6 +166,7 @@ const FilterComponent = ({
   allOrderSources,
   data,
   queryString,
+  startNavigation = (navigate) => navigate(),
 }: {
   employee: IOrderSelectorProps[];
   allProductOptions: IOrderSelectorProps[];
@@ -164,6 +174,8 @@ const FilterComponent = ({
   allOrderSources: IOrderSelectorProps[];
   data: OrderDetailsProps[];
   queryString?: any;
+  /** Runs the URL update in the page's transition (see OrderPage). */
+  startNavigation?: React.TransitionStartFunction;
 }) => {
   const { query, setQuery, initializeQuery } = useOrderQueryStore();
   const router = useRouter();
@@ -257,9 +269,12 @@ const FilterComponent = ({
     if (isInitializing) return;
 
     const str = buildQueryString(query);
+    // Re-syncing the store from the URL also lands here; replacing with the
+    // same params would only re-render the page on the server again.
+    if (sameParams(str, window.location.search)) return;
     // Use replace to update URL without reload and without adding to history on every change
-    router.replace(`?${str}`, { scroll: false });
-  }, [query, router, isInitializing]);
+    startNavigation(() => router.replace(`?${str}`, { scroll: false }));
+  }, [query, router, isInitializing, startNavigation]);
 
   // Update available thanas when district changes
   useEffect(() => {

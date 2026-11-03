@@ -9,7 +9,7 @@ import { IInvoiceSettings } from "@/features/admin/invoice/types/invoice.types";
 import FilterComponent from "./FilterComponent";
 import { OrderDetailsTable } from "./OrderDetailsTable";
 import OrderStatusButtons from "./OrderStatusButtons";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useProgressiveOrders } from "../hooks/useProgressiveOrders";
 import { useChunkedOrders } from "../hooks/useChunkedOrders";
@@ -49,6 +49,11 @@ const OrderPage = ({
 }) => {
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
+  // Tab, filter, search and page changes are URL navigations that re-render
+  // the page on the server. Running them in this transition keeps
+  // `isNavigating` true until the new orders arrive, so the table can show
+  // that data is coming instead of sitting on the old rows.
+  const [isNavigating, startNavigation] = useTransition();
   const chunks = useChunkedOrders({
     initial: data,
     total,
@@ -76,6 +81,7 @@ const OrderPage = ({
         allOrderSources={allOrderSources}
         data={data}
         queryString={queryString}
+        startNavigation={startNavigation}
       />
       <OrderStatusButtons orderStatusCount={orderStatusCount} />
       {chunks.loading && (
@@ -145,6 +151,8 @@ const OrderPage = ({
           onVisibleOrdersChange={progressive.onVisibleOrdersChange}
           ensureCompleteOrders={progressive.ensureCompleteOrders}
           selectAllDisabled={!chunks.complete}
+          isNavigating={isNavigating}
+          startNavigation={startNavigation}
         />
       )}
     </div>

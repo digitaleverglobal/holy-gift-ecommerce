@@ -1,14 +1,17 @@
 import { ValidationError } from "@/lib/errors/custom-errors";
+import { MAX_DETAIL_IDS } from "../utils/chunkedOrders";
 
 export function parseDetailIds(value: string | null): string[] | null {
   if (value === null) return null;
   const ids = value.split(",");
   if (
     !ids.length ||
-    ids.length > 20 ||
+    ids.length > MAX_DETAIL_IDS ||
     ids.some((id) => !/^[a-f\d]{24}$/i.test(id))
   ) {
-    throw new ValidationError("Provide between 1 and 20 valid order IDs");
+    throw new ValidationError(
+      `Provide between 1 and ${MAX_DETAIL_IDS} valid order IDs`,
+    );
   }
   return [...new Set(ids)];
 }
