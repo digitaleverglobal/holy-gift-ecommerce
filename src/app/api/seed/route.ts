@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
+import { isSeedAllowed } from "@/lib/security/seedGuard";
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
 import SmsTemplateModel from "@/features/admin/sms/schema/SmsTemplateSchema";
 import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSelectionSchema";
@@ -20,6 +21,12 @@ import deliveryChargesSeedData from "@/data/delivery-charges-seed.json";
 
 export async function POST() {
   try {
+    if (!(await isSeedAllowed())) {
+      return NextResponse.json(
+        { success: false, message: "Unauthorized" },
+        { status: 401 },
+      );
+    }
     await connectToDatabase();
 
     const results = {
@@ -166,11 +173,11 @@ export async function POST() {
       results,
     });
   } catch (error: any) {
+    console.error("[seed] Failed to seed database:", error);
     return NextResponse.json(
       {
         success: false,
         message: "Failed to seed database",
-        error: error.message,
       },
       { status: 500 },
     );
