@@ -495,7 +495,7 @@ const PrintOrders = () => {
           </table>
 
           <div class="print-footer">
-            <p>Generated from HolyGift Order Management System</p>
+            <p>Generated from Order Management System</p>
             <p>Printed on ${new Date().toLocaleString()} | Report ID: ${Date.now()}</p>
           </div>
 

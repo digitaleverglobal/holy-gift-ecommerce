@@ -1,3 +1,4 @@
+import { getSiteSettings } from "@/lib/site-settings/server";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -5,7 +6,8 @@ import { Card, CardContent } from "@/components/ui/card";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const { siteName, supportEmail } = await getSiteSettings();
   return (
     <div className="min-h-screen">
       <main className="py-8">
@@ -116,13 +118,13 @@ export default function PrivacyPage() {
                 </p>
                 <div className="bg-muted p-4 rounded-lg">
                   <p>
-                    <strong>Email:</strong> privacy@HolyGift.com
+                    <strong>Email:</strong> {supportEmail}
                   </p>
                   <p>
                     <strong>Phone:</strong> +880 1234-567890
                   </p>
                   <p>
-                    <strong>Address:</strong> HolyGift, Dhaka, Bangladesh
+                    <strong>Address:</strong> {siteName}, Dhaka, Bangladesh
                   </p>
                 </div>
               </CardContent>

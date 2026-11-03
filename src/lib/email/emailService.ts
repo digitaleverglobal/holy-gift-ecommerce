@@ -18,6 +18,18 @@
 import nodemailer from "nodemailer";
 import { connectToDatabase } from "@/database/db";
 import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
+import { getSiteSettings } from "@/lib/site-settings/server";
+
+/**
+ * Sender name when neither the SMTP settings nor the env name one:
+ * "<Site Name> Ecommerce" ("Holy Gift Ecommerce" on Holy Gift, as before).
+ */
+async function defaultFromName(): Promise<string> {
+  return (
+    process.env.NEXT_PUBLIC_APP_NAME ||
+    `${(await getSiteSettings()).siteName} Ecommerce`
+  );
+}
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -138,7 +150,7 @@ async function getTransporter(): Promise<nodemailer.Transporter | null> {
     smtpUser = process.env.SMTP_USER;
     smtpPassword = process.env.SMTP_PASSWORD;
     fromEmail = process.env.SMTP_FROM || process.env.SMTP_USER;
-    fromName = process.env.SMTP_FROM_NAME || process.env.NEXT_PUBLIC_APP_NAME || "Holy Gift Ecommerce";
+    fromName = process.env.SMTP_FROM_NAME || (await defaultFromName());
     console.log(`[Email Service] No database config found, using environment variables`);
   }
 
@@ -178,14 +190,14 @@ async function getTransporter(): Promise<nodemailer.Transporter | null> {
 /**
  * Get the default from email address
  */
-function getFromEmail(): string {
+function getFromEmail(defaultName: string): string {
   if (cachedConfig && cachedConfig.from_email) {
-    const fromName = cachedConfig.from_name || process.env.NEXT_PUBLIC_APP_NAME || "Holy Gift Ecommerce";
+    const fromName = cachedConfig.from_name || defaultName;
     return `${fromName} <${cachedConfig.from_email}>`;
   }
 
   const customFrom = process.env.SMTP_FROM;
-  const fromName = process.env.SMTP_FROM_NAME || process.env.NEXT_PUBLIC_APP_NAME || "Holy Gift Ecommerce";
+  const fromName = process.env.SMTP_FROM_NAME || defaultName;
 
   if (customFrom) {
     return `${fromName} <${customFrom}>`;
@@ -231,7 +243,7 @@ ${options.html ? `HTML Length: ${options.html.length} chars` : ""}
 
     // Send actual email
     const info = await transporter.sendMail({
-      from: options.from || getFromEmail(),
+      from: options.from || getFromEmail(await defaultFromName()),
       to: options.to,
       cc: options.cc,
       bcc: options.bcc,
@@ -305,12 +317,13 @@ export async function verifyEmailConfig(to: string): Promise<EmailResult> {
     console.log("[Email Service] SMTP connection verified successfully");
 
     // Send a test email
+    const appName = await defaultFromName();
     const testHtml = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #10b981;">Email Configuration Test</h2>
         <p>This is a test email to verify your SMTP configuration is working correctly.</p>
         <div style="background: #f3f4f6; padding: 16px; border-radius: 8px; margin: 16px 0;">
-          <p><strong>Application:</strong> ${process.env.NEXT_PUBLIC_APP_NAME || "Holy Gift Ecommerce"}</p>
+          <p><strong>Application:</strong> ${appName}</p>
           <p><strong>Environment:</strong> ${process.env.NODE_ENV || "development"}</p>
           <p><strong>Timestamp:</strong> ${new Date().toISOString()}</p>
         </div>
@@ -320,7 +333,7 @@ export async function verifyEmailConfig(to: string): Promise<EmailResult> {
 
     return await sendEmail({
       to,
-      subject: "Email Configuration Test - Holy Gift Ecommerce",
+      subject: `Email Configuration Test - ${appName}`,
       html: testHtml,
       text: "This is a test email to verify your SMTP configuration is working correctly.",
     });

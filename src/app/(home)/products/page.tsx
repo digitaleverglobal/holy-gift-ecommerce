@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { SearchResults } from "@/features/client/product/components/SearchResults";
+import { getSiteSettings } from "@/lib/site-settings/server";
 
 // Loading skeleton for search results
 function SearchResultsSkeleton() {
@@ -54,9 +55,10 @@ export default function ProductsPage() {
   );
 }
 
-export function generateMetadata() {
+export async function generateMetadata() {
+  const { siteName } = await getSiteSettings();
   return {
-    title: "Products - Holy Gift Ecommerce",
+    title: `Products - ${siteName} Ecommerce`,
     description:
       "Browse our collection of premium products. Find electronics, fashion, home decor and more.",
   };
