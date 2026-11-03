@@ -1,6 +1,7 @@
 import { IPrintInvoiceData } from "../lib/invoiceUtils";
 import { getCourierBarcodeInfo } from "../lib/courierBarcode";
 import { IInvoiceSettings } from "../types/invoice.types";
+import { siteDisplayAddress } from "@/config/site";
 
 // Helper function to format date
 const formatDate = (dateString: string): string => {
@@ -93,7 +94,7 @@ export const generateStyle1InvoiceHTML = (
   <div class="invoice-header">
     <div class="company-info">
       <h1>${settings.header_text}</h1>
-      <p>www.holygift.com.bd</p>
+      <p>${siteDisplayAddress()}</p>
       <p><strong>Phone:</strong> ${
         data.siteConfig?.customer_support_number || "+880 17 195 50005"
       }</p>
