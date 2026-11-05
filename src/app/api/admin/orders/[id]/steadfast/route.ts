@@ -198,6 +198,7 @@ export async function POST(
       // Update order with Steadfast consignment details
       await OrderModel.findByIdAndUpdate(orderId, {
         steadfast_consignment_id: response.consignment.consignment_id,
+        steadfast_invoice_id: steadfastOrderData.invoice, // The generated invoice Steadfast echoes in webhooks
         steadfast_tracking_code: response.consignment.tracking_code,
         steadfast_status: response.consignment.status,
         steadfast_sent_at: new Date(),

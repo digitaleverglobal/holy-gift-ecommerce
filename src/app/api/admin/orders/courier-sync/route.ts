@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
 
     const parts: string[] = [];
     if (updated) parts.push(`${updated} updated`);
-    if (skipped) parts.push(`${skipped} already up to date`);
+    if (skipped) parts.push(`${skipped} not moved`);
     if (failed) parts.push(`${failed} failed`);
 
     return NextResponse.json(

@@ -113,6 +113,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
           is_active: z.boolean().default(true),
           api_key: z.string().min(1, "API key is required for Steadfast"),
           secret_key: z.string().min(1, "Secret key is required for Steadfast"),
+          auth_token: z.string().trim().optional(),
         });
         validatedData = steadfastSchema.parse(body);
         break;
