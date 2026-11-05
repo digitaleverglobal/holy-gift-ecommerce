@@ -44,7 +44,22 @@ interface StoredCredentials {
   username?: string;
   email?: string;
   phone?: string;
+  // Steadfast: which secrets are saved (the values are never sent back)
+  hasApiKey?: boolean;
+  hasSecretKey?: boolean;
+  hasAuthToken?: boolean;
+  hasPassword?: boolean;
 }
+
+// Masked inputs; left blank on edit to keep the saved value
+const SECRET_FIELDS = ["password", "apiKey", "secretKey", "authToken"];
+
+const savedFlag: Record<string, keyof StoredCredentials> = {
+  password: "hasPassword",
+  apiKey: "hasApiKey",
+  secretKey: "hasSecretKey",
+  authToken: "hasAuthToken",
+};
 
 const formSchemas: Record<CourierType, z.ZodObject<any>> = {
   pathao: z.object({
@@ -52,7 +67,10 @@ const formSchemas: Record<CourierType, z.ZodObject<any>> = {
     password: z.string().optional(),
   }),
   steadfast: z.object({
-    email: z.string().email("Valid email is required"),
+    apiKey: z.string().optional(),
+    secretKey: z.string().optional(),
+    authToken: z.string().optional(),
+    email: z.union([z.literal(""), z.string().email("Valid email is required")]),
     password: z.string().optional(),
   }),
   redx: z.object({
@@ -73,8 +91,11 @@ const fieldLabels: Record<CourierType, Record<string, string>> = {
     password: "Password",
   },
   steadfast: {
-    email: "Email Address",
-    password: "Password",
+    apiKey: "API Key",
+    secretKey: "Secret Key",
+    authToken: "Auth Token (optional)",
+    email: "Login Email (optional)",
+    password: "Login Password (optional)",
   },
   redx: {
     phone: "Phone Number (with 880)",
@@ -92,8 +113,11 @@ const fieldDescriptions: Record<CourierType, Record<string, string>> = {
     password: "Enter your Pathao merchant account password",
   },
   steadfast: {
-    email: "Enter your Steadfast account email address",
-    password: "Enter your Steadfast account password",
+    apiKey: "From your Steadfast merchant panel (API settings)",
+    secretKey: "From your Steadfast merchant panel (API settings)",
+    authToken: "Saved for reference; the fraud check only needs the API key and secret key",
+    email: "Only used if the API keys are not set",
+    password: "Only used if the API keys are not set",
   },
   redx: {
     phone: "Enter your phone number in format: 8801XXXXXXXXX",
@@ -163,12 +187,15 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
 
         if (result.data.credentials) {
           const creds = result.data.credentials;
-          const formValues: Record<string, string> = {};
+          // Start from blanks so fields with nothing saved stay "" not undefined
+          const formValues: Record<string, string> = { ...defaultValues };
 
           if (creds.username) formValues.username = creds.username;
           if (creds.email) formValues.email = creds.email;
           if (creds.phone) formValues.phone = creds.phone;
-          formValues.password = "";
+          SECRET_FIELDS.filter((key) => key in labels).forEach((key) => {
+            formValues[key] = "";
+          });
 
           form.reset(formValues);
         }
@@ -181,7 +208,20 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
   };
 
   const onSubmit = async (data: z.infer<typeof schema>) => {
-    if (!connectionStatus?.hasCredentials && !data.password) {
+    if (courier === "steadfast") {
+      const hasKeys =
+        (data.apiKey || storedCredentials?.hasApiKey) &&
+        (data.secretKey || storedCredentials?.hasSecretKey);
+      const hasLogin =
+        data.email && (data.password || storedCredentials?.hasPassword);
+      if (!hasKeys && !hasLogin) {
+        form.setError("apiKey", {
+          type: "manual",
+          message: "Enter the API key and secret key",
+        });
+        return;
+      }
+    } else if (!connectionStatus?.hasCredentials && !data.password) {
       form.setError("password", {
         type: "manual",
         message: "Password is required for new credentials",
@@ -384,7 +424,16 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {fields.map((field) => (
+                {fields.map((field) => {
+                  const isSecret = SECRET_FIELDS.includes(field as string);
+                  // Steadfast reports each saved secret; other couriers always have a password
+                  const isSaved =
+                    isSecret &&
+                    !!storedCredentials &&
+                    (courier === "steadfast"
+                      ? !!storedCredentials[savedFlag[field as string]]
+                      : true);
+                  return (
                   <FormField
                     key={field as string}
                     control={form.control}
@@ -394,10 +443,11 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
                         <FormLabel>{labels[field as string]}</FormLabel>
                         <FormControl>
                           <Input
-                            type={field === "password" ? "password" : "text"}
+                            type={isSecret ? "password" : "text"}
+                            autoComplete={isSecret ? "new-password" : undefined}
                             placeholder={
-                              field === "password" && storedCredentials
-                                ? "Enter new password to update"
+                              isSaved
+                                ? "Saved. Enter a new value to replace it"
                                 : `Enter ${labels[field as string].toLowerCase()}`
                             }
                             disabled={isLoading || isLoadingStatus}
@@ -409,15 +459,16 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
                           />
                         </FormControl>
                         <FormDescription>
-                          {field === "password" && storedCredentials
-                            ? "Leave blank to keep existing password"
+                          {isSaved
+                            ? "Leave blank to keep the saved value"
                             : descriptions[field as string]}
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                ))}
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
@@ -445,10 +496,11 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
         <Alert className="border-blue-200 bg-blue-50">
           <AlertTriangle className="h-4 w-4 text-blue-600" />
           <AlertDescription className="text-blue-800">
-            <strong>Note:</strong> Steadfast uses session-based authentication.
-            The system will automatically handle login sessions when checking
-            for fraud. Sessions expire periodically and will be refreshed as
-            needed.
+            <strong>Note:</strong> The fraud check uses Steadfast&apos;s customer
+            score API with your API key and secret key. Steadfast shows exact
+            delivered/cancelled counts only while you book parcels regularly;
+            otherwise the check reports the delivery percentage instead. Checks
+            are rate limited by your daily parcel volume.
           </AlertDescription>
         </Alert>
       )}

@@ -109,7 +109,7 @@ export async function POST(
 
     const result = await testCourierLogin(session.user._id, courier as CourierType);
 
-    if (result.success && result.expiresAt) {
+    if (result.success) {
       await CourierCredentialModel.updateOne(
         {
           userId: session.user._id,

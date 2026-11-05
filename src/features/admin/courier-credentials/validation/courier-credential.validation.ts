@@ -5,10 +5,20 @@ const pathaoCredentialSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
-const steadfastCredentialSchema = z.object({
-  email: z.string().email("Valid email is required"),
-  password: z.string().min(1, "Password is required"),
-});
+// API keys are what Steadfast's fraud check needs; email/password is the
+// older merchant-panel login, still accepted as a fallback
+const steadfastCredentialSchema = z
+  .object({
+    apiKey: z.string().trim().min(1).optional(),
+    secretKey: z.string().trim().min(1).optional(),
+    authToken: z.string().trim().min(1).optional(),
+    email: z.string().trim().email("Valid email is required").optional(),
+    password: z.string().min(1).optional(),
+  })
+  .refine(
+    (c) => (c.apiKey && c.secretKey) || (c.email && c.password),
+    { message: "Enter the Steadfast API key and secret key" },
+  );
 
 const redxCredentialSchema = z.object({
   phone: z.string().min(11, "Phone must be at least 11 digits").regex(/^8801\d{9}$/, "Phone must start with 8801"),
