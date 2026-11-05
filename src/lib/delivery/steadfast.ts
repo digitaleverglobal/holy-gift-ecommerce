@@ -21,6 +21,8 @@ export interface SteadfastConsignment {
   consignment_id: number;
   invoice: string;
   tracking_code: string;
+  // Public tracking page; its token differs from tracking_code
+  tracking_link?: string;
   recipient_name: string;
   recipient_phone: string;
   recipient_address: string;
@@ -487,6 +489,7 @@ export class SteadfastService {
       invoice: string;
       consignment_id: number | null;
       tracking_code: string | null;
+      tracking_link?: string | null;
       status: "success" | "error";
       recipient_name?: string;
       recipient_address?: string;
@@ -583,6 +586,7 @@ export class SteadfastService {
                   invoice: string;
                   consignment_id: number | null;
                   tracking_code: string | null;
+                  tracking_link?: string | null;
                   status: "success" | "error";
                   recipient_name?: string;
                   recipient_address?: string;

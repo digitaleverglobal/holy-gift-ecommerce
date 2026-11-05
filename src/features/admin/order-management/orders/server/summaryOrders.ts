@@ -77,6 +77,7 @@ export function summarizeOrderFacet(stage: any) {
     "courier",
     "steadfast_status",
     "steadfast_tracking_code",
+    "steadfast_tracking_link",
     "steadfast_sent_at",
     "courier_status",
     "courier_inv_id",

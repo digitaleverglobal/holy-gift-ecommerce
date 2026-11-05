@@ -152,6 +152,7 @@ export interface OrderTableData {
   courier_submitted_at?: string;
   steadfast_consignment_id?: number;
   steadfast_tracking_code?: string;
+  steadfast_tracking_link?: string;
   steadfast_status?: string;
 
   // Money

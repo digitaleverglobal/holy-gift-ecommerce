@@ -153,6 +153,7 @@ export async function POST(request: NextRequest) {
               courier_submitted_at: "",
               steadfast_consignment_id: "",
               steadfast_tracking_code: "",
+              steadfast_tracking_link: "",
               steadfast_status: "",
               steadfast_sent_at: "",
               // Cleared so a later re-submission gets a fresh invoice id

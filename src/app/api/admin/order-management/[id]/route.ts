@@ -400,6 +400,7 @@ export async function GET(
       courier: order.courier || null,
       courier_status: order.courier_status || null,
       steadfast_tracking_code: order.steadfast_tracking_code || null,
+      steadfast_tracking_link: order.steadfast_tracking_link || null,
       courier_submitted_at: order.courier_submitted_at || null,
       steadfast_consignment_id: order.steadfast_consignment_id || null,
       pathao_consignment_id: order.pathao_consignment_id || null,

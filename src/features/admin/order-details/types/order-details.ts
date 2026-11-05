@@ -11,6 +11,7 @@ export interface IOrderDetailsData {
   courier: string | null;
   courier_status: string | null;
   steadfast_tracking_code: string | null;
+  steadfast_tracking_link?: string | null;
   courier_submitted_at: string | null;
   steadfast_consignment_id: number | null;
   pathao_consignment_id?: string | null;

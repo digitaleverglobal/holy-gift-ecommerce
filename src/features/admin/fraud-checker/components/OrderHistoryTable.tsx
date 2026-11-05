@@ -18,6 +18,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Eye, Loader2 } from "lucide-react";
 import Pagination from "@/components/Shared/Pagination";
+import { steadfastTrackingUrl } from "@/lib/delivery/steadfastTracking";
 
 interface OrderHistoryItem {
   _id: string;
@@ -40,6 +41,7 @@ interface OrderHistoryItem {
   };
   steadfast_status?: string;
   steadfast_tracking_code?: string;
+  steadfast_tracking_link?: string;
   courier?: string;
   items?: {
     _id?: string;
@@ -269,7 +271,7 @@ export default function OrderHistoryTable({ phone }: OrderHistoryTableProps) {
           )}
           {row.original.steadfast_tracking_code && (
             <Link
-              href={`https://steadfast.com.bd/t/${row.original.steadfast_tracking_code}`}
+              href={steadfastTrackingUrl(row.original) ?? ""}
               target="_blank"
               rel="noopener noreferrer"
               className="text-blue-600 hover:text-blue-800 hover:underline font-mono bg-blue-50 px-1 py-0.5 rounded w-fit"

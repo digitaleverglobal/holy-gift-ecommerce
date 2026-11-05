@@ -54,6 +54,7 @@ import { useUserPermissionsStore } from "@/store/user-permission-store";
 import { PERMISSIONS } from "../../permission/lib/constants";
 import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 import { UnlinkCourierDialog } from "@/features/admin/order-management/orders/components/UnlinkCourierDialog";
+import { steadfastTrackingUrl } from "@/lib/delivery/steadfastTracking";
 
 // Status dropdown options + labels come from the order-status registry
 // (built-ins + custom statuses). Transition legality is resolved with the
@@ -827,7 +828,7 @@ export function OrderSummarySidebar({
               <div className="flex justify-between text-sm">
                 <span>Tracking Code:</span>
                 <a
-                  href={`https://steadfast.com.bd/t/${orderData.steadfast_tracking_code}`}
+                  href={steadfastTrackingUrl(orderData as any) ?? undefined}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-medium font-mono text-xs text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"

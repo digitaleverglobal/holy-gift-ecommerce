@@ -83,6 +83,7 @@ import { BumpOrderBadge } from "@/components/Shared/BumpOrderBadge";
 import { SpinWinBadge } from "@/components/Shared/SpinWinBadge";
 import { calculateOrderTableSummary } from "../utils/orderTableSummary";
 import { MAX_ORDER_PAGE_SIZE } from "../utils/chunkedOrders";
+import { steadfastTrackingUrl } from "@/lib/delivery/steadfastTracking";
 
 interface DataTableProps {
   onVisibleOrdersChange?: (ids: string[]) => void;
@@ -1705,9 +1706,7 @@ Due: ${row.original.due_amount}
                   <div className="flex items-center gap-1">
                     <span className="font-medium text-gray-600">Invoice:</span>
                     <Link
-                      href={`https://steadfast.com.bd/t/${
-                        (row.original as any).steadfast_tracking_code
-                      }`}
+                      href={steadfastTrackingUrl(row.original as any) ?? ""}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-blue-600 hover:text-blue-800 hover:underline font-mono text-xs bg-blue-50 px-1 py-0.5 rounded"

@@ -149,6 +149,7 @@ export async function POST(request: NextRequest) {
       courier_status: order.courier_status,
       steadfast_consignment_id: order.steadfast_consignment_id,
       steadfast_tracking_code: order.steadfast_tracking_code,
+      steadfast_tracking_link: order.steadfast_tracking_link,
       steadfast_status: order.steadfast_status,
       customer: {
         name: order.customer?.name || order.customer_snapshot?.name || "N/A",
