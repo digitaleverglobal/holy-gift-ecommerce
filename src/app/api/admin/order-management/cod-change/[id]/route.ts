@@ -276,6 +276,7 @@ export async function GET(
       courier_inv_id: order.courier_inv_id,
       courier_submitted_at: order.courier_submitted_at,
       steadfast_tracking_code: order.steadfast_tracking_code,
+      steadfast_tracking_link: order.steadfast_tracking_link,
       steadfast_consignment_id: order.steadfast_consignment_id,
       steadfast_status: order.steadfast_status,
       pathao_consignment_id: order.pathao_consignment_id,

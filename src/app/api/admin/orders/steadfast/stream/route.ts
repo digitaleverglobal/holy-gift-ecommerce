@@ -386,6 +386,8 @@ async function processBulkSteadfastOrders(
             steadfast_consignment_id: singleResponse.consignment.consignment_id,
             steadfast_invoice_id: orderData.invoice,
             steadfast_tracking_code: singleResponse.consignment.tracking_code,
+            steadfast_tracking_link:
+              singleResponse.consignment.tracking_link || undefined,
             steadfast_status: singleResponse.consignment.status,
             steadfast_sent_at: new Date(),
             steadfast_account_id: account_id || null,

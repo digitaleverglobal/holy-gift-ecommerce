@@ -188,6 +188,7 @@ async function processBulkResults(
     invoice: string;
     consignment_id: number | null;
     tracking_code: string | null;
+    tracking_link?: string | null;
     status: "success" | "error";
   }>,
   orders: any[],
@@ -220,6 +221,7 @@ async function processBulkResults(
         steadfast_consignment_id: result.consignment_id,
         steadfast_invoice_id: result.invoice,  // Store the invoice ID we sent to Steadfast
         steadfast_tracking_code: result.tracking_code,
+        steadfast_tracking_link: result.tracking_link || undefined,
         steadfast_status: result.status || "in_review",
         steadfast_sent_at: new Date(),
         steadfast_account_id: account_id || null,
@@ -439,6 +441,8 @@ export async function POST(request: NextRequest) {
             steadfast_consignment_id: singleResponse.consignment.consignment_id,
             steadfast_invoice_id: orderData.invoice,  // Store the invoice ID we sent
             steadfast_tracking_code: singleResponse.consignment.tracking_code,
+            steadfast_tracking_link:
+              singleResponse.consignment.tracking_link || undefined,
             steadfast_status: singleResponse.consignment.status,
             steadfast_sent_at: new Date(),
             steadfast_account_id: account_id || null,

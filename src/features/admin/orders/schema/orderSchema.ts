@@ -345,6 +345,9 @@ const OrderSchema = new Schema<IOrderDoc>(
     steadfast_consignment_id: { type: Number },
     steadfast_invoice_id: { type: String }, // Invoice ID sent to Steadfast (for retry consistency)
     steadfast_tracking_code: { type: String },
+    // Public tracking page from Steadfast (https://steadfast.com.bd/tl/...);
+    // its token is not the tracking code, so it cannot be rebuilt from it
+    steadfast_tracking_link: { type: String },
     steadfast_status: { type: String },
     steadfast_sent_at: { type: Date },
 

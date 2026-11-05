@@ -160,6 +160,13 @@ export async function POST(request: NextRequest) {
       updated_at: new Date(),
     };
 
+    // Steadfast's public tracking link, when the event carries one; lets
+    // orders booked before we saved it pick it up on their next update
+    const trackingLink = (payload as { tracking_link?: unknown }).tracking_link;
+    if (typeof trackingLink === "string" && /^https:\/\//i.test(trackingLink)) {
+      updateData.steadfast_tracking_link = trackingLink.trim();
+    }
+
     console.log(
       "📝 [Steadfast Webhook] Initial update data:",
       JSON.stringify(updateData, null, 2)
