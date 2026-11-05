@@ -129,7 +129,7 @@ export function OrderDetailsTable({
   const searchParams = useSearchParams();
   const currentLimit = Number(searchParams?.get("limit")) || 10;
   const limitOptions = [
-    10, 25, 30, 40, 50, 100, 250, 500, 1000, 2000, 3000, 4000, 5000,
+    10, 25, 30, 40, 50, 100, 200, 250, 500, 1000, 2000, 3000, 4000, 5000,
   ].filter((option) => option <= MAX_ORDER_PAGE_SIZE);
   const { query, setQuery } = useOrderQueryStore();
   useEffect(() => {

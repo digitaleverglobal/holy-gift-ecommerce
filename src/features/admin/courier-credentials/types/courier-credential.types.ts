@@ -24,9 +24,17 @@ export interface PathaoCredentials {
   password: string;
 }
 
+/**
+ * Merchant API keys are used for the fraud check when set; email/password is
+ * the older merchant-panel login, kept as a fallback.
+ */
 export interface SteadfastCredentials {
-  email: string;
-  password: string;
+  apiKey?: string;
+  secretKey?: string;
+  /** Saved for reference; the score API only needs Api-Key + Secret-Key. */
+  authToken?: string;
+  email?: string;
+  password?: string;
 }
 
 export interface RedxCredentials {
@@ -54,6 +62,11 @@ export interface FraudCheckResult {
   failed: number | null;
   risk: "low" | "high" | null;
   error?: string;
+  // Steadfast score API only; null means unknown, not 0
+  deliveryRatio?: number | null;
+  cancellationRatio?: number | null;
+  volumeRange?: string | null;
+  totalReports?: number | null;
 }
 
 export interface PathaoFraudResponse {
@@ -68,6 +81,22 @@ export interface PathaoFraudResponse {
 export interface SteadfastFraudResponse {
   total_delivered: number;
   total_cancelled: number;
+}
+
+/** GET /fraud_check/score/{phone} on the merchant API */
+export interface SteadfastScoreResponse {
+  status?: number;
+  phone?: string;
+  delivery_ratio: number | null;
+  cancellation_ratio: number | null;
+  volume_band?: string | null;
+  volume_range: string | null;
+  delivered_count: number | null;
+  cancelled_count: number | null;
+  total_reports?: number | null;
+  fraud_categories?: Record<string, number> | unknown[];
+  scoring_disabled?: boolean;
+  doubtful_reports?: boolean;
 }
 
 export interface RedXFraudResponse {

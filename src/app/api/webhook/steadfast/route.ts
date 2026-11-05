@@ -5,6 +5,12 @@ import { TrackingHistoryModel } from "@/features/admin/orders/schema/trackingHis
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { reduceStockForOrder } from "@/lib/services/stockService";
 import { requestExternalOrderFulfillment } from "@/integrations/fulfillment/requestFulfillment";
+import { DeliveryPartnerModel } from "@/features/admin/deliveryPartners/schema/deliveryPartners.schema";
+import { isSteadfastWebhookAuthorized } from "@/lib/delivery/steadfastWebhookAuth";
+import {
+  isSteadfastFinal,
+  planSteadfastTransition,
+} from "@/lib/delivery/steadfastStatus";
 
 // Steadfast webhook payload types
 interface SteadfastDeliveryStatusPayload {
@@ -12,19 +18,9 @@ interface SteadfastDeliveryStatusPayload {
   consignment_id: number;
   invoice: string;
   cod_amount: number;
-  status:
-    | "pending"
-    | "delivered"
-    | "partial_delivered"
-    | "cancelled"
-    | "unknown"
-    | "in_review"
-    | "returned"
-    | "partial_returned"
-    | "damaged"
-    | "hold"
-    | "in_transit"
-    | "rejected"; // Customer refused to accept
+  // pending, in_review, hold, delivered, partial_delivered, cancelled,
+  // exceptional, unknown, or *_approval_pending; see steadfastStatus.ts
+  status: string;
   delivery_charge: number;
   tracking_message: string;
   updated_at: string; // YYYY-MM-DD HH:MM:SS
@@ -42,44 +38,6 @@ type SteadfastWebhookPayload =
   | SteadfastDeliveryStatusPayload
   | SteadfastTrackingUpdatePayload;
 
-// Map Steadfast status to order status
-const mapSteadfastStatusToOrderStatus = (
-  steadfastStatus: string,
-  currentSteadfastStatus?: string
-): string => {
-  switch (steadfastStatus.toLowerCase()) {
-    case "pending":
-      return "in_courier";
-    case "delivered":
-      return "delivered";
-    case "partial_delivered":
-      return "partially_returned";
-    case "cancelled":
-      return "cancelled";
-    case "returned":
-      return "returned";
-    case "partial_returned":
-      return "partially_returned";
-    case "damaged":
-      return "damaged"; // or could map to "returned" based on business logic
-    case "hold":
-      return "in_courier"; // Hold means still in courier, not delivered yet
-    case "in_transit":
-      return "in_courier";
-    case "rejected":
-      return "returned"; // Customer rejected the package
-    case "in_review":
-      return currentSteadfastStatus === "pending"
-        ? "pending_return"
-        : "in_courier";
-    case "unknown":
-      return "in_courier";
-    default:
-      console.warn(`⚠️ [Webhook] Unknown Steadfast status: "${steadfastStatus}", mapping to "in_courier"`);
-      return "in_courier";
-  }
-};
-
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
   console.log("🚀 [Steadfast Webhook] Starting webhook processing...");
@@ -87,6 +45,30 @@ export async function POST(request: NextRequest) {
   try {
     await connectToDatabase();
     console.log("✅ [Steadfast Webhook] Database connected");
+
+    // Auth token from the Steadfast account settings (off until one is saved)
+    const steadfastPartner = await DeliveryPartnerModel.findOne({
+      partner_code: "STEADFAST",
+    })
+      .select("accounts.auth_token")
+      .lean<{ accounts?: Array<{ auth_token?: string }> }>();
+    const savedTokens = (steadfastPartner?.accounts ?? []).map(
+      (a) => a.auth_token,
+    );
+    if (
+      !isSteadfastWebhookAuthorized(
+        request.headers.get("authorization"),
+        savedTokens,
+      )
+    ) {
+      console.warn(
+        "[Steadfast Webhook] Refused: Authorization header does not match any saved auth token",
+      );
+      return NextResponse.json(
+        { status: "error", message: "Unauthorized" },
+        { status: 401 },
+      );
+    }
 
     const payload: SteadfastWebhookPayload = await request.json();
     console.log(
@@ -122,17 +104,26 @@ export async function POST(request: NextRequest) {
       invoice: payload.invoice,
     });
 
-    // Find order. Bulk "Send to Steadfast" books orders under a generated
-    // invoice (SteadfastService.generateInvoiceId), stored in
-    // steadfast_invoice_id; single sends use our own invoice_id. Matching
-    // only invoice_id dropped every webhook for bulk-sent orders (404).
+    // Find order by consignment ID: Steadfast issues one per parcel. The
+    // invoice Steadfast echoes back is generated at send time
+    // (SteadfastService.generateInvoiceId), and single sends did not store it,
+    // so requiring it as well dropped every webhook for those orders (404).
     const order = await OrderModel.findOne({
       steadfast_consignment_id: payload.consignment_id,
-      $or: [
-        { invoice_id: payload.invoice },
-        { steadfast_invoice_id: payload.invoice },
-      ],
     });
+
+    if (
+      order &&
+      payload.invoice !== order.invoice_id &&
+      payload.invoice !== order.steadfast_invoice_id
+    ) {
+      console.warn("[Steadfast Webhook] Invoice differs from the stored one:", {
+        consignment_id: payload.consignment_id,
+        payload_invoice: payload.invoice,
+        order_invoice: order.invoice_id,
+        steadfast_invoice: order.steadfast_invoice_id,
+      });
+    }
 
     if (!order) {
       console.error("❌ [Steadfast Webhook] Order not found for:", {
@@ -174,180 +165,39 @@ export async function POST(request: NextRequest) {
       JSON.stringify(updateData, null, 2)
     );
 
-    // COD Change tracking
-    // - If status is "in_review": cod_change = false (order is being reviewed, no COD change yet)
-    // - For all other statuses: cod_change = true (COD amount is finalized/changed)
+    // ---- DELIVERY STATUS HANDLER ----
+    // Same rules as the bulk courier sync (lib/delivery/steadfastStatus.ts):
+    // only confirmed outcomes move the order, only out of an active courier
+    // status, and COD is final only on a confirmed outcome. *_approval_pending
+    // is the rider's word, not Steadfast's, so it never settles anything.
+    let completed = false;
     if (payload.notification_type === "delivery_status") {
-      const deliveryStatus = (payload as SteadfastDeliveryStatusPayload).status;
-      console.log(
-        "💰 [Steadfast Webhook] COD tracking - Delivery status:",
-        deliveryStatus
-      );
-
-      if (deliveryStatus === "in_review") {
-        // updateData.cod_change = false;
-        // updateData.cod_changed_at = new Date();
-        console.log(
-          "⏸️  [Steadfast Webhook] Skipping COD change for in_review status"
-        );
-      } else {
-        // For all other statuses (pending, delivered, cancelled, hold, unknown, etc.)
+      const deliveryPayload = payload as SteadfastDeliveryStatusPayload;
+      const status = String(deliveryPayload.status || "").toLowerCase();
+      updateData.steadfast_status = status;
+      updateData.courier_status = status;
+      if (typeof deliveryPayload.delivery_charge === "number") {
+        updateData.courier_charge_to_me = deliveryPayload.delivery_charge;
+      }
+      if (isSteadfastFinal(status)) {
         updateData.cod_change = true;
         updateData.cod_changed_at = new Date();
-        console.log(
-          "✅ [Steadfast Webhook] COD change marked as true for status:",
-          deliveryStatus
-        );
       }
-    }
 
-    // ---- DELIVERY STATUS HANDLER ----
-    if (payload.notification_type === "delivery_status") {
-      console.log(
-        "🚚 [Steadfast Webhook] Processing delivery_status notification"
-      );
-
-      const deliveryPayload = payload as SteadfastDeliveryStatusPayload;
-      deliveryPayload.status =
-        deliveryPayload.status.toLowerCase() as SteadfastDeliveryStatusPayload["status"];
-      let newOrderStatus = mapSteadfastStatusToOrderStatus(
-        deliveryPayload.status,
-        order.steadfast_status
-      );
-
-      console.log("🔄 [Steadfast Webhook] Status mapping:", {
-        steadfast_status: deliveryPayload.status,
-        mapped_order_status: newOrderStatus,
-        current_order_status: order.order_status,
-      });
-
-      // Auto-complete logic
-      if (
-        deliveryPayload.status === "delivered" &&
-        order.order_status === "in_courier"
-      ) {
-        console.log(
-          "✨ [Steadfast Webhook] Auto-complete triggered - Order delivered!"
-        );
-        newOrderStatus = "completed";
-
-        // Handle due clearance
-        const originalPaidAmount = order.paid_amount ?? 0;
-        const originalDueAmount = order.due_amount ?? 0;
-
-        if (order.due_amount! > 0) {
-          order.paid_amount = (order.paid_amount ?? 0) + order.due_amount!;
-          order.due_amount = 0;
-          console.log("💳 [Steadfast Webhook] Due clearance:", {
-            original_paid: originalPaidAmount,
-            original_due: originalDueAmount,
-            new_paid: order.paid_amount,
-            new_due: order.due_amount,
-          });
+      const plan = planSteadfastTransition(status, order.order_status);
+      if (plan.orderStatus) {
+        updateData.order_status = plan.orderStatus;
+        if (plan.timestampField) updateData[plan.timestampField] = new Date();
+        if (plan.complete) {
+          completed = true;
+          const due = order.due_amount ?? 0;
+          updateData.completed_at = new Date();
+          updateData.paid_amount = (order.paid_amount ?? 0) + Math.max(0, due);
+          updateData.due_amount = 0;
         }
-
-        updateData = {
-          ...updateData,
-          order_status: newOrderStatus,
-          completed_at: new Date(),
-          delivered_at: new Date(),
-          paid_amount: order.paid_amount,
-          due_amount: order.due_amount,
-        };
-
-        console.log(
-          "📦 [Steadfast Webhook] Auto-complete update data:",
-          JSON.stringify(updateData, null, 2)
-        );
-
-        // Increment customer's total_completed_order
-        if (order.customer) {
-          console.log(
-            "👤 [Steadfast Webhook] Incrementing customer completed orders:",
-            order.customer
-          );
-          await CustomerModel.findByIdAndUpdate(order.customer, {
-            $inc: { total_completed_order: 1 },
-          });
-          console.log(
-            "✅ [Steadfast Webhook] Customer completed orders incremented"
-          );
-        }
-      } else if (
-        // Handle returned/partially_returned/damaged statuses
-        // These should NOT increment completed_orders
-        deliveryPayload.status === "returned" ||
-        deliveryPayload.status === "partial_returned" ||
-        deliveryPayload.status === "damaged" ||
-        deliveryPayload.status === "rejected"
-      ) {
-        console.log(
-          `🔄 [Steadfast Webhook] Order ${deliveryPayload.status} - not completing order`
-        );
-
-        // For returned/partially_returned/damaged orders:
-        // - Do NOT mark as completed
-        // - Do NOT clear due amount (COD needs to be recovered)
-        // - Do NOT increment customer's completed_orders
-        // - Set appropriate timestamps
-
-        updateData = {
-          ...updateData,
-          order_status: newOrderStatus,
-          courier_charge_to_me: deliveryPayload.delivery_charge,
-          ...(deliveryPayload.status === "returned" && {
-            returned_at: new Date(),
-          }),
-          ...(deliveryPayload.status === "partial_returned" && {
-            partially_returned_at: new Date(),
-          }),
-          ...(deliveryPayload.status === "damaged" && {
-            damaged_at: new Date(),
-          }),
-        };
-
-        console.log(
-          "📦 [Steadfast Webhook] Return/Damaged update data:",
-          JSON.stringify(updateData, null, 2)
-        );
-      } else if (deliveryPayload.status === "in_review") {
-        // Special handling for in_review (return initiated)
-        console.log(
-          "🔄 [Steadfast Webhook] Order in_review - return initiated"
-        );
-        updateData = {
-          ...updateData,
-          order_status: newOrderStatus,
-          courier_charge_to_me: deliveryPayload.delivery_charge,
-          pending_return_initiated_at: new Date(),
-        };
       } else {
-        // Normal update for other statuses (pending, cancelled, hold, unknown, etc.)
-        console.log(
-          "📝 [Steadfast Webhook] Normal status update (not auto-complete)"
-        );
-
-        updateData = {
-          ...updateData,
-          order_status: newOrderStatus,
-          courier_charge_to_me: deliveryPayload.delivery_charge,
-          ...(deliveryPayload.status === "delivered" && {
-            delivered_at: new Date(),
-          }),
-          ...(deliveryPayload.status === "cancelled" && {
-            cancelled_at: new Date(),
-          }),
-        };
-
-        console.log(
-          "📝 [Steadfast Webhook] Normal update data:",
-          JSON.stringify(updateData, null, 2)
-        );
+        console.log("[Steadfast Webhook] Order not moved:", plan.reason);
       }
-    } else {
-      console.log(
-        "📍 [Steadfast Webhook] Processing tracking_update notification"
-      );
     }
 
     // ---- TRACKING HISTORY ----
@@ -380,9 +230,11 @@ export async function POST(request: NextRequest) {
       JSON.stringify(updateData, null, 2)
     );
 
-    const updatedOrder = await OrderModel.findByIdAndUpdate(
-      order._id,
-      updateData,
+    // Guarded on the status we read, so a retried or concurrent event cannot
+    // apply twice (Steadfast retries webhooks)
+    const updatedOrder = await OrderModel.findOneAndUpdate(
+      { _id: order._id, order_status: order.order_status },
+      { $set: updateData },
       { new: true }
     );
 
@@ -395,17 +247,21 @@ export async function POST(request: NextRequest) {
         paid_amount: updatedOrder.paid_amount,
         due_amount: updatedOrder.due_amount,
       });
-      if (
-        payload.notification_type === "delivery_status" &&
-        (payload as SteadfastDeliveryStatusPayload).status === "delivered"
-      ) {
+      if (completed) {
+        if (order.customer) {
+          await CustomerModel.findByIdAndUpdate(order.customer, {
+            $inc: { total_completed_order: 1 },
+          });
+        }
         await requestExternalOrderFulfillment({
           orderId: updatedOrder._id,
           trigger: "steadfast_webhook",
         });
       }
     } else {
-      console.warn("⚠️ [Steadfast Webhook] Order update returned null");
+      console.warn(
+        "⚠️ [Steadfast Webhook] Order changed while processing; update skipped"
+      );
     }
 
     const processingTime = Date.now() - startTime;

@@ -14,6 +14,9 @@ export interface IDeliveryPartnerAccount {
   // Steadfast fields
   api_key?: string;
   secret_key?: string;
+  // Webhook auth token from the Steadfast panel; Steadfast sends it back as
+  // Authorization: Bearer <token> on every webhook
+  auth_token?: string;
 
   // Redx fields
   sandbox?: boolean;
@@ -92,6 +95,7 @@ export interface DeliveryPartnerAccount {
   // Steadfast fields
   api_key?: string;
   secret_key?: string;
+  auth_token?: string;
 
   // Redx fields
   sandbox?: boolean;

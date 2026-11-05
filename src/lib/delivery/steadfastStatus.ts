@@ -1,0 +1,114 @@
+/**
+ * What a Steadfast delivery status means for our order. Shared by the
+ * Steadfast webhook and the bulk courier sync so both move orders the same way.
+ *
+ * Steadfast's status reference:
+ * - pending, in_review (every parcel starts here), hold, unknown: in flight
+ * - *_approval_pending: the rider's word, not confirmed. "Do not settle your
+ *   books on it — wait for delivered, partial_delivered or cancelled."
+ * - delivered, partial_delivered, cancelled: confirmed outcomes
+ * - exceptional: lost/damaged/off the normal path; needs a person
+ * returned / partial_returned / damaged / rejected are older values, still
+ * accepted in case a webhook sends them.
+ */
+export type SteadfastOutcome =
+  | "in_flight"
+  | "delivered"
+  | "partial"
+  | "cancelled"
+  | "returned"
+  | "damaged"
+  | "exceptional";
+
+export function classifySteadfastStatus(raw: string | null | undefined): SteadfastOutcome {
+  const status = (raw || "").trim().toLowerCase();
+  // Unconfirmed rider reports first: "delivered_approval_pending" must never
+  // read as "delivered"
+  if (status.endsWith("_approval_pending")) return "in_flight";
+  switch (status) {
+    case "delivered":
+      return "delivered";
+    case "partial_delivered":
+    case "partial_returned":
+      return "partial";
+    case "cancelled":
+      return "cancelled";
+    case "returned":
+    case "rejected":
+      return "returned";
+    case "damaged":
+      return "damaged";
+    case "exceptional":
+      return "exceptional";
+    default:
+      return "in_flight";
+  }
+}
+
+/** Confirmed outcomes; the only ones that finalize COD. */
+export function isSteadfastFinal(raw: string | null | undefined): boolean {
+  const outcome = classifySteadfastStatus(raw);
+  return outcome !== "in_flight" && outcome !== "exceptional";
+}
+
+export interface SteadfastTransition {
+  /** New order_status, or undefined to leave the order where it is. */
+  orderStatus?: string;
+  /** Delivered from in_courier: mark completed and clear the due amount. */
+  complete?: boolean;
+  /** Timestamp field to set to the event time. */
+  timestampField?: string;
+  /** Why the order was not moved, for sync results and logs. */
+  reason?: string;
+}
+
+// Which order statuses each outcome may move an order out of. Anything else
+// (already completed, cancelled by staff, returned, ...) is left alone, so a
+// late or repeated event cannot rewind or overwrite an order.
+const ACTIVE = ["in_courier", "pending_return"];
+
+export function planSteadfastTransition(
+  raw: string | null | undefined,
+  currentOrderStatus: string | null | undefined,
+): SteadfastTransition {
+  const outcome = classifySteadfastStatus(raw);
+  const current = currentOrderStatus || "";
+
+  const move = (allowed: string[], plan: SteadfastTransition): SteadfastTransition =>
+    allowed.includes(current)
+      ? plan
+      : { reason: `Order is "${current || "none"}"; Steadfast "${raw}" does not move it` };
+
+  switch (outcome) {
+    case "in_flight":
+      return { reason: `Steadfast "${raw}" is not a confirmed outcome` };
+    case "exceptional":
+      return { reason: `Steadfast "${raw}" needs attention; contact Steadfast support` };
+    case "delivered":
+      return move(ACTIVE, {
+        orderStatus: "completed",
+        complete: true,
+        timestampField: "delivered_at",
+      });
+    case "partial":
+      return move(ACTIVE, {
+        orderStatus: "partially_returned",
+        timestampField: "partially_returned_at",
+      });
+    case "cancelled":
+      return move(ACTIVE, {
+        orderStatus: "cancelled",
+        timestampField: "cancelled_at",
+      });
+    case "returned":
+      return move([...ACTIVE, "partially_returned"], {
+        orderStatus: "returned",
+        timestampField: "returned_at",
+      });
+    case "damaged":
+      return move(ACTIVE, {
+        orderStatus: "damaged",
+        timestampField: "damaged_at",
+      });
+  }
+}

@@ -540,6 +540,8 @@ OrderSchema.index({ order_tag: 1 });
 OrderSchema.index({ courier_submitted_at: -1 });
 OrderSchema.index({ steadfast_sent_at: -1 });
 OrderSchema.index({ pathao_consignment_id: 1 }, { sparse: true });
+// Steadfast webhook looks orders up by consignment ID
+OrderSchema.index({ steadfast_consignment_id: 1 }, { sparse: true });
 OrderSchema.index({ pathao_merchant_order_id: 1 }, { sparse: true });
 OrderSchema.index({ delivered_at: -1 });
 OrderSchema.index({ follow_up_date: 1 }); // For hold follow-up queries

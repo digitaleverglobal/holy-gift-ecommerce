@@ -19,6 +19,12 @@ import {
   RedxCredentials,
   PaperflyCredentials,
 } from "@/features/admin/courier-credentials/types/courier-credential.types";
+import { CourierCredentialValidation } from "@/features/admin/courier-credentials/validation/courier-credential.validation";
+import {
+  maskSteadfastCredentials,
+  mergeSteadfastCredentials,
+} from "@/features/admin/courier-credentials/lib/steadfastCredentials";
+import { hasSteadfastApiKeys } from "@/lib/couriers/steadfastScore";
 
 const VALID_COURIERS: CourierType[] = [
   "pathao",
@@ -33,10 +39,7 @@ const getCredentialSchema = (courier: CourierType) => {
       username: z.string().min(1, "Username is required"),
       password: z.string().min(1, "Password is required").optional(),
     }),
-    steadfast: z.object({
-      email: z.string().email("Valid email is required"),
-      password: z.string().min(1, "Password is required").optional(),
-    }),
+    steadfast: CourierCredentialValidation.steadfastCredentialSchema,
     redx: z.object({
       phone: z.string().min(11, "Phone must be at least 11 digits"),
       password: z.string().min(1, "Password is required").optional(),
@@ -74,13 +77,18 @@ export async function GET(
       isActive: true,
     }).lean<ICourierCredential>();
 
-    const isConnected =
-      !!record &&
-      record.authData?.expiresAt &&
-      new Date(record.authData.expiresAt) > new Date() &&
-      (record.authData?.accessToken ||
-        record.authData?.csrfToken ||
-        record.authData?.cookies);
+    // API keys have no session: connected once a connection test passed
+    const usesApiKeys =
+      courier === "steadfast" &&
+      hasSteadfastApiKeys(record?.credentials as SteadfastCredentials);
+    const isConnected = usesApiKeys
+      ? !!record?.authData?.lastAuthenticatedAt
+      : !!record &&
+        record.authData?.expiresAt &&
+        new Date(record.authData.expiresAt) > new Date() &&
+        (record.authData?.accessToken ||
+          record.authData?.csrfToken ||
+          record.authData?.cookies);
 
     let maskedCredentials = null;
     if (record?.credentials) {
@@ -89,8 +97,9 @@ export async function GET(
         const pathaoCreds = creds as PathaoCredentials;
         maskedCredentials = { username: pathaoCreds.username };
       } else if (courier === "steadfast") {
-        const steadfastCreds = creds as SteadfastCredentials;
-        maskedCredentials = { email: steadfastCreds.email };
+        maskedCredentials = maskSteadfastCredentials(
+          creds as SteadfastCredentials,
+        );
       } else if (courier === "redx") {
         const redxCreds = creds as RedxCredentials;
         maskedCredentials = { phone: redxCreds.phone };
@@ -136,14 +145,20 @@ export async function POST(
 
     let credentials: CourierCredentials;
 
-    if (existing && !body.password) {
+    if (courier === "steadfast") {
+      // Blank secret fields keep the saved values
+      const merged = mergeSteadfastCredentials(
+        existing?.credentials as SteadfastCredentials | undefined,
+        body,
+      );
+      credentials =
+        CourierCredentialValidation.steadfastCredentialSchema.parse(merged);
+    } else if (existing && !body.password) {
       const existingCreds = existing.credentials as CourierCredentials;
       credentials = { ...existingCreds };
 
       if (courier === "pathao" || courier === "paperfly") {
         if (body.username) (credentials as PathaoCredentials).username = body.username;
-      } else if (courier === "steadfast") {
-        if (body.email) (credentials as SteadfastCredentials).email = body.email;
       } else if (courier === "redx") {
         if (body.phone) (credentials as RedxCredentials).phone = body.phone;
       }

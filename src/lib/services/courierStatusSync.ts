@@ -9,6 +9,11 @@ import {
   type PathaoOrderInfo,
 } from "@/lib/delivery/pathao";
 import { SteadfastService } from "@/lib/delivery/steadfast";
+import {
+  classifySteadfastStatus,
+  isSteadfastFinal,
+  planSteadfastTransition,
+} from "@/lib/delivery/steadfastStatus";
 
 // Per-run cap: the sync calls the courier API once per order, so keep a bulk
 // selection from stalling the request for minutes.
@@ -59,63 +64,21 @@ function classifyPathaoStatus(raw?: string): SyncEventKind {
   return "progress";
 }
 
-// Steadfast status → webhook event kind, so tracking history and COD review
-// flags land the same way they do for webhook events.
+// Steadfast status → event kind, for the tracking history record only; the
+// order move itself comes from planSteadfastTransition.
 function classifySteadfastKind(raw: string): SyncEventKind {
-  switch (raw.toLowerCase()) {
+  switch (classifySteadfastStatus(raw)) {
     case "delivered":
       return "delivered";
-    case "partial_delivered":
+    case "partial":
       return "partial";
     case "returned":
-    case "partial_returned":
     case "damaged":
-    case "rejected":
       return "returned";
-    case "in_review":
-      return "return_started";
     case "cancelled":
       return "cancelled";
     default:
       return "progress";
-  }
-}
-
-// Mirrors mapSteadfastStatusToOrderStatus in the Steadfast webhook route so a
-// synced status lands exactly where the webhook would have put it.
-function mapSteadfastStatusToOrderStatus(
-  steadfastStatus: string,
-  currentSteadfastStatus?: string
-): string {
-  switch (steadfastStatus.toLowerCase()) {
-    case "pending":
-      return "in_courier";
-    case "delivered":
-      return "delivered";
-    case "partial_delivered":
-      return "partially_returned";
-    case "cancelled":
-      return "cancelled";
-    case "returned":
-      return "returned";
-    case "partial_returned":
-      return "partially_returned";
-    case "damaged":
-      return "damaged";
-    case "hold":
-      return "in_courier";
-    case "in_transit":
-      return "in_courier";
-    case "rejected":
-      return "returned";
-    case "in_review":
-      return currentSteadfastStatus === "pending"
-        ? "pending_return"
-        : "in_courier";
-    case "unknown":
-      return "in_courier";
-    default:
-      return "in_courier";
   }
 }
 
@@ -202,32 +165,28 @@ async function applySyncedStatus(params: {
   let completed = false;
 
   if (courier === "steadfast") {
-    // Steadfast webhook sets the mapped status for every delivery event, with
-    // an auto-complete branch when a delivered parcel was still in_courier.
-    const mapped = mapSteadfastStatusToOrderStatus(rawCourierStatus, order.steadfast_status);
-    if (rawCourierStatus.toLowerCase() === "delivered" && previousOrderStatus === "in_courier") {
+    // Same guarded rules as the Steadfast webhook: only confirmed outcomes
+    // move an order, and only out of an active courier status
+    const plan = planSteadfastTransition(rawCourierStatus, previousOrderStatus);
+    if (plan.complete) {
       const due = order.due_amount ?? 0;
       Object.assign(set, {
-        order_status: "completed",
         completed_at: new Date(),
-        delivered_at: occurredAt,
         paid_amount: (order.paid_amount ?? 0) + Math.max(0, due),
         due_amount: 0,
       });
-      newOrderStatus = "completed";
       completed = true;
+    }
+    if (plan.orderStatus) {
+      set.order_status = plan.orderStatus;
+      newOrderStatus = plan.orderStatus;
+      if (plan.timestampField) set[plan.timestampField] = occurredAt;
     } else {
-      set.order_status = mapped;
-      newOrderStatus = mapped;
-      if (rawCourierStatus.toLowerCase() === "returned") set.returned_at = occurredAt;
-      if (rawCourierStatus.toLowerCase() === "partial_returned") set.partially_returned_at = occurredAt;
-      if (rawCourierStatus.toLowerCase() === "damaged") set.damaged_at = occurredAt;
-      if (rawCourierStatus.toLowerCase() === "cancelled") set.cancelled_at = occurredAt;
-      if (rawCourierStatus.toLowerCase() === "in_review") set.pending_return_initiated_at = occurredAt;
+      result.skipped = plan.reason;
     }
     if (typeof courierCharge === "number") set.courier_charge_to_me = courierCharge;
-    // Webhook marks COD finalized for every delivery status except in_review.
-    if (rawCourierStatus.toLowerCase() !== "in_review") {
+    // COD is final only on a confirmed outcome, never on a rider's report
+    if (isSteadfastFinal(rawCourierStatus)) {
       set.cod_change = true;
       set.cod_changed_at = new Date();
     }
@@ -308,7 +267,12 @@ async function applySyncedStatus(params: {
     return result;
   }
 
-  result.newOrderStatus = updated.order_status;
+  // Only a real move counts as "updated"; a refreshed courier status alone does not
+  if (newOrderStatus) {
+    result.newOrderStatus = updated.order_status;
+  } else {
+    result.skipped ??= `Courier status is now "${rawCourierStatus}"; order stays "${previousOrderStatus}"`;
+  }
 
   if (completed) {
     if (order.customer) {
@@ -362,6 +326,15 @@ async function syncPathaoOrder(
   }
 }
 
+// Steadfast refuses a key for 60 minutes after 10 failed calls in 5 minutes,
+// booking included, so a sync that hits 429 must stop rather than push on.
+export const STEADFAST_RATE_LIMITED =
+  "Steadfast rate limit reached; sync stopped. Try again in an hour.";
+
+function isRateLimited(error: unknown): boolean {
+  return (error as { response?: { status?: number } })?.response?.status === 429;
+}
+
 async function syncSteadfastOrder(
   order: any,
   accountIds: string[]
@@ -372,10 +345,16 @@ async function syncSteadfastOrder(
     courier: "steadfast",
   };
   try {
-    // The order does not record which Steadfast account sent it, so ask each
-    // active account until one knows the consignment.
+    // Ask the account that booked the parcel. Asking the others answers 401
+    // ("not yours"), and those failures count toward Steadfast's lockout, so
+    // trying every account is only for older orders that did not record one.
+    const bookedWith = order.steadfast_account_id
+      ? String(order.steadfast_account_id)
+      : null;
+    const candidates =
+      bookedWith && accountIds.includes(bookedWith) ? [bookedWith] : accountIds;
     let lastError = "No active Steadfast account";
-    for (const accountId of accountIds) {
+    for (const accountId of candidates) {
       const steadfast = await SteadfastService.getInstance(accountId);
       try {
         const info = await steadfast.checkStatus(order.steadfast_consignment_id);
@@ -398,6 +377,7 @@ async function syncSteadfastOrder(
           rawPayload: info,
         });
       } catch (error) {
+        if (isRateLimited(error)) return { ...base, error: STEADFAST_RATE_LIMITED };
         lastError = error instanceof Error ? error.message : "Steadfast sync failed";
       }
     }
@@ -451,11 +431,23 @@ export async function syncOrdersWithCourier(
 
   // Sequential on purpose: courier APIs rate-limit, and bulk selections are
   // small enough that per-order latency is acceptable.
+  let steadfastStopped = false;
   for (const order of orders) {
     if (order.pathao_consignment_id) {
       results.push(await syncPathaoOrder(order));
     } else if (order.steadfast_consignment_id) {
-      results.push(await syncSteadfastOrder(order, accountIds));
+      if (steadfastStopped) {
+        results.push({
+          orderId: order._id.toString(),
+          invoiceId: order.invoice_id ?? "",
+          courier: "steadfast",
+          skipped: STEADFAST_RATE_LIMITED,
+        });
+        continue;
+      }
+      const result = await syncSteadfastOrder(order, accountIds);
+      if (result.error === STEADFAST_RATE_LIMITED) steadfastStopped = true;
+      results.push(result);
     }
   }
 

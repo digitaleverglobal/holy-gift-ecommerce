@@ -292,8 +292,11 @@ export class SteadfastService {
         lastError = error;
 
         // Don't retry on auth/validation errors, or "not found" (another
-        // account may own the consignment; retrying cannot change the answer)
+        // account may own the consignment; retrying cannot change the answer).
+        // Never retry 429: Steadfast locks the key out for an hour, and each
+        // retry is another failure counted against it.
         if (
+          error.response?.status === 429 ||
           error.response?.status === 401 ||
           error.response?.status === 400 ||
           error.response?.status === 404 ||
