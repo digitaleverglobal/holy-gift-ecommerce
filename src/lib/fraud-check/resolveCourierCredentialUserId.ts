@@ -9,8 +9,9 @@ const userIdCache = new Map<
 >();
 
 /**
- * Use the requested account when it has active courier credentials; otherwise
- * use an active superadmin/masteradmin account that has configured credentials.
+ * Use credentials owned by a privileged account. Employee-owned credentials
+ * are not used for staff fraud checks, so employees share the configured
+ * superadmin/masteradmin courier account.
  */
 export async function resolveCourierCredentialUserId(
   preferredUserId?: string,
@@ -23,7 +24,20 @@ export async function resolveCourierCredentialUserId(
     return cached.userId;
   }
 
-  if (preferredUserId) {
+  const preferredAdmin = preferredUserId
+    ? await AdminModel.findById(preferredUserId)
+        .select("role")
+        .lean()
+        .exec()
+    : null;
+  const preferredAdminRecord = Array.isArray(preferredAdmin)
+    ? preferredAdmin[0]
+    : preferredAdmin;
+  const preferredIsPrivileged =
+    preferredAdminRecord?.role === "superadmin" ||
+    preferredAdminRecord?.role === "masteradmin";
+
+  if (preferredUserId && preferredIsPrivileged) {
     const ownCredentials = await CourierCredentialModel.exists({
       userId: preferredUserId,
       isActive: true,

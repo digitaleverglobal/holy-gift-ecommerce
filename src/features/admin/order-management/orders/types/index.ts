@@ -41,6 +41,7 @@ export type OrderDetailsProps = {
     _id: string;
     name: string;
     phone: string;
+    alternative_phone?: string;
     email?: string;
     completed_orders?: number;
     cancelled_orders?: number;
