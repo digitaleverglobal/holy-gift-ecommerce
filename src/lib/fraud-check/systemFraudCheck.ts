@@ -16,7 +16,7 @@ let userIdFetched = false;
  * Gets the system user ID for fraud checking (first superadmin)
  * Caches the result to avoid repeated database queries
  */
-async function getSystemUserId(): Promise<string | null> {
+export async function getSystemUserId(): Promise<string | null> {
   if (userIdFetched && systemUserId) {
     return systemUserId;
   }
