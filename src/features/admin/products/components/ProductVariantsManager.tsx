@@ -86,6 +86,9 @@ export default function ProductVariantsManager({
   const [existingVariants, setExistingVariants] = useState<
     ExistingVariantWithAttributes[]
   >([]);
+  const [unitPriceDrafts, setUnitPriceDrafts] = useState<
+    Record<string, string>
+  >({});
   const [isLoading, setIsLoading] = useState(false);
   const [loadingVariantId, setLoadingVariantId] = useState<string | null>(null);
   const [loadingAttributes, setLoadingAttributes] = useState(false);
@@ -463,6 +466,11 @@ export default function ProductVariantsManager({
         variant._id === variantId ? { ...variant, isEditing: false } : variant,
       ),
     );
+    setUnitPriceDrafts((prev) => {
+      const remaining = { ...prev };
+      delete remaining[variantId];
+      return remaining;
+    });
   };
 
   const updateExistingVariant = (
@@ -480,6 +488,14 @@ export default function ProductVariantsManager({
   const saveExistingVariant = async (
     variant: ExistingVariantWithAttributes,
   ) => {
+    const unitPriceValue = Number(
+      unitPriceDrafts[variant._id] ?? variant.unit_price ?? 0,
+    );
+    if (!Number.isFinite(unitPriceValue) || unitPriceValue < 0) {
+      toast.error("Unit price must be a valid non-negative number");
+      return;
+    }
+
     setLoadingVariantId(variant._id);
     try {
       // Check if there are new image files to upload
@@ -495,7 +511,7 @@ export default function ProductVariantsManager({
         if (variant.special_price)
           formData.append("special_price", variant.special_price.toString());
         formData.append("stock", variant.stock.toString());
-        formData.append("unit_price", variant.unit_price.toString());
+        formData.append("unit_price", unitPriceValue.toString());
         formData.append("product_unit", variant.product_unit);
         if (variant.barcode) formData.append("barcode", variant.barcode);
         if (variant.shipping_weight)
@@ -536,7 +552,7 @@ export default function ProductVariantsManager({
           regular_price: variant.regular_price,
           special_price: variant.special_price,
           stock: variant.stock,
-          unit_price: variant.unit_price,
+          unit_price: unitPriceValue,
           product_unit: variant.product_unit,
           barcode: variant.barcode,
           shipping_weight: variant.shipping_weight,
@@ -547,6 +563,11 @@ export default function ProductVariantsManager({
       }
 
       toast.success("Variant updated successfully");
+      setUnitPriceDrafts((prev) => {
+        const remaining = { ...prev };
+        delete remaining[variant._id];
+        return remaining;
+      });
       await fetchVariantsWithAttributes();
     } catch (error) {
       console.error("Error updating variant:", error);
@@ -1002,16 +1023,14 @@ export default function ProductVariantsManager({
                                 step="0.01"
                                 min="0"
                                 value={
-                                  variant.unit_price ? variant.unit_price : ""
+                                  unitPriceDrafts[variant._id] ??
+                                  String(variant.unit_price ?? "")
                                 }
                                 onChange={(e) =>
-                                  updateExistingVariant(
-                                    variant._id,
-                                    "unit_price",
-                                    e.target.value
-                                      ? parseFloat(e.target.value)
-                                      : 0,
-                                  )
+                                  setUnitPriceDrafts((prev) => ({
+                                    ...prev,
+                                    [variant._id]: e.target.value,
+                                  }))
                                 }
                                 placeholder="0.00"
                                 className="font-mono"

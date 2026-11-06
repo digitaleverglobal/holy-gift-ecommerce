@@ -13,8 +13,17 @@ import { RedxService } from "@/lib/couriers/redx";
 import { PaperflyService } from "@/lib/couriers/paperfly";
 import { CourierCredentialValidation } from "@/features/admin/courier-credentials/validation/courier-credential.validation";
 import { FraudCheckResult } from "@/features/admin/courier-credentials/types/courier-credential.types";
+import { getSystemUserId } from "@/lib/fraud-check/systemFraudCheck";
 
 const VALID_COURIERS = ["pathao", "steadfast", "redx", "paperfly"] as const;
+
+async function getCredentialUserId(user: {
+  _id: string;
+  role?: string;
+}): Promise<string> {
+  if (user.role !== "admin") return user._id.toString();
+  return (await getSystemUserId()) || user._id.toString();
+}
 
 async function checkCourier(
   userId: string,
@@ -90,9 +99,10 @@ export async function POST(request: NextRequest) {
     const { phone } = CourierCredentialValidation.fraudCheckSchema.parse(body);
 
     await connectToDatabase();
+    const credentialUserId = await getCredentialUserId(session.user);
 
     const courierRecords = await CourierCredentialModel.find({
-      userId: session.user._id,
+      userId: credentialUserId,
       isActive: true,
     }).lean();
 
@@ -101,7 +111,7 @@ export async function POST(request: NextRequest) {
 
     const results = await Promise.all(
       couriersToCheck.map((courier) =>
-        checkCourier(session.user._id, courier as typeof VALID_COURIERS[number], phone)
+        checkCourier(credentialUserId, courier as typeof VALID_COURIERS[number], phone)
       )
     );
 
@@ -150,9 +160,10 @@ export async function GET(request: NextRequest) {
     }
 
     await connectToDatabase();
+    const credentialUserId = await getCredentialUserId(session.user);
 
     const courierRecords = await CourierCredentialModel.find({
-      userId: session.user._id,
+      userId: credentialUserId,
       isActive: true,
     }).lean();
 
@@ -161,7 +172,7 @@ export async function GET(request: NextRequest) {
 
     const results = await Promise.all(
       couriersToCheck.map((courier) =>
-        checkCourier(session.user._id, courier as typeof VALID_COURIERS[number], phone)
+        checkCourier(credentialUserId, courier as typeof VALID_COURIERS[number], phone)
       )
     );
 
