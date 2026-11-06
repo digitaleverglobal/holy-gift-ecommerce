@@ -1665,7 +1665,10 @@ Due: ${row.original.due_amount}
       size: 240,
       header: "Courier",
       cell: ({ row }) => {
-        const phone = row.original.customer?.phone;
+        const phone =
+          row.original.customer?.phone?.trim() ||
+          row.original.customer?.alternative_phone?.trim() ||
+          row.original.phone?.trim();
         return (
           <div className="flex flex-col gap-2 min-w-[200px]">
             {/* Courier History - Pre-fetched batch data passed from parent */}
