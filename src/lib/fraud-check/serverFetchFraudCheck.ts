@@ -6,6 +6,7 @@
 
 import { connectToDatabase } from "@/database/db";
 import { CourierCredentialModel } from "@/features/admin/courier-credentials/schema/courierCredential.schema";
+import { resolveCourierCredentialUserId } from "./resolveCourierCredentialUserId";
 import { PathaoService } from "@/lib/couriers/pathao";
 import { SteadfastService } from "@/lib/couriers/steadfast";
 import { RedxService } from "@/lib/couriers/redx";
@@ -186,9 +187,12 @@ export async function fetchFraudCheckServer(
   }
 
   try {
-    // Get enabled couriers for this user
+    const credentialUserId =
+      (await resolveCourierCredentialUserId(userId)) || userId;
+
+    // Get enabled couriers for the credential-owning account
     const courierRecords = await CourierCredentialModel.find({
-      userId,
+      userId: credentialUserId,
       isActive: true,
     }).lean();
 
@@ -201,7 +205,7 @@ export async function fetchFraudCheckServer(
     const checks = await Promise.all(
       couriersToCheck.map((courier) =>
         withTimeout(
-          checkCourier(userId, courier as typeof VALID_COURIERS[number], phone),
+          checkCourier(credentialUserId, courier as typeof VALID_COURIERS[number], phone),
           COURIER_CHECK_TIMEOUT_MS,
           () => ({
             total: null,
