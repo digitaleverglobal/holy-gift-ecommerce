@@ -1,9 +1,18 @@
 import { z } from "zod";
 
-const pathaoCredentialSchema = z.object({
-  username: z.string().min(1, "Username is required"),
-  password: z.string().min(1, "Password is required"),
-});
+// The official issue-token API needs the client id/secret and the merchant
+// email/password, so username/password stay required
+const pathaoCredentialSchema = z
+  .object({
+    username: z.string().trim().min(1, "Username is required"),
+    password: z.string().min(1, "Password is required"),
+    clientId: z.string().trim().min(1).optional(),
+    clientSecret: z.string().trim().min(1).optional(),
+  })
+  .refine((c) => !!c.clientId === !!c.clientSecret, {
+    message: "Enter both the Pathao client ID and client secret",
+    path: ["clientSecret"],
+  });
 
 // API keys are what Steadfast's fraud check needs; email/password is the
 // older merchant-panel login, still accepted as a fallback

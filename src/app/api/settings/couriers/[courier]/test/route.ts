@@ -26,13 +26,11 @@ async function testCourierLogin(
   try {
     switch (courier) {
       case "pathao": {
+        // Also makes one rating request: the login alone can pass with a
+        // token the rating endpoint rejects
         const service = new PathaoService();
-        const result = await service.login();
-        return {
-          success: true,
-          message: "Successfully connected to Pathao",
-          expiresAt: result.expiresAt,
-        };
+        const result = await service.testConnection();
+        return { success: true, ...result };
       }
       case "steadfast": {
         const service = new SteadfastService();
