@@ -1,6 +1,8 @@
 import axios, { AxiosInstance } from "axios";
-import { connectToDatabase } from "@/database/db";
-import { CourierCredentialModel } from "@/features/admin/courier-credentials/schema/courierCredential.schema";
+import {
+  findSharedCourierCredential,
+  saveSharedCourierAuthData,
+} from "./credentialStore";
 import {
   FraudCheckResult,
   SteadfastCredentials,
@@ -46,13 +48,12 @@ const DEFAULT_HEADERS = {
 
 export class SteadfastService implements CourierAuthService {
   private client: AxiosInstance;
-  private userId: string;
   private cookieJar: SimpleCookieJar;
   private csrfToken: string | null = null;
   private sessionExpiresAt: Date | null = null;
 
-  constructor(userId: string) {
-    this.userId = userId;
+  // Credentials are shared by the company (see credentialStore.ts)
+  constructor() {
     this.cookieJar = new SimpleCookieJar();
     this.client = axios.create({
       timeout: COURIER_HTTP_TIMEOUT_MS,
@@ -88,13 +89,7 @@ export class SteadfastService implements CourierAuthService {
     credentials: SteadfastCredentials;
     authData: any;
   } | null> {
-    await connectToDatabase();
-
-    const record = await CourierCredentialModel.findOne({
-      userId: this.userId,
-      courier: "steadfast",
-      isActive: true,
-    }).lean();
+    const record = await findSharedCourierCredential("steadfast");
 
     if (!record || typeof record !== "object" || Array.isArray(record))
       return null;
@@ -106,24 +101,10 @@ export class SteadfastService implements CourierAuthService {
   }
 
   async saveAuthData(authData: any): Promise<void> {
-    await connectToDatabase();
-
-    const cookies = this.cookieJar.getAll();
-
-    await CourierCredentialModel.updateOne(
-      {
-        userId: this.userId,
-        courier: "steadfast",
-      },
-      {
-        $set: {
-          authData: {
-            ...authData,
-            cookies,
-          },
-        },
-      },
-    );
+    await saveSharedCourierAuthData("steadfast", {
+      ...authData,
+      cookies: this.cookieJar.getAll(),
+    });
   }
 
   isAuthenticated(): boolean {

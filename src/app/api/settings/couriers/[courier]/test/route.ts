@@ -14,17 +14,19 @@ import { PathaoService } from "@/lib/couriers/pathao";
 import { SteadfastService } from "@/lib/couriers/steadfast";
 import { RedxService } from "@/lib/couriers/redx";
 import { PaperflyService } from "@/lib/couriers/paperfly";
+import { findSharedCourierCredential } from "@/lib/couriers/credentialStore";
+import { hasPermission } from "@/lib/permissions/server";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 const VALID_COURIERS: CourierType[] = ["pathao", "steadfast", "redx", "paperfly"];
 
 async function testCourierLogin(
-  userId: string,
   courier: CourierType
 ): Promise<{ success: boolean; message: string; expiresAt?: Date }> {
   try {
     switch (courier) {
       case "pathao": {
-        const service = new PathaoService(userId);
+        const service = new PathaoService();
         const result = await service.login();
         return {
           success: true,
@@ -33,7 +35,7 @@ async function testCourierLogin(
         };
       }
       case "steadfast": {
-        const service = new SteadfastService(userId);
+        const service = new SteadfastService();
         const result = await service.login();
         return {
           success: true,
@@ -42,7 +44,7 @@ async function testCourierLogin(
         };
       }
       case "redx": {
-        const service = new RedxService(userId);
+        const service = new RedxService();
         const result = await service.login();
         return {
           success: true,
@@ -51,7 +53,7 @@ async function testCourierLogin(
         };
       }
       case "paperfly": {
-        const service = new PaperflyService(userId);
+        const service = new PaperflyService();
         const result = await service.login();
         return {
           success: true,
@@ -79,8 +81,13 @@ export async function POST(
 ) {
   try {
     const session = await getServerAuthSession();
-    if (!session || !session.user) {
+    if (!session?.user || session.user.role === "customer") {
       throw new AuthorizationError("Unauthorized");
+    }
+    if (!(await hasPermission(PERMISSIONS.SETTINGS.COURIER_FRAUD))) {
+      throw new AuthorizationError(
+        "You do not have permission to manage courier credentials",
+      );
     }
 
     const { courier } = await params;
@@ -91,11 +98,8 @@ export async function POST(
 
     await connectToDatabase();
 
-    const record = await CourierCredentialModel.findOne({
-      userId: session.user._id,
-      courier: courier as CourierType,
-      isActive: true,
-    }).lean();
+    // Tests the shared credentials every fraud check uses
+    const record = await findSharedCourierCredential(courier as CourierType);
 
     if (!record) {
       return createSuccessResponse(
@@ -107,14 +111,11 @@ export async function POST(
       );
     }
 
-    const result = await testCourierLogin(session.user._id, courier as CourierType);
+    const result = await testCourierLogin(courier as CourierType);
 
     if (result.success) {
       await CourierCredentialModel.updateOne(
-        {
-          userId: session.user._id,
-          courier: courier as CourierType,
-        },
+        { _id: record._id },
         {
           $set: {
             "authData.lastAuthenticatedAt": new Date(),

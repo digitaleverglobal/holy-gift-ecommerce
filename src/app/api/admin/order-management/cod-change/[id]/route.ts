@@ -185,7 +185,7 @@ export async function GET(
 
     if (customerPhone) {
       try {
-        courierHistory = await fetchFraudCheckServer(customerPhone, currentUser._id);
+        courierHistory = await fetchFraudCheckServer(customerPhone);
       } catch (error) {
         console.error("Failed to fetch courier history:", error);
       }

@@ -243,7 +243,7 @@ export async function GET(
     const customerId = (order.customer as any)?._id;
 
     const courierHistoryPromise: Promise<FraudCheckResult | null> = customerPhone
-      ? fetchFraudCheckServer(customerPhone, currentUser._id.toString()).catch(
+      ? fetchFraudCheckServer(customerPhone).catch(
           (error) => {
             console.error("Error fetching fraud check data:", error);
             return null;
