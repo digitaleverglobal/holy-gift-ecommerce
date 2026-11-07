@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, Shield, ShieldAlert, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import DataRetentionCard from "@/features/admin/data-retention/components/DataRetentionCard";
 
 export default function SecuritySettingsPage() {
   const [safeMode, setSafeMode] = useState(false);
@@ -199,6 +200,8 @@ export default function SecuritySettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      <DataRetentionCard />
     </div>
   );
 }
