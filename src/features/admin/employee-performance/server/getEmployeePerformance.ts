@@ -5,18 +5,41 @@ import {
   ensureModelsRegistered,
 } from "@/database/models";
 import { z } from "zod";
+import mongoose from "mongoose";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import {
+  getOrderStatusSnapshot,
+  resolveStatusFromSnapshot,
+} from "@/features/admin/generalSettings/orderStatus/lib/orderStatusRegistry";
+import {
+  bangladeshDayRange,
+  computePerformanceRates,
+  parseIdList,
+  selectEmployeeIds,
+  type StatusBreakdown,
+} from "../lib/performanceMetrics";
+import type { ReportStatusColumn } from "../types/employee-performance.types";
+
+const objectId = /^[a-f0-9]{24}$/i;
+
 // Validation schema for query parameters
 const employeePerformanceQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
-  limit: z.coerce.number().min(1).max(100).default(10),
+  // Up to 1000 so the download gets every employee in one request
+  limit: z.coerce.number().min(1).max(1000).default(10),
   sort: z.string().default("performancePercentage"),
   order: z.enum(["asc", "desc"]).default("desc"),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   employeeId: z.string().optional(),
+  // Comma-separated: report only these, or everyone except these
+  employeeIds: z.string().optional(),
+  excludeEmployeeIds: z.string().optional(),
   performanceRange: z.string().optional(),
 });
+
+const tallyOf = (breakdown: StatusBreakdown, slug: string) =>
+  breakdown[slug] ?? { count: 0, amount: 0 };
 
 export async function getEmployeePerformance(searchParams: URLSearchParams) {
   await connectToDatabase();
@@ -38,36 +61,54 @@ export async function getEmployeePerformance(searchParams: URLSearchParams) {
     startDate,
     endDate,
     employeeId,
+    employeeIds,
+    excludeEmployeeIds,
     performanceRange,
   } = validatedParams;
 
-  // Build date filter
-  const dateFilter: any = {};
-  if (startDate || endDate) {
-    if (startDate) {
-      dateFilter.$gte = new Date(startDate);
-    }
-    if (endDate) {
-      const endOfDay = new Date(endDate);
-      endOfDay.setHours(23, 59, 59, 999);
-      dateFilter.$lte = endOfDay;
-    }
-  }
+  // Orders count by order date, in Bangladesh time
+  const dateFilter = bangladeshDayRange(startDate, endDate);
 
-  // Build employee filter - only get admins with role "admin" (employees)
-  const employeeFilter: any = { role: "admin", isActive: true };
-  if (employeeId) {
-    employeeFilter._id = employeeId;
-  }
+  // Employees are admins with role "admin"
+  const employees = await AdminModel.find({ role: "admin", isActive: true })
+    .select("name email phone image role createdAt")
+    .lean<
+      Array<{
+        _id: mongoose.Types.ObjectId;
+        name?: string;
+        email: string;
+        phone?: string;
+        image?: string;
+        role: string;
+      }>
+    >();
 
-  // Get all employees
-  const employees = await AdminModel.find(employeeFilter).select(
-    "name email phone image role createdAt",
+  const include = [
+    ...parseIdList(employeeIds),
+    ...(employeeId ? [employeeId] : []),
+  ].filter((id) => objectId.test(id));
+  const exclude = parseIdList(excludeEmployeeIds).filter((id) =>
+    objectId.test(id),
+  );
+  const selectedIds = new Set(
+    selectEmployeeIds(
+      employees.map((e) => e._id.toString()),
+      include,
+      exclude,
+    ),
+  );
+  const selectedEmployees = employees.filter((e) =>
+    selectedIds.has(e._id.toString()),
   );
 
-  if (employees.length === 0) {
+  const snapshot = await getOrderStatusSnapshot();
+
+  if (selectedEmployees.length === 0) {
     return {
       employees: [],
+      statuses: snapshot.statuses
+        .filter((s) => s.isActive)
+        .map(toColumn),
       pagination: {
         page: 1,
         limit,
@@ -79,190 +120,92 @@ export async function getEmployeePerformance(searchParams: URLSearchParams) {
     };
   }
 
-  // Get employee IDs
-  const employeeIds = employees.map((emp) => emp._id);
-
-  // Build aggregation pipeline for orders performance
-  const pipeline: any[] = [
+  // One row per employee and status: every status counts, custom ones included
+  const rows = await OrderModel.aggregate<{
+    _id: { employee: mongoose.Types.ObjectId; status: string | null };
+    count: number;
+    amount: number;
+    lastOrderDate: Date;
+  }>([
     {
       $match: {
-        assigned_to: { $in: employeeIds },
-        ...(Object.keys(dateFilter).length > 0 && { createdAt: dateFilter }),
+        assigned_to: { $in: selectedEmployees.map((e) => e._id) },
+        ...(dateFilter && { createdAt: dateFilter }),
       },
     },
     {
       $group: {
-        _id: "$assigned_to",
-        totalAssigned: { $sum: 1 },
-        totalAssignedAmount: { $sum: "$grand_total" },
-        completedOrders: {
-          $sum: {
-            $cond: [{ $eq: ["$order_status", "completed"] }, 1, 0],
-          },
-        },
-        completedAmount: {
-          $sum: {
-            $cond: [{ $eq: ["$order_status", "completed"] }, "$grand_total", 0],
-          },
-        },
-        deliveredOrders: {
-          $sum: {
-            $cond: [{ $eq: ["$order_status", "delivered"] }, 1, 0],
-          },
-        },
-        deliveredAmount: {
-          $sum: {
-            $cond: [{ $eq: ["$order_status", "delivered"] }, "$grand_total", 0],
-          },
-        },
-        cancelledOrders: {
-          $sum: {
-            $cond: [{ $eq: ["$order_status", "cancelled"] }, 1, 0],
-          },
-        },
-        cancelledAmount: {
-          $sum: {
-            $cond: [{ $eq: ["$order_status", "cancelled"] }, "$grand_total", 0],
-          },
-        },
-        pendingOrders: {
-          $sum: {
-            $cond: [{ $eq: ["$order_status", "pending"] }, 1, 0],
-          },
-        },
-        pendingAmount: {
-          $sum: {
-            $cond: [{ $eq: ["$order_status", "pending"] }, "$grand_total", 0],
-          },
-        },
-        processingOrders: {
-          $sum: {
-            $cond: [{ $eq: ["$order_status", "processing"] }, 1, 0],
-          },
-        },
-        inCourierOrders: {
-          $sum: {
-            $cond: [{ $eq: ["$order_status", "in_courier"] }, 1, 0],
-          },
-        },
-        returnedOrders: {
-          $sum: {
-            $cond: [
-              {
-                $in: ["$order_status", ["returned", "partially_returned"]],
-              },
-              1,
-              0,
-            ],
-          },
-        },
-        otherStatusOrders: {
-          $sum: {
-            $cond: [
-              {
-                $not: {
-                  $in: [
-                    "$order_status",
-                    [
-                      "completed",
-                      "delivered",
-                      "cancelled",
-                      "pending",
-                      "processing",
-                      "in_courier",
-                      "returned",
-                      "partially_returned",
-                    ],
-                  ],
-                },
-              },
-              1,
-              0,
-            ],
-          },
-        },
-        totalOrderAmount: { $sum: "$grand_total" },
+        _id: { employee: "$assigned_to", status: "$order_status" },
+        count: { $sum: 1 },
+        amount: { $sum: { $ifNull: ["$grand_total", 0] } },
         lastOrderDate: { $max: "$createdAt" },
       },
     },
-    {
-      $addFields: {
-        performancePercentage: {
-          $cond: [
-            { $gt: ["$totalAssigned", 0] },
-            {
-              $multiply: [
-                {
-                  $divide: ["$completedOrders", "$totalAssigned"],
-                },
-                100,
-              ],
-            },
-            0,
-          ],
-        },
-      },
-    },
-  ];
+  ]).option({ maxTimeMS: 25_000 });
 
-  // Get performance data
-  const performanceResults = await OrderModel.aggregate(pipeline);
+  const breakdowns = new Map<string, StatusBreakdown>();
+  const lastOrderDates = new Map<string, Date>();
+  const statusesSeen = new Set<string>();
+  for (const row of rows) {
+    const id = row._id.employee.toString();
+    const status = row._id.status || "unknown";
+    statusesSeen.add(status);
+    const breakdown = breakdowns.get(id) ?? {};
+    breakdown[status] = { count: row.count, amount: row.amount };
+    breakdowns.set(id, breakdown);
+    const last = lastOrderDates.get(id);
+    if (!last || row.lastOrderDate > last) {
+      lastOrderDates.set(id, row.lastOrderDate);
+    }
+  }
 
-  // Create a map for quick lookup
-  const performanceMap = new Map(
-    performanceResults.map((result) => [result._id.toString(), result]),
-  );
+  const actsAs = (slug: string) =>
+    resolveStatusFromSnapshot(snapshot, slug).actsAs;
 
-  // Combine employee data with performance data
-  const employeePerformanceData = employees.map((employee) => {
-    const performance = performanceMap.get(employee._id.toString()) || {
-      totalAssigned: 0,
-      totalAssignedAmount: 0,
-      completedOrders: 0,
-      completedAmount: 0,
-      deliveredOrders: 0,
-      deliveredAmount: 0,
-      cancelledOrders: 0,
-      cancelledAmount: 0,
-      pendingOrders: 0,
-      pendingAmount: 0,
-      processingOrders: 0,
-      inCourierOrders: 0,
-      returnedOrders: 0,
-      otherStatusOrders: 0,
-      performancePercentage: 0,
-      totalOrderAmount: 0,
-      lastOrderDate: null,
-    };
+  const employeePerformanceData = selectedEmployees.map((employee) => {
+    const id = employee._id.toString();
+    const breakdown = breakdowns.get(id) ?? {};
+    const rates = computePerformanceRates(breakdown, actsAs);
+    const totalOrderAmount = Object.values(breakdown).reduce(
+      (sum, t) => sum + t.amount,
+      0,
+    );
+    const returned = tallyOf(breakdown, "returned").count;
+    const partiallyReturned = tallyOf(breakdown, "partially_returned").count;
 
     return {
-      _id: employee._id.toString(),
+      _id: id,
       employee: {
-        _id: employee._id.toString(),
-        name: employee.name,
+        _id: id,
+        name: employee.name || "",
         email: employee.email,
         phone: employee.phone,
         image: employee.image,
         role: employee.role,
       },
-      totalAssigned: performance.totalAssigned,
-      totalAssignedAmount: performance.totalAssignedAmount || 0,
-      completedOrders: performance.completedOrders,
-      completedAmount: performance.completedAmount || 0,
-      deliveredOrders: performance.deliveredOrders,
-      deliveredAmount: performance.deliveredAmount || 0,
-      cancelledOrders: performance.cancelledOrders,
-      cancelledAmount: performance.cancelledAmount || 0,
-      pendingOrders: performance.pendingOrders,
-      pendingAmount: performance.pendingAmount || 0,
-      processingOrders: performance.processingOrders,
-      inCourierOrders: performance.inCourierOrders,
-      returnedOrders: performance.returnedOrders,
-      otherStatusOrders: performance.otherStatusOrders,
-      performancePercentage:
-        Math.round(performance.performancePercentage * 100) / 100,
-      totalOrderAmount: performance.totalOrderAmount || 0,
-      lastActiveDate: performance.lastOrderDate,
+      // Every status, keyed by slug
+      statusCounts: breakdown,
+      totalAssigned: rates.totalAssigned,
+      totalAssignedAmount: totalOrderAmount,
+      // Kept for existing readers of this response
+      completedOrders: tallyOf(breakdown, "completed").count,
+      completedAmount: tallyOf(breakdown, "completed").amount,
+      deliveredOrders: tallyOf(breakdown, "delivered").count,
+      deliveredAmount: tallyOf(breakdown, "delivered").amount,
+      cancelledOrders: tallyOf(breakdown, "cancelled").count,
+      cancelledAmount: tallyOf(breakdown, "cancelled").amount,
+      pendingOrders: tallyOf(breakdown, "pending").count,
+      pendingAmount: tallyOf(breakdown, "pending").amount,
+      processingOrders: tallyOf(breakdown, "processing").count,
+      inCourierOrders: tallyOf(breakdown, "in_courier").count,
+      returnedOrders: returned + partiallyReturned,
+      otherStatusOrders: 0,
+      successOrders: rates.successOrders,
+      returnOrders: rates.returnOrders,
+      performancePercentage: rates.performancePercentage,
+      returnPercentage: rates.returnPercentage,
+      totalOrderAmount,
+      lastActiveDate: lastOrderDates.get(id) ?? null,
     };
   });
 
@@ -279,7 +222,8 @@ export async function getEmployeePerformance(searchParams: URLSearchParams) {
 
   // Sort the data
   filteredData.sort((a, b) => {
-    let aValue, bValue;
+    let aValue: string | number;
+    let bValue: string | number;
 
     switch (sort) {
       case "name":
@@ -294,6 +238,10 @@ export async function getEmployeePerformance(searchParams: URLSearchParams) {
         aValue = a.completedOrders;
         bValue = b.completedOrders;
         break;
+      case "returnPercentage":
+        aValue = a.returnPercentage;
+        bValue = b.returnPercentage;
+        break;
       case "performancePercentage":
       default:
         aValue = a.performancePercentage;
@@ -307,6 +255,17 @@ export async function getEmployeePerformance(searchParams: URLSearchParams) {
       return aValue < bValue ? 1 : -1;
     }
   });
+
+  // Columns: every active status in registry order, plus any other status
+  // these orders hold (inactive customs, legacy values)
+  const columns: ReportStatusColumn[] = snapshot.statuses
+    .filter((s) => s.isActive || statusesSeen.has(s.slug))
+    .map(toColumn);
+  for (const slug of statusesSeen) {
+    if (!columns.some((c) => c.slug === slug)) {
+      columns.push(toColumn(resolveStatusFromSnapshot(snapshot, slug)));
+    }
+  }
 
   // Pagination
   const total = filteredData.length;
@@ -325,6 +284,21 @@ export async function getEmployeePerformance(searchParams: URLSearchParams) {
 
   return {
     employees: paginatedData,
+    statuses: columns,
     pagination,
+  };
+}
+
+function toColumn(status: {
+  slug: string;
+  label: string;
+  bgColor: string;
+  textColor: string;
+}): ReportStatusColumn {
+  return {
+    slug: status.slug,
+    label: status.label,
+    bgColor: status.bgColor,
+    textColor: status.textColor,
   };
 }
