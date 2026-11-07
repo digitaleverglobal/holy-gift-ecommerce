@@ -96,9 +96,12 @@ export function planSteadfastTransition(
         timestampField: "partially_returned_at",
       });
     case "cancelled":
-      return move(ACTIVE, {
-        orderStatus: "cancelled",
-        timestampField: "cancelled_at",
+      // Steadfast "cancelled" means the delivery failed and the parcel is on
+      // its way back, so the order waits as pending_return until it arrives.
+      // "cancelled" is kept for orders cancelled by staff in this panel.
+      return move(["in_courier"], {
+        orderStatus: "pending_return",
+        timestampField: "pending_return_initiated_at",
       });
     case "returned":
       return move([...ACTIVE, "partially_returned"], {
