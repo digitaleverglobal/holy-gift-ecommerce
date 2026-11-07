@@ -1,6 +1,8 @@
 import axios, { AxiosInstance } from "axios";
-import { connectToDatabase } from "@/database/db";
-import { CourierCredentialModel } from "@/features/admin/courier-credentials/schema/courierCredential.schema";
+import {
+  findSharedCourierCredential,
+  saveSharedCourierAuthData,
+} from "./credentialStore";
 import {
   FraudCheckResult,
   PathaoCredentials,
@@ -13,25 +15,18 @@ const PATHAO_FRAUD_CHECK_URL = "https://merchant.pathao.com/api/v1/user/success"
 
 export class PathaoService implements CourierAuthService {
   private client: AxiosInstance;
-  private userId: string;
   private accessToken: string | null = null;
   private tokenExpiresAt: Date | null = null;
 
-  constructor(userId: string) {
-    this.userId = userId;
+  // Credentials are shared by the company (see credentialStore.ts)
+  constructor() {
     this.client = axios.create({
       timeout: COURIER_HTTP_TIMEOUT_MS,
     });
   }
 
   async loadCredentials(): Promise<{ credentials: PathaoCredentials; authData: any } | null> {
-    await connectToDatabase();
-
-    const record = await CourierCredentialModel.findOne({
-      userId: this.userId,
-      courier: "pathao",
-      isActive: true,
-    }).lean();
+    const record = await findSharedCourierCredential("pathao");
 
     if (!record || typeof record !== "object" || Array.isArray(record)) return null;
 
@@ -42,19 +37,7 @@ export class PathaoService implements CourierAuthService {
   }
 
   async saveAuthData(authData: any): Promise<void> {
-    await connectToDatabase();
-
-    await CourierCredentialModel.updateOne(
-      {
-        userId: this.userId,
-        courier: "pathao",
-      },
-      {
-        $set: {
-          authData,
-        },
-      }
-    );
+    await saveSharedCourierAuthData("pathao", authData);
   }
 
   isAuthenticated(): boolean {

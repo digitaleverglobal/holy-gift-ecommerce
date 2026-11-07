@@ -12,7 +12,6 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
   CourierType,
-  ICourierCredential,
   CourierCredentials,
   PathaoCredentials,
   SteadfastCredentials,
@@ -25,6 +24,9 @@ import {
   mergeSteadfastCredentials,
 } from "@/features/admin/courier-credentials/lib/steadfastCredentials";
 import { hasSteadfastApiKeys } from "@/lib/couriers/steadfastScore";
+import { findSharedCourierCredential } from "@/lib/couriers/credentialStore";
+import { hasPermission } from "@/lib/permissions/server";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 const VALID_COURIERS: CourierType[] = [
   "pathao",
@@ -53,15 +55,30 @@ const getCredentialSchema = (courier: CourierType) => {
   return schemas[courier];
 };
 
+/**
+ * Courier credentials are company-wide (lib/couriers/credentialStore.ts), so
+ * changing them changes the courier ratings every account sees. Only staff
+ * with the Courier Credentials permission may read or change them.
+ */
+async function requireCourierSettingsAccess() {
+  const session = await getServerAuthSession();
+  if (!session?.user || session.user.role === "customer") {
+    throw new AuthorizationError("Unauthorized");
+  }
+  if (!(await hasPermission(PERMISSIONS.SETTINGS.COURIER_FRAUD))) {
+    throw new AuthorizationError(
+      "You do not have permission to manage courier credentials",
+    );
+  }
+  return session;
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ courier: string }> },
 ) {
   try {
-    const session = await getServerAuthSession();
-    if (!session || !session.user) {
-      throw new AuthorizationError("Unauthorized");
-    }
+    await requireCourierSettingsAccess();
 
     const { courier } = await params;
 
@@ -69,13 +86,8 @@ export async function GET(
       throw new NotFoundError(`Invalid courier: ${courier}`);
     }
 
-    await connectToDatabase();
-
-    const record = await CourierCredentialModel.findOne({
-      userId: session.user._id,
-      courier: courier as CourierType,
-      isActive: true,
-    }).lean<ICourierCredential>();
+    // The shared record every fraud check uses
+    const record = await findSharedCourierCredential(courier as CourierType);
 
     // API keys have no session: connected once a connection test passed
     const usesApiKeys =
@@ -123,10 +135,7 @@ export async function POST(
   { params }: { params: Promise<{ courier: string }> },
 ) {
   try {
-    const session = await getServerAuthSession();
-    if (!session || !session.user) {
-      throw new AuthorizationError("Unauthorized");
-    }
+    const session = await requireCourierSettingsAccess();
 
     const { courier } = await params;
 
@@ -138,10 +147,8 @@ export async function POST(
 
     await connectToDatabase();
 
-    const existing = await CourierCredentialModel.findOne({
-      userId: session.user._id,
-      courier: courier as CourierType,
-    });
+    // Edit the shared record, whoever saved it
+    const existing = await findSharedCourierCredential(courier as CourierType);
 
     let credentials: CourierCredentials;
 
@@ -167,19 +174,20 @@ export async function POST(
       credentials = credentialSchema.parse(body) as unknown as CourierCredentials;
     }
 
-    if (existing) {
-      await CourierCredentialModel.deleteOne({
-        _id: existing._id,
-      });
-    }
-
-    const newRecord = await CourierCredentialModel.create({
-      userId: session.user._id,
-      courier: courier as CourierType,
-      credentials,
-      authData: {},
-      isActive: true,
-    });
+    // New credentials need a new login, so the saved session is dropped.
+    // Without a shared record, upsert on (userId, courier): an inactive record
+    // of this user would otherwise break the unique index.
+    const saved = existing
+      ? await CourierCredentialModel.findByIdAndUpdate(
+          existing._id,
+          { $set: { credentials, authData: {}, isActive: true } },
+          { new: true },
+        )
+      : await CourierCredentialModel.findOneAndUpdate(
+          { userId: session.user._id, courier: courier as CourierType },
+          { $set: { credentials, authData: {}, isActive: true } },
+          { new: true, upsert: true },
+        );
 
     revalidatePath("/settings/couriers");
 
@@ -188,7 +196,7 @@ export async function POST(
         courier,
         connected: false,
         hasCredentials: true,
-        _id: newRecord._id,
+        _id: saved?._id,
       },
       StatusCodes.CREATED,
     );
@@ -202,10 +210,7 @@ export async function DELETE(
   { params }: { params: Promise<{ courier: string }> },
 ) {
   try {
-    const session = await getServerAuthSession();
-    if (!session || !session.user) {
-      throw new AuthorizationError("Unauthorized");
-    }
+    await requireCourierSettingsAccess();
 
     const { courier } = await params;
 
@@ -215,8 +220,9 @@ export async function DELETE(
 
     await connectToDatabase();
 
-    const result = await CourierCredentialModel.deleteOne({
-      userId: session.user._id,
+    // Every record for the courier: otherwise an older one would silently
+    // become the shared credentials
+    const result = await CourierCredentialModel.deleteMany({
       courier: courier as CourierType,
     });
 

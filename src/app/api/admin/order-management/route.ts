@@ -806,7 +806,7 @@ export async function GET(request: NextRequest) {
       await Promise.all(
         uniquePhones.map(async (phone) => {
           try {
-            const history = await fetchFraudCheckServer(phone, currentUser._id);
+            const history = await fetchFraudCheckServer(phone);
             if (history?.mobile_number) {
               historyMap.set(phone, history);
             }

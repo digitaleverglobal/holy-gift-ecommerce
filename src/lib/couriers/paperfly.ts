@@ -1,6 +1,8 @@
 import axios, { AxiosInstance } from "axios";
-import { connectToDatabase } from "@/database/db";
-import { CourierCredentialModel } from "@/features/admin/courier-credentials/schema/courierCredential.schema";
+import {
+  findSharedCourierCredential,
+  saveSharedCourierAuthData,
+} from "./credentialStore";
 import {
   FraudCheckResult,
   PaperflyCredentials,
@@ -13,25 +15,18 @@ const PAPERFLY_FRAUD_CHECK_URL = "https://go-app.paperfly.com.bd/merchant/api/re
 
 export class PaperflyService implements CourierAuthService {
   private client: AxiosInstance;
-  private userId: string;
   private accessToken: string | null = null;
   private tokenExpiresAt: Date | null = null;
 
-  constructor(userId: string) {
-    this.userId = userId;
+  // Credentials are shared by the company (see credentialStore.ts)
+  constructor() {
     this.client = axios.create({
       timeout: COURIER_HTTP_TIMEOUT_MS,
     });
   }
 
   async loadCredentials(): Promise<{ credentials: PaperflyCredentials; authData: any } | null> {
-    await connectToDatabase();
-
-    const record = await CourierCredentialModel.findOne({
-      userId: this.userId,
-      courier: "paperfly",
-      isActive: true,
-    }).lean();
+    const record = await findSharedCourierCredential("paperfly");
 
     if (!record || typeof record !== "object" || Array.isArray(record)) return null;
 
@@ -42,19 +37,7 @@ export class PaperflyService implements CourierAuthService {
   }
 
   async saveAuthData(authData: any): Promise<void> {
-    await connectToDatabase();
-
-    await CourierCredentialModel.updateOne(
-      {
-        userId: this.userId,
-        courier: "paperfly",
-      },
-      {
-        $set: {
-          authData,
-        },
-      }
-    );
+    await saveSharedCourierAuthData("paperfly", authData);
   }
 
   isAuthenticated(): boolean {
