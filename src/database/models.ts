@@ -91,9 +91,11 @@ import { SpinCampaignModel } from "@/features/admin/spin-and-win/schema/spinCamp
 import { SpinRewardModel } from "@/features/admin/spin-and-win/schema/spinReward.schema";
 import { SpinModel } from "@/features/admin/spin-and-win/schema/spin.schema";
 import { CustomerRewardModel } from "@/features/admin/spin-and-win/schema/customerReward.schema";
+import { DataRetentionRunModel } from "@/features/admin/data-retention/schema/dataRetentionRun.schema";
 
 // Export all models for use in other files
 export {
+  DataRetentionRunModel,
   AttributeModel,
   AttributeItemModel,
   ProductVariantModel,
@@ -237,5 +239,6 @@ export function ensureModelsRegistered() {
     SpinRewardModel,
     SpinModel,
     CustomerRewardModel,
+    DataRetentionRunModel,
   };
 }

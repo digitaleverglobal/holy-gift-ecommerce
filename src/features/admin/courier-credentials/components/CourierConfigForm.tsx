@@ -68,6 +68,25 @@ const savedFlag: Record<string, keyof StoredCredentials> = {
 // Couriers whose GET reports a has* flag per secret
 const REPORTS_SAVED_FLAGS: CourierType[] = ["steadfast", "pathao"];
 
+/**
+ * Stands in for a saved secret, so its field shows as filled (dots) instead
+ * of looking empty. The real value never leaves the server; on save this is
+ * sent as blank, which the API treats as "keep the saved value".
+ */
+const SAVED_SECRET = "__saved_secret_unchanged__";
+
+function isSecretSaved(
+  courier: CourierType,
+  stored: StoredCredentials | null,
+  field: string,
+): boolean {
+  if (!stored || !SECRET_FIELDS.includes(field)) return false;
+  // RedX and Paperfly always store a password with their record
+  return REPORTS_SAVED_FLAGS.includes(courier)
+    ? !!stored[savedFlag[field]]
+    : field === "password";
+}
+
 const formSchemas: Record<CourierType, z.ZodObject<any>> = {
   pathao: z.object({
     username: z.string().min(1, "Username is required"),
@@ -207,8 +226,11 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
           if (creds.email) formValues.email = creds.email;
           if (creds.phone) formValues.phone = creds.phone;
           if (creds.clientId) formValues.clientId = creds.clientId;
+          // Saved secrets show as dots; unsaved ones stay empty
           SECRET_FIELDS.filter((key) => key in labels).forEach((key) => {
-            formValues[key] = "";
+            formValues[key] = isSecretSaved(courier, creds, key)
+              ? SAVED_SECRET
+              : "";
           });
 
           form.reset(formValues);
@@ -221,7 +243,15 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
     }
   };
 
-  const onSubmit = async (data: z.infer<typeof schema>) => {
+  const onSubmit = async (submitted: z.infer<typeof schema>) => {
+    // An untouched saved secret goes out blank: the API keeps the saved value
+    const data: Record<string, string> = Object.fromEntries(
+      Object.entries(submitted as Record<string, string>).map(([key, value]) => [
+        key,
+        value === SAVED_SECRET ? "" : value,
+      ]),
+    );
+
     if (courier === "steadfast") {
       const hasKeys =
         (data.apiKey || storedCredentials?.hasApiKey) &&
@@ -449,13 +479,11 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {fields.map((field) => {
                   const isSecret = SECRET_FIELDS.includes(field as string);
-                  // Steadfast and Pathao report each saved secret; other couriers always have a password
-                  const isSaved =
-                    isSecret &&
-                    !!storedCredentials &&
-                    (REPORTS_SAVED_FLAGS.includes(courier)
-                      ? !!storedCredentials[savedFlag[field as string]]
-                      : true);
+                  const isSaved = isSecretSaved(
+                    courier,
+                    storedCredentials,
+                    field as string,
+                  );
                   return (
                   <FormField
                     key={field as string}
@@ -476,14 +504,26 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
                             disabled={isLoading || isLoadingStatus}
                             value={fieldProps.value as string}
                             onChange={fieldProps.onChange}
-                            onBlur={fieldProps.onBlur}
+                            // Clicking a saved secret clears it for a new value;
+                            // leaving it empty puts the saved one back
+                            onFocus={() => {
+                              if (fieldProps.value === SAVED_SECRET) {
+                                fieldProps.onChange("");
+                              }
+                            }}
+                            onBlur={() => {
+                              if (isSaved && !fieldProps.value) {
+                                fieldProps.onChange(SAVED_SECRET);
+                              }
+                              fieldProps.onBlur();
+                            }}
                             name={fieldProps.name}
                             ref={fieldProps.ref}
                           />
                         </FormControl>
                         <FormDescription>
                           {isSaved
-                            ? "Leave blank to keep the saved value"
+                            ? "Saved and hidden. Click to type a new value; leave it to keep the saved one"
                             : descriptions[field as string]}
                         </FormDescription>
                         <FormMessage />
