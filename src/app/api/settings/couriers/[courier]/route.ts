@@ -23,6 +23,10 @@ import {
   maskSteadfastCredentials,
   mergeSteadfastCredentials,
 } from "@/features/admin/courier-credentials/lib/steadfastCredentials";
+import {
+  maskPathaoCredentials,
+  mergePathaoCredentials,
+} from "@/features/admin/courier-credentials/lib/pathaoCredentials";
 import { hasSteadfastApiKeys } from "@/lib/couriers/steadfastScore";
 import { findSharedCourierCredential } from "@/lib/couriers/credentialStore";
 import { hasPermission } from "@/lib/permissions/server";
@@ -105,9 +109,10 @@ export async function GET(
     let maskedCredentials = null;
     if (record?.credentials) {
       const creds = record.credentials as CourierCredentials;
-      if (courier === "pathao" || courier === "paperfly") {
-        const pathaoCreds = creds as PathaoCredentials;
-        maskedCredentials = { username: pathaoCreds.username };
+      if (courier === "pathao") {
+        maskedCredentials = maskPathaoCredentials(creds as PathaoCredentials);
+      } else if (courier === "paperfly") {
+        maskedCredentials = { username: (creds as PaperflyCredentials).username };
       } else if (courier === "steadfast") {
         maskedCredentials = maskSteadfastCredentials(
           creds as SteadfastCredentials,
@@ -160,12 +165,20 @@ export async function POST(
       );
       credentials =
         CourierCredentialValidation.steadfastCredentialSchema.parse(merged);
+    } else if (courier === "pathao") {
+      // Blank secret fields keep the saved values
+      const merged = mergePathaoCredentials(
+        existing?.credentials as PathaoCredentials | undefined,
+        body,
+      );
+      credentials =
+        CourierCredentialValidation.pathaoCredentialSchema.parse(merged);
     } else if (existing && !body.password) {
       const existingCreds = existing.credentials as CourierCredentials;
       credentials = { ...existingCreds };
 
-      if (courier === "pathao" || courier === "paperfly") {
-        if (body.username) (credentials as PathaoCredentials).username = body.username;
+      if (courier === "paperfly") {
+        if (body.username) (credentials as PaperflyCredentials).username = body.username;
       } else if (courier === "redx") {
         if (body.phone) (credentials as RedxCredentials).phone = body.phone;
       }

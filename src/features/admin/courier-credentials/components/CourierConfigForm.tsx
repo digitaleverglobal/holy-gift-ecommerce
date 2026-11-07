@@ -49,22 +49,31 @@ interface StoredCredentials {
   hasSecretKey?: boolean;
   hasAuthToken?: boolean;
   hasPassword?: boolean;
+  // Pathao
+  clientId?: string;
+  hasClientSecret?: boolean;
 }
 
 // Masked inputs; left blank on edit to keep the saved value
-const SECRET_FIELDS = ["password", "apiKey", "secretKey", "authToken"];
+const SECRET_FIELDS = ["password", "apiKey", "secretKey", "authToken", "clientSecret"];
 
 const savedFlag: Record<string, keyof StoredCredentials> = {
   password: "hasPassword",
   apiKey: "hasApiKey",
   secretKey: "hasSecretKey",
   authToken: "hasAuthToken",
+  clientSecret: "hasClientSecret",
 };
+
+// Couriers whose GET reports a has* flag per secret
+const REPORTS_SAVED_FLAGS: CourierType[] = ["steadfast", "pathao"];
 
 const formSchemas: Record<CourierType, z.ZodObject<any>> = {
   pathao: z.object({
     username: z.string().min(1, "Username is required"),
     password: z.string().optional(),
+    clientId: z.string().optional(),
+    clientSecret: z.string().optional(),
   }),
   steadfast: z.object({
     apiKey: z.string().optional(),
@@ -87,8 +96,10 @@ const formSchemas: Record<CourierType, z.ZodObject<any>> = {
 
 const fieldLabels: Record<CourierType, Record<string, string>> = {
   pathao: {
-    username: "Merchant Username",
+    username: "Merchant Login Email",
     password: "Password",
+    clientId: "Client ID (optional)",
+    clientSecret: "Client Secret (optional)",
   },
   steadfast: {
     apiKey: "API Key",
@@ -109,8 +120,10 @@ const fieldLabels: Record<CourierType, Record<string, string>> = {
 
 const fieldDescriptions: Record<CourierType, Record<string, string>> = {
   pathao: {
-    username: "Enter your Pathao merchant account username",
-    password: "Enter your Pathao merchant account password",
+    username: "The email you log in to the Pathao merchant panel with",
+    password: "Your Pathao merchant panel password",
+    clientId: "Pathao merchant panel → Developers API → Merchant API Credentials",
+    clientSecret: "Shown next to the client ID. Both are needed for the API login",
   },
   steadfast: {
     apiKey: "From your Steadfast merchant panel (API settings)",
@@ -193,6 +206,7 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
           if (creds.username) formValues.username = creds.username;
           if (creds.email) formValues.email = creds.email;
           if (creds.phone) formValues.phone = creds.phone;
+          if (creds.clientId) formValues.clientId = creds.clientId;
           SECRET_FIELDS.filter((key) => key in labels).forEach((key) => {
             formValues[key] = "";
           });
@@ -221,6 +235,15 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
         });
         return;
       }
+    } else if (
+      courier === "pathao" &&
+      !!data.clientId !== !!(data.clientSecret || storedCredentials?.hasClientSecret)
+    ) {
+      form.setError(data.clientId ? "clientSecret" : "clientId", {
+        type: "manual",
+        message: "Enter both the client ID and client secret",
+      });
+      return;
     } else if (!connectionStatus?.hasCredentials && !data.password) {
       form.setError("password", {
         type: "manual",
@@ -426,11 +449,11 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {fields.map((field) => {
                   const isSecret = SECRET_FIELDS.includes(field as string);
-                  // Steadfast reports each saved secret; other couriers always have a password
+                  // Steadfast and Pathao report each saved secret; other couriers always have a password
                   const isSaved =
                     isSecret &&
                     !!storedCredentials &&
-                    (courier === "steadfast"
+                    (REPORTS_SAVED_FLAGS.includes(courier)
                       ? !!storedCredentials[savedFlag[field as string]]
                       : true);
                   return (
@@ -501,6 +524,19 @@ export default function CourierConfigForm({ courier }: CourierConfigFormProps) {
             delivered/cancelled counts only while you book parcels regularly;
             otherwise the check reports the delivery percentage instead. Checks
             are rate limited by your daily parcel volume.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {courier === "pathao" && (
+        <Alert className="border-blue-200 bg-blue-50">
+          <AlertTriangle className="h-4 w-4 text-blue-600" />
+          <AlertDescription className="text-blue-800">
+            <strong>Note:</strong> With a client ID and secret saved, the
+            rating logs in through Pathao&apos;s official API, which also needs
+            your merchant email and password. If Pathao rejects that login for
+            ratings, the merchant panel login is used instead. Test Connection
+            makes one real rating request and tells you which login worked.
           </AlertDescription>
         </Alert>
       )}

@@ -19,9 +19,16 @@ export type CourierCredentials =
   | RedxCredentials
   | PaperflyCredentials;
 
+/**
+ * username/password is the merchant login (email). With clientId/clientSecret
+ * set, the token comes from Pathao's official issue-token API instead of the
+ * merchant website login; that API needs the username/password as well.
+ */
 export interface PathaoCredentials {
   username: string;
   password: string;
+  clientId?: string;
+  clientSecret?: string;
 }
 
 /**
