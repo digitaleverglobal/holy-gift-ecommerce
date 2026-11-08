@@ -33,11 +33,6 @@ export interface OrderFilterScope {
   /** The employee filter is honoured for superadmins/masteradmins only. */
   allowEmployeeFilter?: boolean;
   /**
-   * Trailing window (in days) applied to createdAt when the request carries no
-   * explicit from/to — the status counts use 30, the order table uses none.
-   */
-  fallbackCreatedAtDays?: number;
-  /**
    * Customers matching the search keyword, from resolveSearchCustomerIds.
    * When set, search matches orders by `customer: { $in }` (indexed) instead
    * of joining every order to its customer first. Omit to keep the old join.
@@ -286,13 +281,15 @@ export function buildOrderMatchStage(
     matchStage.createdAt = {};
     if (params.from) matchStage.createdAt.$gte = parseDate(params.from, new Date(0));
     if (params.to) matchStage.createdAt.$lte = parseDate(params.to, new Date());
-  } else if (scope.fallbackCreatedAtDays) {
-    const since = new Date();
-    since.setDate(since.getDate() - scope.fallbackCreatedAtDays);
-    matchStage.createdAt = { $gte: since };
   }
 
-  if (params.holdFollowUpFrom || params.holdFollowUpTo) {
+  // The follow-up window belongs to the Hold Follow Up view only. Leaving that
+  // view through the Status dropdown kept the dates in the URL, which silently
+  // narrowed every other tab to orders with a follow-up date in the window.
+  if (
+    params.ref === "hold_follow_up" &&
+    (params.holdFollowUpFrom || params.holdFollowUpTo)
+  ) {
     matchStage.follow_up_date = {};
     if (params.holdFollowUpFrom)
       matchStage.follow_up_date.$gte = parseDate(
@@ -321,6 +318,15 @@ export function buildOrderMatchStage(
 
   if (params.courierStatus) {
     matchStage.courier_status = { $in: params.courierStatus.split(",") };
+  }
+
+  // "Courier Charged": the order carries a courier charge to the shop. Was in
+  // the filter bar but never applied, so picking Yes/No changed nothing.
+  if (params.courierCharged === "Yes") {
+    matchStage.courier_charge_to_me = { $gt: 0 };
+  } else if (params.courierCharged === "No") {
+    // 0, null and missing
+    matchStage.courier_charge_to_me = { $not: { $gt: 0 } };
   }
 
   // Orders ever pulled back out of a courier, whatever status they sit in now
@@ -663,4 +669,67 @@ export function buildOrderFilterStages(
   }
 
   return { stages, matchStage, customerHydrated };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STATUS TAB COUNTS
+// ═══════════════════════════════════════════════════════════════
+// The tabs must count exactly what the table lists, so they use the table's
+// filter with only the tab itself (and paging) removed. They used to fall back
+// to the last 30 days when no date range was picked while the table showed
+// every order, e.g. "In Courier (1)" over 100+ rows.
+
+/** Keys that select a tab or a page, not a set of orders. */
+const NON_COUNT_KEYS = [
+  "ref",
+  "page",
+  "limit",
+  // Only meaningful inside the Hold Follow Up view (see buildOrderMatchStage)
+  "holdFollowUpFrom",
+  "holdFollowUpTo",
+];
+
+/** The table's filter params with the tab and paging removed. */
+export function statusCountParams(params: OrderFilterParams): OrderFilterParams {
+  const counted = { ...params };
+  for (const key of NON_COUNT_KEYS) delete counted[key];
+  return counted;
+}
+
+/** Existing indexes that hold every field a cheap status count reads. */
+export const STATUS_COUNT_INDEX = { order_status: 1, createdAt: -1 } as const;
+export const ASSIGNEE_STATUS_COUNT_INDEX = {
+  assigned_to: 1,
+  order_status: 1,
+  createdAt: -1,
+} as const;
+
+/**
+ * The index that answers a status count from index keys alone (a covered scan,
+ * no order document is read), or null when the filter needs other fields.
+ *
+ * Covers the usual tab browsing: no filter, a date range, and an assignee
+ * (access restriction or the employee filter). Without the hint MongoDB picks
+ * the createdAt index and reads every matching order document to group it,
+ * the whole collection when no date range is set.
+ */
+export function statusCountIndexHint(
+  stages: any[],
+): Record<string, 1 | -1> | null {
+  if (stages.length > 1) return null; // lookups or extra matches
+  const match: Record<string, any> = stages[0]?.$match ?? {};
+  for (const key of Object.keys(match)) {
+    if (key !== "createdAt" && key !== "assigned_to") return null;
+  }
+  return "assigned_to" in match
+    ? { ...ASSIGNEE_STATUS_COUNT_INDEX }
+    : { ...STATUS_COUNT_INDEX };
+}
+
+/** `[{ order_status, count }]` per status, for the tab buttons. */
+export function statusCountStages(): any[] {
+  return [
+    { $group: { _id: "$order_status", count: { $sum: 1 } } },
+    { $project: { _id: 0, order_status: "$_id", count: 1 } },
+  ];
 }
