@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { sendResponse } from "@/utils/sendResponse";
+import { hasPermission } from "@/lib/permissions/server";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import {
   COURIER_SYNC_MAX_ORDERS,
   syncOrdersWithCourier,
@@ -15,6 +17,12 @@ export async function POST(request: NextRequest) {
   const session = await getServerAuthSession();
   if (!session?.user || session.user.role === "customer") {
     return NextResponse.json(sendResponse(false, "Unauthorized"), { status: 401 });
+  }
+  if (!(await hasPermission(PERMISSIONS.ORDER.COURIER_STATUS_SYNC))) {
+    return NextResponse.json(
+      sendResponse(false, "You do not have permission to sync courier status"),
+      { status: 403 }
+    );
   }
 
   const body = await request.json().catch(() => ({}));
