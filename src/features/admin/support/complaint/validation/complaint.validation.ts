@@ -76,16 +76,53 @@ export const createComplaintSchema = z.object({
 });
 
 /**
- * Validation schema for updating a complaint
+ * Validation schema for updating a complaint. Every field is optional; send
+ * only what changed. Resolve/close/escalate have their own actions, so status
+ * here is limited to the open statuses and escalation_level is not accepted.
  */
 export const updateComplaintSchema = z.object({
+  customer_name: z
+    .string()
+    .trim()
+    .min(1, "Customer name is required")
+    .max(100, "Customer name cannot exceed 100 characters")
+    .optional(),
+  customer_number: z
+    .string()
+    .trim()
+    .min(1, "Customer number is required")
+    .max(20, "Customer number cannot exceed 20 characters")
+    .optional(),
+  customer_email: z
+    .string()
+    .trim()
+    .email("Invalid email format")
+    .optional()
+    .or(z.literal("")),
+  // "" unlinks the order
+  order_invoice_id: z
+    .string()
+    .trim()
+    .max(64, "Invoice ID cannot exceed 64 characters")
+    .optional(),
+  support_category: z
+    .string()
+    .regex(/^[0-9a-fA-F]{24}$/, "Invalid category ID format")
+    .optional(),
+  status: z
+    .enum(["pending", "inprogress"], {
+      message: "Use the resolve or close action to complete a complaint",
+    })
+    .optional(),
   title: z
     .string()
+    .trim()
     .min(1, "Title is required")
     .max(200, "Title cannot exceed 200 characters")
     .optional(),
   description: z
     .string()
+    .trim()
     .min(1, "Description is required")
     .max(5000, "Description cannot exceed 5000 characters")
     .optional(),

@@ -2390,7 +2390,7 @@ Due: ${row.original.due_amount}
           {/* Courier Status Sync Section - catch orders up with the courier
               panel when webhook events were missed */}
           <StrictUserPermissionsWrapper
-            permission={PERMISSIONS.ORDER.BULK_UPDATE_STATUS}
+            permission={PERMISSIONS.ORDER.COURIER_STATUS_SYNC}
           >
             <div>
               <h5 className="text-md mt-5 text-[#333333] font-semibold mb-2">

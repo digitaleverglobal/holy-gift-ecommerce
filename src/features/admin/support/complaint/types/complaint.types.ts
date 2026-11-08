@@ -606,11 +606,18 @@ export interface CreateComplaintForm {
 }
 
 export interface UpdateComplaintForm {
+  customer_name?: string;
+  customer_number?: string;
+  customer_email?: string;
+  /** "" unlinks the order */
+  order_invoice_id?: string;
+  title?: string;
+  description?: string;
+  support_category?: string;
   status?: SupportStatus;
   priority?: SupportPriority;
   sla_priority?: SLAPriority;
   complaint_team?: string;
-  escalation_level?: number;
 }
 
 export interface ResolveComplaintForm {

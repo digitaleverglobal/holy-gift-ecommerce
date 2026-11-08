@@ -149,8 +149,11 @@ export async function updateComplaint(
   });
 
   if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to update complaint");
+    const body = await response.json().catch(() => null);
+    // handleApiError puts the reason under error.message
+    throw new Error(
+      body?.error?.message || body?.message || "Failed to update complaint"
+    );
   }
 
   const result = await response.json();
