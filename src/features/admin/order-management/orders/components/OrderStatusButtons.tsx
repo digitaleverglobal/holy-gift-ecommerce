@@ -45,9 +45,14 @@ const OrderStatusButtons = ({
     return map;
   }, [orderStatusCount]);
 
-  // Calculate total for "all"
+  // Total for "all". The hold_follow_up entry is a subset of "hold", not a
+  // status of its own, so adding it would count those orders twice.
   const totalCount = useMemo(
-    () => orderStatusCount.reduce((sum, s) => sum + s.count, 0),
+    () =>
+      orderStatusCount.reduce(
+        (sum, s) => (s.order_status === "hold_follow_up" ? sum : sum + s.count),
+        0,
+      ),
     [orderStatusCount]
   );
 
