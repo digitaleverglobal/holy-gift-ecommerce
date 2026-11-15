@@ -4,13 +4,17 @@ import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
 import WhiteListedComponents from "@/features/admin/order-management/whitelisted-customer/components/WhiteListedComponents";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { getSiteSettings } from "@/lib/site-settings/server";
 import { Metadata } from "next";
 import React from "react";
 
-export const metadata: Metadata = {
-  title: "Whitelisted Customers | Holy Gift",
-  description: "Holy Gift - Your One-Stop Shop for All Your Needs",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { siteName } = await getSiteSettings();
+  return {
+    title: `Whitelisted Customers | ${siteName}`,
+    description: `${siteName} - Your One-Stop Shop for All Your Needs`,
+  };
+}
 
 interface WhitelistedCustomerPageProps {
   searchParams: Promise<{

@@ -5,7 +5,10 @@
  */
 
 import { connectToDatabase } from "@/database/db";
-import { CourierCredentialModel } from "@/features/admin/courier-credentials/schema/courierCredential.schema";
+import {
+  findSharedCourierCredential,
+  listConfiguredCouriers,
+} from "@/lib/couriers/credentialStore";
 import { PathaoService } from "@/lib/couriers/pathao";
 import { SteadfastService } from "@/lib/couriers/steadfast";
 import { RedxService } from "@/lib/couriers/redx";
@@ -55,16 +58,11 @@ function withTimeout<T>(
  * Checks a single courier for fraud data
  */
 async function checkCourier(
-  userId: string,
   courier: typeof VALID_COURIERS[number],
   phone: string
 ): Promise<CourierCheckResult> {
   try {
-    const record = await CourierCredentialModel.findOne({
-      userId,
-      courier,
-      isActive: true,
-    }).lean();
+    const record = await findSharedCourierCredential(courier);
 
     if (!record) {
       return {
@@ -75,11 +73,9 @@ async function checkCourier(
       };
     }
 
-    let result: { total?: number; success?: number; failed?: number };
-
     switch (courier) {
       case "pathao": {
-        const service = new PathaoService(userId);
+        const service = new PathaoService();
         const data = await service.check(phone);
         return {
           total: data.total ?? null,
@@ -89,7 +85,7 @@ async function checkCourier(
         };
       }
       case "steadfast": {
-        const service = new SteadfastService(userId);
+        const service = new SteadfastService();
         const data = await service.check(phone);
         return {
           total: data.total ?? null,
@@ -99,7 +95,7 @@ async function checkCourier(
         };
       }
       case "redx": {
-        const service = new RedxService(userId);
+        const service = new RedxService();
         const data = await service.check(phone);
         return {
           total: data.total ?? null,
@@ -109,7 +105,7 @@ async function checkCourier(
         };
       }
       case "paperfly": {
-        const service = new PaperflyService(userId);
+        const service = new PaperflyService();
         const data = await service.check(phone);
         return {
           total: data.total ?? null,
@@ -140,13 +136,14 @@ async function checkCourier(
  * Fetches fraud check data for a phone number (server-side)
  * Returns data in the same format as the old API for compatibility
  *
+ * Uses the company-wide courier credentials, so every account gets the
+ * same ratings.
+ *
  * @param phone - Customer phone number
- * @param userId - User ID for fetching credentials
  * @returns FraudCheckResult in the old API format
  */
 export async function fetchFraudCheckServer(
-  phone: string,
-  userId?: string
+  phone: string
 ): Promise<FraudCheckResult> {
   await connectToDatabase();
 
@@ -180,19 +177,8 @@ export async function fetchFraudCheckServer(
     },
   };
 
-  if (!userId) {
-    // No user ID provided, return zeros
-    return result;
-  }
-
   try {
-    // Get enabled couriers for this user
-    const courierRecords = await CourierCredentialModel.find({
-      userId,
-      isActive: true,
-    }).lean();
-
-    const enabledCouriers = courierRecords.map((r) => r.courier);
+    const enabledCouriers = await listConfiguredCouriers();
     const couriersToCheck =
       enabledCouriers.length > 0 ? enabledCouriers : VALID_COURIERS;
 
@@ -201,7 +187,7 @@ export async function fetchFraudCheckServer(
     const checks = await Promise.all(
       couriersToCheck.map((courier) =>
         withTimeout(
-          checkCourier(userId, courier as typeof VALID_COURIERS[number], phone),
+          checkCourier(courier as typeof VALID_COURIERS[number], phone),
           COURIER_CHECK_TIMEOUT_MS,
           () => ({
             total: null,

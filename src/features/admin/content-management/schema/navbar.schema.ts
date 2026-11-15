@@ -100,6 +100,19 @@ const siteConfigSchema = new Schema(
       trim: true,
       maxlength: [1000, "Office address cannot exceed 1000 characters"],
     },
+    // Shown to customers (order emails); each site sets its own
+    support_email: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      maxlength: [254, "Support email cannot exceed 254 characters"],
+      validate: {
+        validator: function (v: string) {
+          return !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+        },
+        message: "Please enter a valid email address",
+      },
+    },
     // Color Configuration Fields
     navbar_bg_color: {
       type: String,

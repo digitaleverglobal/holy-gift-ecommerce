@@ -267,6 +267,7 @@ export interface IOrder {
   steadfast_consignment_id?: number;
   steadfast_invoice_id?: string;
   steadfast_tracking_code?: string;
+  steadfast_tracking_link?: string;
   steadfast_status?: string;
   steadfast_sent_at?: Date;
 

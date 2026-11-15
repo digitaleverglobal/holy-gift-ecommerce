@@ -27,12 +27,30 @@ export interface EmployeePerformance {
   totalOrderAmount: number;
   avgCompletionTime?: number; // in hours
   lastActiveDate?: string;
+  /** Every order status, keyed by slug */
+  statusCounts?: Record<string, { count: number; amount: number }>;
+  /** Completed + delivered + hand-delivery completed (and customs acting as them) */
+  successOrders?: number;
+  /** Returned + partially returned + pending return */
+  returnOrders?: number;
+  /** Returns ÷ (successful + returns) */
+  returnPercentage?: number;
+}
+
+/** A status column of the report, in registry order. */
+export interface ReportStatusColumn {
+  slug: string;
+  label: string;
+  bgColor: string;
+  textColor: string;
 }
 
 export interface EmployeePerformanceFilterParams {
   startDate?: string;
   endDate?: string;
   employeeId?: string;
+  employeeIds?: string;
+  excludeEmployeeIds?: string;
   performanceRange?: string;
   page?: number;
   limit?: number;
@@ -44,6 +62,7 @@ export interface EmployeePerformanceResponse {
   success: boolean;
   data: {
     employees: EmployeePerformance[];
+    statuses?: ReportStatusColumn[];
     pagination: {
       page: number;
       limit: number;

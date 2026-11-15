@@ -51,6 +51,37 @@ export interface OrderQueryState {
   // 🎁 Spin & Win reward filter
   rewardType?: string;
 }
+// Search and page size already send page=1 in the URL themselves
+const NON_FILTER_KEYS = new Set(["page", "limit", "query"]);
+
+const sameValue = (a: unknown, b: unknown) =>
+  Array.isArray(a) || Array.isArray(b)
+    ? JSON.stringify(a ?? []) === JSON.stringify(b ?? [])
+    : (a ?? "") === (b ?? "");
+
+function hasValueChange(
+  current: Partial<OrderQueryState>,
+  updates: Partial<OrderQueryState>,
+) {
+  return Object.entries(updates).some(
+    ([key, value]) => !sameValue(current[key as keyof OrderQueryState], value),
+  );
+}
+
+/** Filter keys whose value `updates` actually changes. */
+export function changedFilterKeys(
+  current: Partial<OrderQueryState>,
+  updates: Partial<OrderQueryState>,
+): string[] {
+  return Object.entries(updates)
+    .filter(
+      ([key, value]) =>
+        !NON_FILTER_KEYS.has(key) &&
+        !sameValue(current[key as keyof OrderQueryState], value),
+    )
+    .map(([key]) => key);
+}
+
 interface OrderQueryStore {
   query: OrderQueryState;
   setQuery: (updates: Partial<OrderQueryState>) => void;
@@ -108,7 +139,21 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     rewardType: "",
   },
   setQuery: (updates) => {
-    set((state) => ({ query: { ...state.query, ...updates } }));
+    set((state) => {
+      const changed = changedFilterKeys(state.query, updates);
+      if (changed.length === 0 && !hasValueChange(state.query, updates)) {
+        return state; // no re-render, no URL update
+      }
+      return {
+        query: {
+          ...state.query,
+          ...updates,
+          // A new filter result starts on page 1; page 4 of a narrower filter
+          // is usually empty and looks like "no data".
+          ...(changed.length > 0 && !("page" in updates) ? { page: 1 } : {}),
+        },
+      };
+    });
   },
   initializeQuery: (initial) =>
     set(() => ({ query: { ...initial } as OrderQueryState })),

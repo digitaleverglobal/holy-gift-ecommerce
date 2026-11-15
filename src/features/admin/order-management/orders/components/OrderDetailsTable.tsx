@@ -83,6 +83,7 @@ import { BumpOrderBadge } from "@/components/Shared/BumpOrderBadge";
 import { SpinWinBadge } from "@/components/Shared/SpinWinBadge";
 import { calculateOrderTableSummary } from "../utils/orderTableSummary";
 import { MAX_ORDER_PAGE_SIZE } from "../utils/chunkedOrders";
+import { steadfastTrackingUrl } from "@/lib/delivery/steadfastTracking";
 
 interface DataTableProps {
   onVisibleOrdersChange?: (ids: string[]) => void;
@@ -129,7 +130,7 @@ export function OrderDetailsTable({
   const searchParams = useSearchParams();
   const currentLimit = Number(searchParams?.get("limit")) || 10;
   const limitOptions = [
-    10, 25, 30, 40, 50, 100, 250, 500, 1000, 2000, 3000, 4000, 5000,
+    10, 25, 30, 40, 50, 100, 200, 250, 500, 1000, 2000, 3000, 4000, 5000,
   ].filter((option) => option <= MAX_ORDER_PAGE_SIZE);
   const { query, setQuery } = useOrderQueryStore();
   useEffect(() => {
@@ -1664,7 +1665,10 @@ Due: ${row.original.due_amount}
       size: 240,
       header: "Courier",
       cell: ({ row }) => {
-        const phone = row.original.customer?.phone;
+        const phone =
+          row.original.customer?.phone?.trim() ||
+          row.original.customer?.alternative_phone?.trim() ||
+          row.original.phone?.trim();
         return (
           <div className="flex flex-col gap-2 min-w-[200px]">
             {/* Courier History - Pre-fetched batch data passed from parent */}
@@ -1705,9 +1709,7 @@ Due: ${row.original.due_amount}
                   <div className="flex items-center gap-1">
                     <span className="font-medium text-gray-600">Invoice:</span>
                     <Link
-                      href={`https://steadfast.com.bd/t/${
-                        (row.original as any).steadfast_tracking_code
-                      }`}
+                      href={steadfastTrackingUrl(row.original as any) ?? ""}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-blue-600 hover:text-blue-800 hover:underline font-mono text-xs bg-blue-50 px-1 py-0.5 rounded"
@@ -2388,7 +2390,7 @@ Due: ${row.original.due_amount}
           {/* Courier Status Sync Section - catch orders up with the courier
               panel when webhook events were missed */}
           <StrictUserPermissionsWrapper
-            permission={PERMISSIONS.ORDER.BULK_UPDATE_STATUS}
+            permission={PERMISSIONS.ORDER.COURIER_STATUS_SYNC}
           >
             <div>
               <h5 className="text-md mt-5 text-[#333333] font-semibold mb-2">

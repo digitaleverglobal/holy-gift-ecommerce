@@ -1,7 +1,10 @@
 import IORedis from "ioredis";
+import { redisNamespace } from "@/integrations/core/redis";
 import type { AdminNotification } from "../types/notification.types";
 
-const CHANNEL = "holy-gift:admin-notifications";
+// Per-site channel, like the queues: two sites on one Redis must not see each
+// other's admin notifications. Unchanged ("holy-gift:...") unless REDIS_NAMESPACE is set.
+const CHANNEL = `${redisNamespace()}:admin-notifications`;
 type Listener = (notification: AdminNotification) => void;
 
 declare global {

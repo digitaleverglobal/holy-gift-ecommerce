@@ -94,8 +94,10 @@ export async function POST(request: NextRequest) {
     let mobileLoginRoleName: string | null = null;
     const useRoleBased = systemSettings.use_role_based_mobile_login === true;
 
-    // Super admins bypass all mobile login restrictions
-    const isSuperAdmin = admin.role === "superadmin";
+    // Super admins and the masteradmin (above superadmin) bypass the mobile
+    // login restriction. The office IP whitelist below still applies to them.
+    const isSuperAdmin =
+      admin.role === "superadmin" || admin.role === "masteradmin";
 
     // Get admin's role ID (from populated admin_role or the ObjectId)
     let adminRoleId: string | undefined = undefined;

@@ -1,0 +1,49 @@
+name: Deploy one site
+
+# Called by deploy.yml once per site. Each site is a GitHub environment
+# (repo Settings -> Environments) holding that server's details:
+#   vars:    DEPLOY_HOST, DEPLOY_USER, APP_DIR, PM2_APPS
+#   secrets: DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS
+# An environment can require an approval click (Required reviewers).
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SSH_TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+          APP_DIR: ${{ vars.APP_DIR }}
+          PM2_APPS: ${{ vars.PM2_APPS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          # The secret may hold the key file as-is, or as one base64 line
+          # (`base64 -w0 key`), which survives copying from a terminal intact.
+          # Terminal copies of the plain key gain CRs and trailing spaces.
+          if printf '%s' "$SSH_KEY" | grep -q -- '-----BEGIN'; then
+            printf '%s\n' "$SSH_KEY" | tr -d '\r' | sed 's/[[:space:]]*$//' > ~/.ssh/deploy_key
+          else
+            printf '%s' "$SSH_KEY" | tr -d '\r\n\t ' | base64 -d > ~/.ssh/deploy_key
+          fi
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null || {
+            echo "::error::DEPLOY_SSH_KEY is not a valid private key. Re-copy it (see the base64 option above)."
+            exit 1
+          }
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # The script comes from this commit's checkout, not the server's copy
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "$SSH_TARGET" \
+            "APP_DIR='$APP_DIR' PM2_APPS='$PM2_APPS' bash -s -- '$GITHUB_SHA'" \
+            < scripts/deploy.sh

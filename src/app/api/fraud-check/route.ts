@@ -6,7 +6,10 @@ import {
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
-import { CourierCredentialModel } from "@/features/admin/courier-credentials/schema/courierCredential.schema";
+import {
+  findSharedCourierCredential,
+  listConfiguredCouriers,
+} from "@/lib/couriers/credentialStore";
 import { PathaoService } from "@/lib/couriers/pathao";
 import { SteadfastService } from "@/lib/couriers/steadfast";
 import { RedxService } from "@/lib/couriers/redx";
@@ -17,15 +20,10 @@ import { FraudCheckResult } from "@/features/admin/courier-credentials/types/cou
 const VALID_COURIERS = ["pathao", "steadfast", "redx", "paperfly"] as const;
 
 async function checkCourier(
-  userId: string,
   courier: typeof VALID_COURIERS[number],
   phone: string
 ): Promise<FraudCheckResult> {
-  const record = await CourierCredentialModel.findOne({
-    userId,
-    courier,
-    isActive: true,
-  }).lean();
+  const record = await findSharedCourierCredential(courier);
 
   if (!record) {
     return {
@@ -41,19 +39,19 @@ async function checkCourier(
   try {
     switch (courier) {
       case "pathao": {
-        const service = new PathaoService(userId);
+        const service = new PathaoService();
         return await service.check(phone);
       }
       case "steadfast": {
-        const service = new SteadfastService(userId);
+        const service = new SteadfastService();
         return await service.check(phone);
       }
       case "redx": {
-        const service = new RedxService(userId);
+        const service = new RedxService();
         return await service.check(phone);
       }
       case "paperfly": {
-        const service = new PaperflyService(userId);
+        const service = new PaperflyService();
         return await service.check(phone);
       }
       default:
@@ -81,7 +79,9 @@ async function checkCourier(
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerAuthSession();
-    if (!session || !session.user) {
+    // Staff only: checks run on the company courier accounts, so a logged-in
+    // shop customer must not be able to look up any phone number
+    if (!session?.user || session.user.role === "customer") {
       throw new AuthorizationError("Unauthorized");
     }
 
@@ -90,18 +90,12 @@ export async function POST(request: NextRequest) {
     const { phone } = CourierCredentialValidation.fraudCheckSchema.parse(body);
 
     await connectToDatabase();
-
-    const courierRecords = await CourierCredentialModel.find({
-      userId: session.user._id,
-      isActive: true,
-    }).lean();
-
-    const enabledCouriers = courierRecords.map((r) => r.courier);
+    const enabledCouriers = await listConfiguredCouriers();
     const couriersToCheck = enabledCouriers.length > 0 ? enabledCouriers : VALID_COURIERS;
 
     const results = await Promise.all(
       couriersToCheck.map((courier) =>
-        checkCourier(session.user._id, courier as typeof VALID_COURIERS[number], phone)
+        checkCourier(courier as typeof VALID_COURIERS[number], phone)
       )
     );
 
@@ -136,7 +130,9 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerAuthSession();
-    if (!session || !session.user) {
+    // Staff only: checks run on the company courier accounts, so a logged-in
+    // shop customer must not be able to look up any phone number
+    if (!session?.user || session.user.role === "customer") {
       throw new AuthorizationError("Unauthorized");
     }
 
@@ -150,18 +146,12 @@ export async function GET(request: NextRequest) {
     }
 
     await connectToDatabase();
-
-    const courierRecords = await CourierCredentialModel.find({
-      userId: session.user._id,
-      isActive: true,
-    }).lean();
-
-    const enabledCouriers = courierRecords.map((r) => r.courier);
+    const enabledCouriers = await listConfiguredCouriers();
     const couriersToCheck = enabledCouriers.length > 0 ? enabledCouriers : VALID_COURIERS;
 
     const results = await Promise.all(
       couriersToCheck.map((courier) =>
-        checkCourier(session.user._id, courier as typeof VALID_COURIERS[number], phone)
+        checkCourier(courier as typeof VALID_COURIERS[number], phone)
       )
     );
 

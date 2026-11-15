@@ -345,6 +345,9 @@ const OrderSchema = new Schema<IOrderDoc>(
     steadfast_consignment_id: { type: Number },
     steadfast_invoice_id: { type: String }, // Invoice ID sent to Steadfast (for retry consistency)
     steadfast_tracking_code: { type: String },
+    // Public tracking page from Steadfast (https://steadfast.com.bd/tl/...);
+    // its token is not the tracking code, so it cannot be rebuilt from it
+    steadfast_tracking_link: { type: String },
     steadfast_status: { type: String },
     steadfast_sent_at: { type: Date },
 
@@ -540,6 +543,8 @@ OrderSchema.index({ order_tag: 1 });
 OrderSchema.index({ courier_submitted_at: -1 });
 OrderSchema.index({ steadfast_sent_at: -1 });
 OrderSchema.index({ pathao_consignment_id: 1 }, { sparse: true });
+// Steadfast webhook looks orders up by consignment ID
+OrderSchema.index({ steadfast_consignment_id: 1 }, { sparse: true });
 OrderSchema.index({ pathao_merchant_order_id: 1 }, { sparse: true });
 OrderSchema.index({ delivered_at: -1 });
 OrderSchema.index({ follow_up_date: 1 }); // For hold follow-up queries

@@ -198,7 +198,9 @@ export async function POST(
       // Update order with Steadfast consignment details
       await OrderModel.findByIdAndUpdate(orderId, {
         steadfast_consignment_id: response.consignment.consignment_id,
+        steadfast_invoice_id: steadfastOrderData.invoice, // The generated invoice Steadfast echoes in webhooks
         steadfast_tracking_code: response.consignment.tracking_code,
+        steadfast_tracking_link: response.consignment.tracking_link || undefined,
         steadfast_status: response.consignment.status,
         steadfast_sent_at: new Date(),
         steadfast_account_id: account_id || null, // Store which account was used
@@ -339,7 +341,7 @@ export async function GET(
 
     const orderId = (await params).id;
     const order = await OrderModel.findById(orderId).select(
-      "steadfast_consignment_id steadfast_tracking_code steadfast_status steadfast_sent_at order_status",
+      "steadfast_consignment_id steadfast_tracking_code steadfast_tracking_link steadfast_status steadfast_sent_at order_status",
     );
 
     if (!order) {
@@ -352,6 +354,7 @@ export async function GET(
       is_sent_to_steadfast: !!order.steadfast_consignment_id,
       consignment_id: order.steadfast_consignment_id || null,
       tracking_code: order.steadfast_tracking_code || null,
+      tracking_link: order.steadfast_tracking_link || null,
       steadfast_status: order.steadfast_status || null,
       sent_at: order.steadfast_sent_at || null,
       order_status: order.order_status,

@@ -1,56 +1,14 @@
 /**
  * System-level fraud check helper for server-side use
- * Uses the first available superadmin's credentials for courier checks
+ * Uses the company-wide courier credentials (lib/couriers/credentialStore.ts)
  * Used by order API (customer-facing, unauthenticated)
  */
 
-import { connectToDatabase } from "@/database/db";
-import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { fetchFraudCheckServer } from "./serverFetchFraudCheck";
 import type { FraudCheckResult } from "@/lib/courier-history/fetchCourierHistory";
 
-let systemUserId: string | null = null;
-let userIdFetched = false;
-
-/**
- * Gets the system user ID for fraud checking (first superadmin)
- * Caches the result to avoid repeated database queries
- */
-async function getSystemUserId(): Promise<string | null> {
-  if (userIdFetched && systemUserId) {
-    return systemUserId;
-  }
-
-  try {
-    await connectToDatabase();
-
-    const superadmin = await AdminModel.findOne({ role: "superadmin" })
-      .select("_id")
-      .lean()
-      .exec();
-
-    if (
-      superadmin &&
-      typeof superadmin === "object" &&
-      !Array.isArray(superadmin) &&
-      superadmin._id
-    ) {
-      systemUserId = superadmin._id.toString();
-      userIdFetched = true;
-      return systemUserId;
-    }
-
-    console.warn("No superadmin found for system fraud check");
-    return null;
-  } catch (error) {
-    console.error("Error fetching system user ID:", error);
-    return null;
-  }
-}
-
 /**
  * System-level fraud check function
- * Fetches courier history using system credentials
  *
  * @param mobileNumber - Customer phone number to check
  * @returns Fraud check result with aggregated courier data
@@ -59,14 +17,7 @@ export async function fetchFraudCheckSystem(
   mobileNumber: string
 ): Promise<FraudCheckResult> {
   try {
-    const systemUserId = await getSystemUserId();
-
-    if (!systemUserId) {
-      console.warn("No system user available for fraud check, returning empty result");
-      return getEmptyResult(mobileNumber);
-    }
-
-    return await fetchFraudCheckServer(mobileNumber, systemUserId);
+    return await fetchFraudCheckServer(mobileNumber);
   } catch (error) {
     console.error("Error in system fraud check:", error);
     return getEmptyResult(mobileNumber);

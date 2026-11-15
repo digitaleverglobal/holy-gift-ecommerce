@@ -10,6 +10,7 @@ import { FeaturedProducts2 } from "./components/Template2/FeaturedProducts2";
 import { FeaturedCategories2 } from "./components/Template2/FeaturedCategories2";
 import ContactSupportCTA from "./components/ContactSupportCTA";
 import { formatBangladeshPhone } from "@/utils/formatPhoneNumber";
+import { getSiteSettings } from "@/lib/site-settings/server";
 
 const Template2: React.FC = async () => {
   // Fetch site configuration for WhatsApp number
@@ -32,6 +33,7 @@ const Template2: React.FC = async () => {
   } catch (error) {
     console.error("Error fetching site config for WhatsApp:", error);
   }
+  const { siteName } = await getSiteSettings();
 
   return (
     <>
@@ -61,7 +63,7 @@ const Template2: React.FC = async () => {
       {/* WhatsApp Floating Button */}
       <WhatsAppFloat
         phoneNumber={whatsappNumber}
-        message="Hello! I'm interested in your products from Holy Gift E-commerce. Can you help me?"
+        message={`Hello! I'm interested in your products from ${siteName} E-commerce. Can you help me?`}
       />
     </>
   );

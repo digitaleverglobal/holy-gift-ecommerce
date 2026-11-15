@@ -5,13 +5,17 @@ import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
 import BlockedCustomersComponent from "@/features/admin/order-management/order-limiter/components/OrderLimiterComponent";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { getSiteSettings } from "@/lib/site-settings/server";
 import { Metadata } from "next";
 import React from "react";
 
-export const metadata: Metadata = {
-  title: "Order Limiter | Holy Gift",
-  description: "Holy Gift - Your One-Stop Shop for All Your Needs",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { siteName } = await getSiteSettings();
+  return {
+    title: `Order Limiter | ${siteName}`,
+    description: `${siteName} - Your One-Stop Shop for All Your Needs`,
+  };
+}
 
 interface OrderLimiterPageProps {
   searchParams: Promise<{

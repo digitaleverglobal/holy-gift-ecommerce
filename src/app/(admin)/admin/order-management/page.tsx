@@ -16,6 +16,9 @@ import {
   readOrderFilterParams,
   resolveOrderAccessScope,
   resolveSearchCustomerIds,
+  statusCountIndexHint,
+  statusCountParams,
+  statusCountStages,
 } from "@/features/admin/order-management/orders/server/orderFilterPipeline";
 import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/invoiceSettingsServer";
 import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
@@ -39,6 +42,37 @@ export const metadata: Metadata = {
   title: "Order Management - Orders",
   description: "Manage and view all orders in the admin panel.",
 };
+
+// Bounded like the order table query: an abandoned count must not keep
+// running on the database after the page has given up on it.
+const STATUS_COUNT_MAX_TIME_MS = 25_000;
+// Only for counts that read order documents (filters beyond date/assignee)
+const STATUS_COUNT_CACHE_SECONDS = 30;
+
+/**
+ * Runs the status-count pipeline, on `hint` when given so the counts come from
+ * index keys alone. A deployment missing that index falls back to the planner's
+ * choice instead of failing the tabs; a timeout is not retried.
+ */
+async function aggregateStatusCounts(
+  pipeline: any[],
+  hint: Record<string, 1 | -1> | null,
+) {
+  const run = (withHint: boolean) => {
+    const aggregate = OrderModel.aggregate(pipeline).option({
+      maxTimeMS: STATUS_COUNT_MAX_TIME_MS,
+    });
+    return withHint && hint ? aggregate.hint(hint) : aggregate;
+  };
+  if (!hint) return run(false);
+  try {
+    return await run(true);
+  } catch (error) {
+    if (!/hint/i.test(error instanceof Error ? error.message : "")) throw error;
+    console.warn("Status count index hint rejected; counting without it");
+    return run(false);
+  }
+}
 
 interface OrdersData {
   queryString: string;
@@ -164,14 +198,15 @@ async function fetchOrdersData(
       getCachedOrderTags().catch(() => []),
       getCachedOrderSources().catch(() => []),
 
-      // Fetch order status counts over the SAME filtered dataset as the table.
-      // The status filter itself is dropped so every tab reports its own count.
-      // Cached for a minute when the courier-rate filter is off: this
-      // aggregation runs on every render of the page (router.refresh() after
-      // most table actions) and the tab counts do not need to be real-time.
+      // Status tab counts over EXACTLY the table's filter, minus the tab and
+      // paging (statusCountParams), so a tab's count is the table's total.
       (async () => {
-        const countParams = readOrderFilterParams(searchParams);
-        delete countParams.ref;
+        const filterParams = readOrderFilterParams(searchParams);
+        const countParams = statusCountParams(filterParams);
+        const courierRateFilterActive = Boolean(
+          searchParams.courierSuccessRate &&
+            searchParams.courierSuccessRate !== "All",
+        );
 
         const scope = await resolveOrderAccessScope({
           _id: userId as string,
@@ -179,19 +214,21 @@ async function fetchOrdersData(
           role: userRole as string | undefined,
         });
 
+        // Date / status / assignee only: an existing index answers the counts
+        // without reading order documents, so they can stay uncached.
+        const indexHint = courierRateFilterActive
+          ? null
+          : statusCountIndexHint(buildOrderFilterStages(countParams, scope).stages);
+
         const computeStatusCounts = async () => {
           // Resolved inside the cached function so the id list stays out of
           // the cache key; the key's countParams already carries the query.
           const searchCustomerIds = await resolveSearchCustomerIds(
             countParams.query,
           );
+          const filterScope = { ...scope, searchCustomerIds };
           const { stages, matchStage, customerHydrated } =
-            buildOrderFilterStages(countParams, {
-              ...scope,
-              searchCustomerIds,
-              // Counts fall back to the last 30 days when no range is selected
-              fallbackCreatedAtDays: 30,
-            });
+            buildOrderFilterStages(countParams, filterScope);
 
           const pipeline: any[] = [...stages];
 
@@ -332,42 +369,50 @@ async function fetchOrdersData(
           }
         }
 
-        // Group by order status and count
-        pipeline.push(
-          {
-            $group: {
-              _id: "$order_status",
-              count: { $sum: 1 },
-            },
-          },
-          {
-            $project: {
-              _id: 0,
-              order_status: "$_id",
-              count: 1,
-            },
-          }
-        );
+        pipeline.push(...statusCountStages());
 
-        // Execute aggregation
         try {
-          // Bounded like the order table query: an abandoned count must not
-          // keep running on the database after the page has given up on it.
-          return await OrderModel.aggregate(pipeline).option({
-            maxTimeMS: 25_000,
-          });
+          const counts: { order_status: string; count: number }[] =
+            await aggregateStatusCounts(pipeline, indexHint);
+
+          // Hold Follow Up is a view of "hold" narrowed to a follow-up window,
+          // not a status, so the grouping above cannot count it. Same filter
+          // as that tab's table.
+          if (filterParams.ref === "hold_follow_up" && !courierRateFilterActive) {
+            const hold = buildOrderFilterStages(
+              {
+                ...countParams,
+                ref: "hold_follow_up",
+                ...(filterParams.holdFollowUpFrom && {
+                  holdFollowUpFrom: filterParams.holdFollowUpFrom,
+                }),
+                ...(filterParams.holdFollowUpTo && {
+                  holdFollowUpTo: filterParams.holdFollowUpTo,
+                }),
+              },
+              filterScope,
+            );
+            const [row] = await OrderModel.aggregate([
+              ...hold.stages,
+              { $count: "count" },
+            ]).option({ maxTimeMS: STATUS_COUNT_MAX_TIME_MS });
+            counts.push({
+              order_status: "hold_follow_up",
+              count: row?.count ?? 0,
+            });
+          }
+          return counts;
         } catch (err) {
           console.error("Order status count aggregation failed:", err);
           return [];
         }
         };
 
-        // The courier-rate path phones home to the courier APIs; keep it
-        // uncached so its per-phone results stay as fresh as they are today.
-        const courierRateFilterActive =
-          searchParams.courierSuccessRate &&
-          searchParams.courierSuccessRate !== "All";
-        if (courierRateFilterActive) {
+        // Uncached when an index answers it (cheap, and the tabs then always
+        // match the table after an action's router.refresh()) and on the
+        // courier-rate path (per-phone external results). Other filters read
+        // order documents, so a short cache absorbs refresh bursts.
+        if (indexHint || courierRateFilterActive) {
           return computeStatusCounts();
         }
 
@@ -377,8 +422,14 @@ async function fetchOrdersData(
             "order-status-counts",
             JSON.stringify(countParams),
             JSON.stringify(scope),
+            filterParams.ref === "hold_follow_up"
+              ? JSON.stringify([
+                  filterParams.holdFollowUpFrom,
+                  filterParams.holdFollowUpTo,
+                ])
+              : "",
           ],
-          { revalidate: 60 }
+          { revalidate: STATUS_COUNT_CACHE_SECONDS }
         )();
       })(),
 

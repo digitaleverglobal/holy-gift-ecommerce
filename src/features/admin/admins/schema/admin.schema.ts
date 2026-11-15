@@ -11,7 +11,8 @@ const adminSchema = new Schema<IAdmin>(
       lowercase: true,
       trim: true,
       match: [
-        /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+        // Endings like .shop or .agency are valid too, not only 2-3 letters
+        /^\w+([.+-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,})+$/,
         "Please enter a valid email",
       ],
     },

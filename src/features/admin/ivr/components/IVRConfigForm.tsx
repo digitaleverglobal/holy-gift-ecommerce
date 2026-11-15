@@ -181,7 +181,7 @@ export function IVRConfigForm({ initialConfig }: IVRConfigFormProps) {
             <p className="text-sm font-bengali">
               {config.confirm_text_bn
                 .replace("{customer_name}", "রহিম উদ্দিন")
-                .replace("{invoice_id}", "HG-12345")
+                .replace("{invoice_id}", "1002155")
                 .replace("{order_amount}", "১২৫০")}
             </p>
           </div>
@@ -221,7 +221,7 @@ export function IVRConfigForm({ initialConfig }: IVRConfigFormProps) {
             <p className="text-sm">
               {config.confirm_text_en
                 .replace("{customer_name}", "John Doe")
-                .replace("{invoice_id}", "HG-12345")
+                .replace("{invoice_id}", "1002155")
                 .replace("{order_amount}", "1250")}
             </p>
           </div>

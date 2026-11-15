@@ -18,6 +18,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { filterSelectOptions } from "../utils/filterSelectOptions";
 
 export type MultiSelectOption = {
   value: string;
@@ -48,6 +49,13 @@ export function MultiSelect({
 }: MultiSelectProps) {
   const [open, setOpen] = React.useState(false);
   const [internalValue, setInternalValue] = React.useState<string[]>([]);
+  const [search, setSearch] = React.useState("");
+
+  // Exact SKU first, otherwise continuous text; never the fuzzy built-in match
+  const visibleOptions = React.useMemo(
+    () => filterSelectOptions(options, search),
+    [options, search]
+  );
 
   const selectedValues = controlledValue ?? internalValue;
 
@@ -68,7 +76,13 @@ export function MultiSelect({
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setSearch("");
+      }}
+    >
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -113,20 +127,22 @@ export function MultiSelect({
       </PopoverTrigger>
 
       <PopoverContent className={cn(" p-0", popoverClassName)}>
-        <Command>
-          <CommandInput placeholder="Search..." />
+        <Command shouldFilter={false}>
+          <CommandInput
+            placeholder="Search..."
+            value={search}
+            onValueChange={setSearch}
+          />
           <CommandList>
             <CommandEmpty>{noResultsText}</CommandEmpty>
             <CommandGroup>
-              {options.map((opt) => {
+              {visibleOptions.map((opt) => {
                 const hasExtra = opt.sku || opt.stock !== undefined || (opt.attributes && opt.attributes.length > 0);
-                const searchValue = hasExtra
-                  ? `${opt.label} ${opt.attributes?.join(" ") ?? ""}`
-                  : opt.label;
                 return (
                   <CommandItem
                     key={opt.value}
-                    value={searchValue}
+                    // Unique per option; filtering is done above
+                    value={opt.value}
                     onSelect={() => handleSelect(opt.value)}
                   >
                     <Check

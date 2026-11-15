@@ -8,6 +8,9 @@ import {
 import { getToken } from "next-auth/jwt";
 import { env } from "@/config";
 import { getEmployeePerformance } from "@/features/admin/employee-performance/server/getEmployeePerformance";
+import { hasPermission } from "@/lib/permissions/server";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { AuthorizationError } from "@/lib/errors/custom-errors";
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,6 +25,10 @@ export async function GET(request: NextRequest) {
 
     if (!token || !token.user) {
       return createSuccessResponse(null, 401, "Unauthorized");
+    }
+    // Same permission as the report's menu item
+    if (!(await hasPermission(PERMISSIONS.REPORT.EMPLOYEE_ACTIVITY))) {
+      throw new AuthorizationError();
     }
 
     return createSuccessResponse(

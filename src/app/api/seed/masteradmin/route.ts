@@ -1,9 +1,16 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+import { isSeedAllowed } from "@/lib/security/seedGuard";
 
 export async function POST() {
   try {
+    if (!(await isSeedAllowed())) {
+      return NextResponse.json(
+        { success: false, message: "Unauthorized" },
+        { status: 401 },
+      );
+    }
     await connectToDatabase();
 
     const results = {
@@ -44,11 +51,11 @@ export async function POST() {
       results,
     });
   } catch (error: unknown) {
+    console.error("[seed] Failed to seed MasterAdmin:", error);
     return NextResponse.json(
       {
         success: false,
         message: "Failed to seed MasterAdmin",
-        error: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 },
     );

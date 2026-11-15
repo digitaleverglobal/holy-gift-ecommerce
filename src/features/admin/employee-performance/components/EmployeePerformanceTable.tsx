@@ -22,10 +22,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { EmployeePerformance } from "../types/employee-performance.types";
+import {
+  EmployeePerformance,
+  ReportStatusColumn,
+} from "../types/employee-performance.types";
 
 interface EmployeePerformanceTableProps {
   employees: EmployeePerformance[];
+  /** One column per order status, in registry order */
+  statuses: ReportStatusColumn[];
   pagination: {
     page: number;
     limit: number;
@@ -38,6 +43,7 @@ interface EmployeePerformanceTableProps {
 
 export function EmployeePerformanceTable({
   employees,
+  statuses,
   pagination,
 }: EmployeePerformanceTableProps) {
   const router = useRouter();
@@ -148,15 +154,25 @@ export function EmployeePerformanceTable({
               <TableRow>
                 <TableHead className="w-[200px]">Employee</TableHead>
                 <TableHead className="text-center">Total Assigned</TableHead>
-                <TableHead className="text-center">Completed</TableHead>
-                <TableHead className="text-center">Delivered</TableHead>
-                <TableHead className="text-center">Cancelled</TableHead>
-                <TableHead className="text-center">Pending</TableHead>
+                {statuses.map((status) => (
+                  <TableHead
+                    key={status.slug}
+                    className="text-center whitespace-nowrap"
+                  >
+                    {status.label}
+                  </TableHead>
+                ))}
                 <TableHead className="text-center">Total Amount</TableHead>
                 <TableHead className="text-center">
                   Total Success (Completed+Delivered)
                 </TableHead>
                 <TableHead className="text-center">Performance</TableHead>
+                <TableHead
+                  className="text-center whitespace-nowrap"
+                  title="Returned + Partially Returned + Pending Return, out of those plus Completed, Delivered and Hand Delivery Completed"
+                >
+                  Return %
+                </TableHead>
                 <TableHead className="text-center">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -203,58 +219,29 @@ export function EmployeePerformanceTable({
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="text-center">
-                    <div className="space-y-1">
-                      <Badge
-                        variant="default"
-                        className="bg-green-100 text-green-800 font-mono"
-                      >
-                        {formatNumber(employee.completedOrders)}
-                      </Badge>
-                      <div className="text-xs text-green-700">
-                        ৳{formatNumber(employee.completedAmount || 0)}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <div className="space-y-1">
-                      <Badge
-                        variant="default"
-                        className="bg-blue-100 text-blue-800 font-mono"
-                      >
-                        {formatNumber(employee.deliveredOrders)}
-                      </Badge>
-                      <div className="text-xs text-blue-700">
-                        ৳{formatNumber(employee.deliveredAmount || 0)}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <div className="space-y-1">
-                      <Badge
-                        variant="default"
-                        className="bg-red-100 text-red-800 font-mono"
-                      >
-                        {formatNumber(employee.cancelledOrders)}
-                      </Badge>
-                      <div className="text-xs text-red-700">
-                        ৳{formatNumber(employee.cancelledAmount || 0)}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <div className="space-y-1">
-                      <Badge
-                        variant="default"
-                        className="bg-yellow-100 text-yellow-800 font-mono"
-                      >
-                        {formatNumber(employee.pendingOrders)}
-                      </Badge>
-                      <div className="text-xs text-yellow-700">
-                        ৳{formatNumber(employee.pendingAmount || 0)}
-                      </div>
-                    </div>
-                  </TableCell>
+                  {statuses.map((status) => {
+                    const tally = employee.statusCounts?.[status.slug];
+                    return (
+                      <TableCell key={status.slug} className="text-center">
+                        <div className="space-y-1">
+                          <Badge
+                            variant="default"
+                            className="font-mono"
+                            // Registry colors are hex values
+                            style={{
+                              backgroundColor: status.bgColor,
+                              color: status.textColor,
+                            }}
+                          >
+                            {formatNumber(tally?.count ?? 0)}
+                          </Badge>
+                          <div className="text-xs text-gray-600">
+                            ৳{formatNumber(tally?.amount ?? 0)}
+                          </div>
+                        </div>
+                      </TableCell>
+                    );
+                  })}
                   <TableCell className="text-center">
                     <div className="space-y-1">
                       <div className="font-semibold text-lg text-blue-600">
@@ -311,6 +298,23 @@ export function EmployeePerformanceTable({
                           ? "0.0%"
                           : `${employee.performancePercentage.toFixed(1)}%`}
                       </Badge>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <div className="space-y-1">
+                      <Badge
+                        variant="outline"
+                        className={`min-w-[60px] font-mono ${
+                          (employee.returnPercentage ?? 0) >= 30
+                            ? "border-red-300 text-red-700"
+                            : ""
+                        }`}
+                      >
+                        {(employee.returnPercentage ?? 0).toFixed(1)}%
+                      </Badge>
+                      <div className="text-xs text-gray-500">
+                        {formatNumber(employee.returnOrders ?? 0)} returned
+                      </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-center">

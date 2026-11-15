@@ -35,6 +35,11 @@ const deliveryPartnerAccountSchema = new Schema<IDeliveryPartnerAccount>(
         return this.partner_type === "STEADFAST";
       },
     },
+    // Webhook auth token, checked against Authorization: Bearer <token>
+    auth_token: {
+      type: String,
+      trim: true,
+    },
 
     // Redx fields
     sandbox: {

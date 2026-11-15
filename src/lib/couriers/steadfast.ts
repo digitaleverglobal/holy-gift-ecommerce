@@ -1,6 +1,8 @@
 import axios, { AxiosInstance } from "axios";
-import { connectToDatabase } from "@/database/db";
-import { CourierCredentialModel } from "@/features/admin/courier-credentials/schema/courierCredential.schema";
+import {
+  findSharedCourierCredential,
+  saveSharedCourierAuthData,
+} from "./credentialStore";
 import {
   FraudCheckResult,
   SteadfastCredentials,
@@ -14,6 +16,16 @@ import {
   getXSRFTokenFromCookies,
   COURIER_HTTP_TIMEOUT_MS,
 } from "./types";
+import {
+  STEADFAST_API_BASE_URL,
+  hasSteadfastApiKeys,
+  parseSteadfastScore,
+  toSteadfastPhone,
+} from "./steadfastScore";
+import type { SteadfastScoreResponse } from "@/features/admin/courier-credentials/types/courier-credential.types";
+
+// Any well-formed number works for checking that the keys are accepted
+const KEY_TEST_PHONE = "01700000000";
 
 const STEADFAST_BASE_URL = "https://steadfast.com.bd";
 const STEADFAST_LOGIN_PAGE_URL = `${STEADFAST_BASE_URL}/login`;
@@ -36,13 +48,12 @@ const DEFAULT_HEADERS = {
 
 export class SteadfastService implements CourierAuthService {
   private client: AxiosInstance;
-  private userId: string;
   private cookieJar: SimpleCookieJar;
   private csrfToken: string | null = null;
   private sessionExpiresAt: Date | null = null;
 
-  constructor(userId: string) {
-    this.userId = userId;
+  // Credentials are shared by the company (see credentialStore.ts)
+  constructor() {
     this.cookieJar = new SimpleCookieJar();
     this.client = axios.create({
       timeout: COURIER_HTTP_TIMEOUT_MS,
@@ -78,13 +89,7 @@ export class SteadfastService implements CourierAuthService {
     credentials: SteadfastCredentials;
     authData: any;
   } | null> {
-    await connectToDatabase();
-
-    const record = await CourierCredentialModel.findOne({
-      userId: this.userId,
-      courier: "steadfast",
-      isActive: true,
-    }).lean();
+    const record = await findSharedCourierCredential("steadfast");
 
     if (!record || typeof record !== "object" || Array.isArray(record))
       return null;
@@ -96,29 +101,45 @@ export class SteadfastService implements CourierAuthService {
   }
 
   async saveAuthData(authData: any): Promise<void> {
-    await connectToDatabase();
-
-    const cookies = this.cookieJar.getAll();
-
-    await CourierCredentialModel.updateOne(
-      {
-        userId: this.userId,
-        courier: "steadfast",
-      },
-      {
-        $set: {
-          authData: {
-            ...authData,
-            cookies,
-          },
-        },
-      },
-    );
+    await saveSharedCourierAuthData("steadfast", {
+      ...authData,
+      cookies: this.cookieJar.getAll(),
+    });
   }
 
   isAuthenticated(): boolean {
     if (!this.sessionExpiresAt || !this.csrfToken) return false;
     return new Date() < this.sessionExpiresAt;
+  }
+
+  /** GET /fraud_check/score/{phone} with the merchant API keys. */
+  private fetchScore(credentials: SteadfastCredentials, phone: string) {
+    return axios.get<SteadfastScoreResponse>(
+      `${STEADFAST_API_BASE_URL}/fraud_check/score/${toSteadfastPhone(phone)}`,
+      {
+        timeout: COURIER_HTTP_TIMEOUT_MS,
+        headers: {
+          "Api-Key": credentials.apiKey!,
+          "Secret-Key": credentials.secretKey!,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+      },
+    );
+  }
+
+  private apiErrorMessage(error: unknown): string {
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status;
+      if (status === 401 || status === 403) {
+        return "Steadfast rejected the API key or secret key";
+      }
+      if (status === 429) {
+        return "Steadfast rate limit reached; try again later";
+      }
+      return error.response?.data?.message || error.message;
+    }
+    return (error as Error)?.message || "Unknown error";
   }
 
   async login(): Promise<{ accessToken: string; expiresAt?: Date }> {
@@ -129,6 +150,25 @@ export class SteadfastService implements CourierAuthService {
     }
 
     const { credentials } = data;
+
+    // API keys: there is no session; a test call shows whether the keys work
+    if (hasSteadfastApiKeys(credentials)) {
+      try {
+        await this.fetchScore(credentials, KEY_TEST_PHONE);
+      } catch (error) {
+        const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+        // 429 is counted per merchant, so the keys were accepted
+        if (status !== 429) {
+          throw new Error(`Steadfast API check failed: ${this.apiErrorMessage(error)}`);
+        }
+      }
+      return { accessToken: "api-key" };
+    }
+
+    if (!credentials.email || !credentials.password) {
+      throw new Error("Add the Steadfast API key and secret key");
+    }
+
     this.cookieJar.clear();
 
     try {
@@ -167,8 +207,8 @@ export class SteadfastService implements CourierAuthService {
       // Build form data - Laravel apps typically use _token
       const formData = new URLSearchParams();
       formData.append("_token", csrfToken);
-      formData.append("email", credentials.email);
-      formData.append("password", credentials.password);
+      formData.append("email", credentials.email!);
+      formData.append("password", credentials.password!);
 
       const loginResponse = await this.client.post(
         STEADFAST_LOGIN_POST_URL,
@@ -272,6 +312,23 @@ export class SteadfastService implements CourierAuthService {
   }
 
   async check(phone: string): Promise<FraudCheckResult> {
+    const saved = await this.loadCredentials();
+    if (saved && hasSteadfastApiKeys(saved.credentials)) {
+      try {
+        const response = await this.fetchScore(saved.credentials, phone);
+        return parseSteadfastScore(response.data);
+      } catch (error) {
+        return {
+          source: "steadfast",
+          total: null,
+          success: null,
+          failed: null,
+          risk: null,
+          error: this.apiErrorMessage(error),
+        };
+      }
+    }
+
     await this.refreshAuthIfNeeded();
 
     if (!this.csrfToken) {

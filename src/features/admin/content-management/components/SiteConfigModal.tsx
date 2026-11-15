@@ -39,6 +39,7 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
     whatsapp_number: "",
     footer_sub_header: "",
     office_address: "",
+    support_email: "",
     // Color Configuration Fields
     navbar_bg_color: "#ffffff",
     navbar_text_primary_color: "#000000",
@@ -67,6 +68,7 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
         whatsapp_number: siteConfig.whatsapp_number || "",
         footer_sub_header: siteConfig.footer_sub_header || "",
         office_address: siteConfig.office_address || "",
+        support_email: siteConfig.support_email || "",
         // Color Configuration Fields
         navbar_bg_color: siteConfig.navbar_bg_color || "#ffffff",
         navbar_text_primary_color:
@@ -95,6 +97,7 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
         whatsapp_number: "",
         footer_sub_header: "",
         office_address: "",
+        support_email: "",
         // Color Configuration Fields
         navbar_bg_color: "#ffffff",
         navbar_text_primary_color: "#000000",
@@ -405,6 +408,23 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
                 value={formData.customer_support_number || ""}
                 onChange={handleInputChange}
               />
+            </div>
+
+            {/* Support Email */}
+            <div className="space-y-2">
+              <Label htmlFor="support_email">Support Email</Label>
+              <Input
+                id="support_email"
+                name="support_email"
+                type="email"
+                placeholder="support@example.com"
+                value={formData.support_email || ""}
+                onChange={handleInputChange}
+              />
+              <p className="text-xs text-gray-500">
+                Shown to customers whose order is blocked at checkout. If
+                empty, support@ this site&apos;s domain is used.
+              </p>
             </div>
 
             {/* WhatsApp Number */}

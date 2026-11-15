@@ -18,6 +18,12 @@ const productVariantItemSchema = z
       .min(0, "Special price must be at least 0")
       .optional(),
     stock: z.number().min(0, "Stock must be at least 0").default(0),
+    unit_price: z.number().min(0, "Unit price must be at least 0").optional(),
+    product_unit: z.string().min(1, "Product unit is required").optional(),
+    shipping_weight: z
+      .number()
+      .min(0, "Shipping weight must be at least 0")
+      .optional(),
     variant_type: z.enum(["base", "variant"]).default("variant").optional(),
     image_url: z.array(z.string().url("Invalid image URL")).optional(),
     barcode: z.string().optional(),

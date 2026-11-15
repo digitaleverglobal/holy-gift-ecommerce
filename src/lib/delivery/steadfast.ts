@@ -21,6 +21,8 @@ export interface SteadfastConsignment {
   consignment_id: number;
   invoice: string;
   tracking_code: string;
+  // Public tracking page; its token differs from tracking_code
+  tracking_link?: string;
   recipient_name: string;
   recipient_phone: string;
   recipient_address: string;
@@ -292,8 +294,11 @@ export class SteadfastService {
         lastError = error;
 
         // Don't retry on auth/validation errors, or "not found" (another
-        // account may own the consignment; retrying cannot change the answer)
+        // account may own the consignment; retrying cannot change the answer).
+        // Never retry 429: Steadfast locks the key out for an hour, and each
+        // retry is another failure counted against it.
         if (
+          error.response?.status === 429 ||
           error.response?.status === 401 ||
           error.response?.status === 400 ||
           error.response?.status === 404 ||
@@ -484,6 +489,7 @@ export class SteadfastService {
       invoice: string;
       consignment_id: number | null;
       tracking_code: string | null;
+      tracking_link?: string | null;
       status: "success" | "error";
       recipient_name?: string;
       recipient_address?: string;
@@ -580,6 +586,7 @@ export class SteadfastService {
                   invoice: string;
                   consignment_id: number | null;
                   tracking_code: string | null;
+                  tracking_link?: string | null;
                   status: "success" | "error";
                   recipient_name?: string;
                   recipient_address?: string;

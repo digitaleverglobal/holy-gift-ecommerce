@@ -10,6 +10,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { OrderDetailsProps } from "../types";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
+import {
+  formatProductCostCell,
+  type OrderProductCost,
+} from "../utils/productCost";
 
 interface ExportDialogProps {
   isOpen: boolean;
@@ -36,6 +40,8 @@ const DEFAULT_EXPORT_FIELDS: ExportField[] = [
   { key: "paid_amount", label: "Paid Amount", selected: true },
   { key: "collect_amount", label: "Collect Amount", selected: true },
   { key: "ordered_products", label: "Ordered Products", selected: true },
+  // Fetched from the server on export; needs the purchase permission too
+  { key: "product_cost", label: "Product Cost", selected: false },
   { key: "delivery_note", label: "Delivery Note", selected: true },
   { key: "staff_note", label: "Staff Note", selected: true },
   { key: "packing_note", label: "Packing Note", selected: true },
@@ -66,6 +72,27 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
   const [exportFields, setExportFields] = useState<ExportField[]>(
     DEFAULT_EXPORT_FIELDS
   );
+  const [isExporting, setIsExporting] = useState(false);
+
+  // Product cost per order id, over all items (the table loads at most 5)
+  const fetchProductCosts = async (): Promise<
+    Record<string, OrderProductCost>
+  > => {
+    const response = await fetch("/api/admin/order-management/product-cost", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        order_ids: selectedOrders.map((order) => order._id),
+      }),
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.success) {
+      throw new Error(
+        result?.error?.message || "Could not load product cost"
+      );
+    }
+    return result.data || {};
+  };
 
   const handleFieldToggle = (key: string) => {
     setExportFields((prev) =>
@@ -87,7 +114,10 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
     );
   };
 
-  const formatOrderData = (order: OrderDetailsProps) => {
+  const formatOrderData = (
+    order: OrderDetailsProps,
+    productCosts: Record<string, OrderProductCost>
+  ) => {
     const formattedData: any = {};
 
     exportFields.forEach((field) => {
@@ -142,6 +172,11 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
               .join(", ") || "";
           formattedData["Ordered Products"] = products;
           break;
+        case "product_cost":
+          formattedData["Product Cost"] = formatProductCostCell(
+            productCosts[order._id]
+          );
+          break;
         case "delivery_note":
           formattedData["Delivery Note"] = (order as any).delivery_note || "";
           break;
@@ -193,7 +228,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
     return formattedData;
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (selectedOrders.length === 0) {
       toast.error("No orders selected for export!");
       return;
@@ -207,9 +242,27 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
       return;
     }
 
+    setIsExporting(true);
     try {
+      const wantsCost = exportFields.some(
+        (field) => field.key === "product_cost" && field.selected
+      );
+      let productCosts: Record<string, OrderProductCost> = {};
+      if (wantsCost) {
+        try {
+          productCosts = await fetchProductCosts();
+        } catch (error) {
+          toast.error(
+            error instanceof Error ? error.message : "Could not load product cost"
+          );
+          return;
+        }
+      }
+
       // Format data for export
-      const exportData = selectedOrders.map((order) => formatOrderData(order));
+      const exportData = selectedOrders.map((order) =>
+        formatOrderData(order, productCosts)
+      );
 
       // Create workbook and worksheet
       const workbook = XLSX.utils.book_new();
@@ -236,6 +289,8 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
     } catch (error) {
       console.error("Export error:", error);
       toast.error("Failed to export orders. Please try again.");
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -299,9 +354,10 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
             </Button>
             <Button
               onClick={handleExport}
+              disabled={isExporting}
               className="bg-rose-600 hover:bg-rose-700 text-white"
             >
-              Export Excel
+              {isExporting ? "Exporting..." : "Export Excel"}
             </Button>
           </div>
         </div>

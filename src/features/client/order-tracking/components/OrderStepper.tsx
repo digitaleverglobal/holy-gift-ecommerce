@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { OrderStep } from "../utils/orderStatusMapping";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { steadfastTrackingUrl } from "@/lib/delivery/steadfastTracking";
 
 interface OrderStepperProps {
   steps: OrderStep[];
@@ -27,6 +28,7 @@ interface OrderStepperProps {
     courier?: string;
     courier_inv_id?: string;
     steadfast_tracking_code?: string;
+    steadfast_tracking_link?: string;
     created_at: string;
     customer: {
       name: string;
@@ -501,7 +503,7 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
                           Track Online:
                         </span>
                         <Link
-                          href={`https://steadfast.com.bd/t/${order.steadfast_tracking_code}`}
+                          href={steadfastTrackingUrl(order) ?? ""}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-blue-600 hover:text-blue-800 hover:underline font-mono text-xs bg-blue-50 px-2 py-1 rounded transition-colors duration-200"

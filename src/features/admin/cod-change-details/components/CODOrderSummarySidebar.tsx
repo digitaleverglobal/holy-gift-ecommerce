@@ -46,6 +46,7 @@ import { sendToSteadFast, getSteadfastAccounts } from "../../order-details/actio
 import { formatCurrency } from "@/utils/formatCurrency";
 import { formatDate } from "../../order-details/utils/orderDetailsUtil";
 import { useOrderStatuses } from "@/hooks/useOrderStatuses";
+import { steadfastTrackingUrl } from "@/lib/delivery/steadfastTracking";
 
 // Status dropdown options + labels come from the order-status registry
 // (built-ins + custom statuses); transition legality resolves against the
@@ -690,7 +691,7 @@ export function CODOrderSummarySidebar({
               <div className="flex justify-between text-sm">
                 <span>Tracking Code:</span>
                 <a
-                  href={`https://steadfast.com.bd/t/${orderData.steadfast_tracking_code}`}
+                  href={steadfastTrackingUrl(orderData as any) ?? undefined}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-medium font-mono text-xs text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"

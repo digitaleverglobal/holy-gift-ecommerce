@@ -62,6 +62,7 @@ const createSteadfastAccountSchema = z.object({
   is_active: z.boolean().optional(),
   api_key: z.string().min(1, "API Key is required"),
   secret_key: z.string().min(1, "Secret Key is required"),
+  auth_token: z.string().optional(),
 });
 
 const createRedxAccountSchema = z.object({
@@ -104,6 +105,7 @@ interface AccountFormData {
   is_active: boolean;
   api_key?: string;
   secret_key?: string;
+  auth_token?: string;
   access_token?: string;
   sandbox?: boolean;
   store_id?: string;
@@ -266,6 +268,7 @@ export function DeliveryPartnerAccountsDialog({
   // Password visibility states
   const [showApiKey, setShowApiKey] = useState(false);
   const [showSecretKey, setShowSecretKey] = useState(false);
+  const [showAuthToken, setShowAuthToken] = useState(false);
   const [showAccessToken, setShowAccessToken] = useState(false);
   const [showClientSecret, setShowClientSecret] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -294,6 +297,7 @@ export function DeliveryPartnerAccountsDialog({
     is_active: true,
     api_key: "",
     secret_key: "",
+    auth_token: "",
     access_token: "",
     sandbox: false,
     store_id: "",
@@ -354,6 +358,7 @@ export function DeliveryPartnerAccountsDialog({
       is_active: account.is_active,
       api_key: account.api_key || "",
       secret_key: account.secret_key || "",
+      auth_token: account.auth_token || "",
       access_token: account.access_token || "",
       sandbox: account.sandbox || false,
       store_id: account.store_id || "",
@@ -558,6 +563,26 @@ export function DeliveryPartnerAccountsDialog({
                   error={form.formState.errors.secret_key?.message as string}
                 />
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="auth_token" className="text-sm font-medium">
+                Webhook Auth Token (Optional)
+              </Label>
+              <PasswordInputWithToggle
+                id="auth_token"
+                show={showAuthToken}
+                onToggle={() => setShowAuthToken(!showAuthToken)}
+                register={form.register}
+                placeholder="Same token as in the Steadfast webhook settings"
+                className="h-10 text-sm pr-10"
+                error={form.formState.errors.auth_token?.message as string}
+              />
+              <p className="text-xs text-muted-foreground">
+                Copy the auth token from the Steadfast panel&apos;s webhook
+                settings. Once saved, webhooks without this token are refused.
+                Leave empty to accept all webhooks.
+              </p>
             </div>
           </>
         );

@@ -42,6 +42,14 @@ import {
   resolveSpinRewardForOrder,
   type ResolvedSpinReward,
 } from "@/features/admin/spin-and-win/lib/orderRewardApplication";
+import { getSiteSettings } from "@/lib/site-settings/server";
+
+// Contact shown to a customer whose order was blocked: this site's support
+// phone and email from Site Configuration (each storefront has its own)
+async function supportContact() {
+  const { supportPhone, supportEmail } = await getSiteSettings();
+  return { supportPhone, supportEmail };
+}
 
 // Helper function to fetch courier history and calculate success rate
 // const fetchCourierHistory = async (
@@ -459,8 +467,7 @@ export async function POST(request: NextRequest) {
           type: blacklistResult.blockedType,
           message:
             "Your account has been temporarily restricted. Please contact our customer support team for assistance.",
-          supportPhone: "+880 17 195 50005",
-          supportEmail: "support@holygift.com.bd",
+          ...(await supportContact()),
         },
         StatusCodes.FORBIDDEN,
         "Order blocked - Contact customer support",
@@ -487,8 +494,7 @@ export async function POST(request: NextRequest) {
           type: customer.block_info.status,
           message:
             "Your account is blocked. Please contact support for assistance.",
-          supportPhone: "+880 17 195 50005",
-          supportEmail: "support@holygift.com.bd",
+          ...(await supportContact()),
         },
         StatusCodes.FORBIDDEN,
         "Order blocked - Permanent or manual block",
@@ -515,8 +521,7 @@ export async function POST(request: NextRequest) {
             type: "auto_blocked",
             message:
               "Your account has been temporarily restricted due to frequent orders. Please try again later or contact support.",
-            supportPhone: "+880 17 195 50005",
-            supportEmail: "support@holygift.com.bd",
+            ...(await supportContact()),
           },
           StatusCodes.FORBIDDEN,
           "Order blocked - Auto rule triggered",

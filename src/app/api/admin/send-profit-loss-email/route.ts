@@ -4,6 +4,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import "@/database/models"; // Ensure all models are registered
 import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
+import { getSiteSettings } from "@/lib/site-settings/server";
 
 export async function POST(request: NextRequest) {
   try {
@@ -15,6 +16,9 @@ export async function POST(request: NextRequest) {
         { status: 401 }
       );
     }
+
+    // Email signature: "<site name> Team"
+    const { siteName } = await getSiteSettings();
 
     const formData = await request.formData();
     const email = formData.get("email") as string;
@@ -63,7 +67,7 @@ export async function POST(request: NextRequest) {
             <h2 style="color: #333;">Daily Profit/Loss Report</h2>
             <p>Dear User,</p>
             <p>Please find attached your Daily Profit/Loss Report.</p>
-            <p>Best regards,<br>Holy Gift Team</p>
+            <p>Best regards,<br>${siteName} Team</p>
           </div>
         `;
       }
@@ -214,7 +218,7 @@ export async function POST(request: NextRequest) {
               <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px;">
                 <p style="margin: 0; font-size: 16px;">
                   Best regards,<br>
-                  <strong>Holy Gift Team</strong>
+                  <strong>${siteName} Team</strong>
                 </p>
                 <p style="margin: 10px 0 0 0; font-size: 14px; opacity: 0.9;">
                   Generated on ${new Date().toLocaleString()}
@@ -245,8 +249,8 @@ Profit Margin: ${parsedSummary.profitMargin?.toFixed(2) || 0}%
 Please find the detailed PDF report attached.
 
 Best regards,
-Holy Gift Team`
-      : "Please find attached your Daily Profit/Loss Report.\n\nBest regards,\nHoly Gift Team";
+${siteName} Team`
+      : `Please find attached your Daily Profit/Loss Report.\n\nBest regards,\n${siteName} Team`;
 
     // Prepare mail options with HTML template
     const reportDate = parsedSummary

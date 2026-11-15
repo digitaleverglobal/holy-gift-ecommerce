@@ -496,8 +496,7 @@ export async function GET(request: NextRequest) {
           {
             $addFields: {
               customer: {
-                $ifNull: [
-                  "$customer_full",
+                $mergeObjects: [
                   {
                     _id: {
                       $ifNull: ["$customer_snapshot.external_customer_id", ""],
@@ -505,13 +504,48 @@ export async function GET(request: NextRequest) {
                     name: {
                       $ifNull: ["$customer_snapshot.name", "Guest customer"],
                     },
-                    phone: { $ifNull: ["$customer_snapshot.phone", ""] },
                     email: { $ifNull: ["$customer_snapshot.email", ""] },
                     completed_orders: 0,
                     cancelled_orders: 0,
                     total_completed_order: 0,
                     total_order: 0,
                     is_snapshot: true,
+                  },
+                  { $ifNull: ["$customer_full", {}] },
+                  {
+                    phone: {
+                      $cond: [
+                        {
+                          $ne: [
+                            { $ifNull: ["$customer_full.phone", ""] },
+                            "",
+                          ],
+                        },
+                        "$customer_full.phone",
+                        {
+                          $cond: [
+                            {
+                              $ne: [
+                                {
+                                  $ifNull: [
+                                    "$customer_snapshot.phone",
+                                    "",
+                                  ],
+                                },
+                                "",
+                              ],
+                            },
+                            "$customer_snapshot.phone",
+                            {
+                              $ifNull: [
+                                "$customer_full.alternative_phone",
+                                "",
+                              ],
+                            },
+                          ],
+                        },
+                      ],
+                    },
                   },
                 ],
               },
@@ -772,7 +806,7 @@ export async function GET(request: NextRequest) {
       await Promise.all(
         uniquePhones.map(async (phone) => {
           try {
-            const history = await fetchFraudCheckServer(phone, currentUser._id);
+            const history = await fetchFraudCheckServer(phone);
             if (history?.mobile_number) {
               historyMap.set(phone, history);
             }

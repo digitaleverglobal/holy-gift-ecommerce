@@ -5,6 +5,8 @@ import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { StaticPageImage } from "@/components/Shared/StaticPageImage";
 import { getVideoEmbedUrl } from "@/lib/video-utils";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { siteUrl } from "@/config/site";
+import { getSiteSettings } from "@/lib/site-settings/server";
 export const dynamic = "force-dynamic";
 async function getStaticPageBySlug(slug: string) {
   try {
@@ -165,11 +167,14 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: StaticPageProps) {
   const resolvedParams = await params;
-  const page = await getStaticPageBySlug(resolvedParams.slug);
+  const [page, { siteName }] = await Promise.all([
+    getStaticPageBySlug(resolvedParams.slug),
+    getSiteSettings(),
+  ]);
 
   if (!page) {
     return {
-      title: "পৃষ্ঠা খুঁজে পাওয়া যায়নি | Page Not Found - Holy Gift",
+      title: `পৃষ্ঠা খুঁজে পাওয়া যায়নি | Page Not Found - ${siteName}`,
       description:
         "আপনার খোঁজা পৃষ্ঠাটি পাওয়া যায়নি। অনুগ্রহ করে সঠিক লিংক ব্যবহার করুন। The requested page could not be found.",
       robots: "noindex, nofollow",
@@ -184,8 +189,7 @@ export async function generateMetadata({ params }: StaticPageProps) {
 
   const keywords = [
     page.page_title,
-    "Holy Gift",
-    "হোলি গিফট",
+    siteName,
     "বাংলাদেশ",
     "Bangladesh",
     "গিফট আইটেম",
@@ -195,25 +199,25 @@ export async function generateMetadata({ params }: StaticPageProps) {
     .filter(Boolean)
     .join(", ");
 
-  const siteUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://holygift.com.bd";
-  const pageUrl = `${siteUrl}/pages/${page.slug}`;
+  const baseUrl = siteUrl();
+  const pageUrl = `${baseUrl}/pages/${page.slug}`;
 
   return {
-    title: `${page.page_title} - Holy Gift`,
+    title: `${page.page_title} - ${siteName}`,
     description:
       cleanContent ||
-      `${page.page_title} - Holy Gift এ বিস্তারিত তথ্য পড়ুন। Read detailed information about ${page.page_title} at Holy Gift.`,
+      `${page.page_title} - ${siteName} এ বিস্তারিত তথ্য পড়ুন। Read detailed information about ${page.page_title} at ${siteName}.`,
     keywords,
-    authors: [{ name: "Holy Gift Team" }],
-    creator: "Holy Gift",
-    publisher: "Holy Gift",
+    authors: [{ name: `${siteName} Team` }],
+    creator: siteName,
+    publisher: siteName,
 
     openGraph: {
-      title: `${page.page_title} - Holy Gift`,
+      title: `${page.page_title} - ${siteName}`,
       description:
         cleanContent || `${page.page_title} সম্পর্কে বিস্তারিত জানুন`,
       url: pageUrl,
-      siteName: "Holy Gift - হোলি গিফট",
+      siteName,
       images: page.cover_image
         ? [
             {
@@ -226,10 +230,10 @@ export async function generateMetadata({ params }: StaticPageProps) {
           ]
         : [
             {
-              url: `${siteUrl}/logo.png`,
+              url: `${baseUrl}/logo.png`,
               width: 800,
               height: 600,
-              alt: "Holy Gift Logo",
+              alt: `${siteName} Logo`,
             },
           ],
       locale: "bn_BD",
@@ -238,20 +242,19 @@ export async function generateMetadata({ params }: StaticPageProps) {
       publishedTime: page.created_at || page.createdAt,
       modifiedTime: page.updated_at || page.updatedAt,
       section: "Information",
-      tags: [page.page_title, "Holy Gift", "Bangladesh"],
+      tags: [page.page_title, siteName, "Bangladesh"],
     },
 
+    // No twitter creator/site handle: it was Holy Gift's (@holygiftbd) on every site
     twitter: {
       card: "summary_large_image",
-      title: `${page.page_title} - Holy Gift`,
-      description: cleanContent || `${page.page_title} - Holy Gift`,
-      images: page.cover_image ? [page.cover_image] : [`${siteUrl}/logo.png`],
-      creator: "@holygiftbd",
-      site: "@holygiftbd",
+      title: `${page.page_title} - ${siteName}`,
+      description: cleanContent || `${page.page_title} - ${siteName}`,
+      images: page.cover_image ? [page.cover_image] : [`${baseUrl}/logo.png`],
     },
 
     other: {
-      "article:author": "Holy Gift Team",
+      "article:author": `${siteName} Team`,
       "article:published_time": page.created_at || page.createdAt,
       "article:modified_time": page.updated_at || page.updatedAt,
       "article:section": "Information",
@@ -263,7 +266,7 @@ export async function generateMetadata({ params }: StaticPageProps) {
       "mobile-web-app-capable": "yes",
       "apple-mobile-web-app-capable": "yes",
       "apple-mobile-web-app-status-bar-style": "default",
-      "apple-mobile-web-app-title": "Holy Gift",
+      "apple-mobile-web-app-title": siteName,
       "revisit-after": "7 days",
       distribution: "global",
       rating: "general",
@@ -286,7 +289,7 @@ export async function generateMetadata({ params }: StaticPageProps) {
       },
     },
 
-    applicationName: "Holy Gift",
+    applicationName: siteName,
     category: "Business",
     classification: "Corporate Gifts & Promotional Items",
   };

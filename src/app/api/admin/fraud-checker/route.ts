@@ -130,11 +130,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Use new internal fraud check system with user's credentials
-    const courierHistory = await fetchFraudCheckServer(
-      phone_number,
-      session.user._id.toString()
-    );
+    // Company-wide courier credentials, the same for every account
+    const courierHistory = await fetchFraudCheckServer(phone_number);
 
     return NextResponse.json({
       success: true,

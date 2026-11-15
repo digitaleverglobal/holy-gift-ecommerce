@@ -89,6 +89,12 @@ async function buildIndexes() {
       { key: { steadfast_sent_at: -1 }, name: "steadfast_sent_at_-1" },
       { key: { delivered_at: -1 }, name: "delivered_at_-1" },
       { key: { follow_up_date: 1 }, name: "follow_up_date_1" },
+      // Steadfast webhook lookup; sparse to match the schema definition
+      {
+        key: { steadfast_consignment_id: 1 },
+        name: "steadfast_consignment_id_1",
+        sparse: true,
+      },
     ];
 
     for (const indexSpec of indexesToCreate) {
@@ -96,6 +102,7 @@ async function buildIndexes() {
         await ordersCollection.createIndex(indexSpec.key, {
           name: indexSpec.name,
           background: true,
+          ...(indexSpec.sparse && { sparse: true }),
         });
         console.log(`  ✅ Created index: ${indexSpec.name}`);
       } catch (error) {
