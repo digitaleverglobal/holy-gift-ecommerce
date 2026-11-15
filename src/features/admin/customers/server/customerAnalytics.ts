@@ -1,6 +1,11 @@
 import mongoose, { type PipelineStage } from "mongoose";
 import { z } from "zod";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
+import {
+  OrderItemModel,
+  OrderModel,
+} from "@/features/admin/orders/schema/orderSchema";
+import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 
 const optionalNumber = z.preprocess(
   (value) => (value === "" || value == null ? undefined : value),
@@ -129,11 +134,24 @@ function objectIds(value?: string): mongoose.Types.ObjectId[] {
     .map((id) => new mongoose.Types.ObjectId(id));
 }
 
+export type CustomerAnalyticsPipelineOptions = {
+  /**
+   * Customer ids pre-selected from the orders collection. Every customer that
+   * can pass the order-based filters is in this list, so the expensive
+   * per-customer order lookup only runs for these customers.
+   */
+  candidateIds?: mongoose.Types.ObjectId[];
+  /** Row cap for non-paginated (export) pipelines. */
+  maximumRows?: number;
+};
+
 export function buildCustomerAnalyticsPipeline(
   query: CustomerAnalyticsQuery,
   paginated = true,
+  options: CustomerAnalyticsPipelineOptions = {},
 ): PipelineStage[] {
   const early: Record<string, unknown> = {};
+  if (options.candidateIds) early._id = { $in: options.candidateIds };
   const and: Record<string, unknown>[] = [];
   if (query.search) {
     const regex = new RegExp(escapeRegex(query.search), "i");
@@ -156,9 +174,9 @@ export function buildCustomerAnalyticsPipeline(
   if (query.district && query.district !== "all")
     early.district = query.district;
   if (query.status && query.status !== "all") early.status = query.status;
-  if (query.tag && query.tag !== "all")
-    early.customer_tag =
-      query.tag === "no_tag" ? null : new mongoose.Types.ObjectId(query.tag);
+  if (query.tag === "no_tag") early.customer_tag = null;
+  else if (query.tag && mongoose.isValidObjectId(query.tag))
+    early.customer_tag = new mongoose.Types.ObjectId(query.tag);
   if (query.created_start_date || query.created_end_date)
     early.createdAt = {
       ...(query.created_start_date ? { $gte: query.created_start_date } : {}),
@@ -728,14 +746,56 @@ export function buildCustomerAnalyticsPipeline(
     [query.sort]: query.order === "asc" ? 1 : -1,
     _id: 1,
   };
-  // Exports retain their existing complete analytics and ordering.
+
+  // Analytics filters/sorts still evaluate every candidate, but full product
+  // documents are only needed for the returned page. Product membership needs
+  // items and variants only when a valid product filter is present.
+  const fullLookup = (analyticsPipeline[0] as PipelineStage.Lookup).$lookup;
+  const summaryLookup: PipelineStage.Lookup = {
+    $lookup: {
+      ...fullLookup,
+      pipeline: fullLookup.pipeline!.filter((stage) => {
+        if (!("$lookup" in stage)) return true;
+        if (categoryId) return true;
+        if (stage.$lookup.from === "orderitems")
+          return (
+            products.length > 0 ||
+            query.min_order_quantity !== undefined ||
+            query.max_order_quantity !== undefined ||
+            query.min_delivered_quantity !== undefined ||
+            query.max_delivered_quantity !== undefined ||
+            query.min_item_amount !== undefined ||
+            query.max_item_amount !== undefined
+          );
+        if (stage.$lookup.from === "productvariants")
+          return products.length > 0;
+        return false;
+      }),
+    },
+  };
+  const dropOrderArrays: PipelineStage = {
+    $project: {
+      orders: 0,
+      courier_orders: 0,
+      status_counts_array: 0,
+      all_items: 0,
+      matching_product_variant_ids: 0,
+      customer_order_notes: 0,
+    },
+  };
+
+  // Exports only need the per-customer totals, never the order documents, so
+  // they use the slim lookup and drop order arrays before sorting.
   if (!paginated)
     return [
       ...earlyPipeline,
-      ...analyticsPipeline,
+      summaryLookup,
+      ...analyticsPipeline.slice(1),
       ...calculatedPipeline,
-      ...detailPipeline,
+      dropOrderArrays,
       { $sort: sort },
+      ...(options.maximumRows ? [{ $limit: options.maximumRows }] : []),
+      ...detailPipeline,
     ];
 
   const pagePipeline: PipelineStage.FacetPipelineStage[] = [
@@ -764,48 +824,13 @@ export function buildCustomerAnalyticsPipeline(
     ];
   }
 
-  // Analytics filters/sorts still evaluate every candidate, but full product
-  // documents are only needed for the returned page. Product membership needs
-  // items and variants only when a valid product filter is present.
-  const fullLookup = (analyticsPipeline[0] as PipelineStage.Lookup).$lookup;
-  const summaryLookup: PipelineStage.Lookup = {
-    $lookup: {
-      ...fullLookup,
-      pipeline: fullLookup.pipeline!.filter((stage) => {
-        if (!("$lookup" in stage)) return true;
-        if (categoryId) return true;
-        if (stage.$lookup.from === "orderitems")
-          return (
-            products.length > 0 ||
-            query.min_order_quantity !== undefined ||
-            query.max_order_quantity !== undefined ||
-            query.min_delivered_quantity !== undefined ||
-            query.max_delivered_quantity !== undefined ||
-            query.min_item_amount !== undefined ||
-            query.max_item_amount !== undefined
-          );
-        if (stage.$lookup.from === "productvariants")
-          return products.length > 0;
-        return false;
-      }),
-    },
-  };
   return [
     ...earlyPipeline,
     summaryLookup,
     ...analyticsPipeline.slice(1),
     ...calculatedPipeline,
     // Do not carry order arrays through the sort or count facet.
-    {
-      $project: {
-        orders: 0,
-        courier_orders: 0,
-        status_counts_array: 0,
-        all_items: 0,
-        matching_product_variant_ids: 0,
-        customer_order_notes: 0,
-      },
-    },
+    dropOrderArrays,
     {
       $facet: {
         metadata: [{ $count: "total" }],
@@ -820,12 +845,224 @@ export function buildCustomerAnalyticsPipeline(
   ];
 }
 
+const DELIVERED_STATUSES = ["delivered", "completed", "hand_delivery_completed"];
+
+function orderDateRange(start?: Date, end?: Date) {
+  if (!start && !end) return undefined;
+  return {
+    ...(start ? { $gte: start } : {}),
+    ...(end ? { $lte: endOfDay(end) } : {}),
+  };
+}
+
+/**
+ * Order `$match` conditions that a customer's orders must satisfy for the
+ * customer to pass the filters. Each entry is an independent necessary
+ * condition: a customer passes only if at least one of their orders matches
+ * *each* entry (possibly different orders per entry). Negative filters
+ * (exclude, "none", level 0, new customers) never produce a condition.
+ */
+export function buildOrderCandidateConditions(
+  query: CustomerAnalyticsQuery,
+): Record<string, unknown>[] {
+  const range = orderDateRange(query.order_start_date, query.order_end_date);
+  const inRange = (match: Record<string, unknown>) =>
+    range ? { $and: [{ createdAt: range }, match] } : match;
+  const conditions: Record<string, unknown>[] = [];
+
+  if (query.order_status_filter && !query.order_status_exclude)
+    conditions.push(inRange({ order_status: query.order_status_filter }));
+  if (
+    query.order_source_filter &&
+    !query.order_source_exclude &&
+    mongoose.isValidObjectId(query.order_source_filter)
+  )
+    conditions.push(
+      inRange({
+        order_source: new mongoose.Types.ObjectId(query.order_source_filter),
+      }),
+    );
+  if (query.previous_order_status)
+    conditions.push(inRange({ order_status: query.previous_order_status }));
+  if (query.employee_id && mongoose.isValidObjectId(query.employee_id))
+    conditions.push(
+      inRange({ assigned_to: new mongoose.Types.ObjectId(query.employee_id) }),
+    );
+  if (query.order_district)
+    conditions.push(
+      inRange({
+        district: new RegExp(escapeRegex(query.order_district), "i"),
+      }),
+    );
+  if (query.area)
+    conditions.push(
+      inRange({ thana: new RegExp(escapeRegex(query.area), "i") }),
+    );
+  for (const rule of parseStatusCounts(query.status_counts))
+    if (rule.min !== undefined && rule.min > 0)
+      conditions.push(inRange({ order_status: rule.status }));
+
+  const needsDelivered =
+    ["1", "2", "3", "4"].includes(query.level ?? "") ||
+    (query.min_delivered_orders ?? 0) > 0 ||
+    (query.min_delivered_quantity ?? 0) > 0;
+  if (needsDelivered)
+    conditions.push(inRange({ order_status: { $in: DELIVERED_STATUSES } }));
+
+  const firstRange = orderDateRange(
+    query.first_order_start_date,
+    query.first_order_end_date,
+  );
+  if (firstRange) conditions.push(inRange({ createdAt: firstRange }));
+  const lastRange = orderDateRange(
+    query.last_order_start_date,
+    query.last_order_end_date,
+  );
+  if (lastRange) conditions.push(inRange({ createdAt: lastRange }));
+
+  // "Has at least one order" only narrows the search when an order date range
+  // is set; without one it matches nearly every customer.
+  const needsAnyOrder =
+    (query.min_orders ?? 0) > 0 ||
+    (query.min_order_amount ?? 0) > 0 ||
+    (query.min_average_order_value ?? 0) > 0 ||
+    (query.min_order_quantity ?? 0) > 0 ||
+    (query.min_courier_orders ?? 0) > 0 ||
+    query.min_success_rate !== undefined ||
+    query.max_success_rate !== undefined ||
+    (!!query.courier_success_rate && query.courier_success_rate !== "all") ||
+    query.min_item_amount !== undefined ||
+    query.max_item_amount !== undefined ||
+    ["repeat", "one_time"].includes(query.customer_type ?? "") ||
+    ["repeat", "one_time", "inactive"].includes(query.segment ?? "");
+  if (range && needsAnyOrder && conditions.length === 0)
+    conditions.push({ createdAt: range });
+
+  return conditions;
+}
+
+/** Above this many candidates an `$in` list stops paying off; scan instead. */
+const MAX_CANDIDATES = 100_000;
+
+async function customersMatchingOrders(
+  match: Record<string, unknown>,
+  maxTimeMS: number,
+): Promise<string[] | null> {
+  const rows = await OrderModel.aggregate<{ _id: mongoose.Types.ObjectId }>([
+    { $match: { ...match, customer: { $ne: null } } },
+    { $group: { _id: "$customer" } },
+    { $limit: MAX_CANDIDATES + 1 },
+  ])
+    .allowDiskUse(true)
+    .option({ maxTimeMS });
+  if (rows.length > MAX_CANDIDATES) return null;
+  return rows.map((row) => String(row._id));
+}
+
+async function customersWhoBoughtProducts(
+  query: CustomerAnalyticsQuery,
+  maxTimeMS: number,
+): Promise<string[] | null> {
+  const products = objectIds(query.product_ids);
+  if (!products.length || query.product_match === "none") return null;
+  const variantIds = await ProductVariantModel.find(
+    { product_id: { $in: products } },
+    { _id: 1 },
+  )
+    .lean()
+    .maxTimeMS(maxTimeMS);
+  if (!variantIds.length) return [];
+  const range = orderDateRange(query.order_start_date, query.order_end_date);
+  const rows = await OrderItemModel.aggregate<{
+    _id: mongoose.Types.ObjectId;
+  }>([
+    {
+      $match: {
+        product_variant_id: { $in: variantIds.map((variant) => variant._id) },
+      },
+    },
+    { $group: { _id: "$order_id" } },
+    {
+      $lookup: {
+        from: "orders",
+        localField: "_id",
+        foreignField: "_id",
+        as: "order",
+        pipeline: [
+          ...(range ? [{ $match: { createdAt: range } }] : []),
+          { $project: { customer: 1 } },
+        ],
+      },
+    },
+    { $unwind: "$order" },
+    { $match: { "order.customer": { $ne: null } } },
+    { $group: { _id: "$order.customer" } },
+    { $limit: MAX_CANDIDATES + 1 },
+  ])
+    .allowDiskUse(true)
+    .option({ maxTimeMS });
+  if (rows.length > MAX_CANDIDATES) return null;
+  return rows.map((row) => String(row._id));
+}
+
+/**
+ * Pre-select customers from the (indexed) orders collection so the
+ * per-customer analytics lookup only runs for customers who can match.
+ * Returns `undefined` when no order-based filter narrows the search.
+ */
+export async function resolveCandidateCustomerIds(
+  query: CustomerAnalyticsQuery,
+  maxTimeMS: number,
+): Promise<mongoose.Types.ObjectId[] | undefined> {
+  if (query.customer_id) return undefined;
+  const sets = (
+    await Promise.all([
+      ...buildOrderCandidateConditions(query).map((match) =>
+        customersMatchingOrders(match, maxTimeMS),
+      ),
+      customersWhoBoughtProducts(query, maxTimeMS),
+    ])
+  ).filter((set): set is string[] => set !== null);
+  if (!sets.length) return undefined;
+  sets.sort((a, b) => a.length - b.length);
+  let ids = sets[0];
+  for (const set of sets.slice(1)) {
+    const allowed = new Set(set);
+    ids = ids.filter((id) => allowed.has(id));
+  }
+  return ids.map((id) => new mongoose.Types.ObjectId(id));
+}
+
+export type QueryCustomerAnalyticsOptions = {
+  maximumRows?: number;
+  /** Server-side limit so abandoned or runaway queries don't pile up. */
+  maxTimeMS?: number;
+};
+
 export async function queryCustomerAnalytics(
   query: CustomerAnalyticsQuery,
   paginated = true,
-  maximumRows?: number,
+  options: QueryCustomerAnalyticsOptions = {},
 ) {
-  const pipeline = buildCustomerAnalyticsPipeline(query, paginated);
-  if (!paginated && maximumRows) pipeline.push({ $limit: maximumRows });
-  return CustomerModel.aggregate(pipeline).allowDiskUse(true);
+  const maxTimeMS = options.maxTimeMS ?? 45_000;
+  const candidateIds = await resolveCandidateCustomerIds(query, maxTimeMS);
+  if (candidateIds && candidateIds.length === 0)
+    return paginated ? [{ metadata: [], data: [] }] : [];
+  const pipeline = buildCustomerAnalyticsPipeline(query, paginated, {
+    candidateIds,
+    maximumRows: options.maximumRows,
+  });
+  return CustomerModel.aggregate(pipeline)
+    .allowDiskUse(true)
+    .option({ maxTimeMS });
+}
+
+/** MongoDB raises code 50 when `maxTimeMS` is exceeded. */
+export function isQueryTimeout(error: unknown) {
+  return (
+    !!error &&
+    typeof error === "object" &&
+    ((error as { code?: number }).code === 50 ||
+      (error as { codeName?: string }).codeName === "MaxTimeMSExpired")
+  );
 }

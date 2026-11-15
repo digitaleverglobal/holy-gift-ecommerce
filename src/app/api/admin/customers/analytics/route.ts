@@ -1,7 +1,12 @@
-import { getCustomerHistory } from "@/features/admin/customers/server/getCustomerHistory";
+import {
+  emptyCustomerHistory,
+  getCustomerHistory,
+} from "@/features/admin/customers/server/getCustomerHistory";
 import { NextRequest } from "next/server";
-import { connectToDatabase } from "@/database/db";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { hasPermission } from "@/lib/permissions/server";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import {
   createSuccessResponse,
   handleApiError,
@@ -12,7 +17,10 @@ export async function GET(request: NextRequest) {
   try {
     if (!(await getServerAuthSession())?.user)
       throw new AuthorizationError("Unauthorized");
-    await connectToDatabase();
+    if (!(await hasPermission(PERMISSIONS.CUSTOMER.VIEW)))
+      throw new AuthorizationError();
+    if (await isSafeModeActive())
+      return createSuccessResponse(emptyCustomerHistory());
     return createSuccessResponse(
       await getCustomerHistory(request.nextUrl.searchParams),
     );
