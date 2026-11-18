@@ -2,6 +2,7 @@
 
 import { connectToDatabase } from "@/database/db";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+import { banglaSearchPattern } from "@/lib/text/banglaSearch";
 
 interface IProductVariantResponse {
   _id: string;
@@ -62,6 +63,11 @@ export const getProductVariants = async (
     const { search = "", limit = 20, page = 1 } = params;
 
     await connectToDatabase();
+
+    // Matches both encodings of য়/ড়/ঢ়/ো/ৌ and escapes regex characters:
+    // Bangla titles typed with Avro/NFC never matched the stored spelling,
+    // and a "(" in the search box made the aggregation throw.
+    const searchPattern = banglaSearchPattern(search);
 
     // Build aggregation pipeline (no stock filtering)
     const pipeline: any[] = [
@@ -144,14 +150,14 @@ export const getProductVariants = async (
       },
 
       // Search filter (after lookup so we can search product name)
-      ...(search
+      ...(searchPattern
         ? [
             {
               $match: {
                 $or: [
-                  { SKU: { $regex: search, $options: "i" } },
-                  { "product.title": { $regex: search, $options: "i" } },
-                  { barcode: { $regex: search, $options: "i" } },
+                  { SKU: { $regex: searchPattern, $options: "i" } },
+                  { "product.title": { $regex: searchPattern, $options: "i" } },
+                  { barcode: { $regex: searchPattern, $options: "i" } },
                 ],
               },
             },
