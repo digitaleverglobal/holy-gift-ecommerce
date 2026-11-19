@@ -754,10 +754,14 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
             />
 
             {/* Payments Section */}
-            <CODOrderPaymentsSection
-              orderId={orderId}
-              payments={paymentHistory.data || []}
-            />
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.ADD_PAYMENT}
+            >
+              <CODOrderPaymentsSection
+                orderId={orderId}
+                payments={paymentHistory.data || []}
+              />
+            </StrictUserPermissionsWrapper>
           </div>
         </div>
       </div>

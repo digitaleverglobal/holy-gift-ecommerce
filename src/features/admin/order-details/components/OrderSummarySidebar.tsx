@@ -550,19 +550,21 @@ export function OrderSummarySidebar({
             <div className="flex justify-between text-sm text-red-600">
               <span>Due Amount:</span>
               <span>
+                {/* Stored due_amount is the source of truth (same value the
+                    orders table shows); only preview a recalculation while
+                    the pricing is being edited. */}
                 {formatCurrency(
-                  (isEditingPricing
-                    ? orderData.pricing.subtotal -
-                      (parseFloat(discount) || 0) -
-                      (orderData.pricing.couponDiscount || 0) +
-                      (parseFloat(shippingCharge) || 0) +
-                      (parseFloat(courierCharge) || 0)
-                    : orderData.pricing.subtotal -
-                      (orderData.pricing.discount || 0) -
-                      (orderData.pricing.couponDiscount || 0) +
-                      orderData.pricing.shippingCharge +
-                      (parseFloat(courierCharge) || 0)) -
-                    orderData.pricing.paidAmount
+                  isEditingPricing
+                    ? Math.max(
+                        0,
+                        orderData.pricing.subtotal -
+                          (parseFloat(discount) || 0) -
+                          (orderData.pricing.couponDiscount || 0) +
+                          (parseFloat(shippingCharge) || 0) +
+                          (parseFloat(courierCharge) || 0) -
+                          orderData.pricing.paidAmount
+                      )
+                    : orderData.pricing.dueAmount
                 )}
               </span>
             </div>

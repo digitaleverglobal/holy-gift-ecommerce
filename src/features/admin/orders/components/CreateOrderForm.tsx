@@ -13,6 +13,8 @@ import ProductsTable from "./ProductsTable";
 import OrderDetailsCard from "./OrderDetailsCard";
 import OrderSummaryCard from "./OrderSummaryCard";
 import { OrderPaymentsForm } from "./OrderPaymentsForm";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { CourierSuccessRateCard } from "./CourierSuccessRateCard";
 
 // API Error handling utility
@@ -432,19 +434,24 @@ export default function CreateOrderForm() {
                 />
               </div>
 
-              {/* Order Payments Section */}
-              <OrderPaymentsForm
-                register={register}
-                setValue={setValue}
-                watch={watch}
-                errors={errors}
-                payments={watch("payments") || []}
-                onPaymentsChange={(payments) => {
-                  setValue("payments", payments);
-                  calculateTotals();
-                }}
-                grandTotal={watch("grandTotal") || 0}
-              />
+              {/* Order Payments Section — same permission as the Order
+                  Payments section on the order details page */}
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.ORDER.ADD_PAYMENT}
+              >
+                <OrderPaymentsForm
+                  register={register}
+                  setValue={setValue}
+                  watch={watch}
+                  errors={errors}
+                  payments={watch("payments") || []}
+                  onPaymentsChange={(payments) => {
+                    setValue("payments", payments);
+                    calculateTotals();
+                  }}
+                  grandTotal={watch("grandTotal") || 0}
+                />
+              </StrictUserPermissionsWrapper>
             </div>
 
             {/* Summary Section */}

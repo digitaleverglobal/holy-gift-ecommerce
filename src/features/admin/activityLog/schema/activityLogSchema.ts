@@ -61,6 +61,18 @@ const activityLogSchema = new Schema<IActivityLog>(
         "complaint-team",
         "sla-config",
         "escalation-chain",
+        // Entity types already logged by existing code paths — previously
+        // missing here, which made those log writes fail validation silently.
+        "OrderPayment",
+        "OrderNote",
+        "OrderItem",
+        "Coupon",
+        "ConnectedStore",
+        "pre_order",
+        "purchase",
+        "pos-session",
+        "pos-return",
+        "employee_request",
       ],
     },
     entity_id: {
