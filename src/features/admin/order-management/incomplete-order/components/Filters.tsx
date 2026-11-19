@@ -128,6 +128,14 @@ const Filters = ({ employee }: { employee: any[] }) => {
                     to: to ? new Date(to) : undefined,
                   }}
                   setDate={(data) => {
+                    // Clear button passes undefined. The page always needs a
+                    // date range (server redirects to the last 30 days when
+                    // from/to are missing), so clearing resets to that default.
+                    if (!data) {
+                      const defaults = getDefaultDates();
+                      setFilters({ ...defaults, page: 1 });
+                      return;
+                    }
                     if (data) {
                       if (data.from) {
                         const fromDate = new Date(data.from);
