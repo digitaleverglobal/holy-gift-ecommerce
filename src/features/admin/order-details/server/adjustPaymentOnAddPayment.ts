@@ -7,75 +7,121 @@ import { AuthenticationError } from "@/lib/errors/custom-errors";
 import { IOrderPayment } from "../types/order-details";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { headers } from "next/headers";
+import { hasPermission } from "@/lib/permissions/server";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+
+type PaymentActionResult =
+  | { success: true; data: null; message: string }
+  | { success: false; error: string };
+
+/** Session + ADD_PAYMENT check shared by add / update / delete. */
+async function authorizePaymentAction() {
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return { error: "Unauthorized" } as const;
+  }
+  if (!(await hasPermission(PERMISSIONS.ORDER.ADD_PAYMENT))) {
+    return {
+      error: "You do not have permission to manage order payments",
+    } as const;
+  }
+  return { session } as const;
+}
+
+/**
+ * Sets paid_amount and derives due_amount / payment_status from it, so the
+ * three fields can never disagree with each other.
+ */
+function applyPaidAmount(order: any, newPaid: number) {
+  const grandTotal = order.grand_total || 0;
+  const paid = Math.max(0, Number(newPaid.toFixed(2)));
+  order.paid_amount = paid;
+  order.due_amount = Number(Math.max(0, grandTotal - paid).toFixed(2));
+  order.payment_status =
+    paid <= 0 ? "unpaid" : paid >= grandTotal ? "paid" : "partial";
+}
+
+/** Activity logging must never turn an already-saved payment into a failure. */
+async function safeLogActivity(
+  headerList: Headers,
+  data: Parameters<typeof logUserActivity>[1],
+) {
+  try {
+    await logUserActivity({ headers: headerList }, data);
+  } catch (error) {
+    console.error("Failed to log payment activity:", error);
+  }
+}
+
+function isValidAmount(amount: number) {
+  return Number.isFinite(amount) && amount > 0;
+}
 
 export const adjustPaymentOnAddPayment = async (
   orderId: string,
   newPaymentAmount: number,
   paymentMethod: string,
-  note?: string
-) => {
+  note?: string,
+): Promise<PaymentActionResult> => {
   try {
     const headerList = await headers();
-    const session = await getServerAuthSession();
-    if (!session?.user) {
-      return {
-        success: false,
-        error: "Unauthorized",
-      } as const;
+    const auth = await authorizePaymentAction();
+    if ("error" in auth) return { success: false, error: auth.error! };
+    const { session } = auth;
+
+    if (!isValidAmount(newPaymentAmount)) {
+      return { success: false, error: "Payment amount must be greater than 0" };
     }
+
     await connectToDatabase();
     const order = await OrderModel.findById(orderId);
     if (!order) {
-      return {
-        success: false,
-        error: "Order not found",
-      } as const;
+      return { success: false, error: "Order not found" };
     }
-    if (order.due_amount! >= newPaymentAmount) {
-      order.paid_amount! += newPaymentAmount;
-      order.due_amount! -= newPaymentAmount;
-      await order.save();
-      await OrderPaymentModel.create({
-        order_id: orderId,
-        amount: newPaymentAmount,
-        payment_method: paymentMethod,
-        note: note || "",
-        created_by: session.user._id,
-      });
 
-      const req = { headers: headerList };
-      await logUserActivity(req, {
-        userId: session.user._id,
-        role: session.user.role,
-        actionType: "create",
-        entityType: "Order",
-        entityId: orderId, // Using order ID as the main entity reference
-        description: `Added payment of amount ${newPaymentAmount} via ${paymentMethod}`,
-        metadata: {
-          orderId,
-          paymentAmount: newPaymentAmount,
-          paymentMethod,
-        },
-      });
-    } else {
-      return {
-        success: false,
-        error: "Payment exceeds due amount",
-      } as const;
+    const oldPaid = order.paid_amount || 0;
+    const oldDue = order.due_amount || 0;
+    if (newPaymentAmount > oldDue) {
+      return { success: false, error: "Payment exceeds due amount" };
     }
-    // Here you can add any additional logic if needed, such as updating the order in the database
-    return {
-      success: true,
-      data: null,
-      message: "Payment adjusted successfully",
-    } as const;
-    // Return the updated paid amount
+
+    applyPaidAmount(order, oldPaid + newPaymentAmount);
+    await order.save();
+    const payment = await OrderPaymentModel.create({
+      order_id: orderId,
+      amount: newPaymentAmount,
+      payment_method: paymentMethod,
+      note: note || "",
+      created_by: session.user._id,
+    });
+
+    await safeLogActivity(headerList, {
+      userId: session.user._id,
+      role: session.user.role,
+      actionType: "create",
+      entityType: "Order",
+      entityId: orderId,
+      description: `Added payment of amount ${newPaymentAmount} via ${paymentMethod}`,
+      metadata: {
+        orderId,
+        paymentId: payment._id.toString(),
+        paymentAmount: newPaymentAmount,
+        paymentMethod,
+        oldPaidAmount: oldPaid,
+        newPaidAmount: order.paid_amount,
+        oldDueAmount: oldDue,
+        newDueAmount: order.due_amount,
+        paymentStatus: order.payment_status,
+      },
+    });
+
+    return { success: true, data: null, message: "Payment added successfully" };
   } catch (error) {
     console.error("Error adjusting payment:", error);
     return {
       success: false,
-      error: (error as any)?.message || "Failed to adjust payment",
-    } as const;
+      error: (error as any)?.message || "Failed to add payment",
+    };
   }
 };
 
@@ -84,59 +130,51 @@ export const updatePayment = async (
   orderId: string,
   newPaymentAmount: number,
   paymentMethod: string,
-  note?: string
-) => {
+  note?: string,
+): Promise<PaymentActionResult> => {
   try {
     const headerList = await headers();
-    const session = await getServerAuthSession();
-    if (!session?.user) {
-      return {
-        success: false,
-        error: "Unauthorized",
-      } as const;
+    const auth = await authorizePaymentAction();
+    if ("error" in auth) return { success: false, error: auth.error! };
+    const { session } = auth;
+
+    if (!isValidAmount(newPaymentAmount)) {
+      return { success: false, error: "Payment amount must be greater than 0" };
     }
+
     await connectToDatabase();
 
     const payment = await OrderPaymentModel.findById(paymentId);
-    if (!payment) {
-      return {
-        success: false,
-        error: "Payment not found",
-      } as const;
+    if (!payment || payment.order_id?.toString() !== orderId) {
+      return { success: false, error: "Payment not found" };
     }
 
     const order = await OrderModel.findById(orderId);
     if (!order) {
-      return {
-        success: false,
-        error: "Order not found",
-      } as const;
+      return { success: false, error: "Order not found" };
     }
 
     const oldAmount = payment.amount;
     const amountDifference = newPaymentAmount - oldAmount;
+    const oldPaid = order.paid_amount || 0;
+    const oldDue = order.due_amount || 0;
 
-    // Check if the new payment amount is valid
-    if (order.due_amount! < amountDifference) {
+    if (amountDifference > oldDue) {
       return {
         success: false,
         error: "Payment adjustment exceeds due amount",
-      } as const;
+      };
     }
 
-    // Update order amounts
-    order.paid_amount! += amountDifference;
-    order.due_amount! -= amountDifference;
+    applyPaidAmount(order, oldPaid + amountDifference);
     await order.save();
 
-    // Update payment
     payment.amount = newPaymentAmount;
     payment.payment_method = paymentMethod;
     payment.note = note || "";
     await payment.save();
 
-    const req = { headers: headerList };
-    await logUserActivity(req, {
+    await safeLogActivity(headerList, {
       userId: session.user._id,
       role: session.user.role,
       actionType: "update",
@@ -150,6 +188,11 @@ export const updatePayment = async (
         newAmount: newPaymentAmount,
         paymentMethod,
         amountDifference,
+        oldPaidAmount: oldPaid,
+        newPaidAmount: order.paid_amount,
+        oldDueAmount: oldDue,
+        newDueAmount: order.due_amount,
+        paymentStatus: order.payment_status,
       },
     });
 
@@ -157,57 +200,51 @@ export const updatePayment = async (
       success: true,
       data: null,
       message: "Payment updated successfully",
-    } as const;
+    };
   } catch (error) {
     console.error("Error updating payment:", error);
     return {
       success: false,
       error: (error as any)?.message || "Failed to update payment",
-    } as const;
+    };
   }
 };
 
-export const deletePayment = async (paymentId: string, orderId: string) => {
+export const deletePayment = async (
+  paymentId: string,
+  orderId: string,
+): Promise<PaymentActionResult> => {
   try {
     const headerList = await headers();
-    const session = await getServerAuthSession();
-    if (!session?.user) {
-      return {
-        success: false,
-        error: "Unauthorized",
-      } as const;
-    }
+    const auth = await authorizePaymentAction();
+    if ("error" in auth) return { success: false, error: auth.error! };
+    const { session } = auth;
+
     await connectToDatabase();
 
     const payment = await OrderPaymentModel.findById(paymentId);
-    if (!payment) {
-      return {
-        success: false,
-        error: "Payment not found",
-      } as const;
+    if (!payment || payment.order_id?.toString() !== orderId) {
+      return { success: false, error: "Payment not found" };
     }
 
     const order = await OrderModel.findById(orderId);
     if (!order) {
-      return {
-        success: false,
-        error: "Order not found",
-      } as const;
+      return { success: false, error: "Order not found" };
     }
 
     const paymentAmount = payment.amount;
     const paymentMethodDeleted = payment.payment_method;
+    const oldPaid = order.paid_amount || 0;
+    const oldDue = order.due_amount || 0;
 
-    // Adjust order amounts - reverse the payment
-    order.paid_amount! -= paymentAmount;
-    order.due_amount! += paymentAmount;
+    // Reverse the payment. Clamped at 0 so a record whose amount was never
+    // added to paid_amount (legacy create-order bug) can still be removed.
+    applyPaidAmount(order, oldPaid - paymentAmount);
     await order.save();
 
-    // Delete payment
     await OrderPaymentModel.findByIdAndDelete(paymentId);
 
-    const req = { headers: headerList };
-    await logUserActivity(req, {
+    await safeLogActivity(headerList, {
       userId: session.user._id,
       role: session.user.role,
       actionType: "delete",
@@ -219,6 +256,11 @@ export const deletePayment = async (paymentId: string, orderId: string) => {
         paymentId,
         deletedAmount: paymentAmount,
         paymentMethod: paymentMethodDeleted,
+        oldPaidAmount: oldPaid,
+        newPaidAmount: order.paid_amount,
+        oldDueAmount: oldDue,
+        newDueAmount: order.due_amount,
+        paymentStatus: order.payment_status,
       },
     });
 
@@ -226,18 +268,18 @@ export const deletePayment = async (paymentId: string, orderId: string) => {
       success: true,
       data: null,
       message: "Payment deleted successfully",
-    } as const;
+    };
   } catch (error) {
     console.error("Error deleting payment:", error);
     return {
       success: false,
       error: (error as any)?.message || "Failed to delete payment",
-    } as const;
+    };
   }
 };
 
 export const getAllPaymentsByOrderId = async (
-  orderId: string
+  orderId: string,
 ): Promise<{ success: boolean; data: IOrderPayment[]; message?: string }> => {
   try {
     const session = await getServerAuthSession();
@@ -259,7 +301,6 @@ export const getAllPaymentsByOrderId = async (
     };
   } catch (error) {
     console.error("Error fetching payments:", error);
-    // return handleApiError(error);
     return {
       success: false,
       data: [],

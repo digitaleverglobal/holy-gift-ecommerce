@@ -35,6 +35,28 @@ import { uploadToSpaces } from "@/lib/uploadToCloud";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import { hasPermission } from "@/lib/permissions/server";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+
+/**
+ * Amount already paid at order-creation time. When payment records are
+ * submitted they are the source of truth (the client-side advancePayment is
+ * only a mirror of their sum); otherwise fall back to the plain advance field.
+ */
+function getInitialPaidAmount(formData: {
+  payments?: { amount: number }[];
+  advancePayment?: number;
+}): number {
+  if (formData.payments && formData.payments.length > 0) {
+    return formData.payments.reduce((sum, p) => sum + (p.amount || 0), 0);
+  }
+  return formData.advancePayment || 0;
+}
+
+function getPaymentStatus(paid: number, grandTotal: number) {
+  if (paid <= 0) return "unpaid" as const;
+  return paid >= grandTotal ? ("paid" as const) : ("partial" as const);
+}
 
 function parseDate(dateStr: string | null | undefined, fallback: Date) {
   if (!dateStr) return fallback;
@@ -196,6 +218,8 @@ async function transformFormDataToOrderData(
     );
   }
 
+  const initialPaid = getInitialPaidAmount(formData);
+
   // Transform order data - exclude customer field from validation and convert ObjectIds to strings
   const orderData = {
     phone: formData.mobile,
@@ -222,8 +246,8 @@ async function transformFormDataToOrderData(
       formData.discountType === "percentage" ? "percentage" : "amount",
     discount_amount: formData.discountAmount || 0,
     grand_total: formData.grandTotal || 0,
-    advance_payment: formData.advancePayment || 0,
-    due_amount: (formData.grandTotal || 0) - (formData.advancePayment || 0),
+    advance_payment: initialPaid,
+    due_amount: (formData.grandTotal || 0) - initialPaid,
     courier_charge_to_me: formData.courierChargedToMe || 0,
     created_by: session.user.id?.toString() || null, // Convert to string if exists
     // Coupon fields - will be updated after coupon validation
@@ -474,6 +498,22 @@ export async function POST(request: NextRequest) {
     // Validate form data
     const formData = orderFormSchema.parse(body);
 
+    // Recording money against an order requires ADD_PAYMENT — same permission
+    // that gates the Order Payments section on the order details page.
+    // Checked before any customer/order writes happen.
+    const initialPaid = getInitialPaidAmount(formData);
+    if (
+      initialPaid > 0 &&
+      !(await hasPermission(PERMISSIONS.ORDER.ADD_PAYMENT))
+    ) {
+      throw new AuthorizationError(
+        "You do not have permission to add payments to an order.",
+      );
+    }
+    if (initialPaid > (formData.grandTotal || 0)) {
+      throw new BadRequestError("Total payments exceed the order grand total.");
+    }
+
     // Check if the selected order source is "upsell" (required for TS agent incentive)
     // Matches: upsell, Upsell, UpSell, Up Sell, up sell, etc.
     const upsellOrderSource = await OrderSourceModel.findOne({
@@ -562,6 +602,15 @@ export async function POST(request: NextRequest) {
       finalDueAmount = Math.max(0, finalGrandTotal - advancePayment);
     }
 
+    // Paid amount must agree with the OrderPayment records created below,
+    // otherwise later edits/deletes of those records drive paid_amount negative.
+    const paidAmount = validated.advance_payment ?? 0;
+    if (paidAmount > finalGrandTotal) {
+      throw new BadRequestError(
+        "Total payments exceed the order grand total after coupon discount.",
+      );
+    }
+
     // Generate invoice ID
     const invoiceId = await generateInvoiceId();
 
@@ -573,6 +622,8 @@ export async function POST(request: NextRequest) {
       invoice_id: invoiceId,
       grand_total: finalGrandTotal,
       due_amount: finalDueAmount,
+      paid_amount: paidAmount,
+      payment_status: getPaymentStatus(paidAmount, finalGrandTotal),
       coupon_discount_type: usedCoupon?.discount_type,
       coupon_discount_amount: usedCoupon
         ? usedCoupon.discount_type === "percentage"

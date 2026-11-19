@@ -9,6 +9,40 @@ import {
   ICourierStatusCount,
 } from "../types";
 import { allCourierStatus } from "../utils/constant";
+import { getServerAuthSession } from "@/lib/authOptions";
+import { hasPermission } from "@/lib/permissions/server";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { resolveOrderAccessScope } from "../server/orderFilterPipeline";
+
+/**
+ * Applies the same access scope as the orders table to the summary modals
+ * (Order Sources, Employee Orders, District Orders, Courier Statuses,
+ * Previous Status). Admins without ORDER_EVERYONE_ALL only ever see counts
+ * for orders assigned to them — any `employee` param from the client is
+ * overridden so it can't be used to widen the scope.
+ */
+async function scopeParamsToCurrentUser(
+  params: Record<string, string | undefined>,
+): Promise<Record<string, string | undefined>> {
+  const session = await getServerAuthSession();
+  if (!session?.user?._id) {
+    throw new Error("Unauthorized");
+  }
+  if (!(await hasPermission(PERMISSIONS.ORDER.ALL))) {
+    throw new Error("You do not have permission to view order summaries");
+  }
+
+  const scope = await resolveOrderAccessScope({
+    _id: session.user._id,
+    email: session.user.email ?? undefined,
+    role: session.user.role,
+  });
+
+  if (scope.restrictToAssignee) {
+    return { ...params, employee: String(scope.restrictToAssignee) };
+  }
+  return params;
+}
 
 export const getOrderSourcesCount = async (
   queryString?: string | Record<string, any>
@@ -23,6 +57,7 @@ export const getOrderSourcesCount = async (
   } else if (queryString && typeof queryString === "object") {
     params = { ...(queryString as Record<string, any>) };
   }
+  params = await scopeParamsToCurrentUser(params);
 
   // Get all active order sources
   const orderSources = await OrderSourceModel.find({
@@ -571,6 +606,7 @@ export const getEmployeeOrderCount = async (
   } else if (queryString && typeof queryString === "object") {
     params = { ...(queryString as Record<string, any>) };
   }
+  params = await scopeParamsToCurrentUser(params);
 
   // Build match conditions from query params
   const match: Record<string, any> = {
@@ -895,6 +931,7 @@ export const getOrdersByLocation = async (
   } else if (queryString && typeof queryString === "object") {
     params = { ...(queryString as Record<string, any>) };
   }
+  params = await scopeParamsToCurrentUser(params);
 
   // Build match conditions from query params
   const match: Record<string, any> = {
@@ -1200,6 +1237,7 @@ export const getOrderStatusCount = async (
   } else if (queryString && typeof queryString === "object") {
     params = { ...(queryString as Record<string, any>) };
   }
+  params = await scopeParamsToCurrentUser(params);
 
   // Build match conditions from query params
   const match: Record<string, any> = {
@@ -1527,6 +1565,7 @@ export const getOrderPreviousStatusCount = async (
     } else if (queryString && typeof queryString === "object") {
       params = { ...(queryString as Record<string, any>) };
     }
+    params = await scopeParamsToCurrentUser(params);
 
     // Define the order statuses in lifecycle order
     const statusOrder = [
