@@ -52,6 +52,8 @@ export interface EmployeePerformanceFilterParams {
   employeeIds?: string;
   excludeEmployeeIds?: string;
   performanceRange?: string;
+  /** Comma-separated order status slugs */
+  orderStatus?: string;
   page?: number;
   limit?: number;
   sort?: string;

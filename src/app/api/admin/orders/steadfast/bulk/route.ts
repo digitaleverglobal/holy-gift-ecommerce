@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel, ProductVariantModel } from "@/database/models";
 import SteadfastService from "@/lib/delivery/steadfast";
+import { getCodIntegrityError } from "@/lib/orders/codIntegrity";
 import { sendResponse } from "@/utils/sendResponse";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { headers } from "next/headers";
@@ -306,7 +307,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Fetch all confirmed orders that haven't been sent yet
-    const orders = await OrderModel.find({
+    const fetchedOrders = await OrderModel.find({
       _id: { $in: orderIds },
       order_status: "confirmed",
       steadfast_consignment_id: { $exists: false },
@@ -314,17 +315,34 @@ export async function POST(request: NextRequest) {
       .populate({ path: "customer", model: CustomerModel })
       .lean();
 
+    // COD = due_amount; orders whose paid + due != grand_total are skipped
+    // so they can't go out with a wrong (e.g. zero) COD.
+    const codBlocked = fetchedOrders
+      .map((o) => ({ order: o, reason: getCodIntegrityError(o) }))
+      .filter((x): x is { order: (typeof fetchedOrders)[number]; reason: string } =>
+        Boolean(x.reason),
+      );
+    const codBlockedIds = new Set(codBlocked.map((x) => x.order._id.toString()));
+    const orders = fetchedOrders.filter(
+      (o) => !codBlockedIds.has(o._id.toString()),
+    );
+
     if (orders.length === 0) {
       return NextResponse.json(
-        sendResponse(false, "No valid confirmed orders found to send"),
+        sendResponse(
+          false,
+          codBlocked.length > 0
+            ? `No orders sent. ${codBlocked.map((x) => x.reason).join(" | ")}`
+            : "No valid confirmed orders found to send",
+        ),
         { status: 400 }
       );
     }
 
     // Check for orders that were already sent or not confirmed
     const alreadySentOrInvalid: string[] = [];
-    if (orders.length < orderIds.length) {
-      const foundIds = orders.map((o) => o._id.toString());
+    if (fetchedOrders.length < orderIds.length) {
+      const foundIds = fetchedOrders.map((o) => o._id.toString());
       alreadySentOrInvalid.push(...orderIds.filter((id) => !foundIds.includes(id)));
     }
 
@@ -393,6 +411,15 @@ export async function POST(request: NextRequest) {
       failed: [],
       skipped: [],
     };
+
+    // Orders held back by the COD-integrity check
+    for (const { order, reason } of codBlocked) {
+      allResults.skipped.push({
+        orderId: order._id.toString(),
+        invoiceId: order.invoice_id || "N/A",
+        reason,
+      });
+    }
 
     // Add skipped orders
     if (alreadySentOrInvalid.length > 0) {

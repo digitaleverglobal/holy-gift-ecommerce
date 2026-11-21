@@ -36,6 +36,9 @@ const employeePerformanceQuerySchema = z.object({
   employeeIds: z.string().optional(),
   excludeEmployeeIds: z.string().optional(),
   performanceRange: z.string().optional(),
+  // Comma-separated order status slugs: show only these status columns and
+  // only employees holding at least one order in them
+  orderStatus: z.string().optional(),
 });
 
 const tallyOf = (breakdown: StatusBreakdown, slug: string) =>
@@ -64,7 +67,15 @@ export async function getEmployeePerformance(searchParams: URLSearchParams) {
     employeeIds,
     excludeEmployeeIds,
     performanceRange,
+    orderStatus,
   } = validatedParams;
+
+  const statusFilter = new Set(
+    (orderStatus || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s && s !== "all"),
+  );
 
   // Orders count by order date, in Bangladesh time
   const dateFilter = bangladeshDayRange(startDate, endDate);
@@ -220,6 +231,16 @@ export async function getEmployeePerformance(searchParams: URLSearchParams) {
     });
   }
 
+  // Apply order status filter. Rates (performance/return %) stay computed
+  // over all of the employee's orders - only who is listed changes.
+  if (statusFilter.size > 0) {
+    filteredData = filteredData.filter((employee) =>
+      [...statusFilter].some(
+        (slug) => (employee.statusCounts[slug]?.count ?? 0) > 0,
+      ),
+    );
+  }
+
   // Sort the data
   filteredData.sort((a, b) => {
     let aValue: string | number;
@@ -258,13 +279,17 @@ export async function getEmployeePerformance(searchParams: URLSearchParams) {
 
   // Columns: every active status in registry order, plus any other status
   // these orders hold (inactive customs, legacy values)
-  const columns: ReportStatusColumn[] = snapshot.statuses
+  let columns: ReportStatusColumn[] = snapshot.statuses
     .filter((s) => s.isActive || statusesSeen.has(s.slug))
     .map(toColumn);
   for (const slug of statusesSeen) {
     if (!columns.some((c) => c.slug === slug)) {
       columns.push(toColumn(resolveStatusFromSnapshot(snapshot, slug)));
     }
+  }
+  // With a status filter, show just the selected status columns
+  if (statusFilter.size > 0) {
+    columns = columns.filter((c) => statusFilter.has(c.slug));
   }
 
   // Pagination

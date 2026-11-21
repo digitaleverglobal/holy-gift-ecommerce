@@ -192,6 +192,17 @@ export class OrderNoteHelper {
     });
   }
 
+  static async createCourierNote(data: {
+    order_id: string | mongoose.Types.ObjectId;
+    content: string;
+    created_by: string | mongoose.Types.ObjectId;
+  }) {
+    return OrderNoteModel.create({
+      ...data,
+      note_type: "courier_note",
+    });
+  }
+
   static async createCustomerNote(data: {
     order_id: string | mongoose.Types.ObjectId;
     content: string;

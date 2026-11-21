@@ -103,6 +103,12 @@ export const PERMISSIONS = {
     SEARCH_BY_EMPLOYEE: "INCOMPLETE_SEARCH_BY_EMPLOYEE",
     EXPORT: "INCOMPLETE_ORDER_EXPORT",
   },
+  COURIER_PAYMENT_VALIDATE: {
+    // Page, menu entry and the validation (file upload) API
+    VIEW: "COURIER_PAYMENT_VALIDATE_VIEW",
+    // Download the validation result as CSV
+    EXPORT: "COURIER_PAYMENT_VALIDATE_EXPORT",
+  },
   FOLLOW_UPS: {
     FOLLOW_UPS: "FOLLOW_UPS",
   },

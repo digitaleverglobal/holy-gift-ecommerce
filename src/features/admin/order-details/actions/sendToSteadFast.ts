@@ -56,6 +56,13 @@ export const sendToSteadFast = async (
     return response;
   } catch (error: any) {
     console.error("Error sending order to Steadfast:", error);
+    // Surface the server's reason (e.g. the COD-integrity check) to the
+    // caller instead of failing silently.
+    throw new Error(
+      error?.response?.data?.message ||
+        error?.message ||
+        "Error sending order to Steadfast. Please try again.",
+    );
   }
 };
 

@@ -65,7 +65,7 @@ export const menuData: MenuItem[] = [
         href: "/admin/order-management/auto-assign",
       },
       {
-        permission: PERMISSIONS.ORDER.ALL,
+        permission: PERMISSIONS.COURIER_PAYMENT_VALIDATE.VIEW,
         id: "courier-payment-validate",
         label: "Courier Payment Validate",
         href: "/admin/order-management/courier-payment-validate",

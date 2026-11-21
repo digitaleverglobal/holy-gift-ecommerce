@@ -343,9 +343,22 @@ export async function GET(req: NextRequest) {
       filter.status = { $ne: "confirm" };
     }
 
-    // No employee query param is expected. Use token to determine access:
-    // - non-superadmin: `filter.assign_to` already set to current user id above
-    // - superadmin: no assign_to filter so all records are returned
+    // Employee filter ("all" | "unassigned" | admin id). Only honoured for
+    // users who may see every incomplete order - a restricted user's
+    // `filter.assign_to` is already pinned to themselves above and must not be
+    // widened by a query param.
+    const employeeParam = (params.get("employee") || "").trim();
+    if (canViewAll && employeeParam && employeeParam.toLowerCase() !== "all") {
+      if (employeeParam.toLowerCase() === "unassigned") {
+        // Matches both null and a missing field
+        filter.assign_to = null;
+      } else if (Types.ObjectId.isValid(employeeParam)) {
+        // assign_to may be stored as an ObjectId or as its string form
+        filter.assign_to = {
+          $in: [new Types.ObjectId(employeeParam), employeeParam],
+        };
+      }
+    }
 
     // Notes filter — Incomplete Orders and their notes live in separate
     // collections, so "Has Note"/"No Note" is expressed as an _id membership
@@ -375,7 +388,11 @@ export async function GET(req: NextRequest) {
       const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const regex = new RegExp(escapedQuery, "i");
 
+      // The base filter runs first, against the raw documents: the lookups
+      // below replace `assign_to` with the admin object, after which an
+      // assign_to condition (employee filter / own-orders scope) can't match.
       const pipeline: any[] = [
+        { $match: filter },
         // Lookup product variant
         {
           $lookup: {
@@ -504,10 +521,9 @@ export async function GET(req: NextRequest) {
             },
           },
         },
-        // Match conditions including search
+        // Search match (base filter already applied above)
         {
           $match: {
-            ...filter,
             $or: [
               { phone: regex },
               { address: regex },
@@ -525,6 +541,7 @@ export async function GET(req: NextRequest) {
       ];
 
       const countPipeline: any[] = [
+        { $match: filter },
         // Same lookups as main pipeline...
         {
           $lookup: {
@@ -580,7 +597,6 @@ export async function GET(req: NextRequest) {
         },
         {
           $match: {
-            ...filter,
             $or: [
               { phone: regex },
               { address: regex },

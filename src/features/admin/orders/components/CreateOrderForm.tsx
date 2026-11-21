@@ -75,6 +75,7 @@ export default function CreateOrderForm() {
       orderNote: "",
       staffNote: "",
       packingNote: "",
+      courierNote: "",
       date: new Date().toISOString().split("T")[0],
       referenceNo: "",
       subtotal: 0,
@@ -298,6 +299,7 @@ export default function CreateOrderForm() {
       formData.append("orderNote", values.orderNote || "");
       formData.append("staffNote", values.staffNote || "");
       formData.append("packingNote", values.packingNote || "");
+      formData.append("courierNote", values.courierNote || "");
       formData.append("date", values.date);
       formData.append("referenceNo", values.referenceNo || "");
 

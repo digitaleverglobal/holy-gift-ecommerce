@@ -645,6 +645,16 @@
     "permission": "Add Payment"
   },
   {
+    "feature_name": "Courier Payment Validate",
+    "permission_code": "COURIER_PAYMENT_VALIDATE_VIEW",
+    "permission": "Courier Payment Validate"
+  },
+  {
+    "feature_name": "Courier Payment Validate",
+    "permission_code": "COURIER_PAYMENT_VALIDATE_EXPORT",
+    "permission": "Export Courier Payment Validation"
+  },
+  {
     "feature_name": "Follow Ups",
     "permission_code": "FOLLOW_UPS",
     "permission": "Product Follow Ups"

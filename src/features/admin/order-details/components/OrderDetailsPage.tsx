@@ -68,7 +68,12 @@ export function OrderDetailsPage({
   const [isPending, startTransition] = useTransition();
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
-  const [courierNote, setCourierNote] = useState<string>("");
+  // Latest saved courier note (notes come newest-first), e.g. the one entered
+  // on the create order page. Pre-fills the Courier Note box so it is shown
+  // and sent to the courier without retyping.
+  const savedCourierNote: string =
+    orderData?.notes?.courierNotes?.[0]?.content || "";
+  const [courierNote, setCourierNote] = useState<string>(savedCourierNote);
   const [isComplaintDialogOpen, setIsComplaintDialogOpen] = useState(false);
   // Bumped after a complaint is created so the history section re-fetches.
   const [complaintHistoryToken, setComplaintHistoryToken] = useState(0);
@@ -1203,6 +1208,7 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
               onStatusUpdate={handleStatusUpdate}
               cancelReasons={cancelReasons}
               courierNote={courierNote}
+              savedCourierNote={savedCourierNote}
             />
             {/* Courier Unlink History */}
             <CourierUnlinkHistorySection
@@ -1211,6 +1217,7 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
             {/* Courier Note */}
             <CourierNoteSection
               orderId={orderId}
+              initialNote={savedCourierNote}
               onNoteChange={setCourierNote}
             />
             {/* Order Notes */}

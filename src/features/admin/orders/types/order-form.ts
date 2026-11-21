@@ -50,6 +50,8 @@ export const orderSchema = z.object({
   orderNote: z.string().optional(),
   staffNote: z.string().optional(),
   packingNote: z.string().optional(),
+  // Saved as a "courier_note"; shown/sent from the order details page
+  courierNote: z.string().max(500, "Maximum 500 characters").optional(),
 
   // Summary
   date: z.string().min(1, "Date is required"),

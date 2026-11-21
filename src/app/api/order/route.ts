@@ -1183,7 +1183,13 @@ export async function POST(request: NextRequest) {
     const finalSubtotal = finalTotals.subtotal;
     const finalGrandTotal = finalTotals.grandTotal;
     const finalAdvancePayment = finalTotals.advancePayment;
-    const finalDueAmount = finalTotals.dueAmount;
+    // Nothing has been paid yet when the order is created. `advance_payment`
+    // is only the amount the customer is *asked* to pay online; due_amount is
+    // lowered by the bKash/SSLCommerz success callbacks once money actually
+    // arrives. Storing grand_total - advance here left every failed or
+    // abandoned online checkout with paid = 0 AND due = 0, and those orders
+    // were later sent to the courier with COD 0.
+    const finalDueAmount = finalGrandTotal;
 
     let order;
     try {
@@ -1213,6 +1219,7 @@ export async function POST(request: NextRequest) {
         discount_amount: 0,
         grand_total: finalGrandTotal,
         advance_payment: finalAdvancePayment,
+        paid_amount: 0,
         due_amount: finalDueAmount,
 
         // Store original subtotal before discounts (for displaying price breakdown)
