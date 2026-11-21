@@ -6,6 +6,8 @@ import { env } from "@/config";
 import { connectToDatabase } from "@/database/db";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { checkUserPermission } from "@/lib/permissions/checkPermission";
 
 type MatchBy = "invoice-id" | "tracking-id";
 type SheetRow = Record<string, unknown>;
@@ -34,6 +36,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { success: false, message: "Unauthorized" },
         { status: 401 },
+      );
+    }
+
+    // The page and menu entry are gated by the same permission; enforce it
+    // here too so the API can't be called directly without it.
+    const permissionCheck = await checkUserPermission(
+      String((token.user as any)._id),
+      PERMISSIONS.COURIER_PAYMENT_VALIDATE.VIEW,
+    );
+    if (!permissionCheck.hasPermission) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "You do not have permission to validate courier payments.",
+        },
+        { status: 403 },
       );
     }
 

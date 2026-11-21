@@ -242,6 +242,26 @@ export default function OrderDetailsCard({
             </p>
           )}
         </div>
+
+        <div className="md:col-span-3">
+          <Label htmlFor="courierNote">Courier Note</Label>
+          <Textarea
+            id="courierNote"
+            placeholder="Note for the courier (e.g., handling instructions, delivery preferences)..."
+            className="min-h-[80px] mt-2"
+            maxLength={500}
+            {...register("courierNote")}
+          />
+          <p className="text-xs text-muted-foreground mt-1">
+            Saved as the order&apos;s courier note and sent with the parcel to
+            Steadfast/Pathao. Maximum 500 characters.
+          </p>
+          {errors.courierNote && (
+            <p className="text-sm text-destructive mt-1">
+              {errors.courierNote.message}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

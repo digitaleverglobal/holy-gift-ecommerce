@@ -40,8 +40,11 @@ export function CourierNoteSection({
           maxLength={500}
         />
         <p className="text-xs text-gray-500 mt-2">
-          This note will be sent to Steadfast when you click "Send to Steadfast".
-          Maximum 500 characters.
+          {initialNote
+            ? "Showing the saved courier note. "
+            : ""}
+          This note is sent to the courier when you click "Send to Steadfast"
+          or "Send to Pathao". Maximum 500 characters.
         </p>
       </CardContent>
     </Card>

@@ -11,7 +11,9 @@ export const metadata: Metadata = {
 
 export default function CourierPaymentValidationRoute() {
   return (
-    <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.ALL}>
+    <StrictUserPermissionsWrapper
+      permission={PERMISSIONS.COURIER_PAYMENT_VALIDATE.VIEW}
+    >
       <div className="space-y-6">
         <Breadcrumbs
           items={[

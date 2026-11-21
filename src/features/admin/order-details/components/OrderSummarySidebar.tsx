@@ -64,6 +64,8 @@ interface OrderSummarySidebarProps {
   orderData: IOrderDetailsData;
   cancelReasons: ICancelReason[];
   courierNote?: string;
+  /** Latest courier note already saved on the order (pre-fills courierNote) */
+  savedCourierNote?: string;
   onStatusUpdate: (
     status: string,
     holdData?: {
@@ -80,9 +82,17 @@ export function OrderSummarySidebar({
   orderData,
   cancelReasons,
   courierNote = "",
+  savedCourierNote = "",
   onStatusUpdate,
 }: OrderSummarySidebarProps) {
   const router = useRouter();
+  // The note is pre-filled from the saved courier note; only store a new
+  // courier_note when the text was actually changed, so re-sending doesn't
+  // pile up duplicate notes.
+  const courierNoteToSave =
+    courierNote.trim() && courierNote.trim() !== savedCourierNote.trim()
+      ? courierNote
+      : undefined;
   const [isEditingStatus, setIsEditingStatus] = useState(false);
   const [newStatus, setNewStatus] = useState<string>(orderData.status);
   // const [statusNote, setStatusNote] = useState("");
@@ -329,7 +339,7 @@ export function OrderSummarySidebar({
         account_id: selectedPathaoAccountId || undefined,
         note: courierNote || undefined,
         alternative_phone: orderData.customer.alternativePhone || undefined,
-        courier_note_text: courierNote || undefined,
+        courier_note_text: courierNoteToSave,
       });
       if (result.success) {
         toast.success(result.message || "Order sent to Pathao successfully.");
@@ -371,7 +381,7 @@ export function OrderSummarySidebar({
         total_lot: orderData.products.length,
         delivery_type: 0,
         account_id: selectedAccountId || undefined,
-        courier_note_text: courierNote || undefined,
+        courier_note_text: courierNoteToSave,
       });
       if (response && response.data) {
         toast.success(

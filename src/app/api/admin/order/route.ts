@@ -100,6 +100,7 @@ const orderFormSchema = z.object({
   orderNote: z.string().optional(),
   staffNote: z.string().optional(),
   packingNote: z.string().optional(),
+  courierNote: z.string().max(500, "Courier note: maximum 500 characters").optional(),
 
   // Summary
   date: z.string().min(1, "Date is required"),
@@ -327,6 +328,17 @@ async function createOrderNotes(
     notes.push(packagingNote);
   }
 
+  // Create courier note - shown in the order details page's Courier Note box
+  // and sent to the courier (Steadfast note / Pathao special instruction)
+  if (formData.courierNote && formData.courierNote.trim() !== "") {
+    const courierNote = await OrderNoteHelper.createCourierNote({
+      order_id: orderId,
+      content: formData.courierNote.trim(),
+      created_by: userId,
+    });
+    notes.push(courierNote);
+  }
+
   return notes;
 }
 
@@ -456,6 +468,7 @@ export async function POST(request: NextRequest) {
         orderNote: formData.get("orderNote") as string,
         staffNote: formData.get("staffNote") as string,
         packingNote: formData.get("packingNote") as string,
+        courierNote: (formData.get("courierNote") as string) || "",
         date: formData.get("date") as string,
         referenceNo: formData.get("referenceNo") as string,
         subtotal: parseFloat(formData.get("subtotal") as string) || 0,

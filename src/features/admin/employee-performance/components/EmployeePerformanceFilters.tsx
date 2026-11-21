@@ -5,7 +5,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { CalendarIcon, Filter, RotateCcw, ChevronsUpDown } from "lucide-react";
+import {
+  CalendarIcon,
+  Check,
+  Filter,
+  RotateCcw,
+  ChevronsUpDown,
+} from "lucide-react";
+import { useOrderStatuses } from "@/hooks/useOrderStatuses";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
@@ -83,6 +90,17 @@ export function EmployeePerformanceFilters({
     searchParams.get("performanceRange") || "all"
   );
 
+  // Order status filter (multi-select, stored as ?orderStatus=a,b)
+  const { statuses: orderStatuses, resolve: resolveStatus } =
+    useOrderStatuses();
+  const [statusComboOpen, setStatusComboOpen] = useState(false);
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>(() =>
+    (searchParams.get("orderStatus") || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+  );
+
   // Update URL with new search params (supports multiple keys at once)
   const updateQuery = useCallback(
     (updates: Record<string, string | null | undefined>) => {
@@ -142,11 +160,27 @@ export function EmployeePerformanceFilters({
     [updateQuery]
   );
 
+  // Toggle an order status; an empty selection means "all statuses"
+  const handleStatusToggle = useCallback(
+    (slug: string) => {
+      const next =
+        slug === "all"
+          ? []
+          : selectedStatuses.includes(slug)
+            ? selectedStatuses.filter((s) => s !== slug)
+            : [...selectedStatuses, slug];
+      setSelectedStatuses(next);
+      updateQuery({ orderStatus: next.length ? next.join(",") : null });
+    },
+    [selectedStatuses, updateQuery]
+  );
+
   // Reset all filters
   const handleReset = useCallback(() => {
     setDateRange(undefined);
     setSelectedEmployee(ALL_EMPLOYEES_VALUE);
     setPerformanceRange("all");
+    setSelectedStatuses([]);
     router.push("/admin/reports/employee-performance", { scroll: false });
   }, [router]);
 
@@ -154,7 +188,15 @@ export function EmployeePerformanceFilters({
   const activeFiltersCount =
     (dateRange?.from ? 1 : 0) +
     (selectedEmployee !== ALL_EMPLOYEES_VALUE ? 1 : 0) +
-    (performanceRange !== "all" ? 1 : 0);
+    (performanceRange !== "all" ? 1 : 0) +
+    (selectedStatuses.length > 0 ? 1 : 0);
+
+  const selectedStatusLabel =
+    selectedStatuses.length === 0
+      ? "All Statuses"
+      : selectedStatuses.length === 1
+        ? resolveStatus(selectedStatuses[0]).label
+        : `${selectedStatuses.length} statuses selected`;
 
   // Filter employees based on search
   const filteredEmployeesForCombo = allEmployees.filter((emp) => {
@@ -379,6 +421,66 @@ export function EmployeePerformanceFilters({
               </PopoverContent>
             </Popover>
           </div>
+
+          {/* Order Status Filter - multi-select */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">Order Status</Label>
+            <Popover open={statusComboOpen} onOpenChange={setStatusComboOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={statusComboOpen}
+                  className="w-full justify-between font-normal"
+                >
+                  <span className="truncate">{selectedStatusLabel}</span>
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                className="w-[var(--radix-popover-trigger-width)] p-0"
+                align="start"
+              >
+                <Command>
+                  <CommandInput placeholder="Search status..." />
+                  <CommandList>
+                    <CommandEmpty>No status found.</CommandEmpty>
+                    <CommandGroup>
+                      <CommandItem
+                        value="all"
+                        onSelect={() => handleStatusToggle("all")}
+                      >
+                        <Check
+                          className={`mr-2 h-4 w-4 ${
+                            selectedStatuses.length === 0
+                              ? "opacity-100"
+                              : "opacity-0"
+                          }`}
+                        />
+                        All Statuses
+                      </CommandItem>
+                      {orderStatuses.map((status) => (
+                        <CommandItem
+                          key={status.slug}
+                          value={`${status.label} ${status.slug}`}
+                          onSelect={() => handleStatusToggle(status.slug)}
+                        >
+                          <Check
+                            className={`mr-2 h-4 w-4 ${
+                              selectedStatuses.includes(status.slug)
+                                ? "opacity-100"
+                                : "opacity-0"
+                            }`}
+                          />
+                          {status.label}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </div>
         </div>
 
         {/* Active Filters Display */}
@@ -407,6 +509,16 @@ export function EmployeePerformanceFilters({
                 <div className="flex items-center gap-2 px-3 py-1 bg-blue-50 border border-blue-200 rounded-md text-sm">
                   <span className="font-medium">Performance:</span>
                   <span>{performanceRange}%</span>
+                </div>
+              )}
+              {selectedStatuses.length > 0 && (
+                <div className="flex items-center gap-2 px-3 py-1 bg-blue-50 border border-blue-200 rounded-md text-sm">
+                  <span className="font-medium">Order Status:</span>
+                  <span>
+                    {selectedStatuses
+                      .map((slug) => resolveStatus(slug).label)
+                      .join(", ")}
+                  </span>
                 </div>
               )}
             </div>

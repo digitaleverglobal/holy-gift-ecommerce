@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 type MatchBy = "invoice-id" | "tracking-id";
 type ResultFilter = "all" | "found" | "not-found" | "matched" | "mismatched";
@@ -273,7 +275,9 @@ export default function CourierPaymentValidatePage() {
                 </Select>
                 <Button variant="outline" size="sm" onClick={() => setSelectedRows(new Set(filteredRows.map((row) => row.rowNumber)))}>Check all</Button>
                 <Button variant="outline" size="sm" onClick={() => setSelectedRows(new Set())}>Uncheck all</Button>
-                <Button variant="outline" size="sm" onClick={handleExport}><Download />Export</Button>
+                <StrictUserPermissionsWrapper permission={PERMISSIONS.COURIER_PAYMENT_VALIDATE.EXPORT}>
+                  <Button variant="outline" size="sm" onClick={handleExport}><Download />Export</Button>
+                </StrictUserPermissionsWrapper>
               </div>
             </CardHeader>
             <CardContent className="px-0">

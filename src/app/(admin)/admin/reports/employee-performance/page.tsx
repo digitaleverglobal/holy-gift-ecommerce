@@ -32,6 +32,7 @@ export default async function Page({
         endDate: params.endDate as string,
         employeeId: params.employeeId as string,
         performanceRange: params.performanceRange as string,
+        orderStatus: params.orderStatus as string,
       }),
       getAdmins({ role: "" }), // Initial employees data - will fetch all client-side
     ]);
