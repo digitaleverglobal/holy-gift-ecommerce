@@ -10,6 +10,7 @@ import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import { getCodIntegrityError } from "@/lib/orders/codIntegrity";
 
 // In-memory job storage (in production, use Redis or similar)
 const jobs = new Map<string, {
@@ -225,13 +226,43 @@ async function processBulkSteadfastOrders(
     await connectToDatabase();
 
     // Fetch orders
-    const orders = await OrderModel.find({
+    const fetchedOrders = await OrderModel.find({
       _id: { $in: orderIds },
       order_status: "confirmed",
       steadfast_consignment_id: { $exists: false },
     })
       .populate({ path: "customer", model: CustomerModel })
       .lean();
+
+    // COD = due_amount; orders whose paid + due != grand_total are skipped
+    // so they can't go out with a wrong (e.g. zero) COD.
+    const codSkipped = fetchedOrders.flatMap((o) => {
+      const reason = getCodIntegrityError(o);
+      return reason
+        ? [{ orderId: o._id.toString(), invoiceId: o.invoice_id || "N/A", reason }]
+        : [];
+    });
+    const codSkippedIds = new Set(codSkipped.map((s) => s.orderId));
+    const orders = fetchedOrders.filter(
+      (o) => !codSkippedIds.has(o._id.toString()),
+    );
+
+    // Every order is COD-blocked: report them as skipped and stop
+    if (orders.length === 0 && codSkipped.length > 0) {
+      updateJobProgress(jobId, {
+        status: "completed",
+        progress: 0,
+        total: orderIds.length,
+        summary: {
+          total: orderIds.length,
+          success: 0,
+          failed: 0,
+          skipped: codSkipped.length,
+        },
+        results: { success: [], failed: [], skipped: codSkipped },
+      });
+      return;
+    }
 
     // Handle case where no orders are found
     if (!orders || orders.length === 0) {
@@ -273,7 +304,8 @@ async function processBulkSteadfastOrders(
 
     // Prepare bulk order data
     const bulkOrdersData: any[] = [];
-    const validOrderIds = orders.map(o => o._id.toString());
+    // Includes COD-blocked orders so they aren't re-labelled "not confirmed"
+    const validOrderIds = fetchedOrders.map(o => o._id.toString());
 
     for (const order of orders) {
       const orderItems = await OrderItemModel.find({
@@ -333,7 +365,7 @@ async function processBulkSteadfastOrders(
     const allResults = {
       success: [] as any[],
       failed: [] as any[],
-      skipped: [] as any[],
+      skipped: [...codSkipped] as any[],
     };
 
     // Track orders that were already sent or invalid

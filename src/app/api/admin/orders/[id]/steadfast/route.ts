@@ -12,6 +12,7 @@ import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { updateOrderItemsStock } from "@/features/admin/orders/services/orderStockService";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import { getCodIntegrityError } from "@/lib/orders/codIntegrity";
 
 export async function POST(
   request: NextRequest,
@@ -72,6 +73,12 @@ export async function POST(
       return NextResponse.json(sendResponse(false, "Order not found"), {
         status: 404,
       });
+    }
+
+    // COD = due_amount; refuse when paid + due doesn't equal grand_total
+    const codError = getCodIntegrityError(order);
+    if (codError) {
+      return NextResponse.json(sendResponse(false, codError), { status: 400 });
     }
 
     // Check if order status is confirmed

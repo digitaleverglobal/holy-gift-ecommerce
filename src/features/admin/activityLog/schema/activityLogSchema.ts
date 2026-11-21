@@ -73,6 +73,8 @@ const activityLogSchema = new Schema<IActivityLog>(
         "pos-session",
         "pos-return",
         "employee_request",
+        // Payment gateway settings (status/charge option changes)
+        "PaymentGateway",
       ],
     },
     entity_id: {

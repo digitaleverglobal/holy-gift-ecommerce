@@ -13,6 +13,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { PathaoApiError, PathaoService } from "@/lib/delivery/pathao";
 import { buildPathaoOrderRequest, pathaoMerchantOrderId } from "@/lib/delivery/pathaoOrder";
 import { sendResponse } from "@/utils/sendResponse";
+import { getCodIntegrityError } from "@/lib/orders/codIntegrity";
 
 // A send that got no answer from Pathao keeps the order locked this long, so
 // it is not resent before the order.created webhook has had time to arrive.
@@ -68,6 +69,11 @@ export async function POST(
       sendResponse(false, "Order has already been sent to Steadfast"),
       { status: 400 },
     );
+  }
+  // amount_to_collect = due_amount; refuse when paid + due != grand_total
+  const codError = getCodIntegrityError(order);
+  if (codError) {
+    return NextResponse.json(sendResponse(false, codError), { status: 400 });
   }
 
   let pathao: PathaoService;
