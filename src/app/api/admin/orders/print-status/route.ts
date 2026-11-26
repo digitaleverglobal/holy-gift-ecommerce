@@ -5,6 +5,11 @@ import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { StatusCodes } from "http-status-codes";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  hasAnyPermission,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 
 // Validation schema for updating print status
 const updatePrintStatusSchema = z.object({
@@ -19,6 +24,12 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json(
         { success: false, message: "Unauthorized access" },
         { status: StatusCodes.UNAUTHORIZED }
+      );
+    }
+    if (!(await hasAnyPermission([PERMISSIONS.ORDER.PRINT_SELECTED]))) {
+      return NextResponse.json(
+        { success: false, message: permissionDeniedMessage([PERMISSIONS.ORDER.PRINT_SELECTED]) },
+        { status: 403 },
       );
     }
 

@@ -1,3 +1,8 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 import { connectToDatabase } from "@/database/db";
 import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
 import {
@@ -28,6 +33,10 @@ export async function POST(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+    const missing = await missingPermissions([PERMISSIONS.INCOMPLETE_ORDER.DELETE_SELECTED]);
+    if (missing.length > 0) {
+      throw new AuthorizationError(permissionDeniedMessage(missing));
     }
     const payload = await validateRequestBody(request, orderValidationSchema);
 

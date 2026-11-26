@@ -34,6 +34,8 @@ import { useRouter } from "next/navigation";
 import type { IProductVariantForModal } from "../types/product-variant";
 import { addFollowups } from "../server/addFollowups";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { useCan } from "@/hook/useCan";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 interface OrderProductsTableProps {
   products: IOrderProduct[];
@@ -51,6 +53,12 @@ export function OrderProductsTable({
   onProductRemove,
 }: OrderProductsTableProps) {
   const router = useRouter();
+  const can = useCan();
+  const canAdd = can(PERMISSIONS.ORDER.PRODUCT_ADD);
+  const canEdit = can(PERMISSIONS.ORDER.PRODUCT_EDIT);
+  const canRemove = can(PERMISSIONS.ORDER.DELETE_PRODUCT);
+  const canReturn = can(PERMISSIONS.ORDER.PRODUCT_RETURN);
+  const canFollowUp = can(PERMISSIONS.ORDER.PRODUCT_FOLLOWUP);
   const [editingProduct, setEditingProduct] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showReturnModal, setShowReturnModal] = useState(false);
@@ -210,16 +218,18 @@ export function OrderProductsTable({
             Order Products
           </div>
           {/* Add Product Button */}
-          <div className="mt-4 flex justify-end">
-            <Button
-              variant="default"
-              className="flex items-center gap-2"
-              onClick={() => setShowAddModal(true)}
-            >
-              <Plus className="h-4 w-4" />
-              Add Product
-            </Button>
-          </div>
+          {canAdd && (
+            <div className="mt-4 flex justify-end">
+              <Button
+                variant="default"
+                className="flex items-center gap-2"
+                onClick={() => setShowAddModal(true)}
+              >
+                <Plus className="h-4 w-4" />
+                Add Product
+              </Button>
+            </div>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -331,20 +341,22 @@ export function OrderProductsTable({
                     <TableCell>
                       <div className="flex flex-col items-center gap-1">
                         <div className="flex items-center justify-center gap-1">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-8 w-8 p-0"
-                            onClick={() =>
-                              handleQuantityChange(
-                                product.id,
-                                getEffectiveQuantity(product) - 1
-                              )
-                            }
-                            disabled={getEffectiveQuantity(product) <= 1}
-                          >
-                            <Minus className="h-3 w-3" />
-                          </Button>
+                          {canEdit && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                              onClick={() =>
+                                handleQuantityChange(
+                                  product.id,
+                                  getEffectiveQuantity(product) - 1
+                                )
+                              }
+                              disabled={getEffectiveQuantity(product) <= 1}
+                            >
+                              <Minus className="h-3 w-3" />
+                            </Button>
+                          )}
 
                           {editingProduct === product.id ? (
                             <Input
@@ -365,19 +377,21 @@ export function OrderProductsTable({
                             </span>
                           )}
 
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-8 w-8 p-0"
-                            onClick={() =>
-                              handleQuantityChange(
-                                product.id,
-                                getEffectiveQuantity(product) + 1
-                              )
-                            }
-                          >
-                            <Plus className="h-3 w-3" />
-                          </Button>
+                          {canEdit && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                              onClick={() =>
+                                handleQuantityChange(
+                                  product.id,
+                                  getEffectiveQuantity(product) + 1
+                                )
+                              }
+                            >
+                              <Plus className="h-3 w-3" />
+                            </Button>
+                          )}
                         </div>
                         {hasReturns(product) && (
                           <span className="text-xs text-gray-500">
@@ -428,48 +442,58 @@ export function OrderProductsTable({
 
                     <TableCell>
                       <div className="flex items-center justify-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0"
-                          onClick={() => {
-                            setEditingProduct(
-                              editingProduct === product.id ? null : product.id
-                            );
-                          }}
-                        >
-                          <Edit className="h-3 w-3" />
-                        </Button>
+                        {canEdit && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0"
+                            onClick={() => {
+                              setEditingProduct(
+                                editingProduct === product.id ? null : product.id
+                              );
+                            }}
+                            title="Edit Product"
+                          >
+                            <Edit className="h-3 w-3" />
+                          </Button>
+                        )}
 
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 text-teal-600 hover:text-teal-700 hover:bg-teal-50"
-                          onClick={() => handleFollowUpProduct(product)}
-                          title="Schedule Follow-Up"
-                        >
-                          <CalendarClock className="h-3 w-3" />
-                        </Button>
+                        {canFollowUp && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-teal-600 hover:text-teal-700 hover:bg-teal-50"
+                            onClick={() => handleFollowUpProduct(product)}
+                            title="Schedule Follow-Up"
+                          >
+                            <CalendarClock className="h-3 w-3" />
+                          </Button>
+                        )}
 
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700 hover:bg-orange-50"
-                          onClick={() => handleReturnProduct(product)}
-                          disabled={getEffectiveQuantity(product) <= 0}
-                          title="Return Product"
-                        >
-                          <RotateCcw className="h-3 w-3" />
-                        </Button>
+                        {canReturn && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700 hover:bg-orange-50"
+                            onClick={() => handleReturnProduct(product)}
+                            disabled={getEffectiveQuantity(product) <= 0}
+                            title="Return Product"
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                          </Button>
+                        )}
 
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                          onClick={() => handleRemoveProduct(product.id)}
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
+                        {canRemove && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                            onClick={() => handleRemoveProduct(product.id)}
+                            title="Remove Product"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

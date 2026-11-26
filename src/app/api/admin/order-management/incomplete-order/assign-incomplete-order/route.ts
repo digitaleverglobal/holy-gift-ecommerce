@@ -1,3 +1,8 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 import { AdminModel, OrderModel } from "@/database/models";
 import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
 import { getServerAuthSession } from "@/lib/authOptions";
@@ -16,6 +21,10 @@ export async function POST(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+    const missing = await missingPermissions([PERMISSIONS.INCOMPLETE_ORDER.ASSIGN_TO_EMPLOYEE]);
+    if (missing.length > 0) {
+      throw new AuthorizationError(permissionDeniedMessage(missing));
     }
     // Validate request body
     const reqBody = await validateRequestBody(

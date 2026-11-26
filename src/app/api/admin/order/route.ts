@@ -34,6 +34,7 @@ import { z } from "zod";
 import { uploadToSpaces } from "@/lib/uploadToCloud";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
+import { bdPhoneVariants } from "@/lib/phone/bdPhoneVariants";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { hasPermission } from "@/lib/permissions/server";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
@@ -147,7 +148,11 @@ async function transformFormDataToOrderData(
   }
   const normalizedPhone = "+88" + localMsisdn;
   // Find or create customer
-  let customer = await CustomerModel.findOne({ phone: normalizedPhone });
+  // Match every stored form of the number (+880…, 880…, 01…); matching only
+  // "+880…" created a duplicate customer for numbers stored as 01….
+  let customer = await CustomerModel.findOne({
+    phone: { $in: bdPhoneVariants(localMsisdn) },
+  });
   const isNewCustomer = !customer;
   if (!customer) {
     // Validate required fields

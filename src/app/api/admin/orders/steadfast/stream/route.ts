@@ -11,6 +11,11 @@ import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { getCodIntegrityError } from "@/lib/orders/codIntegrity";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  hasAnyPermission,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 
 // In-memory job storage (in production, use Redis or similar)
 const jobs = new Map<string, {
@@ -60,6 +65,12 @@ export async function POST(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session?.user) {
       return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+    }
+    if (!(await hasAnyPermission([PERMISSIONS.ORDER.BULK_COURIER_SUBMISSION]))) {
+      return NextResponse.json(
+        { success: false, message: permissionDeniedMessage([PERMISSIONS.ORDER.BULK_COURIER_SUBMISSION]) },
+        { status: 403 },
+      );
     }
 
     // Safe mode check - return empty data if active

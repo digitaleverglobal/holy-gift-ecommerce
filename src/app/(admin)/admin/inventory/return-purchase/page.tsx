@@ -228,7 +228,7 @@ export default async function ReturnPurchasePage({
   ) as ProductVariant[];
 
   return (
-    <StrictUserPermissionsWrapper permission={PERMISSIONS.PRODUCT.VIEW}>
+    <StrictUserPermissionsWrapper permission={PERMISSIONS.PURCHASE.RETURN}>
       <Breadcrumbs items={breadcrumbsItems} />
       <ReturnPurchaseComponent
         productVariants={productVariantsList}

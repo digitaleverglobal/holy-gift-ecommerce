@@ -8,6 +8,15 @@ import { headers } from "next/headers";
 import mongoose from "mongoose";
 import { CustomerModel } from "../../customer/schema/customerSchema";
 import { ensureNextBirthdayFollowUpForCustomer } from "../../followups/server/birthdayFollowupService";
+import {
+  PERMISSIONS,
+  type PermissionCode,
+} from "@/features/admin/permission/lib/constants";
+import { permissionForStatusChange } from "@/features/admin/permission/lib/orderStatusPermission";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 
 // Helper: which order-status values we treat as "completed"
 const COMPLETED_STATUSES = new Set([
@@ -70,6 +79,50 @@ interface IUpdateOrderPayload {
   items?: IItemsUpdate;
 }
 
+const SHIPPING_KEYS = ["district", "shipping_address"] as const;
+const TAG_SOURCE_KEYS = ["order_source", "order_tag", "customer_tag"] as const;
+const PRICING_KEYS = [
+  "shipping_charge",
+  "discount_type",
+  "discount_amount",
+  "coupon_amount",
+  "paid_amount",
+  "advance_payment",
+  "courier_charge_to_me",
+] as const;
+
+/** Permissions this payload needs — one per kind of change it carries. */
+function requiredPermissionsFor(payload: IUpdateOrderPayload): PermissionCode[] {
+  const required: PermissionCode[] = [];
+  const has = (obj: object | undefined, keys: readonly string[]) =>
+    !!obj && keys.some((k) => Object.prototype.hasOwnProperty.call(obj, k));
+
+  if (payload.customer && Object.keys(payload.customer).length > 0) {
+    required.push(PERMISSIONS.ORDER.EDIT_CUSTOMER_INFO);
+  }
+  if (has(payload.order, SHIPPING_KEYS)) {
+    required.push(PERMISSIONS.ORDER.EDIT_CUSTOMER_INFO);
+  }
+  if (has(payload.order, TAG_SOURCE_KEYS)) {
+    required.push(PERMISSIONS.ORDER.EDIT_TAGS_SOURCE);
+  }
+  if (has(payload.order, PRICING_KEYS)) {
+    required.push(PERMISSIONS.ORDER.EDIT);
+  }
+  if (payload.order?.order_status) {
+    required.push(
+      PERMISSIONS.ORDER.SINGLE_UPDATE_STATUS,
+      permissionForStatusChange(payload.order.order_status),
+    );
+  }
+  if (payload.items?.update?.length) required.push(PERMISSIONS.ORDER.PRODUCT_EDIT);
+  if (payload.items?.add?.length) required.push(PERMISSIONS.ORDER.PRODUCT_ADD);
+  if (payload.items?.remove?.length) {
+    required.push(PERMISSIONS.ORDER.DELETE_PRODUCT);
+  }
+  return required;
+}
+
 /**
  * Updates an order with customer, order-level, and item-level changes
  * @param orderId - The ID of the order to update
@@ -95,6 +148,14 @@ export const updateOrder = async (
       return {
         success: false,
         error: "Missing order ID",
+      } as const;
+    }
+
+    const missing = await missingPermissions(requiredPermissionsFor(payload));
+    if (missing.length > 0) {
+      return {
+        success: false,
+        error: permissionDeniedMessage(missing),
       } as const;
     }
 

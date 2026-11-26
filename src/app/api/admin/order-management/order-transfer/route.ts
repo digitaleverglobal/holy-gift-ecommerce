@@ -2,6 +2,11 @@ import { AdminModel, OrderModel } from "@/database/models";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  hasAnyPermission,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 import {
   createSuccessResponse,
   handleApiError,
@@ -16,6 +21,11 @@ export async function POST(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+    if (!(await hasAnyPermission([PERMISSIONS.ORDER.TRANSFER]))) {
+      throw new AuthorizationError(
+        permissionDeniedMessage([PERMISSIONS.ORDER.TRANSFER]),
+      );
     }
     // Validate request body
     const reqBody = await validateRequestBody(

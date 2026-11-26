@@ -1,4 +1,9 @@
 // app/api/order-management/incomplete-order/notes/route.ts
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 import { OrderModel } from "@/database/models";
 import { IAdmin } from "@/features/admin/admins/types/admin.types";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
@@ -20,6 +25,10 @@ export async function PUT(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+    const missing = await missingPermissions([PERMISSIONS.INCOMPLETE_ORDER.INCOMPLETE_CREATE_NOTE]);
+    if (missing.length > 0) {
+      throw new AuthorizationError(permissionDeniedMessage(missing));
     }
 
     // Safe mode check - return empty data if active

@@ -7,6 +7,11 @@ import OrderNoteModel from "@/features/admin/orders/schema/noteSchema";
 import { headers } from "next/headers";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 
 interface AddFollowupsParams {
   orderId: string;
@@ -34,6 +39,10 @@ export async function addFollowups(
     const session = await getServerAuthSession();
     if (!session?.user) {
       return { success: false, error: "Unauthorized" };
+    }
+    const missing = await missingPermissions([PERMISSIONS.ORDER.PRODUCT_FOLLOWUP]);
+    if (missing.length > 0) {
+      return { success: false, error: permissionDeniedMessage(missing) };
     }
 
     const {

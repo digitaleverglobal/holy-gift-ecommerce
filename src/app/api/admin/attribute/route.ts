@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionGate } from "@/lib/permissions/server";
 import type { NextRequest } from "next/server";
 import {
   handleApiError,
@@ -94,6 +96,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await permissionGate([PERMISSIONS.ATTRIBUTE.VIEW]);
+  if (denied) return denied;
+
   try {
     // Authenticate user
     const session = await getServerAuthSession();

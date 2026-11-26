@@ -26,6 +26,8 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { format } from "date-fns";
+import { useCan } from "@/hook/useCan";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 const noteSchema = z.object({
   note: z.string().min(1, "Note is required"),
@@ -58,6 +60,8 @@ interface TableNoteComponentProps {
 
 const TableNoteComponent = ({ data, notes: prefetchedNotes, fresh = false }: TableNoteComponentProps) => {
   const router = useRouter();
+  const can = useCan();
+  const canAddNote = can(PERMISSIONS.ORDER.STAFF_NOTE_ADD);
   const [loading, setLoading] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
   const [notesLoading, setNotesLoading] = useState(false);
@@ -266,6 +270,7 @@ const TableNoteComponent = ({ data, notes: prefetchedNotes, fresh = false }: Tab
 
           {/* Add Note Form */}
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-2">
+            {canAddNote && (
             <div>
               <label htmlFor="note" className="block text-sm font-medium">
                 Add New Note*
@@ -284,6 +289,7 @@ const TableNoteComponent = ({ data, notes: prefetchedNotes, fresh = false }: Tab
                 </p>
               )}
             </div>
+            )}
             <DialogFooter>
               <Button
                 type="button"
@@ -293,9 +299,11 @@ const TableNoteComponent = ({ data, notes: prefetchedNotes, fresh = false }: Tab
               >
                 Close
               </Button>
-              <Button type="submit" disabled={loading}>
-                {loading ? "Adding..." : "Add Note"}
-              </Button>
+              {canAddNote && (
+                <Button type="submit" disabled={loading}>
+                  {loading ? "Adding..." : "Add Note"}
+                </Button>
+              )}
             </DialogFooter>
           </form>
         </DialogContent>

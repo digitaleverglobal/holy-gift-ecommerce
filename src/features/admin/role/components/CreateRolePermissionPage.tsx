@@ -26,6 +26,7 @@ import {
   CheckSquare,
   Square,
   Minus,
+  Search,
 } from "lucide-react";
 import Link from "next/link";
 import { getAllPermissions } from "../server/actions";
@@ -53,6 +54,7 @@ export default function CreateRolePage() {
     new Set()
   );
   const [expandedMenus, setExpandedMenus] = useState<Set<string>>(new Set());
+  const [permissionSearch, setPermissionSearch] = useState("");
   const [permissionsData, setPermissionsData] = useState<MenuPermission[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const router = useRouter();
@@ -197,6 +199,24 @@ export default function CreateRolePage() {
   const clearAll = () => {
     setSelectedPermissions(new Set());
   };
+
+  // Search matches the permission label, its code, or its group name.
+  // Group bulk toggles then apply to the matching permissions only.
+  const searchTerm = permissionSearch.trim().toLowerCase();
+  const visibleMenus = searchTerm
+    ? permissionsData
+        .map((menu) => ({
+          ...menu,
+          permissions: menu.name.toLowerCase().includes(searchTerm)
+            ? menu.permissions
+            : menu.permissions.filter(
+                (p) =>
+                  p.name.toLowerCase().includes(searchTerm) ||
+                  p.description.toLowerCase().includes(searchTerm),
+              ),
+        }))
+        .filter((menu) => menu.permissions.length > 0)
+    : permissionsData;
 
   if (isLoading) {
     return <CreateRoleSkeleton />;
@@ -355,8 +375,23 @@ export default function CreateRolePage() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
-                {permissionsData.map((menu) => {
-                  const isExpanded = expandedMenus.has(menu.id);
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <Input
+                    value={permissionSearch}
+                    onChange={(e) => setPermissionSearch(e.target.value)}
+                    placeholder="Search permissions — e.g. payment, delete, ORDER_PRODUCT"
+                    className="pl-9"
+                  />
+                </div>
+                {searchTerm && visibleMenus.length === 0 && (
+                  <p className="py-6 text-center text-sm text-gray-500">
+                    No permissions match "{permissionSearch}"
+                  </p>
+                )}
+                {visibleMenus.map((menu) => {
+                  const isExpanded =
+                    searchTerm !== "" || expandedMenus.has(menu.id);
                   const selectionState = getMenuSelectionState(menu);
 
                   return (

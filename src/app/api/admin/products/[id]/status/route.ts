@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionGate } from "@/lib/permissions/server";
 import type { NextRequest } from "next/server";
 import {
   handleApiError,
@@ -26,6 +28,9 @@ const statusSchema = z.object({
 });
 
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
+  const denied = await permissionGate([PERMISSIONS.PRODUCT.EDIT]);
+  if (denied) return denied;
+
   try {
     // Authenticate user and require admin or superadmin role
     const session = await getServerAuthSession();

@@ -3,6 +3,23 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { env } from "./config";
 
+/**
+ * Admin-API writes a logged-in storefront customer legitimately makes.
+ * Add here if a new storefront feature posts to /api/admin.
+ */
+const CUSTOMER_ADMIN_WRITES: { method: string; path: string }[] = [
+  { method: "POST", path: "/api/admin/supports" }, // support ticket form
+  { method: "POST", path: "/api/admin/order-management/incomplete-order" }, // checkout capture
+  { method: "POST", path: "/api/admin/auth/logout" },
+];
+
+function isCustomerAllowedAdminWrite(method: string, pathname: string) {
+  const path = pathname.replace(/\/+$/, "");
+  return CUSTOMER_ADMIN_WRITES.some(
+    (w) => w.method === method && w.path === path,
+  );
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = await getToken({
@@ -12,6 +29,23 @@ export async function middleware(request: NextRequest) {
 
   // Get user role from token
   const userRole = token?.role as string | undefined;
+
+  // ========== ADMIN API WRITE PROTECTION ==========
+  // Most admin API routes only check "is someone logged in", which a
+  // storefront customer session also passes. Customers may READ admin APIs
+  // (the storefront loads categories, products, hero, etc. from them) but may
+  // only WRITE to the few endpoints the storefront actually uses.
+  if (
+    userRole === "customer" &&
+    pathname.startsWith("/api/admin/") &&
+    !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
+    !isCustomerAllowedAdminWrite(request.method, pathname)
+  ) {
+    return NextResponse.json(
+      { success: false, message: "Forbidden" },
+      { status: 403 },
+    );
+  }
 
   // Define route types
   const isAdminLoginPage = pathname === "/admin/login";

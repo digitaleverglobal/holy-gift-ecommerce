@@ -17,6 +17,15 @@ import { OrderNoteService } from "@/features/admin/orders/services/noteService";
 import { OrderNoteModel } from "@/features/admin/orders/schema/noteSchema";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { getServerAuthSession } from "@/lib/authOptions";
+import {
+  PERMISSIONS,
+  type PermissionCode,
+} from "@/features/admin/permission/lib/constants";
+import { permissionForStatusChange } from "@/features/admin/permission/lib/orderStatusPermission";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 import { getEffectiveTransitions } from "@/features/admin/generalSettings/orderStatus/lib/orderStatusRegistry";
 
 
@@ -128,6 +137,13 @@ export async function GET(
       return NextResponse.json(
         { status: false, message: "Unauthorized" },
         { status: 401 }
+      );
+    }
+    // Returns customer PII for any order id — staff only.
+    if (session.user.role === "customer") {
+      return NextResponse.json(
+        { status: false, message: "Forbidden" },
+        { status: 403 }
       );
     }
 
@@ -373,6 +389,31 @@ export async function PUT(
     }
 
     const updateData = validationResult.data;
+
+    // Staff only — this route used to accept any session, storefront
+    // customers included. Each kind of change needs its own permission.
+    if (authSession.user.role === "customer") {
+      return NextResponse.json(
+        { status: false, message: "Forbidden" },
+        { status: 403 }
+      );
+    }
+    const required: PermissionCode[] = [PERMISSIONS.ORDER.EDIT];
+    if (updateData.order_status) {
+      required.push(
+        PERMISSIONS.ORDER.SINGLE_UPDATE_STATUS,
+        permissionForStatusChange(updateData.order_status)
+      );
+    }
+    if (updateData.assigned_to) required.push(PERMISSIONS.ORDER.TRANSFER);
+    const missing = await missingPermissions(required);
+    if (missing.length > 0) {
+      return NextResponse.json(
+        { status: false, message: permissionDeniedMessage(missing) },
+        { status: 403 }
+      );
+    }
+
     const { id: orderId } = await params;
     const clientInfo = getClientInfo(request);
 

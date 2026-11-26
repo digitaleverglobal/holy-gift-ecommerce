@@ -17,6 +17,15 @@ import { OrderNoteModel } from "@/features/admin/orders/schema/noteSchema";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import type { IOrderDetailsResponse } from "@/features/admin/order-details/types/api-types";
 import { requestExternalOrderFulfillment } from "@/integrations/fulfillment/requestFulfillment";
+import {
+  PERMISSIONS,
+  type PermissionCode,
+} from "@/features/admin/permission/lib/constants";
+import { permissionForStatusChange } from "@/features/admin/permission/lib/orderStatusPermission";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 
 // GET - Get single order details
 export async function GET(
@@ -319,6 +328,21 @@ export async function PATCH(
 
     const body = await request.json();
     const validatedData = updateOrderSchema.parse(body);
+
+    const required: PermissionCode[] = [PERMISSIONS.ORDER.EDIT];
+    if (validatedData.order_status) {
+      required.push(
+        PERMISSIONS.ORDER.SINGLE_UPDATE_STATUS,
+        permissionForStatusChange(validatedData.order_status)
+      );
+    }
+    const missing = await missingPermissions(required);
+    if (missing.length > 0) {
+      return NextResponse.json(
+        { status: false, message: permissionDeniedMessage(missing) },
+        { status: 403 }
+      );
+    }
 
     await connectToDatabase();
     const { id } = params;

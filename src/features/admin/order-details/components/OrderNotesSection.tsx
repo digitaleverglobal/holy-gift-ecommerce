@@ -18,6 +18,8 @@ import { IOrderNoteDisplay } from "../types/order-details";
 import { deleteOrderNote } from "../server/deleteNotes";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { useCan } from "@/hook/useCan";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { formatDate } from "../utils/orderDetailsUtil";
 
 interface IOrderNotesSectionProps {
@@ -32,6 +34,9 @@ export function OrderNotesSection({
   onAddNote,
 }: IOrderNotesSectionProps) {
   const router = useRouter();
+  const can = useCan();
+  const canAdd = can(PERMISSIONS.ORDER.NOTE_ADD);
+  const canDelete = can(PERMISSIONS.ORDER.DELETE_NOTE);
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [isAddingNote, setIsAddingNote] = useState(false);
   const [newNote, setNewNote] = useState("");
@@ -96,7 +101,7 @@ export function OrderNotesSection({
       >
         <CardContent className="space-y-4 transition-all duration-300 ease-in-out">
           {/* Add New Note Section */}
-          {isAddingNote ? (
+          {!canAdd ? null : isAddingNote ? (
             <div className="space-y-3 p-4 border border-dashed border-gray-300 rounded-lg">
               <Textarea
                 value={newNote}
@@ -172,16 +177,18 @@ export function OrderNotesSection({
                       </div>
                     </div>
 
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                        onClick={() => handleDeleteNote(note.id)}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                    </div>
+                    {canDelete && (
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                          onClick={() => handleDeleteNote(note.id)}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
 
                   <p className="text-gray-900 whitespace-pre-wrap leading-relaxed">

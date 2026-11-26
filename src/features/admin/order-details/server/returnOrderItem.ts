@@ -5,6 +5,11 @@ import { OrderItemModel, OrderModel } from "@/database/models";
 import { headers } from "next/headers";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
@@ -36,6 +41,10 @@ export const returnOrderItem = async ({
     const session = await getServerAuthSession();
     if (!session?.user) {
       return { success: false, error: "Unauthorized" };
+    }
+    const missing = await missingPermissions([PERMISSIONS.ORDER.PRODUCT_RETURN]);
+    if (missing.length > 0) {
+      return { success: false, error: permissionDeniedMessage(missing) };
     }
 
     await connectToDatabase();

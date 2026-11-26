@@ -28,7 +28,7 @@ import { Upload, Check, ChevronsUpDown } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { OrderFormData } from "../types/order-form";
 import { ORDER_STATUSES } from "../constants/order-constants";
-import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionForStatusChange } from "@/features/admin/permission/lib/orderStatusPermission";
 import { useUserPermissionsStore } from "@/store/user-permission-store";
 import { cn } from "@/lib/utils";
 
@@ -54,51 +54,9 @@ export default function OrderDetailsCard({
   const { permissionsMap } = useUserPermissionsStore();
   const isSuperAdmin = session?.user?.role === "superadmin";
 
-  const requiredPermissionForStatus = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "pending":
-        return PERMISSIONS.ORDER.PENDING as string;
-      case "processing":
-        return PERMISSIONS.ORDER.PROCESSING as string;
-      case "confirmed":
-        return PERMISSIONS.ORDER.CONFIRMED as string;
-      case "hold":
-        return PERMISSIONS.ORDER.HOLD as string;
-      case "cancelled":
-      case "canceled":
-        return PERMISSIONS.ORDER.CANCELED as string;
-      case "not_responding":
-        return PERMISSIONS.ORDER.NOT_RESPONDING as string;
-      case "in_courier":
-        return PERMISSIONS.ORDER.IN_COURIER as string;
-      case "delivered":
-        return PERMISSIONS.ORDER.DELIVERED as string;
-      case "completed":
-        return PERMISSIONS.ORDER.COMPLETED as string;
-      case "failed":
-        return PERMISSIONS.ORDER.FAILED as string;
-      case "returned":
-        return PERMISSIONS.ORDER.RETURNED as string;
-      case "pending_return":
-        return PERMISSIONS.ORDER.PENDING_RETURN as string;
-      case "cod_changed":
-        return PERMISSIONS.ORDER.COD_CHANGED as string;
-      case "hand_delivery":
-        return PERMISSIONS.ORDER.HAND_DELIVERY as string;
-      case "damaged":
-        return PERMISSIONS.ORDER.DAMAGE as string;
-      case "hand_delivery_completed":
-        return PERMISSIONS.ORDER.HAND_DELIVERY_COMPLETED as string;
-      case "other":
-        return PERMISSIONS.ORDER.OTHERS as string;
-      default:
-        return PERMISSIONS.ORDER.SINGLE_UPDATE_STATUS as string;
-    }
-  };
-
   const availableStatuses = ORDER_STATUSES.filter((status) => {
     if (isSuperAdmin) return true;
-    const perm = requiredPermissionForStatus(status.value);
+    const perm = permissionForStatusChange(status.value);
     return permissionsMap[perm] === true;
   });
 

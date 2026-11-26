@@ -29,7 +29,7 @@ const page = async () => {
   }
   return (
     <>
-      <StrictUserPermissionsWrapper permission={PERMISSIONS.PRODUCT.VIEW}>
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.PRODUCT.CREATE}>
         <Breadcrumbs items={breadcrumbsItems} />
         <AddProductPage
           attributes={attributes}

@@ -23,6 +23,12 @@ import {
 } from "@/features/admin/generalSettings/orderStatus/lib/orderStatusRegistry";
 import { z } from "zod";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionForStatusChange } from "@/features/admin/permission/lib/orderStatusPermission";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
 import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
@@ -55,6 +61,14 @@ export async function POST(request: NextRequest) {
     // Parse and validate request body
     const body = await request.json();
     const { orderIds, newStatus } = bulkStatusUpdateSchema.parse(body);
+
+    const missing = await missingPermissions([
+      PERMISSIONS.ORDER.BULK_UPDATE_STATUS,
+      permissionForStatusChange(String(newStatus)),
+    ]);
+    if (missing.length > 0) {
+      throw new AuthorizationError(permissionDeniedMessage(missing));
+    }
 
     // Fetch the orders to validate current statuses
     const orders = await OrderModel.find({

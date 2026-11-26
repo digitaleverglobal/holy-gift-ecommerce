@@ -19,6 +19,8 @@ import { formatDate } from "../utils/orderDetailsUtil";
 import { deleteOrderNote } from "../server/deleteNotes";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { useCan } from "@/hook/useCan";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 interface ICustomerFeedbackSectionProps {
   orderId: string;
@@ -33,6 +35,9 @@ export function CustomerFeedbackSection({
   onAddFeedback,
 }: ICustomerFeedbackSectionProps) {
   const router = useRouter();
+  const can = useCan();
+  const canAdd = can(PERMISSIONS.ORDER.CUSTOMER_FEEDBACK_ADD);
+  const canDelete = can(PERMISSIONS.ORDER.DELETE_NOTE);
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [isAddingFeedback, setIsAddingFeedback] = useState(false);
   const [newComment, setNewComment] = useState("");
@@ -99,7 +104,7 @@ export function CustomerFeedbackSection({
       >
         <CardContent className="space-y-4 transition-all duration-300 ease-in-out">
           {/* Add New Feedback Section */}
-          {isAddingFeedback ? (
+          {!canAdd ? null : isAddingFeedback ? (
             <div className="space-y-3 p-4 border border-dashed border-gray-300 rounded-lg">
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700">
@@ -182,16 +187,18 @@ export function CustomerFeedbackSection({
                       </div>
                     </div>
 
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                        onClick={() => handleDeleteFeedback(feedbackItem.id)}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                    </div>
+                    {canDelete && (
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                          onClick={() => handleDeleteFeedback(feedbackItem.id)}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
 
                   <p className="text-gray-900 whitespace-pre-wrap leading-relaxed">

@@ -8,22 +8,26 @@ import { IOrderPayment } from "../types/order-details";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { headers } from "next/headers";
 import { hasPermission } from "@/lib/permissions/server";
-import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  PERMISSIONS,
+  type PermissionCode,
+} from "@/features/admin/permission/lib/constants";
 
 type PaymentActionResult =
   | { success: true; data: null; message: string }
   | { success: false; error: string };
 
-/** Session + ADD_PAYMENT check shared by add / update / delete. */
-async function authorizePaymentAction() {
+/** Session + per-action permission check shared by add / update / delete. */
+async function authorizePaymentAction(
+  permission: PermissionCode,
+  denied: string,
+) {
   const session = await getServerAuthSession();
   if (!session?.user) {
     return { error: "Unauthorized" } as const;
   }
-  if (!(await hasPermission(PERMISSIONS.ORDER.ADD_PAYMENT))) {
-    return {
-      error: "You do not have permission to manage order payments",
-    } as const;
+  if (!(await hasPermission(permission))) {
+    return { error: denied } as const;
   }
   return { session } as const;
 }
@@ -65,7 +69,10 @@ export const adjustPaymentOnAddPayment = async (
 ): Promise<PaymentActionResult> => {
   try {
     const headerList = await headers();
-    const auth = await authorizePaymentAction();
+    const auth = await authorizePaymentAction(
+      PERMISSIONS.ORDER.ADD_PAYMENT,
+      "You do not have permission to add payments",
+    );
     if ("error" in auth) return { success: false, error: auth.error! };
     const { session } = auth;
 
@@ -134,7 +141,10 @@ export const updatePayment = async (
 ): Promise<PaymentActionResult> => {
   try {
     const headerList = await headers();
-    const auth = await authorizePaymentAction();
+    const auth = await authorizePaymentAction(
+      PERMISSIONS.ORDER.PAYMENT_EDIT,
+      "You do not have permission to edit payments",
+    );
     if ("error" in auth) return { success: false, error: auth.error! };
     const { session } = auth;
 
@@ -216,7 +226,10 @@ export const deletePayment = async (
 ): Promise<PaymentActionResult> => {
   try {
     const headerList = await headers();
-    const auth = await authorizePaymentAction();
+    const auth = await authorizePaymentAction(
+      PERMISSIONS.ORDER.PAYMENT_DELETE,
+      "You do not have permission to delete payments",
+    );
     if ("error" in auth) return { success: false, error: auth.error! };
     const { session } = auth;
 

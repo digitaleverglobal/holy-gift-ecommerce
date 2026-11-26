@@ -1,3 +1,8 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 import { NextRequest } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import {
@@ -80,6 +85,12 @@ export async function POST(request: NextRequest) {
   const session = await getServerAuthSession();
   if (!session || !session.user) {
     throw new AuthorizationError("Unauthorized");
+  }
+  const missing = await missingPermissions([PERMISSIONS.INCOMPLETE_ORDER.CONFIRM_ORDER]);
+  if (missing.length > 0) {
+    return handleApiError(
+      new AuthorizationError(permissionDeniedMessage(missing)),
+    );
   }
 
   try {

@@ -1,4 +1,6 @@
 // app/api/return-purchases/bulk/route.ts
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionGate } from "@/lib/permissions/server";
 import { NextRequest } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { StatusCodes } from "http-status-codes";
@@ -18,6 +20,9 @@ const bulkDeleteReturnPurchasesSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const denied = await permissionGate([PERMISSIONS.PURCHASE.RETURN]);
+  if (denied) return denied;
+
     try {
         // Authenticate user
         const session = await getServerAuthSession();

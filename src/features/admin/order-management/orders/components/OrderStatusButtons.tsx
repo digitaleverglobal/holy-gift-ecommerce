@@ -4,6 +4,8 @@ import React, { useMemo } from "react";
 import { useOrderStatuses } from "@/hooks/useOrderStatuses";
 import { useOrderQueryStore } from "../utils/order-query-store";
 import { IOrderStatusCount } from "../types";
+import { useCan } from "@/hook/useCan";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 // Status tab buttons are built from the order-status registry (plan §8):
 // built-ins keep their canonical order, active custom statuses are appended
@@ -16,6 +18,8 @@ const OrderStatusButtons = ({
   orderStatusCount: IOrderStatusCount[];
 }) => {
   const { statuses } = useOrderStatuses();
+  const can = useCan();
+  const canSeeHoldFollowUp = can(PERMISSIONS.ORDER.HOLD_FOLLOWUPS);
 
   const tabs = useMemo(() => {
     const map: Record<string, string> = { all: "All" };
@@ -29,8 +33,9 @@ const OrderStatusButtons = ({
     });
     // Fallback if the registry has not resolved yet: still show the pseudo-tab
     if (!map["hold_follow_up"]) map["hold_follow_up"] = "Hold Follow Up";
+    if (!canSeeHoldFollowUp) delete map["hold_follow_up"];
     return map;
-  }, [statuses]);
+  }, [statuses, canSeeHoldFollowUp]);
 
   const keys = Object.keys(tabs);
   const ref = useOrderQueryStore((s) => s.query.ref);

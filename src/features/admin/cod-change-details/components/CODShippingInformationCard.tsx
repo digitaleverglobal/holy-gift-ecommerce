@@ -16,6 +16,8 @@ import { Phone, Mail, MapPin, User, Copy } from "lucide-react";
 import { copyToClipboard } from "@/utils/copyUtils";
 import { thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
 import { DistrictSelect } from "@/components/ui/district-select";
+import { useCan } from "@/hook/useCan";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 interface ICustomerTag {
   _id: string;
@@ -117,6 +119,10 @@ export const CODShippingInformationCard = forwardRef<
     dropdownData.orderTags
   );
   const [isLoading, setIsLoading] = useState(false);
+  const can = useCan();
+  const canEditInfo = can(PERMISSIONS.ORDER.EDIT_CUSTOMER_INFO);
+  const canEditTagsSource = can(PERMISSIONS.ORDER.EDIT_TAGS_SOURCE);
+  const canCopy = can(PERMISSIONS.ORDER.COPY_INFORMATION);
 
   // Helper function to extract ID from object or return string
   const extractId = (value: any): string => {
@@ -215,16 +221,19 @@ export const CODShippingInformationCard = forwardRef<
                 }
                 className="pl-10 "
                 placeholder="Enter mobile number"
+                readOnly={!canEditInfo}
               />
-              <Button
-                variant="ghost"
-                size="sm"
-                className="absolute right-1 top-1 h-8 w-8 p-0 hover:bg-gray-100"
-                onClick={() => copyToClipboard(formData.customer.phone)}
-                title="Copy mobile number"
-              >
-                <Copy className="h-3 w-3" />
-              </Button>
+              {canCopy && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="absolute right-1 top-1 h-8 w-8 p-0 hover:bg-gray-100"
+                  onClick={() => copyToClipboard(formData.customer.phone)}
+                  title="Copy mobile number"
+                >
+                  <Copy className="h-3 w-3" />
+                </Button>
+              )}
             </div>
           </div>
 
@@ -246,6 +255,7 @@ export const CODShippingInformationCard = forwardRef<
                 }
                 className="pl-10"
                 placeholder="Enter alternative number"
+                readOnly={!canEditInfo}
               />
             </div>
           </div>
@@ -264,6 +274,7 @@ export const CODShippingInformationCard = forwardRef<
                 }
                 className="pl-10"
                 placeholder="Enter full name"
+                readOnly={!canEditInfo}
               />
             </div>
           </div>
@@ -281,6 +292,7 @@ export const CODShippingInformationCard = forwardRef<
                 className="pl-10"
                 placeholder="Enter email address"
                 type="email"
+                readOnly={!canEditInfo}
               />
             </div>
           </div>
@@ -301,6 +313,7 @@ export const CODShippingInformationCard = forwardRef<
               onChange={(value) =>
                 handleInputChange("shippingAddress", "district", value)
               }
+              disabled={!canEditInfo}
             />
           </div>
 
@@ -380,7 +393,7 @@ export const CODShippingInformationCard = forwardRef<
               onValueChange={(value) =>
                 handleInputChange("stats", "orderSource", value)
               }
-              disabled={isLoading}
+              disabled={isLoading || !canEditTagsSource}
             >
               <SelectTrigger className="w-full">
                 <SelectValue
@@ -408,7 +421,7 @@ export const CODShippingInformationCard = forwardRef<
               onValueChange={(value) =>
                 handleInputChange("tags", "orderTag", value)
               }
-              disabled={isLoading}
+              disabled={isLoading || !canEditTagsSource}
             >
               <SelectTrigger className="w-full">
                 <SelectValue
@@ -436,7 +449,7 @@ export const CODShippingInformationCard = forwardRef<
               onValueChange={(value) =>
                 handleInputChange("tags", "customerTag", value)
               }
-              disabled={isLoading}
+              disabled={isLoading || !canEditTagsSource}
             >
               <SelectTrigger className="w-full">
                 <SelectValue
@@ -471,18 +484,21 @@ export const CODShippingInformationCard = forwardRef<
                 }
                 className="pl-10 pr-10"
                 placeholder="Enter full address"
+                readOnly={!canEditInfo}
               />
-              <Button
-                variant="ghost"
-                size="sm"
-                className="absolute right-1 top-1 h-8 w-8 p-0 hover:bg-gray-100"
-                onClick={() =>
-                  copyToClipboard(formData.shippingAddress.address)
-                }
-                title="Copy address"
-              >
-                <Copy className="h-3 w-3" />
-              </Button>
+              {canCopy && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="absolute right-1 top-1 h-8 w-8 p-0 hover:bg-gray-100"
+                  onClick={() =>
+                    copyToClipboard(formData.shippingAddress.address)
+                  }
+                  title="Copy address"
+                >
+                  <Copy className="h-3 w-3" />
+                </Button>
+              )}
             </div>
           </div>
         </div>

@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionGate } from "@/lib/permissions/server";
 import type { NextRequest } from "next/server";
 import {
   handleApiError,
@@ -69,6 +71,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 }
 
 export async function PUT(request: NextRequest, { params }: RouteParams) {
+  const denied = await permissionGate([PERMISSIONS.HIGHLIGHT.VIEW]);
+  if (denied) return denied;
+
   try {
     // Authenticate user and require admin or superadmin role
     const session = await getServerAuthSession();
@@ -202,6 +207,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
+  const denied = await permissionGate([PERMISSIONS.HIGHLIGHT.VIEW]);
+  if (denied) return denied;
+
   try {
     // Authenticate user and require admin or superadmin role
     const session = await getServerAuthSession();

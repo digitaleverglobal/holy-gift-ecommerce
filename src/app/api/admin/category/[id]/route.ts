@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionGate } from "@/lib/permissions/server";
 import { NextRequest } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { getServerAuthSession } from "@/lib/authOptions";
@@ -53,6 +55,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const denied = await permissionGate([PERMISSIONS.CATEGORY.VIEW]);
+  if (denied) return denied;
+
   try {
     await connectToDatabase();
 
@@ -213,6 +218,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const denied = await permissionGate([PERMISSIONS.CATEGORY.VIEW]);
+  if (denied) return denied;
+
   try {
     await connectToDatabase();
 

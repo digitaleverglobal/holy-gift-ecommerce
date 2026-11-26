@@ -6,12 +6,21 @@ import OrderNoteModel from "../../orders/schema/noteSchema";
 import { headers } from "next/headers";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 
 export const deleteOrderNote = async (orderId: string, noteId: string) => {
   try {
     const session = await getServerAuthSession();
     if (!session?.user) {
       return { success: false, error: "Unauthorized" };
+    }
+    const missing = await missingPermissions([PERMISSIONS.ORDER.DELETE_NOTE]);
+    if (missing.length > 0) {
+      return { success: false, error: permissionDeniedMessage(missing) };
     }
     await connectToDatabase();
     const order = await OrderModel.findById(orderId);
