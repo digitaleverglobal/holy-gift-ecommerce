@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionGate } from "@/lib/permissions/server";
 import { connectToDatabase } from "@/database/db";
 import { ManufactureModel } from "@/features/admin/products/schema/manufacture.schema";
 import { getServerAuthSession } from "@/lib/authOptions";
@@ -7,6 +9,9 @@ import { StatusCodes } from "http-status-codes";
 import { NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {
+  const denied = await permissionGate([PERMISSIONS.MANUFACTURE.VIEW]);
+  if (denied) return denied;
+
     try {
         const session = await getServerAuthSession();
         if (!session || !session.user) {

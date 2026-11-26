@@ -730,9 +730,13 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
             />
 
             {/* Employee Activity */}
-            <CODEmployeeActivitySectionContainer
-              employeeActivity={employeeActivity.data || []}
-            />
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.VIEW_ACTIVITY}
+            >
+              <CODEmployeeActivitySectionContainer
+                employeeActivity={employeeActivity.data || []}
+              />
+            </StrictUserPermissionsWrapper>
           </div>
 
           {/* Sidebar - Right Column */}
@@ -755,7 +759,10 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
 
             {/* Payments Section */}
             <StrictUserPermissionsWrapper
-              permission={PERMISSIONS.ORDER.ADD_PAYMENT}
+              permission={[
+                PERMISSIONS.ORDER.PAYMENTS,
+                PERMISSIONS.ORDER.ADD_PAYMENT,
+              ]}
             >
               <CODOrderPaymentsSection
                 orderId={orderId}

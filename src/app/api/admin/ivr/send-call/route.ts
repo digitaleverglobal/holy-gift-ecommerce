@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  hasAnyPermission,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 import { OrderModel } from "@/database/models";
 import { IVRCallModel } from "@/features/admin/ivr/schema/ivrCall.schema";
 import {
@@ -21,6 +26,12 @@ export async function POST(request: NextRequest) {
     const session = await getServerAuthSession();
     if (!session?.user) {
       throw new AuthorizationError("Unauthorized");
+    }
+    if (!(await hasAnyPermission([PERMISSIONS.ORDER.IVR_CALL]))) {
+      return NextResponse.json(
+        { success: false, message: permissionDeniedMessage([PERMISSIONS.ORDER.IVR_CALL]) },
+        { status: 403 },
+      );
     }
 
     const body = await request.json();

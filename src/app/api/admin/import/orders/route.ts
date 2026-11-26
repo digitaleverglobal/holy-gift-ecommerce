@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionGate } from "@/lib/permissions/server";
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
@@ -152,6 +154,9 @@ interface ImportResult {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await permissionGate([PERMISSIONS.SETTINGS.IMPORT, PERMISSIONS.SETTINGS.GENERAL]);
+  if (denied) return denied;
+
   const session = await connectToDatabase();
 
   try {

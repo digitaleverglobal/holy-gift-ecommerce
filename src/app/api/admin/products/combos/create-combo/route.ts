@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionGate } from "@/lib/permissions/server";
 import type { NextRequest } from "next/server";
 import {
   handleApiError,
@@ -19,6 +21,9 @@ import { generateUniqueSKU } from "@/utils/skuGenerator";
 import { uploadMultipleToSpaces } from "@/lib/uploadToCloud";
 
 export async function POST(request: NextRequest) {
+  const denied = await permissionGate([PERMISSIONS.PRODUCT.CREATE, PERMISSIONS.PRODUCT.EDIT]);
+  if (denied) return denied;
+
   try {
     // Authenticate user and require admin or superadmin role
     const session = await getServerAuthSession();

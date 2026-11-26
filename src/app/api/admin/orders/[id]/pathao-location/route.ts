@@ -9,6 +9,11 @@ import {
   resolvePathaoLocation,
 } from "@/lib/delivery/pathaoLocations";
 import { sendResponse } from "@/utils/sendResponse";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  hasAnyPermission,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 
 const bodySchema = z.object({
   city_id: z.coerce.number().int().positive(),
@@ -16,9 +21,25 @@ const bodySchema = z.object({
   area_id: z.coerce.number().int().positive().optional().nullable(),
 });
 
+/** Staff (non-customer) session, else null. */
 async function staffSession() {
   const session = await getServerAuthSession();
-  return session?.user && session.user.role !== "customer" ? session : null;
+  if (!session?.user || session.user.role === "customer") return null;
+  return session;
+}
+
+function forbidden() {
+  return NextResponse.json(
+    sendResponse(
+      false,
+      permissionDeniedMessage([PERMISSIONS.ORDER.EDIT_CUSTOMER_INFO]),
+    ),
+    { status: 403 },
+  );
+}
+
+async function canEditShipping() {
+  return hasAnyPermission([PERMISSIONS.ORDER.EDIT_CUSTOMER_INFO]);
 }
 
 /**
@@ -34,6 +55,7 @@ export async function PUT(
   if (!session) {
     return NextResponse.json(sendResponse(false, "Unauthorized"), { status: 401 });
   }
+  if (!(await canEditShipping())) return forbidden();
   const orderId = (await params).id;
   if (!mongoose.isValidObjectId(orderId)) {
     return NextResponse.json(sendResponse(false, "Order not found"), { status: 404 });
@@ -85,6 +107,7 @@ export async function DELETE(
   if (!session) {
     return NextResponse.json(sendResponse(false, "Unauthorized"), { status: 401 });
   }
+  if (!(await canEditShipping())) return forbidden();
   const orderId = (await params).id;
   if (!mongoose.isValidObjectId(orderId)) {
     return NextResponse.json(sendResponse(false, "Order not found"), { status: 404 });

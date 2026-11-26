@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 import { z } from "zod";
 
 const updateOrderItemSchema = z
@@ -29,6 +34,13 @@ export async function PATCH(
       return NextResponse.json(
         { status: false, message: "Unauthorized" },
         { status: 401 }
+      );
+    }
+    const missing = await missingPermissions([PERMISSIONS.ORDER.PRODUCT_EDIT]);
+    if (missing.length > 0) {
+      return NextResponse.json(
+        { status: false, message: permissionDeniedMessage(missing) },
+        { status: 403 }
       );
     }
 
@@ -130,6 +142,13 @@ export async function DELETE(
       return NextResponse.json(
         { status: false, message: "Unauthorized" },
         { status: 401 }
+      );
+    }
+    const missing = await missingPermissions([PERMISSIONS.ORDER.DELETE_PRODUCT]);
+    if (missing.length > 0) {
+      return NextResponse.json(
+        { status: false, message: permissionDeniedMessage(missing) },
+        { status: 403 }
       );
     }
 

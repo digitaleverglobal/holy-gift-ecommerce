@@ -9,7 +9,17 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
 import mongoose from "mongoose";
-import { AuthenticationError, NotFoundError } from "@/lib/errors/custom-errors";
+import {
+  AuthenticationError,
+  AuthorizationError,
+  NotFoundError,
+} from "@/lib/errors/custom-errors";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionForStatusChange } from "@/features/admin/permission/lib/orderStatusPermission";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 import {
   createSuccessResponse,
   handleApiError,
@@ -307,6 +317,17 @@ export async function PUT(req: Request) {
     if (!session || !session.user) {
       throw new AuthenticationError("Unauthorized");
     }
+
+    // Same rule as the status dropdown: the single-update permission plus
+    // the permission for the target status.
+    const missing = await missingPermissions([
+      PERMISSIONS.ORDER.SINGLE_UPDATE_STATUS,
+      permissionForStatusChange(String(status || "")),
+    ]);
+    if (missing.length > 0) {
+      throw new AuthorizationError(permissionDeniedMessage(missing));
+    }
+
     await connectToDatabase();
     const order = await OrderModel.findById(orderId);
     if (!order) {

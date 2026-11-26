@@ -51,6 +51,8 @@ import {
 } from "@/features/client/product/lib/bangladesh-locations";
 import { DistrictSelect } from "@/components/ui/district-select";
 import { cn } from "@/lib/utils";
+import { useCan } from "@/hook/useCan";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 // API response interfaces
 
@@ -110,6 +112,11 @@ export const ShippingInformationCard = forwardRef<
   );
   const [isLoading, setIsLoading] = useState(false);
   const [thanaOpen, setThanaOpen] = useState(false);
+  const can = useCan();
+  const canEditInfo = can(PERMISSIONS.ORDER.EDIT_CUSTOMER_INFO);
+  const canEditTagsSource = can(PERMISSIONS.ORDER.EDIT_TAGS_SOURCE);
+  const canCall = can(PERMISSIONS.ORDER.CALL_CUSTOMER);
+  const canCopy = can(PERMISSIONS.ORDER.COPY_INFORMATION);
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [isCompletedOrdersModalOpen, setIsCompletedOrdersModalOpen] =
@@ -276,9 +283,11 @@ export const ShippingInformationCard = forwardRef<
                 onChange={(e) =>
                   handleInputChange("customer", "phone", e.target.value)
                 }
+                readOnly={!canEditInfo}
                 className="pl-10 pr-16"
                 placeholder="Enter mobile number"
               />
+              {canCall && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -295,6 +304,8 @@ export const ShippingInformationCard = forwardRef<
               >
                 <PhoneCall className="h-3.5 w-3.5 text-green-600" />
               </Button>
+              )}
+              {canCopy && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -315,6 +326,7 @@ export const ShippingInformationCard = forwardRef<
                   <Copy className="h-3 w-3" />
                 )}
               </Button>
+              )}
             </div>
           </div>
 
@@ -334,6 +346,7 @@ export const ShippingInformationCard = forwardRef<
                     e.target.value
                   )
                 }
+                readOnly={!canEditInfo}
                 className="pl-10"
                 placeholder="Enter alternative number"
               />
@@ -352,6 +365,7 @@ export const ShippingInformationCard = forwardRef<
                 onChange={(e) =>
                   handleInputChange("customer", "name", e.target.value)
                 }
+                readOnly={!canEditInfo}
                 className="pl-10"
                 placeholder="Enter full name"
               />
@@ -368,6 +382,7 @@ export const ShippingInformationCard = forwardRef<
                 onChange={(e) =>
                   handleInputChange("customer", "email", e.target.value)
                 }
+                readOnly={!canEditInfo}
                 className="pl-10"
                 placeholder="Enter email address"
                 type="email"
@@ -387,6 +402,7 @@ export const ShippingInformationCard = forwardRef<
                 onChange={(e) =>
                   handleInputChange("customer", "dateOfBirth", e.target.value)
                 }
+                readOnly={!canEditInfo}
                 className={`pl-10 ${
                   formData.customer.dateOfBirth &&
                   !isValidDMYFormat(formData.customer.dateOfBirth)
@@ -419,6 +435,7 @@ export const ShippingInformationCard = forwardRef<
               onChange={(district) =>
                 handleInputChange("shippingAddress", "district", district)
               }
+              disabled={!canEditInfo}
             />
           </div>
 
@@ -433,6 +450,7 @@ export const ShippingInformationCard = forwardRef<
                   aria-expanded={thanaOpen}
                   className="w-full justify-between"
                   disabled={
+                    !canEditInfo ||
                     !formData.shippingAddress.district ||
                     availableThanas.length === 0
                   }
@@ -549,7 +567,7 @@ export const ShippingInformationCard = forwardRef<
               onValueChange={(value) =>
                 handleInputChange("stats", "orderSource", value)
               }
-              disabled={isLoading}
+              disabled={isLoading || !canEditTagsSource}
             >
               <SelectTrigger className="w-full">
                 <SelectValue
@@ -577,7 +595,7 @@ export const ShippingInformationCard = forwardRef<
               onValueChange={(value) =>
                 handleInputChange("tags", "orderTag", value)
               }
-              disabled={isLoading}
+              disabled={isLoading || !canEditTagsSource}
             >
               <SelectTrigger className="w-full">
                 <SelectValue
@@ -605,7 +623,7 @@ export const ShippingInformationCard = forwardRef<
               onValueChange={(value) =>
                 handleInputChange("tags", "customerTag", value)
               }
-              disabled={isLoading}
+              disabled={isLoading || !canEditTagsSource}
             >
               <SelectTrigger className="w-full">
                 <SelectValue
@@ -638,9 +656,11 @@ export const ShippingInformationCard = forwardRef<
                     e.target.value
                   )
                 }
+                readOnly={!canEditInfo}
                 className="pl-10 pr-10"
                 placeholder="Enter full address"
               />
+              {canCopy && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -661,9 +681,14 @@ export const ShippingInformationCard = forwardRef<
                   <Copy className="h-3 w-3" />
                 )}
               </Button>
+              )}
             </div>
             {orderId && (
-              <PathaoLocationField orderId={orderId} location={pathaoLocation} />
+              <PathaoLocationField
+                orderId={orderId}
+                location={pathaoLocation}
+                canEdit={canEditInfo}
+              />
             )}
           </div>
         </div>

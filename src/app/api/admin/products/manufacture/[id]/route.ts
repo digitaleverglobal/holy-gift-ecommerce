@@ -1,4 +1,6 @@
 // app/api/manufacturing/[id]/route.ts
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionGate } from "@/lib/permissions/server";
 import { NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { z } from "zod";
@@ -55,6 +57,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await permissionGate([PERMISSIONS.MANUFACTURE.VIEW]);
+  if (denied) return denied;
+
   try {
     // Authenticate user and require appropriate role
     const session = await getServerAuthSession();
@@ -435,6 +440,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await permissionGate([PERMISSIONS.MANUFACTURE.VIEW]);
+  if (denied) return denied;
+
   try {
     const session = await getServerAuthSession();
     if (!session || !session.user) {

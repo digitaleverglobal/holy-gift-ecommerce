@@ -37,6 +37,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
+import { useCan } from "@/hook/useCan";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { useRouter } from "next/navigation";
 import { IOrderPayment } from "../../order-details/types/order-details";
 import {
@@ -60,6 +62,10 @@ export function CODOrderPaymentsSection({
   orderId,
 }: IOrderPaymentsSectionProps) {
   const router = useRouter();
+  const can = useCan();
+  const canAddPayment = can(PERMISSIONS.ORDER.ADD_PAYMENT);
+  const canEditPayment = can(PERMISSIONS.ORDER.PAYMENT_EDIT);
+  const canDeletePayment = can(PERMISSIONS.ORDER.PAYMENT_DELETE);
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [isAddingPayment, setIsAddingPayment] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState("");
@@ -293,7 +299,7 @@ export function CODOrderPaymentsSection({
                 </Button>
               </div>
             </div>
-          ) : (
+          ) : canAddPayment ? (
             <Button
               variant="outline"
               onClick={() => setIsAddingPayment(true)}
@@ -302,7 +308,7 @@ export function CODOrderPaymentsSection({
               <Plus className="h-4 w-4 mr-2" />
               Add Payment
             </Button>
-          )}
+          ) : null}
 
           {/* Payments List */}
           {payments.length === 0 ? (
@@ -357,26 +363,30 @@ export function CODOrderPaymentsSection({
                       <span>{formatDate(payment.createdAt)}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleEditPayment(payment)}
-                        className="h-7 px-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50"
-                        disabled={isUpdating}
-                      >
-                        <Edit className="h-3 w-3 mr-1" />
-                        Edit
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setDeletingPaymentId(payment.id)}
-                        className="h-7 px-2 text-red-600 hover:text-red-800 hover:bg-red-50"
-                        disabled={isUpdating}
-                      >
-                        <Trash2 className="h-3 w-3 mr-1" />
-                        Delete
-                      </Button>
+                      {canEditPayment && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEditPayment(payment)}
+                          className="h-7 px-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                          disabled={isUpdating}
+                        >
+                          <Edit className="h-3 w-3 mr-1" />
+                          Edit
+                        </Button>
+                      )}
+                      {canDeletePayment && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDeletingPaymentId(payment.id)}
+                          className="h-7 px-2 text-red-600 hover:text-red-800 hover:bg-red-50"
+                          disabled={isUpdating}
+                        >
+                          <Trash2 className="h-3 w-3 mr-1" />
+                          Delete
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>

@@ -1,6 +1,11 @@
 import OrderNoteModel from "@/features/admin/orders/schema/noteSchema";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { permissionsToAddNote } from "@/features/admin/permission/lib/notePermission";
+import {
+  hasAnyPermission,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import {
   createSuccessResponse,
@@ -115,6 +120,11 @@ export async function PUT(request: NextRequest) {
         note_type: z.string().optional().default("staff_note"),
       })
     );
+
+    const allowedBy = permissionsToAddNote(reqBody.note_type);
+    if (allowedBy && !(await hasAnyPermission(allowedBy))) {
+      throw new AuthorizationError(permissionDeniedMessage([allowedBy[0]]));
+    }
 
     // Skip existence check for better performance
     // The order ID comes from the UI which validates it before sending

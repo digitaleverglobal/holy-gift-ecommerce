@@ -46,6 +46,8 @@ import { sendToSteadFast, getSteadfastAccounts } from "../../order-details/actio
 import { formatCurrency } from "@/utils/formatCurrency";
 import { formatDate } from "../../order-details/utils/orderDetailsUtil";
 import { useOrderStatuses } from "@/hooks/useOrderStatuses";
+import { permissionForStatusChange } from "../../permission/lib/orderStatusPermission";
+import { useCan } from "@/hook/useCan";
 import { steadfastTrackingUrl } from "@/lib/delivery/steadfastTracking";
 
 // Status dropdown options + labels come from the order-status registry
@@ -155,12 +157,17 @@ export function CODOrderSummarySidebar({
   // Registry-driven dropdown: allowed next statuses from the effective
   // map, labels via resolve() so custom statuses show their configured name.
   const { allowedNext, resolve } = useOrderStatuses();
+  const can = useCan();
+  const canSendToCourier = can(PERMISSIONS.ORDER.SEND_TO_COURIER);
 
+  // Only statuses the user may move the order into (same rule as the API).
   const getAvailableStatusOptions = (currentStatus: string) =>
-    allowedNext(currentStatus).map((slug) => {
-      const config = resolve(slug);
-      return { value: config.slug, label: config.label };
-    });
+    allowedNext(currentStatus)
+      .map((slug) => {
+        const config = resolve(slug);
+        return { value: config.slug, label: config.label };
+      })
+      .filter((opt) => can(permissionForStatusChange(opt.value)));
 
   const handleStatusUpdate = () => {
     // Validate hold reason if status is "hold"
@@ -713,7 +720,8 @@ export function CODOrderSummarySidebar({
           </div>
 
           {/* Show Send to Steadfast section only for confirmed orders */}
-          {["confirmed"].includes(orderData.status.toLowerCase()) && (
+          {canSendToCourier &&
+            ["confirmed"].includes(orderData.status.toLowerCase()) && (
             <div className="space-y-3 pt-3 border-t">
               {/* Account Selection - Show if there are multiple accounts */}
               {steadfastAccounts.length > 1 && (

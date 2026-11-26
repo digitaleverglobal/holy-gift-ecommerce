@@ -47,6 +47,7 @@ import { getProductImage } from "../types/product-variant";
 import { fetchNextOrderId } from "../server/nextOrder";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "../../permission/lib/constants";
+import { useCan } from "@/hook/useCan";
 import { copyToClipboard } from "@/utils/copyUtils";
 import { getLastPackagingNoteForInvoice } from "../../invoice/server/getLastPackagingNoteForInvoice";
 import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
@@ -87,6 +88,8 @@ export function OrderDetailsPage({
     parent_order: orderData?.parent_order,
   });
   const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
+  const can = useCan();
+  const canCopy = can(PERMISSIONS.ORDER.COPY_INFORMATION);
 
   // State for tracking product updates
   const [productUpdates, setProductUpdates] = useState<
@@ -129,6 +132,7 @@ export function OrderDetailsPage({
     className?: string;
   }) => {
     const isCopied = copiedItems.has(itemId);
+    if (!canCopy) return null;
 
     return (
       <div
@@ -1230,7 +1234,10 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
             />
             {/* Order Payments */}
             <StrictUserPermissionsWrapper
-              permission={PERMISSIONS.ORDER.ADD_PAYMENT}
+              permission={[
+                PERMISSIONS.ORDER.PAYMENTS,
+                PERMISSIONS.ORDER.ADD_PAYMENT,
+              ]}
             >
               <OrderPaymentsSection
                 payments={paymentHistory.data || []}
@@ -1240,9 +1247,13 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
           </div>
         </div>
         {/* Employee Activity */}
-        <EmployeeActivitySectionContainer
-          employeeActivity={employeeActivity.data || []}
-        />
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.ORDER.VIEW_ACTIVITY}
+        >
+          <EmployeeActivitySectionContainer
+            employeeActivity={employeeActivity.data || []}
+          />
+        </StrictUserPermissionsWrapper>
 
         {/* Create Complaint — customer and order are already known here, so the
             existing complaint dialog is opened with both pre-filled and locked. */}

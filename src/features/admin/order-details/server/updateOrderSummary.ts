@@ -100,6 +100,11 @@ import { OrderModel } from "@/database/models";
 import { headers } from "next/headers";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 
 interface IUpdateOrderSummary {
   discount?: number;
@@ -115,6 +120,10 @@ export const updateOrderSummary = async (
     const session = await getServerAuthSession();
     if (!session?.user) {
       return { success: false, error: "Unauthorized" };
+    }
+    const missing = await missingPermissions([PERMISSIONS.ORDER.EDIT]);
+    if (missing.length > 0) {
+      return { success: false, error: permissionDeniedMessage(missing) };
     }
 
     await connectToDatabase();

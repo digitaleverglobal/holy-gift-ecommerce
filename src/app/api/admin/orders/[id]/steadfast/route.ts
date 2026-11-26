@@ -13,6 +13,17 @@ import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { updateOrderItemsStock } from "@/features/admin/orders/services/orderStockService";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
 import { getCodIntegrityError } from "@/lib/orders/codIntegrity";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  hasAnyPermission,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
+
+// Single send from order details, or the bulk sender on the order list.
+const COURIER_SEND_PERMISSIONS = [
+  PERMISSIONS.ORDER.SEND_TO_COURIER,
+  PERMISSIONS.ORDER.BULK_COURIER_SUBMISSION,
+];
 
 export async function POST(
   request: NextRequest,
@@ -25,6 +36,15 @@ export async function POST(
       return NextResponse.json(sendResponse(false, "Unauthorized"), {
         status: 401,
       });
+    }
+    if (!(await hasAnyPermission(COURIER_SEND_PERMISSIONS))) {
+      return NextResponse.json(
+        sendResponse(
+          false,
+          permissionDeniedMessage([PERMISSIONS.ORDER.SEND_TO_COURIER]),
+        ),
+        { status: 403 },
+      );
     }
 
     await connectToDatabase();

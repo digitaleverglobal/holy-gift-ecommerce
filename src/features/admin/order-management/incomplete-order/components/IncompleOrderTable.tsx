@@ -289,50 +289,78 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
             <DropdownMenuLabel>Order Actions</DropdownMenuLabel>
             <DropdownMenuSeparator />
 
-            <DropdownMenuItem asChild>
-              <ViewOrder order={order} />
-            </DropdownMenuItem>
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.INCOMPLETE_ORDER.SINGLE_VIEW}
+            >
+              <DropdownMenuItem asChild>
+                <ViewOrder order={order} />
+              </DropdownMenuItem>
+            </StrictUserPermissionsWrapper>
 
             <DropdownMenuSeparator />
 
-            <CallCustomer
-              phone={order?.phone}
-              customerName={order.customer?.name}
-            />
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.INCOMPLETE_ORDER.CALL_CUSTOMER}
+            >
+              <CallCustomer
+                phone={order?.phone}
+                customerName={order.customer?.name}
+              />
+            </StrictUserPermissionsWrapper>
 
-            <SendSMS selectedOrders={order} />
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.INCOMPLETE_ORDER.SEND_SMS_WHATSAPP}
+            >
+              <SendSMS selectedOrders={order} />
+            </StrictUserPermissionsWrapper>
 
             <DropdownMenuSeparator />
 
-            {order.status !== "confirm" && (
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.INCOMPLETE_ORDER.CONFIRM_ORDER}
+            >
+              {order.status !== "confirm" && (
+                <DropdownMenuItem
+                  className="text-green-600 focus:text-green-600"
+                  asChild
+                >
+                  <MakeConfirm data={order} />
+                </DropdownMenuItem>
+              )}
+            </StrictUserPermissionsWrapper>
+
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.INCOMPLETE_ORDER.HOLD}
+            >
               <DropdownMenuItem
-                className="text-green-600 focus:text-green-600"
+                className="text-amber-600 focus:text-amber-600"
                 asChild
               >
-                <MakeConfirm data={order} />
+                <MakeHold data={order} />
               </DropdownMenuItem>
-            )}
+            </StrictUserPermissionsWrapper>
 
-            <DropdownMenuItem
-              className="text-amber-600 focus:text-amber-600"
-              asChild
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.INCOMPLETE_ORDER.NOT_RESPOND}
             >
-              <MakeHold data={order} />
-            </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-purple-600 focus:text-purple-600"
+                asChild
+              >
+                <MakeNotRespond data={order} />
+              </DropdownMenuItem>
+            </StrictUserPermissionsWrapper>
 
-            <DropdownMenuItem
-              className="text-purple-600 focus:text-purple-600"
-              asChild
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.INCOMPLETE_ORDER.DELETE_ORDER}
             >
-              <MakeNotRespond data={order} />
-            </DropdownMenuItem>
-
-            <DropdownMenuItem
-              className="text-red-600 focus:text-red-600"
-              asChild
-            >
-              <MakeDelete data={order} />
-            </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-red-600 focus:text-red-600"
+                asChild
+              >
+                <MakeDelete data={order} />
+              </DropdownMenuItem>
+            </StrictUserPermissionsWrapper>
           </DropdownMenuContent>
         </DropdownMenu>
       );
@@ -652,27 +680,35 @@ const IncompleOrderTable = ({
         }}
       />
       <div className="flex gap-3 flex-wrap mt-4">
-        {/* <StrictUserPermissionsWrapper
+        <StrictUserPermissionsWrapper
           permission={PERMISSIONS.INCOMPLETE_ORDER.CONFIRM_ORDER}
-        > */}
-        <BulkConfirmOrders table={table} />
-        {/* </StrictUserPermissionsWrapper> */}
+        >
+          <BulkConfirmOrders table={table} />
+        </StrictUserPermissionsWrapper>
 
-        {/* <StrictUserPermissionsWrapper
-            permission={PERMISSIONS.INCOMPLETE_ORDER.DELETE_ORDER}
-          > */}
-        <BulkCancelOrders table={table} />
-        {/* </StrictUserPermissionsWrapper> */}
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.INCOMPLETE_ORDER.DELETE_ORDER}
+        >
+          <BulkCancelOrders table={table} />
+        </StrictUserPermissionsWrapper>
 
-        <BulkHoldOrders table={table} />
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.INCOMPLETE_ORDER.HOLD}
+        >
+          <BulkHoldOrders table={table} />
+        </StrictUserPermissionsWrapper>
 
-        <BulkNotRespondOrders table={table} />
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.INCOMPLETE_ORDER.NOT_RESPOND}
+        >
+          <BulkNotRespondOrders table={table} />
+        </StrictUserPermissionsWrapper>
 
-        {/* <StrictUserPermissionsWrapper
-            permission={PERMISSIONS.INCOMPLETE_ORDER.DELETE_SELECTED}
-          > */}
-        <DeleteSelectedOrders table={table} />
-        {/* </StrictUserPermissionsWrapper> */}
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.INCOMPLETE_ORDER.DELETE_SELECTED}
+        >
+          <DeleteSelectedOrders table={table} />
+        </StrictUserPermissionsWrapper>
 
         <StrictUserPermissionsWrapper
           permission={PERMISSIONS.INCOMPLETE_ORDER.EXPORT}

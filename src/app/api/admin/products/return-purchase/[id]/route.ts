@@ -1,4 +1,6 @@
 // app/api/return-purchases/[id]/route.ts
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionGate } from "@/lib/permissions/server";
 import { NextRequest } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { StatusCodes } from "http-status-codes";
@@ -112,6 +114,9 @@ export async function PATCH(
     request: NextRequest,
     { params }: RouteParams
 ) {
+  const denied = await permissionGate([PERMISSIONS.PURCHASE.RETURN]);
+  if (denied) return denied;
+
     try {
         const { id } = await params;
 
@@ -272,6 +277,9 @@ export async function DELETE(
     request: NextRequest,
     { params }: RouteParams
 ) {
+  const denied = await permissionGate([PERMISSIONS.PURCHASE.RETURN]);
+  if (denied) return denied;
+
     try {
         const { id } = await params;
 

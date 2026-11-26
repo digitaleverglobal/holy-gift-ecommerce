@@ -1,4 +1,9 @@
 // app/api/admin/incomplete-orders/status/route.ts
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
 import { NextRequest } from 'next/server';
 import { getServerAuthSession } from '@/lib/authOptions';
 import { AuthorizationError, BadRequestError } from '@/lib/errors/custom-errors';
@@ -28,6 +33,19 @@ export async function PATCH(request: NextRequest) {
     await connectToDatabase();
     
     const { id, status } = await validateRequestBody(request, updateStatusSchema);
+
+    const statusPermission = {
+      hold: PERMISSIONS.INCOMPLETE_ORDER.HOLD,
+      not_respond: PERMISSIONS.INCOMPLETE_ORDER.NOT_RESPOND,
+      delete: PERMISSIONS.INCOMPLETE_ORDER.DELETE_ORDER,
+      confirm: PERMISSIONS.INCOMPLETE_ORDER.CONFIRM_ORDER,
+    }[status as string];
+    const missing = await missingPermissions([
+      statusPermission ?? PERMISSIONS.INCOMPLETE_ORDER.VIEW,
+    ]);
+    if (missing.length > 0) {
+      throw new AuthorizationError(permissionDeniedMessage(missing));
+    }
     // Validate incomplete order exists
     const incompleteOrder = await IncompleteOrderModel.findById(id);
     if (!incompleteOrder) {

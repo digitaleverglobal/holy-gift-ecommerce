@@ -386,7 +386,7 @@ export default async function ManufacturePage({
   );
 
   return (
-    <StrictUserPermissionsWrapper permission={PERMISSIONS.PRODUCT.VIEW}>
+    <StrictUserPermissionsWrapper permission={PERMISSIONS.MANUFACTURE.VIEW}>
       <Breadcrumbs items={breadcrumbsItems} />
       <ManufactureComponent
         finalProductVariants={finalProductVariantsList}

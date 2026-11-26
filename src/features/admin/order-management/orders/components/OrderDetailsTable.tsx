@@ -60,6 +60,8 @@ import {
 } from "@/features/admin/customers/utils/customer";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionForStatusChange } from "@/features/admin/permission/lib/orderStatusPermission";
+import { useCan } from "@/hook/useCan";
 import {
   sendToSteadFast,
   getSteadfastAccounts,
@@ -143,6 +145,8 @@ export function OrderDetailsTable({
   // resolve() degrades gracefully for unknown/inactive slugs, allowedNext()
   // reads the same effective map the update APIs enforce server-side.
   const { resolve, allowedNext, allStatuses } = useOrderStatuses();
+  const can = useCan();
+  const canCopy = can(PERMISSIONS.ORDER.COPY_INFORMATION);
 
   // Local search state for immediate UI updates
   const [localSearchValue, setLocalSearchValue] = useState("");
@@ -318,6 +322,7 @@ export function OrderDetailsTable({
     className?: string;
   }) => {
     const isCopied = copiedItems.has(itemId);
+    if (!canCopy) return null;
 
     return (
       <div
@@ -334,7 +339,7 @@ export function OrderDetailsTable({
         )}
       </div>
     );
-  }, [copiedItems]);
+  }, [copiedItems, canCopy]);
 
   // Print and Export re-read every selected order first (offscreen rows only
   // have summary data). For a large selection that takes a while, so show
@@ -1184,11 +1189,14 @@ export function OrderDetailsTable({
     // the bulk-status-update API validates against server-side (plan §8).
     const allowedStatuses = allowedNext(currentStatus);
 
-    // Convert to options format
-    return allowedStatuses.map((status) => ({
-      label: resolve(status).label,
-      value: status,
-    }));
+    // Convert to options format — only statuses the user may set (same
+    // per-status rule as order details; the bulk API enforces it too).
+    return allowedStatuses
+      .filter((status) => can(permissionForStatusChange(status)))
+      .map((status) => ({
+        label: resolve(status).label,
+        value: status,
+      }));
   };
 
   const statusOptions = getAvailableStatusOptions();
@@ -2307,7 +2315,7 @@ Due: ${row.original.due_amount}
 
             {/* IVR Call Button */}
             <StrictUserPermissionsWrapper
-              permission={PERMISSIONS.SETTINGS.GENERAL}
+              permission={PERMISSIONS.ORDER.IVR_CALL}
             >
               <Button
                 variant="outline"

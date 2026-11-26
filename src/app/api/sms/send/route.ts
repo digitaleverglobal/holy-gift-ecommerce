@@ -1,8 +1,35 @@
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { NextRequest, NextResponse } from "next/server";
+import { getServerAuthSession } from "@/lib/authOptions";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  hasAnyPermission,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
+
+// Order list bulk SMS, incomplete-order SMS, and follow-ups SMS.
+const SMS_PERMISSIONS = [
+  PERMISSIONS.ORDER.ORDER_SEND_SMS,
+  PERMISSIONS.INCOMPLETE_ORDER.SEND_SMS_WHATSAPP,
+  PERMISSIONS.FOLLOW_UPS.FOLLOW_UPS,
+];
 
 export async function POST(request: NextRequest) {
   try {
+    const session = await getServerAuthSession();
+    if (!session?.user || session.user.role === "customer") {
+      return NextResponse.json(
+        { success: false, message: "Unauthorized" },
+        { status: 401 },
+      );
+    }
+    if (!(await hasAnyPermission(SMS_PERMISSIONS))) {
+      return NextResponse.json(
+        { success: false, message: permissionDeniedMessage([PERMISSIONS.ORDER.ORDER_SEND_SMS]) },
+        { status: 403 },
+      );
+    }
+
     const body = await request.json();
     const { phoneNumbers, message } = body;
 

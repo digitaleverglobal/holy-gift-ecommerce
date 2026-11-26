@@ -173,9 +173,12 @@ function LocationCombobox({
 export function PathaoLocationField({
   orderId,
   location,
+  canEdit = true,
 }: {
   orderId: string;
   location?: PathaoLocationValue | null;
+  /** Hide the "(Change)" link; the current location still shows. */
+  canEdit?: boolean;
 }) {
   const router = useRouter();
   const [enabled, setEnabled] = useState(false);
@@ -319,13 +322,15 @@ export function PathaoLocationField({
       <p className="text-sm text-gray-600">
         <span className="font-medium text-gray-700">Pathao Location:</span>{" "}
         {formatPathaoLocation(location)}{" "}
-        <button
-          type="button"
-          onClick={openDialog}
-          className="text-blue-600 hover:text-blue-800 hover:underline"
-        >
-          (Change)
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={openDialog}
+            className="text-blue-600 hover:text-blue-800 hover:underline"
+          >
+            (Change)
+          </button>
+        )}
       </p>
 
       <Dialog open={open} onOpenChange={setOpen}>

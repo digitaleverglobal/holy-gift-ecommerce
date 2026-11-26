@@ -30,6 +30,7 @@ import {
   RETENTION_TARGETS,
   confirmationPhrase,
 } from "../lib/retentionPlan";
+import { DataCleanupGuide, type CleanupStep } from "./DataCleanupGuide";
 
 interface PreviewRow {
   key: string;
@@ -115,11 +116,15 @@ export default function DataRetentionCard() {
   const [confirmation, setConfirmation] = useState("");
   const [executing, setExecuting] = useState(false);
 
+  const [runsLoaded, setRunsLoaded] = useState(false);
+
   const loadRuns = useCallback(async () => {
     try {
       setRuns(await api<Run[]>("/api/admin/data-retention/runs"));
     } catch (error) {
       console.error("Failed to load cleanups:", error);
+    } finally {
+      setRunsLoaded(true);
     }
   }, []);
 
@@ -243,6 +248,25 @@ export default function DataRetentionCard() {
         ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
         : `${Math.ceil(bytes / 1024)} KB`;
 
+  // Which guide step the masteradmin is on, from the cleanup's real state
+  const currentStep: CleanupStep = !activeRun
+    ? runs[0]?.status === "completed" && !preview
+      ? 6
+      : 1
+    : activeRun.status === "awaiting_backup"
+      ? 2
+      : activeRun.status === "backup_ready"
+        ? !activeRun.backup_downloaded_at
+          ? 3
+          : backupFresh
+            ? 4
+            : 2
+        : activeRun.status === "running"
+          ? 5
+          : activeRun.backup_downloaded_at // failed
+            ? 4
+            : 2;
+
   const groups = (["orders", "records", "logs"] as const).map((group) => ({
     group,
     rows: preview?.rows.filter((r) => r.group === group) ?? [],
@@ -262,6 +286,13 @@ export default function DataRetentionCard() {
       </CardHeader>
 
       <CardContent className="space-y-6">
+        {/* Remounts once history loads: open by default until a cleanup has completed */}
+        <DataCleanupGuide
+          key={runsLoaded ? "loaded" : "loading"}
+          currentStep={currentStep}
+          defaultOpen={!runs.some((r) => r.status === "completed")}
+        />
+
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription>

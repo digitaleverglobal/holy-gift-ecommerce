@@ -14,6 +14,14 @@ import { PathaoApiError, PathaoService } from "@/lib/delivery/pathao";
 import { buildPathaoOrderRequest, pathaoMerchantOrderId } from "@/lib/delivery/pathaoOrder";
 import { sendResponse } from "@/utils/sendResponse";
 import { getCodIntegrityError } from "@/lib/orders/codIntegrity";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { hasAnyPermission, permissionDeniedMessage } from "@/lib/permissions/server";
+
+// Single send from order details, or the bulk sender on the order list.
+const COURIER_SEND_PERMISSIONS = [
+  PERMISSIONS.ORDER.SEND_TO_COURIER,
+  PERMISSIONS.ORDER.BULK_COURIER_SUBMISSION,
+];
 
 // A send that got no answer from Pathao keeps the order locked this long, so
 // it is not resent before the order.created webhook has had time to arrive.
@@ -26,6 +34,12 @@ export async function POST(
   const session = await getServerAuthSession();
   if (!session?.user || session.user.role === "customer") {
     return NextResponse.json(sendResponse(false, "Unauthorized"), { status: 401 });
+  }
+  if (!(await hasAnyPermission(COURIER_SEND_PERMISSIONS))) {
+    return NextResponse.json(
+      sendResponse(false, permissionDeniedMessage([PERMISSIONS.ORDER.SEND_TO_COURIER])),
+      { status: 403 },
+    );
   }
 
   const orderId = (await params).id;

@@ -52,6 +52,7 @@ import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrappe
 import { useSession } from "next-auth/react";
 import { useUserPermissionsStore } from "@/store/user-permission-store";
 import { PERMISSIONS } from "../../permission/lib/constants";
+import { permissionForStatusChange } from "../../permission/lib/orderStatusPermission";
 import { CrossSellBadge } from "@/components/Shared/CrossSellBadge";
 import { UnlinkCourierDialog } from "@/features/admin/order-management/orders/components/UnlinkCourierDialog";
 import { steadfastTrackingUrl } from "@/lib/delivery/steadfastTracking";
@@ -198,47 +199,12 @@ export function OrderSummarySidebar({
   // Permission helpers
   const { data: session } = useSession();
   const { permissionsMap } = useUserPermissionsStore();
-  const isSuperAdmin = session?.user?.role === "superadmin";
-
-  const requiredPermissionForStatus = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "pending":
-        return PERMISSIONS.ORDER.PENDING as string;
-      case "processing":
-        return PERMISSIONS.ORDER.PROCESSING as string;
-      case "confirmed":
-        return PERMISSIONS.ORDER.CONFIRMED as string;
-      case "hold":
-        return PERMISSIONS.ORDER.HOLD as string;
-      case "cancelled":
-      case "canceled":
-        return PERMISSIONS.ORDER.CANCELED as string;
-      case "not_responding":
-        return PERMISSIONS.ORDER.NOT_RESPONDING as string;
-      case "in_courier":
-        return PERMISSIONS.ORDER.IN_COURIER as string;
-      case "delivered":
-        return PERMISSIONS.ORDER.DELIVERED as string;
-      case "completed":
-        return PERMISSIONS.ORDER.COMPLETED as string;
-      case "returned":
-        return PERMISSIONS.ORDER.RETURNED as string;
-      case "pending_return":
-        return PERMISSIONS.ORDER.PENDING_RETURN as string;
-      case "cod_changed":
-        return PERMISSIONS.ORDER.COD_CHANGED as string;
-      case "hand_delivery":
-        return PERMISSIONS.ORDER.HAND_DELIVERY as string;
-      case "damaged":
-        return PERMISSIONS.ORDER.DAMAGE as string;
-      case "hand_delivery_completed":
-        return PERMISSIONS.ORDER.HAND_DELIVERY_COMPLETED as string;
-      case "other":
-        return PERMISSIONS.ORDER.OTHERS as string;
-      default:
-        return PERMISSIONS.ORDER.SINGLE_UPDATE_STATUS as string;
-    }
-  };
+  const isSuperAdmin =
+    session?.user?.role === "superadmin" ||
+    session?.user?.role === "masteradmin";
+  const canSendToCourier =
+    isSuperAdmin ||
+    permissionsMap[PERMISSIONS.ORDER.SEND_TO_COURIER] === true;
 
   // Registry-driven dropdown: allowed next statuses from the effective map
   // (with permission filtering), labels from resolve() so custom statuses
@@ -252,7 +218,7 @@ export function OrderSummarySidebar({
     })
     .filter((opt) => {
       if (isSuperAdmin) return true;
-      const perm = requiredPermissionForStatus(opt.value);
+      const perm = permissionForStatusChange(opt.value);
       return permissionsMap[perm] === true;
     });
 
@@ -897,7 +863,8 @@ export function OrderSummarySidebar({
           )}
 
           {/* Show Send to Steadfast section only for confirmed orders */}
-          {["confirmed"].includes(orderData.status.toLowerCase()) && (
+          {canSendToCourier &&
+            ["confirmed"].includes(orderData.status.toLowerCase()) && (
             <div className="space-y-3 pt-3 border-t">
               {/* Account Selection - Show if there are multiple accounts */}
               {steadfastAccounts.length > 1 && (
@@ -974,7 +941,8 @@ export function OrderSummarySidebar({
           )}
 
           {/* Send to Pathao: only for confirmed orders when Pathao is set up */}
-          {["confirmed"].includes(orderData.status.toLowerCase()) &&
+          {canSendToCourier &&
+            ["confirmed"].includes(orderData.status.toLowerCase()) &&
             pathaoAccounts.length > 0 && (
               <div className="space-y-3 pt-3 border-t">
                 {pathaoAccounts.length > 1 ? (

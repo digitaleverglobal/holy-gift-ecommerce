@@ -560,6 +560,10 @@ export function AllProducts({
                                   </>
                                 )}
                               </DropdownMenuItem>
+                            </StrictUserPermissionsWrapper>
+                            <StrictUserPermissionsWrapper
+                              permission={PERMISSIONS.PRODUCT.PRINT_BARCODE}
+                            >
                               <DropdownMenuItem
                                 onClick={() => handleOpenBarcodeModal(product)}
                                 className="cursor-pointer"
@@ -739,6 +743,10 @@ export function AllProducts({
                                         </>
                                       )}
                                     </DropdownMenuItem>
+                                  </StrictUserPermissionsWrapper>
+                                  <StrictUserPermissionsWrapper
+                                    permission={PERMISSIONS.PRODUCT.PRINT_BARCODE}
+                                  >
                                     <DropdownMenuItem
                                       onClick={() =>
                                         handleOpenBarcodeModal(product)

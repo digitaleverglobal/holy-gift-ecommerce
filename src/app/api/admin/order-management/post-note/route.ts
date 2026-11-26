@@ -8,6 +8,7 @@ import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { getServerAuthSession } from "@/lib/authOptions";
 import {
   AuthenticationError,
+  AuthorizationError,
   BadRequestError,
   NotFoundError,
 } from "@/lib/errors/custom-errors";
@@ -15,6 +16,12 @@ import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
+import { permissionsToAddNote } from "@/features/admin/permission/lib/notePermission";
+import {
+  hasAnyPermission,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
+
 
 // Note type configurations for activity logging
 const NOTE_TYPE_CONFIG = {
@@ -170,6 +177,12 @@ export async function POST(req: Request) {
       throw new BadRequestError(
         `Invalid note type. Allowed types: ${NOTE_TYPES.join(", ")}`
       );
+    }
+
+    // 🔹 PERMISSION (any one of the listed codes is enough)
+    const allowedBy = permissionsToAddNote(String(noteType));
+    if (allowedBy && !(await hasAnyPermission(allowedBy))) {
+      throw new AuthorizationError(permissionDeniedMessage([allowedBy[0]]));
     }
 
     // 🔹 VERIFY ORDER EXISTS
