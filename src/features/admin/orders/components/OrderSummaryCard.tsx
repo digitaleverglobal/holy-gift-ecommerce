@@ -47,6 +47,7 @@ export default function OrderSummaryCard({
   const { permissionsMap } = useUserPermissionsStore();
   const canApplyDiscount =
     session?.user?.role === "superadmin" ||
+    session?.user?.role === "masteradmin" ||
     permissionsMap[PERMISSIONS.ORDER.DISCOUNT_OPTION] === true;
 
   return (
