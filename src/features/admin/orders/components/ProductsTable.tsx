@@ -29,6 +29,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { useCan } from "@/hook/useCan";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 interface ProductsTableProps {
   register: UseFormRegister<OrderFormData>;
@@ -53,6 +55,11 @@ export default function ProductsTable({
   remove,
   calculateTotals,
 }: ProductsTableProps) {
+  // Row "edit" mode shows price / quantity / discount inputs; price and
+  // discount each need their own permission (the API enforces both too).
+  const can = useCan();
+  const canChangePrice = can(PERMISSIONS.ORDER.CUSTOMER_PRODUCT_PRICE);
+  const canGiveDiscount = can(PERMISSIONS.ORDER.DISCOUNT_OPTION);
   const [showProductSearch, setShowProductSearch] = useState(false);
   const [editingProduct, setEditingProduct] = useState<string | null>(null);
 
@@ -253,7 +260,7 @@ export default function ProductsTable({
                       </TableCell>
 
                       <TableCell className="text-right">
-                        {editingProduct === field.id ? (
+                        {editingProduct === field.id && canChangePrice ? (
                           <Input
                             type="number"
                             step="0.01"
@@ -345,7 +352,7 @@ export default function ProductsTable({
                       </TableCell>
 
                       <TableCell className="text-right">
-                        {editingProduct === field.id ? (
+                        {editingProduct === field.id && canGiveDiscount ? (
                           <div className="space-y-1">
                             <Input
                               type="number"

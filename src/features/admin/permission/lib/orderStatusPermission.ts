@@ -29,6 +29,21 @@ const STATUS_PERMISSION: Record<string, PermissionCode> = {
   other: PERMISSIONS.ORDER.OTHERS,
 };
 
+/**
+ * Every permission needed to CREATE an order directly in `status` (create
+ * order page + its API): the status's own permission, and for "completed"
+ * also ORDER_COMPLETED_FROM_CREATE_PAGE.
+ */
+export function permissionsToCreateOrderWithStatus(
+  status: string,
+): PermissionCode[] {
+  const codes = [permissionForStatusChange(status)];
+  if (status.toLowerCase() === "completed") {
+    codes.push(PERMISSIONS.ORDER.COMPLETED_FROM_CREATE_PAGE);
+  }
+  return codes;
+}
+
 export function permissionForStatusChange(status: string): PermissionCode {
   return (
     STATUS_PERMISSION[status.toLowerCase()] ??

@@ -197,12 +197,12 @@
   {
     "feature_name": "Order › Create",
     "permission_code": "ORDER_COMPLETED_FROM_CREATE_PAGE",
-    "permission": "Create as completed"
+    "permission": "Create directly as Completed (also needs the Completed status)"
   },
   {
     "feature_name": "Order › Create",
     "permission_code": "ORDER_DISCOUNT_OPTION",
-    "permission": "Give discount"
+    "permission": "Give discount (order-level and per product)"
   },
   {
     "feature_name": "Order › COD Change",
@@ -212,7 +212,7 @@
   {
     "feature_name": "Order › Create",
     "permission_code": "ORDER_CUSTOMER_PRODUCT_PRICE",
-    "permission": "Change product price"
+    "permission": "Change a product's price (otherwise the list price is used)"
   },
   {
     "feature_name": "Order › Pre-Order",

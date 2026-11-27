@@ -164,14 +164,17 @@ export const PERMISSION_CATALOG = {
 
   // ── Order › Create ───────────────────────────────────────────────────────
   ORDER_CREATE: { group: G.ORDER_CREATE, label: "Create order" },
-  ORDER_DISCOUNT_OPTION: { group: G.ORDER_CREATE, label: "Give discount" },
+  ORDER_DISCOUNT_OPTION: {
+    group: G.ORDER_CREATE,
+    label: "Give discount (order-level and per product)",
+  },
   ORDER_COMPLETED_FROM_CREATE_PAGE: {
     group: G.ORDER_CREATE,
-    label: "Create as completed",
+    label: "Create directly as Completed (also needs the Completed status)",
   },
   ORDER_CUSTOMER_PRODUCT_PRICE: {
     group: G.ORDER_CREATE,
-    label: "Change product price",
+    label: "Change a product's price (otherwise the list price is used)",
   },
   ORDER_ALLOW_CUSTOM_DATE: { group: G.ORDER_CREATE, label: "Set custom order date" },
 

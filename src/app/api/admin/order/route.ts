@@ -36,8 +36,17 @@ import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
 import { bdPhoneVariants } from "@/lib/phone/bdPhoneVariants";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
-import { hasPermission } from "@/lib/permissions/server";
+import {
+  hasPermission,
+  missingPermissions,
+  permissionDeniedMessage,
+} from "@/lib/permissions/server";
+import { permissionsToCreateOrderWithStatus } from "@/features/admin/permission/lib/orderStatusPermission";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import {
+  listPrice,
+  priceOrDiscountViolation,
+} from "@/features/admin/orders/lib/priceDiscountRules";
 
 /**
  * Amount already paid at order-creation time. When payment records are
@@ -425,6 +434,33 @@ async function createOrderPayments(
   return paymentRecords;
 }
 
+/** Rules in priceDiscountRules.ts; this only loads permissions and prices. */
+async function assertPriceAndDiscountAllowed(
+  formData: z.infer<typeof orderFormSchema>,
+) {
+  const [canChangePrice, canGiveDiscount] = (await Promise.all([
+    hasPermission(PERMISSIONS.ORDER.CUSTOMER_PRODUCT_PRICE),
+    hasPermission(PERMISSIONS.ORDER.DISCOUNT_OPTION),
+  ])) as boolean[];
+
+  const listPriceById = new Map<string, number>();
+  if (!canChangePrice) {
+    const variants = await ProductVariantModel.find({
+      _id: { $in: formData.products.map((p) => p.variantId) },
+    })
+      .select("regular_price special_price")
+      .lean<{ _id: unknown; regular_price?: number; special_price?: number }[]>();
+    for (const v of variants) listPriceById.set(String(v._id), listPrice(v));
+  }
+
+  const violation = priceOrDiscountViolation(
+    formData,
+    { canChangePrice, canGiveDiscount },
+    listPriceById,
+  );
+  if (violation) throw new AuthorizationError(violation);
+}
+
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerAuthSession();
@@ -515,6 +551,18 @@ export async function POST(request: NextRequest) {
 
     // Validate form data
     const formData = orderFormSchema.parse(body);
+
+    // Price and discount are typed in the browser, so check them here: a
+    // hidden input alone does not stop a modified request.
+    await assertPriceAndDiscountAllowed(formData);
+
+    // Same status rule as the create form's dropdown (was UI-only)
+    const missingStatus = await missingPermissions(
+      permissionsToCreateOrderWithStatus(formData.orderStatus),
+    );
+    if (missingStatus.length > 0) {
+      throw new AuthorizationError(permissionDeniedMessage(missingStatus));
+    }
 
     // Recording money against an order requires ADD_PAYMENT — same permission
     // that gates the Order Payments section on the order details page.

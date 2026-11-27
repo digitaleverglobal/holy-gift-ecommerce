@@ -28,7 +28,7 @@ import { Upload, Check, ChevronsUpDown } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { OrderFormData } from "../types/order-form";
 import { ORDER_STATUSES } from "../constants/order-constants";
-import { permissionForStatusChange } from "@/features/admin/permission/lib/orderStatusPermission";
+import { permissionsToCreateOrderWithStatus } from "@/features/admin/permission/lib/orderStatusPermission";
 import { useUserPermissionsStore } from "@/store/user-permission-store";
 import { cn } from "@/lib/utils";
 
@@ -52,12 +52,15 @@ export default function OrderDetailsCard({
   // order-details page enforces on its update dropdown. Superadmin sees all.
   const { data: session } = useSession();
   const { permissionsMap } = useUserPermissionsStore();
-  const isSuperAdmin = session?.user?.role === "superadmin";
+  const isSuperAdmin =
+    session?.user?.role === "superadmin" || session?.user?.role === "masteradmin";
 
+  // Same rule the create-order API enforces (incl. "Create as completed")
   const availableStatuses = ORDER_STATUSES.filter((status) => {
     if (isSuperAdmin) return true;
-    const perm = permissionForStatusChange(status.value);
-    return permissionsMap[perm] === true;
+    return permissionsToCreateOrderWithStatus(status.value).every(
+      (perm) => permissionsMap[perm] === true,
+    );
   });
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
