@@ -6,6 +6,7 @@ import { useOrderQueryStore } from "../utils/order-query-store";
 import { IOrderStatusCount } from "../types";
 import { useCan } from "@/hook/useCan";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { canViewOrderStatus } from "@/features/admin/permission/lib/orderStatusVisibility";
 
 // Status tab buttons are built from the order-status registry (plan §8):
 // built-ins keep their canonical order, active custom statuses are appended
@@ -34,8 +35,12 @@ const OrderStatusButtons = ({
     // Fallback if the registry has not resolved yet: still show the pseudo-tab
     if (!map["hold_follow_up"]) map["hold_follow_up"] = "Hold Follow Up";
     if (!canSeeHoldFollowUp) delete map["hold_follow_up"];
+    // Statuses this role may not see (ORDER_VIEW_STATUS_*) get no tab
+    for (const key of Object.keys(map)) {
+      if (key !== "all" && !canViewOrderStatus(key, can)) delete map[key];
+    }
     return map;
-  }, [statuses, canSeeHoldFollowUp]);
+  }, [statuses, canSeeHoldFollowUp, can]);
 
   const keys = Object.keys(tabs);
   const ref = useOrderQueryStore((s) => s.query.ref);

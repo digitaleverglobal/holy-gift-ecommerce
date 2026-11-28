@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionGate } from "@/lib/permissions/server";
 import type { NextRequest } from "next/server";
 import {
   handleApiError,
@@ -766,6 +768,9 @@ const createCustomerSchema = z.object({
 
 // POST - Create new customer
 export async function POST(request: NextRequest) {
+  const denied = await permissionGate([PERMISSIONS.CUSTOMER.CREATE]);
+  if (denied) return denied;
+
   try {
     const session = await getServerAuthSession();
     if (!session?.user) {

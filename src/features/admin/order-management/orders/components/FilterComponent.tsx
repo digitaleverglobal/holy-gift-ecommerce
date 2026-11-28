@@ -22,6 +22,8 @@ import {
   allRewardTypes,
 } from "../utils/constant";
 import { useOrderStatuses } from "@/hooks/useOrderStatuses";
+import { useCan } from "@/hook/useCan";
+import { canViewOrderStatus } from "@/features/admin/permission/lib/orderStatusVisibility";
 import { FacebookTrackingFilter } from "./FacebookTrackingFilter";
 import { thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
 import { DistrictSelect } from "@/components/ui/district-select";
@@ -183,6 +185,8 @@ const FilterComponent = ({
 
   // Registry-driven status dropdown (built-ins + custom statuses)
   const { statuses: registryStatuses } = useOrderStatuses();
+  // Statuses this role may not see (ORDER_VIEW_STATUS_*) are not offered
+  const can = useCan();
 
   console.log("data in filter component:", data);
 
@@ -458,7 +462,9 @@ const FilterComponent = ({
                   <ReusableSelect
                     options={[
                       { label: "All", value: "all" },
-                      ...registryStatuses.map((s) => ({
+                      ...registryStatuses
+                        .filter((s) => canViewOrderStatus(s.slug, can))
+                        .map((s) => ({
                         label: s.label,
                         value: s.slug,
                       })),

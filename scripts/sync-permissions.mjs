@@ -192,9 +192,16 @@ async function sync() {
         );
         for (const r of targets) (r.permissions ||= []).push(id);
       }
+      // Remember who got it, so a grant can be reviewed or reversed later
+      // (scripts/permission-holders.mjs shows them)
       await permissionsCol.updateOne(
         { _id: id },
-        { $set: { auto_granted_at: new Date() } },
+        {
+          $set: {
+            auto_granted_at: new Date(),
+            auto_granted_role_ids: targets.map((r) => r._id),
+          },
+        },
       );
     }
   }

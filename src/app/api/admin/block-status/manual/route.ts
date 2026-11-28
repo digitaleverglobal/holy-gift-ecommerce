@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionGate } from "@/lib/permissions/server";
 import { NextRequest } from "next/server";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { StatusCodes } from "http-status-codes";
@@ -38,6 +40,9 @@ const manualBlockSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const denied = await permissionGate([PERMISSIONS.ORDER.BLOCK_CUSTOMER_VIEW]);
+  if (denied) return denied;
+
   try {
     const session = await getServerAuthSession();
     if (!session || !session.user) {

@@ -13,17 +13,23 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { hasPermission } from "@/lib/permissions/server";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { resolveOrderAccessScope } from "../server/orderFilterPipeline";
+import { applyStatusVisibility } from "@/features/admin/permission/lib/orderStatusVisibility";
 
 /**
  * Applies the same access scope as the orders table to the summary modals
  * (Order Sources, Employee Orders, District Orders, Courier Statuses,
  * Previous Status). Admins without ORDER_EVERYONE_ALL only ever see counts
  * for orders assigned to them — any `employee` param from the client is
- * overridden so it can't be used to widen the scope.
+ * overridden so it can't be used to widen the scope. Orders in statuses the
+ * admin may not see (ORDER_VIEW_STATUS_*) are left out via
+ * `limitToVisibleStatuses`.
  */
 async function scopeParamsToCurrentUser(
   params: Record<string, string | undefined>,
-): Promise<Record<string, string | undefined>> {
+): Promise<{
+  params: Record<string, string | undefined>;
+  limitToVisibleStatuses: (match: Record<string, any>) => void;
+}> {
   const session = await getServerAuthSession();
   if (!session?.user?._id) {
     throw new Error("Unauthorized");
@@ -38,10 +44,20 @@ async function scopeParamsToCurrentUser(
     role: session.user.role,
   });
 
-  if (scope.restrictToAssignee) {
-    return { ...params, employee: String(scope.restrictToAssignee) };
-  }
-  return params;
+  const limitToVisibleStatuses = (match: Record<string, any>) => {
+    if (!scope.statusVisibility) return;
+    match.order_status = applyStatusVisibility(
+      match.order_status,
+      scope.statusVisibility,
+    );
+  };
+
+  return {
+    params: scope.restrictToAssignee
+      ? { ...params, employee: String(scope.restrictToAssignee) }
+      : params,
+    limitToVisibleStatuses,
+  };
 }
 
 export const getOrderSourcesCount = async (
@@ -57,7 +73,8 @@ export const getOrderSourcesCount = async (
   } else if (queryString && typeof queryString === "object") {
     params = { ...(queryString as Record<string, any>) };
   }
-  params = await scopeParamsToCurrentUser(params);
+  const scoped = await scopeParamsToCurrentUser(params);
+  params = scoped.params;
 
   // Get all active order sources
   const orderSources = await OrderSourceModel.find({
@@ -344,6 +361,8 @@ export const getOrderSourcesCount = async (
     };
   }
 
+  scoped.limitToVisibleStatuses(match);
+
   // Aggregation to count orders per source respecting filters
   const pipeline: any[] = [];
 
@@ -606,7 +625,8 @@ export const getEmployeeOrderCount = async (
   } else if (queryString && typeof queryString === "object") {
     params = { ...(queryString as Record<string, any>) };
   }
-  params = await scopeParamsToCurrentUser(params);
+  const scoped = await scopeParamsToCurrentUser(params);
+  params = scoped.params;
 
   // Build match conditions from query params
   const match: Record<string, any> = {
@@ -864,6 +884,8 @@ export const getEmployeeOrderCount = async (
     }
   }
 
+  scoped.limitToVisibleStatuses(match);
+
   try {
     // Option 1: Using Aggregation Pipeline (Recommended)
     const employeeOrderCounts = await OrderModel.aggregate([
@@ -931,7 +953,8 @@ export const getOrdersByLocation = async (
   } else if (queryString && typeof queryString === "object") {
     params = { ...(queryString as Record<string, any>) };
   }
-  params = await scopeParamsToCurrentUser(params);
+  const scoped = await scopeParamsToCurrentUser(params);
+  params = scoped.params;
 
   // Build match conditions from query params
   const match: Record<string, any> = {
@@ -1190,6 +1213,8 @@ export const getOrdersByLocation = async (
     }
   }
 
+  scoped.limitToVisibleStatuses(match);
+
   try {
     const districtOrderCounts = await OrderModel.aggregate([
       {
@@ -1237,7 +1262,8 @@ export const getOrderStatusCount = async (
   } else if (queryString && typeof queryString === "object") {
     params = { ...(queryString as Record<string, any>) };
   }
-  params = await scopeParamsToCurrentUser(params);
+  const scoped = await scopeParamsToCurrentUser(params);
+  params = scoped.params;
 
   // Build match conditions from query params
   const match: Record<string, any> = {
@@ -1496,6 +1522,8 @@ export const getOrderStatusCount = async (
     }
   }
 
+  scoped.limitToVisibleStatuses(match);
+
   try {
     const orderStatusCounts = await OrderModel.aggregate([
       {
@@ -1565,7 +1593,8 @@ export const getOrderPreviousStatusCount = async (
     } else if (queryString && typeof queryString === "object") {
       params = { ...(queryString as Record<string, any>) };
     }
-    params = await scopeParamsToCurrentUser(params);
+    const scoped = await scopeParamsToCurrentUser(params);
+    params = scoped.params;
 
     // Define the order statuses in lifecycle order
     const statusOrder = [
@@ -1865,6 +1894,8 @@ export const getOrderPreviousStatusCount = async (
         match.order_source = { $in: mapped };
       }
     }
+
+    scoped.limitToVisibleStatuses(match);
 
     const orderStatusCounts = await OrderModel.aggregate([
       {

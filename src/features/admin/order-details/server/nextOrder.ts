@@ -4,6 +4,13 @@ import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import { getServerAuthSession } from "@/lib/authOptions";
 import mongoose from "mongoose";
+import { resolveOrderAccessScope } from "@/features/admin/order-management/orders/server/orderFilterPipeline";
+
+/** Orders in statuses this admin may not see (ORDER_VIEW_STATUS_*) are skipped. */
+async function visibleStatusCondition(currentUser: any) {
+  const { statusVisibility } = await resolveOrderAccessScope(currentUser);
+  return statusVisibility ? { order_status: statusVisibility } : {};
+}
 
 /**
  * Fetch the next order ID based on user role
@@ -33,8 +40,11 @@ export const fetchNextOrderId = async (currentOrderId: string) => {
       throw new Error("Current order not found");
     }
 
+    const statusCondition = await visibleStatusCondition(currentUser);
+
     // Build query - super admins can navigate all orders, regular users only their assigned orders
     const query: any = {
+      ...statusCondition,
       createdAt: { $lt: currentOrder.createdAt }, // Find orders created BEFORE current order (older orders)
     };
 
@@ -51,7 +61,7 @@ export const fetchNextOrderId = async (currentOrderId: string) => {
 
     if (!nextOrder) {
       // Check if there are any orders at all
-      const firstOrderQuery: any = {};
+      const firstOrderQuery: any = { ...statusCondition };
 
       // If not super admin, restrict to assigned orders
       if (!isSuperAdmin) {
@@ -135,8 +145,11 @@ export const fetchPreviousOrderId = async (currentOrderId: string) => {
       throw new Error("Current order not found");
     }
 
+    const statusCondition = await visibleStatusCondition(currentUser);
+
     // Build query - super admins can navigate all orders, regular users only their assigned orders
     const query: any = {
+      ...statusCondition,
       createdAt: { $gt: currentOrder.createdAt }, // Find orders created AFTER current order (newer orders)
     };
 
@@ -153,7 +166,7 @@ export const fetchPreviousOrderId = async (currentOrderId: string) => {
 
     if (!previousOrder) {
       // Check if there are any orders at all
-      const lastOrderQuery: any = {};
+      const lastOrderQuery: any = { ...statusCondition };
 
       // If not super admin, restrict to assigned orders
       if (!isSuperAdmin) {

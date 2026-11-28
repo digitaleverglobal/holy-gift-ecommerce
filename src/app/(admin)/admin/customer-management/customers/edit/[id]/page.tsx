@@ -49,7 +49,7 @@ export default async function EditCustomerPage({ params }: PageProps) {
     return (
       <>
         <Breadcrumbs items={breadcrumbsItems} />
-        <StrictUserPermissionsWrapper permission={PERMISSIONS.CUSTOMER.VIEW}>
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.CUSTOMER.EDIT}>
           <div className="space-y-6">
             <div>
               <h1 className="text-2xl font-semibold text-gray-900">

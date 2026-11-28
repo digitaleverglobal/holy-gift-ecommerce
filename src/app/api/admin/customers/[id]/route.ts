@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionGate } from "@/lib/permissions/server";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
@@ -77,6 +79,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const denied = await permissionGate([PERMISSIONS.CUSTOMER.EDIT]);
+  if (denied) return denied;
+
   try {
     const session = await getServerAuthSession();
     if (!session?.user) {
@@ -176,6 +181,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const denied = await permissionGate([PERMISSIONS.CUSTOMER.DELETE]);
+  if (denied) return denied;
+
   try {
     const session = await getServerAuthSession();
     if (!session?.user) {
