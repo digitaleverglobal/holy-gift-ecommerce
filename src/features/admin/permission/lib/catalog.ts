@@ -14,6 +14,10 @@
  *                [codes]    roles holding any of these codes get it
  *              After that first sync, admins own the assignment.
  *
+ *              Only for codes that are NEW to the role editor. A code that
+ *              was already listed (even if nothing checked it) keeps the
+ *              ticks admins gave it — never add grantFrom to those.
+ *
  * Every code in PERMISSIONS (constants.ts) must have an entry here —
  * `catalog.check.ts` fails type-checking otherwise, and the sync script
  * refuses to run.
@@ -35,6 +39,7 @@ const G = {
   PRODUCT: "Product",
   PRODUCT_SETUP: "Product › Catalog Setup",
   ORDER_LIST: "Order › List & Visibility",
+  ORDER_VIEW_STATUS: "Order › See Orders In Status",
   ORDER_BULK: "Order › List › Bulk Actions",
   ORDER_STATUS: "Order › Change Status To",
   ORDER_CREATE: "Order › Create",
@@ -108,7 +113,111 @@ export const PERMISSION_CATALOG = {
   ORDER_HOLD_FOLLOWUPS: {
     group: G.ORDER_LIST,
     label: "See the Hold Follow Up tab",
-    grantFrom: "*",
+  },
+
+  // ── Order › See Orders In Status ─────────────────────────────────────────
+  // New: every order was visible whatever its status, so roles that could
+  // open the order list get them all on first sync. Untick to hide a status
+  // — also from employees the orders are assigned to.
+  ORDER_VIEW_STATUS_PENDING: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Pending",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_NOT_RESPONDING: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Not Responding",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_CONFIRMED: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Confirmed",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_PROCESSING: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Processing",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_IN_COURIER: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "In Courier",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_DELIVERED: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Delivered",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_COMPLETED: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Completed",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_CANCELLED: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Cancelled",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_RETURNED: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Returned",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_PARTIALLY_RETURNED: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Partially Returned",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_PENDING_RETURN: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Pending Return",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_HOLD: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Hold (incl. Hold Follow Up tab)",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_DAMAGED: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Damaged",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_HAND_DELIVERY: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Hand Delivery",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_HAND_DELIVERY_COMPLETED: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Hand Delivery Completed",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_OTHER: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Other",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_IN_COMPLETE: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Incomplete",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_FAILED: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Failed",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_COD_CHANGED: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "COD Changed",
+    grantFrom: ["ORDER_ALL"],
+  },
+  ORDER_VIEW_STATUS_CUSTOM: {
+    group: G.ORDER_VIEW_STATUS,
+    label: "Custom statuses (created in Settings › Order Statuses)",
+    grantFrom: ["ORDER_ALL"],
   },
 
   // ── Order › List › Bulk Actions ──────────────────────────────────────────
@@ -207,7 +316,6 @@ export const PERMISSION_CATALOG = {
   ORDER_DELETE_PRODUCT: {
     group: G.ORDER_DETAILS_PRODUCTS,
     label: "Remove product",
-    grantFrom: "*",
   },
   ORDER_PRODUCT_RETURN: {
     group: G.ORDER_DETAILS_PRODUCTS,
@@ -239,7 +347,6 @@ export const PERMISSION_CATALOG = {
   ORDER_COPY_INFORMATION: {
     group: G.ORDER_DETAILS_CUSTOMER,
     label: "Copy phone / address / invoice",
-    grantFrom: "*",
   },
 
   // ── Order › Details › Notes ──────────────────────────────────────────────
@@ -266,14 +373,12 @@ export const PERMISSION_CATALOG = {
   ORDER_DELETE_NOTE: {
     group: G.ORDER_DETAILS_NOTES,
     label: "Delete notes & feedback",
-    grantFrom: "*",
   },
 
   // ── Order › Details › Payments ───────────────────────────────────────────
   ORDER_PAYMENTS: {
     group: G.ORDER_DETAILS_PAYMENTS,
     label: "See payment history",
-    grantFrom: ["ADD_PAYMENT"],
   },
   ADD_PAYMENT: { group: G.ORDER_DETAILS_PAYMENTS, label: "Add payment" },
   ORDER_PAYMENT_EDIT: {
@@ -383,15 +488,43 @@ export const PERMISSION_CATALOG = {
   INCOMPLETE_ORDER_EXPORT: { group: G.INCOMPLETE_ORDER, label: "Export" },
 
   // ── Customer ─────────────────────────────────────────────────────────────
-  CUSTOMER_VIEW: { group: G.CUSTOMER, label: "View & edit customers" },
+  CUSTOMER_VIEW: { group: G.CUSTOMER, label: "Open customer list" },
+  // New codes split out of CUSTOMER_VIEW, which used to allow all of this
+  CUSTOMER_CREATE: {
+    group: G.CUSTOMER,
+    label: "Add customer",
+    grantFrom: ["CUSTOMER_VIEW"],
+  },
+  CUSTOMER_EDIT: {
+    group: G.CUSTOMER,
+    label: "Edit customer (incl. notes)",
+    grantFrom: ["CUSTOMER_VIEW"],
+  },
+  CUSTOMER_EXPORT: {
+    group: G.CUSTOMER,
+    label: "Export customers",
+    grantFrom: ["CUSTOMER_VIEW"],
+  },
+  CUSTOMER_CONTACT: {
+    group: G.CUSTOMER,
+    label: "Call / WhatsApp / copy phone",
+    grantFrom: ["CUSTOMER_VIEW"],
+  },
+  // Already in the role editor before it was enforced: current ticks apply
   CUSTOMER_DELETE: { group: G.CUSTOMER, label: "Delete customer" },
   CUSTOMER_FOLLOWUPS: { group: G.CUSTOMER, label: "Customer follow-ups" },
   CUSTOMER_EVERYONE_FOLLOWUPS: {
     group: G.CUSTOMER,
     label: "See everyone's customer follow-ups",
   },
-  BLOCK_CUSTOMER_VIEW: { group: G.CUSTOMER, label: "Blocked customers" },
-  WHITE_LIST_CUSTOMER_VIEW: { group: G.CUSTOMER, label: "Whitelisted customers" },
+  BLOCK_CUSTOMER_VIEW: {
+    group: G.CUSTOMER,
+    label: "Blocked customers — view, block & unblock",
+  },
+  WHITE_LIST_CUSTOMER_VIEW: {
+    group: G.CUSTOMER,
+    label: "Whitelisted customers — view & manage",
+  },
   FOLLOW_UPS: { group: G.FOLLOW_UPS, label: "Open follow-ups" },
 
   // ── Notifications ────────────────────────────────────────────────────────

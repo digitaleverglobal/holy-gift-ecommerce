@@ -4,6 +4,7 @@ import { connectToDatabase } from "@/database/db";
 import type { IFollowUpFilters } from "../types";
 import { startOfDay, endOfDay, format } from "date-fns";
 import mongoose from "mongoose";
+import { assigneeCondition, followUpAccess } from "./followupAccess";
 
 // Import models from centralized models file to ensure they're registered
 import { CustomerModel, FollowUpModel } from "@/database/models";
@@ -35,6 +36,10 @@ export async function exportFollowups(
       tag,
       search,
     } = filters;
+
+    // Same access rule as the list (this used to have no check at all)
+    const access = await followUpAccess();
+    if (!access.allowed) return { success: false, error: access.error };
 
     await connectToDatabase();
 
@@ -122,10 +127,10 @@ export async function exportFollowups(
       query.status = status;
     }
 
-    // Employee filter (assigned_to)
-    if (employee && employee !== "all") {
-      query.assigned_to = employee;
-    }
+    // Own follow-ups only, unless allowed to see everyone's; the employee
+    // filter can narrow but never widen that
+    const assignee = assigneeCondition(access, employee);
+    if (assignee) query.assigned_to = assignee;
 
     // Tag filter
     if (tag && tag !== "all") {

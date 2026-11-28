@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { permissionGate } from "@/lib/permissions/server";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/database/db";
@@ -47,6 +49,9 @@ interface ImportResult {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await permissionGate([PERMISSIONS.SETTINGS.IMPORT, PERMISSIONS.SETTINGS.GENERAL]);
+  if (denied) return denied;
+
   try {
     // Authenticate user
     const session = await getServerAuthSession();

@@ -27,7 +27,7 @@ export default async function AddCustomerPage() {
 
     return (
       <>
-        <StrictUserPermissionsWrapper permission={PERMISSIONS.CUSTOMER.VIEW}>
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.CUSTOMER.CREATE}>
           <Breadcrumbs items={breadcrumbsItems} />
           <div className="space-y-6">
             <div>

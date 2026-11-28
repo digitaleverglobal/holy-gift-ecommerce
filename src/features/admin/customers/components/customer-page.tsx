@@ -65,9 +65,11 @@ export default function CustomerPage({
               Manage and analyze your customer base
             </p>
           </div>
-          <StrictUserPermissionsWrapper permission={PERMISSIONS.CUSTOMER.VIEW}>
-            <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
+            <StrictUserPermissionsWrapper permission={PERMISSIONS.CUSTOMER.EXPORT}>
               <CustomerExportButton total={loadError ? 0 : pagination.total} />
+            </StrictUserPermissionsWrapper>
+            <StrictUserPermissionsWrapper permission={PERMISSIONS.CUSTOMER.CREATE}>
               <Button
                 onClick={() =>
                   router.push("/admin/customer-management/customers/add")
@@ -76,8 +78,8 @@ export default function CustomerPage({
                 <Plus className="h-4 w-4 " />
                 Add Customer
               </Button>
-            </div>
-          </StrictUserPermissionsWrapper>
+            </StrictUserPermissionsWrapper>
+          </div>
         </div>
 
         {/* Filters */}

@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
   try {
     const session = await getServerAuthSession();
     if (!session?.user) throw new AuthorizationError("Unauthorized");
-    if (!(await hasPermission(PERMISSIONS.CUSTOMER.VIEW)))
+    if (!(await hasPermission(PERMISSIONS.CUSTOMER.EXPORT)))
       throw new AuthorizationError();
 
     const params = Object.fromEntries(request.nextUrl.searchParams);

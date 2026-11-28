@@ -2,6 +2,10 @@ import mongoose from "mongoose";
 import { AdminModel, CustomerModel } from "@/database/models";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import {
+  applyStatusVisibility,
+  orderStatusVisibilityCondition,
+} from "@/features/admin/permission/lib/orderStatusVisibility";
+import {
   ORDER_SOURCE_CHANNEL_PREFIX,
   orderManagementQueryKeysName,
 } from "@/features/admin/order-management/orders/utils/constant";
@@ -30,6 +34,11 @@ export interface OrderFilterScope {
    * they only ever see their own orders.
    */
   restrictToAssignee?: string | null;
+  /**
+   * `order_status` condition from the ORDER_VIEW_STATUS_* permissions — the
+   * statuses this admin may see, assigned to them or not. Null = all.
+   */
+  statusVisibility?: ReturnType<typeof orderStatusVisibilityCondition>;
   /** The employee filter is honoured for superadmins/masteradmins only. */
   allowEmployeeFilter?: boolean;
   /**
@@ -173,14 +182,16 @@ export async function resolveOrderAccessScope(currentUser: {
     .lean()
     .exec();
 
-  const hasEveryoneAll = (admin as any)?.admin_role?.permissions?.some(
-    (permission: any) =>
-      permission.permission_code === PERMISSIONS.ORDER.EVERYONE_ALL,
-  );
+  const codes: string[] = ((admin as any)?.admin_role?.permissions ?? [])
+    .map((permission: any) => permission?.permission_code)
+    .filter(Boolean);
 
   return {
     allowEmployeeFilter: false,
-    restrictToAssignee: hasEveryoneAll ? null : currentUser._id,
+    restrictToAssignee: codes.includes(PERMISSIONS.ORDER.EVERYONE_ALL)
+      ? null
+      : currentUser._id,
+    statusVisibility: orderStatusVisibilityCondition(codes),
   };
 }
 
@@ -473,6 +484,14 @@ export function buildOrderMatchStage(
     );
   }
 
+  // Status visibility narrows the tab / status filter, never widens it
+  if (scope.statusVisibility) {
+    matchStage.order_status = applyStatusVisibility(
+      matchStage.order_status,
+      scope.statusVisibility,
+    );
+  }
+
   return matchStage;
 }
 
@@ -718,8 +737,11 @@ export function statusCountIndexHint(
 ): Record<string, 1 | -1> | null {
   if (stages.length > 1) return null; // lookups or extra matches
   const match: Record<string, any> = stages[0]?.$match ?? {};
+  // order_status (status visibility) is a key of both indexes, so the scan
+  // stays covered
   for (const key of Object.keys(match)) {
-    if (key !== "createdAt" && key !== "assigned_to") return null;
+    if (key !== "createdAt" && key !== "assigned_to" && key !== "order_status")
+      return null;
   }
   return "assigned_to" in match
     ? { ...ASSIGNEE_STATUS_COUNT_INDEX }

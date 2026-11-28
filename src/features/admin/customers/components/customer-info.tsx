@@ -1,6 +1,8 @@
 "use client";
 
 import { Phone, MessageCircle, Copy, Calendar } from "lucide-react";
+import { useCan } from "@/hook/useCan";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -13,6 +15,7 @@ interface CustomerInfoProps {
 }
 
 export function CustomerInfo({ customer }: CustomerInfoProps) {
+  const canContact = useCan()(PERMISSIONS.CUSTOMER.CONTACT);
   const handleCopyPhone = (phone: string) => {
     navigator.clipboard.writeText(phone);
     toast.info("Phone Number Copied");
@@ -36,32 +39,34 @@ export function CustomerInfo({ customer }: CustomerInfoProps) {
           <span className="text-sm text-gray-600">
             {customer.customer_info.phone}
           </span>
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-6 w-6 p-0 hover:bg-blue-50"
-              onClick={() => handleCall(customer.customer_info.phone)}
-            >
-              <Phone className="h-3 w-3 text-blue-600" />
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-6 w-6 p-0 hover:bg-green-50"
-              onClick={() => handleWhatsApp(customer.customer_info.phone)}
-            >
-              <MessageCircle className="h-3 w-3 text-green-600" />
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-6 w-6 p-0 hover:bg-gray-50"
-              onClick={() => handleCopyPhone(customer.customer_info.phone)}
-            >
-              <Copy className="h-3 w-3 text-gray-600" />
-            </Button>
-          </div>
+          {canContact && (
+            <div className="flex gap-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-6 w-6 p-0 hover:bg-blue-50"
+                onClick={() => handleCall(customer.customer_info.phone)}
+              >
+                <Phone className="h-3 w-3 text-blue-600" />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-6 w-6 p-0 hover:bg-green-50"
+                onClick={() => handleWhatsApp(customer.customer_info.phone)}
+              >
+                <MessageCircle className="h-3 w-3 text-green-600" />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-6 w-6 p-0 hover:bg-gray-50"
+                onClick={() => handleCopyPhone(customer.customer_info.phone)}
+              >
+                <Copy className="h-3 w-3 text-gray-600" />
+              </Button>
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-1 mt-1 text-xs text-gray-500">
           <Calendar className="h-3 w-3" />

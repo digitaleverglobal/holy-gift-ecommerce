@@ -282,12 +282,12 @@
   {
     "feature_name": "Customer",
     "permission_code": "BLOCK_CUSTOMER_VIEW",
-    "permission": "Blocked customers"
+    "permission": "Blocked customers — view, block & unblock"
   },
   {
     "feature_name": "Customer",
     "permission_code": "WHITE_LIST_CUSTOMER_VIEW",
-    "permission": "Whitelisted customers"
+    "permission": "Whitelisted customers — view & manage"
   },
   {
     "feature_name": "Order › List › Bulk Actions",
@@ -390,6 +390,106 @@
     "permission": "Send IVR call to selected customers"
   },
   {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_PENDING",
+    "permission": "Pending"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_NOT_RESPONDING",
+    "permission": "Not Responding"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_CONFIRMED",
+    "permission": "Confirmed"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_PROCESSING",
+    "permission": "Processing"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_IN_COURIER",
+    "permission": "In Courier"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_DELIVERED",
+    "permission": "Delivered"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_COMPLETED",
+    "permission": "Completed"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_CANCELLED",
+    "permission": "Cancelled"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_RETURNED",
+    "permission": "Returned"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_PARTIALLY_RETURNED",
+    "permission": "Partially Returned"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_PENDING_RETURN",
+    "permission": "Pending Return"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_HOLD",
+    "permission": "Hold (incl. Hold Follow Up tab)"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_DAMAGED",
+    "permission": "Damaged"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_HAND_DELIVERY",
+    "permission": "Hand Delivery"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_HAND_DELIVERY_COMPLETED",
+    "permission": "Hand Delivery Completed"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_OTHER",
+    "permission": "Other"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_IN_COMPLETE",
+    "permission": "Incomplete"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_FAILED",
+    "permission": "Failed"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_COD_CHANGED",
+    "permission": "COD Changed"
+  },
+  {
+    "feature_name": "Order › See Orders In Status",
+    "permission_code": "ORDER_VIEW_STATUS_CUSTOM",
+    "permission": "Custom statuses (created in Settings › Order Statuses)"
+  },
+  {
     "feature_name": "Incomplete Order",
     "permission_code": "INCOMPLETE_ORDER_VIEW",
     "permission": "Open incomplete orders"
@@ -482,7 +582,7 @@
   {
     "feature_name": "Customer",
     "permission_code": "CUSTOMER_VIEW",
-    "permission": "View & edit customers"
+    "permission": "Open customer list"
   },
   {
     "feature_name": "Customer",
@@ -498,6 +598,26 @@
     "feature_name": "Customer",
     "permission_code": "CUSTOMER_EVERYONE_FOLLOWUPS",
     "permission": "See everyone's customer follow-ups"
+  },
+  {
+    "feature_name": "Customer",
+    "permission_code": "CUSTOMER_CREATE",
+    "permission": "Add customer"
+  },
+  {
+    "feature_name": "Customer",
+    "permission_code": "CUSTOMER_EDIT",
+    "permission": "Edit customer (incl. notes)"
+  },
+  {
+    "feature_name": "Customer",
+    "permission_code": "CUSTOMER_EXPORT",
+    "permission": "Export customers"
+  },
+  {
+    "feature_name": "Customer",
+    "permission_code": "CUSTOMER_CONTACT",
+    "permission": "Call / WhatsApp / copy phone"
   },
   {
     "feature_name": "Notifications",

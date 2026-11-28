@@ -4,7 +4,7 @@ import { connectToDatabase } from "@/database/db";
 import type { IFollowUpFilters } from "../types";
 import { startOfDay, endOfDay } from "date-fns";
 import mongoose from "mongoose";
-import { getServerAuthSession } from "@/lib/authOptions";
+import { assigneeCondition, followUpAccess } from "./followupAccess";
 
 // Import models from centralized models file to ensure they're registered
 import { CustomerModel, FollowUpModel } from "@/database/models";
@@ -78,12 +78,8 @@ export async function getAllFollowup(
 
     await connectToDatabase();
 
-    // Get current session to check user role
-    const session = await getServerAuthSession();
-
-    if (!session || !session.user) {
-      throw new Error("Unauthorized: Please log in to continue");
-    }
+    const access = await followUpAccess();
+    if (!access.allowed) throw new Error(access.error);
 
     // No deployment cron is required. Every authenticated visit repairs missing
     // birthday reminders and pre-creates the next occurrence.
@@ -91,17 +87,8 @@ export async function getAllFollowup(
     // A bounded batch and short in-process cache keep page latency predictable.
     await reconcileFollowUpsIfNeeded();
 
-    const currentUser = session.user as any;
-    const isSuperAdmin =
-      currentUser.role === "superadmin" || currentUser.role === "masteradmin";
-
     // Build query object
     const query: any = {};
-
-    // If not superadmin, restrict to assigned followups only
-    if (!isSuperAdmin) {
-      query.assigned_to = new mongoose.Types.ObjectId(currentUser._id);
-    }
 
     // Default filter: Today's date on schedule_date
     if (!followup_date_from && !followup_date_to) {
@@ -183,10 +170,10 @@ export async function getAllFollowup(
       query.status = status;
     }
 
-    // Employee filter (assigned_to)
-    if (employee && employee !== "all") {
-      query.assigned_to = new mongoose.Types.ObjectId(employee);
-    }
+    // Own follow-ups only, unless allowed to see everyone's; the employee
+    // filter can narrow but never widen that
+    const assignee = assigneeCondition(access, employee);
+    if (assignee) query.assigned_to = assignee;
 
     // Tag filter
     if (tag && tag !== "all") {

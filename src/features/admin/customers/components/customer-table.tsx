@@ -1,4 +1,6 @@
 "use client";
+import { useCan } from "@/hook/useCan";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 import { useState } from "react";
 import {
@@ -94,6 +96,10 @@ export function CustomerTable({
   customerTags,
 }: CustomerTableProps) {
   const router = useRouter();
+  const can = useCan();
+  const canContact = can(PERMISSIONS.CUSTOMER.CONTACT);
+  const canEdit = can(PERMISSIONS.CUSTOMER.EDIT);
+  const canDelete = can(PERMISSIONS.CUSTOMER.DELETE);
 
   // State for interactive features
   const [editingNotes, setEditingNotes] = useState<string | null>(null);
@@ -315,41 +321,43 @@ export function CustomerTable({
                           <span className="text-sm text-blue-600 font-medium">
                             {customer.customer_info.phone}
                           </span>
-                          <div className="flex gap-1">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-6 w-6 p-0 hover:bg-blue-50"
-                              onClick={() =>
-                                handleCall(customer.customer_info.phone)
-                              }
-                              title="Call"
-                            >
-                              <Phone className="h-3 w-3 text-blue-600" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-6 w-6 p-0 hover:bg-green-50"
-                              onClick={() =>
-                                handleWhatsApp(customer.customer_info.phone)
-                              }
-                              title="WhatsApp"
-                            >
-                              <MessageCircle className="h-3 w-3 text-green-600" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-6 w-6 p-0 hover:bg-gray-50"
-                              onClick={() =>
-                                handleCopyPhone(customer.customer_info.phone)
-                              }
-                              title="Copy Phone"
-                            >
-                              <Copy className="h-3 w-3 text-gray-600" />
-                            </Button>
-                          </div>
+                          {canContact && (
+                            <div className="flex gap-1">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 w-6 p-0 hover:bg-blue-50"
+                                onClick={() =>
+                                  handleCall(customer.customer_info.phone)
+                                }
+                                title="Call"
+                              >
+                                <Phone className="h-3 w-3 text-blue-600" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 w-6 p-0 hover:bg-green-50"
+                                onClick={() =>
+                                  handleWhatsApp(customer.customer_info.phone)
+                                }
+                                title="WhatsApp"
+                              >
+                                <MessageCircle className="h-3 w-3 text-green-600" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 w-6 p-0 hover:bg-gray-50"
+                                onClick={() =>
+                                  handleCopyPhone(customer.customer_info.phone)
+                                }
+                                title="Copy Phone"
+                              >
+                                <Copy className="h-3 w-3 text-gray-600" />
+                              </Button>
+                            </div>
+                          )}
                         </div>
                         {customer.customer_info.email && (
                           <div className="flex items-center gap-2">
@@ -654,6 +662,7 @@ export function CustomerTable({
                         <div
                           className="cursor-pointer hover:bg-gray-50 p-1 rounded min-h-8 flex items-center"
                           onClick={() =>
+                            canEdit &&
                             handleNotesEdit(
                               customer.customer_id,
                               customer.notes || "",
@@ -666,7 +675,7 @@ export function CustomerTable({
                             </span>
                           ) : (
                             <span className="text-xs text-gray-400 italic">
-                              Click to add notes
+                              {canEdit ? "Click to add notes" : "No notes"}
                             </span>
                           )}
                         </div>
@@ -683,12 +692,14 @@ export function CustomerTable({
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => handleEdit(customer.customer_id)}
-                        >
-                          <Edit className="mr-2 h-4 w-4" />
-                          Edit Customer
-                        </DropdownMenuItem>
+                        {canEdit && (
+                          <DropdownMenuItem
+                            onClick={() => handleEdit(customer.customer_id)}
+                          >
+                            <Edit className="mr-2 h-4 w-4" />
+                            Edit Customer
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem
                           onClick={() =>
                             handleViewOrders(customer.customer_info.phone)
@@ -697,13 +708,15 @@ export function CustomerTable({
                           <Eye className="mr-2 h-4 w-4" />
                           View Orders
                         </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleDelete(customer.customer_id)}
-                          className="text-red-600 hover:text-red-700"
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete Customer
-                        </DropdownMenuItem>
+                        {canDelete && (
+                          <DropdownMenuItem
+                            onClick={() => handleDelete(customer.customer_id)}
+                            className="text-red-600 hover:text-red-700"
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete Customer
+                          </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
