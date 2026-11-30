@@ -45,3 +45,6 @@ next-env.d.ts
 .claude
 CLAUDE.md
 /docs/
+*.md
+!README.md
+!PROJECT_DOCUMENTATION.md
