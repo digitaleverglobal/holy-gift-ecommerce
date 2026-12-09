@@ -1,4 +1,5 @@
 "use client";
+import { steadfastStatusLabel } from "@/lib/delivery/steadfastStatus";
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -1706,8 +1707,9 @@ Due: ${row.original.due_amount}
                               ? "bg-red-100 text-red-800"
                               : "bg-blue-100 text-blue-800"
                       }`}
+                      title={`Steadfast status: ${(row.original as any).steadfast_status}`}
                     >
-                      {(row.original as any).steadfast_status}
+                      {steadfastStatusLabel((row.original as any).steadfast_status)}
                     </span>
                   </div>
                 )}

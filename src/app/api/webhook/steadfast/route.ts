@@ -38,6 +38,24 @@ type SteadfastWebhookPayload =
   | SteadfastDeliveryStatusPayload
   | SteadfastTrackingUpdatePayload;
 
+// Steadfast also sends events that carry no delivery status: consignment_update
+// (a note or field changed on the parcel) and cancel_request (a cancel request
+// raised on the parcel). They are recorded for staff and never move the order.
+function describeOtherSteadfastEvent(payload: any): string {
+  if (payload.notification_type === "cancel_request") {
+    const reason = payload.reason_id ?? "-";
+    const note = payload.note ? `, note: ${payload.note}` : "";
+    return `Steadfast cancel request #${payload.cancel_request_id ?? "?"} (reason ${reason}${note})`;
+  }
+  if (payload.notification_type === "consignment_update") {
+    const note = payload.values?.note;
+    if (note) return `Steadfast consignment update: ${note}`;
+    const changed = Array.isArray(payload.changed) ? payload.changed.join(", ") : "";
+    return `Steadfast consignment update${changed ? `: ${changed}` : ""}`;
+  }
+  return `Steadfast event: ${payload.notification_type ?? "unknown"}`;
+}
+
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
   console.log("🚀 [Steadfast Webhook] Starting webhook processing...");
@@ -207,29 +225,64 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // ---- EVENT ORDER GUARD ----
+    // Steadfast can deliver events out of order (e.g. "pending" after
+    // "delivered"). An event older than the newest one already applied must
+    // not change the courier or order status, as the Pathao webhook does.
+    const eventAt = new Date(payload.updated_at);
+    const hasEventTime = !Number.isNaN(eventAt.getTime());
+    const isStaleDelivery =
+      payload.notification_type === "delivery_status" &&
+      hasEventTime &&
+      !!order.steadfast_last_event_at &&
+      eventAt < new Date(order.steadfast_last_event_at);
+    if (isStaleDelivery) {
+      console.warn("[Steadfast Webhook] Older event than the last applied; status kept:", {
+        consignment_id: payload.consignment_id,
+        event_at: eventAt,
+        last_applied_at: order.steadfast_last_event_at,
+        ignored_status: (payload as SteadfastDeliveryStatusPayload).status,
+      });
+      const keepLink = updateData.steadfast_tracking_link;
+      updateData = {
+        updated_at: new Date(),
+        ...(keepLink ? { steadfast_tracking_link: keepLink } : {}),
+      };
+      completed = false;
+    } else if (payload.notification_type === "delivery_status" && hasEventTime) {
+      updateData.steadfast_last_event_at = eventAt;
+    }
+
     // ---- TRACKING HISTORY ----
     console.log("📜 [Steadfast Webhook] Creating tracking history record");
 
-    const trackingHistory = await TrackingHistoryModel.create({
-      order_id: order._id,
-      consignment_id: payload.consignment_id,
-      notification_type: payload.notification_type,
-      status:
-        payload.notification_type === "delivery_status"
+    // A failed history write must not block the order update below: Steadfast
+    // retries on 500, and the same failure repeats until the order is stuck.
+    const isDeliveryStatus = payload.notification_type === "delivery_status";
+    try {
+      const trackingHistory = await TrackingHistoryModel.create({
+        order_id: order._id,
+        consignment_id: payload.consignment_id,
+        notification_type: isDeliveryStatus ? "delivery_status" : "tracking_update",
+        status: isDeliveryStatus
           ? (payload as SteadfastDeliveryStatusPayload).status
           : undefined,
-      tracking_message:
-        payload.notification_type === "delivery_status"
-          ? (payload as SteadfastDeliveryStatusPayload).tracking_message
-          : (payload as SteadfastTrackingUpdatePayload).tracking_message,
-      updated_at: new Date(payload.updated_at),
-      raw_payload: payload,
-    });
-
-    console.log(
-      "✅ [Steadfast Webhook] Tracking history created:",
-      trackingHistory._id
-    );
+        tracking_message:
+          (payload as { tracking_message?: string }).tracking_message ||
+          describeOtherSteadfastEvent(payload),
+        updated_at: new Date(payload.updated_at),
+        raw_payload: payload,
+      });
+      console.log(
+        "✅ [Steadfast Webhook] Tracking history created:",
+        trackingHistory._id
+      );
+    } catch (historyError) {
+      console.error("❌ [Steadfast Webhook] Tracking history not saved:", {
+        notification_type: payload.notification_type,
+        error: historyError instanceof Error ? historyError.message : historyError,
+      });
+    }
 
     // ---- UPDATE ORDER ----
     console.log(
@@ -239,8 +292,21 @@ export async function POST(request: NextRequest) {
 
     // Guarded on the status we read, so a retried or concurrent event cannot
     // apply twice (Steadfast retries webhooks)
+    // The status filter also requires that no newer event landed meanwhile
     const updatedOrder = await OrderModel.findOneAndUpdate(
-      { _id: order._id, order_status: order.order_status },
+      {
+        _id: order._id,
+        order_status: order.order_status,
+        ...(updateData.steadfast_last_event_at
+          ? {
+              $or: [
+                { steadfast_last_event_at: { $exists: false } },
+                { steadfast_last_event_at: null },
+                { steadfast_last_event_at: { $lte: eventAt } },
+              ],
+            }
+          : {}),
+      },
       { $set: updateData },
       { new: true }
     );

@@ -3,9 +3,11 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { sendResponse } from "@/utils/sendResponse";
 import { hasPermission } from "@/lib/permissions/server";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { classifySteadfastStatus } from "@/lib/delivery/steadfastStatus";
 import {
   COURIER_SYNC_MAX_ORDERS,
   syncOrdersWithCourier,
+  type CourierSyncOptions,
 } from "@/lib/services/courierStatusSync";
 
 /**
@@ -27,6 +29,23 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json().catch(() => ({}));
   const orderIds = (body as { order_ids?: unknown }).order_ids;
+  const requestedMode = (body as { mode?: unknown }).mode;
+  if (
+    requestedMode !== undefined &&
+    requestedMode !== "full" &&
+    requestedMode !== "status_only" &&
+    requestedMode !== "dry_run"
+  ) {
+    return NextResponse.json(
+      sendResponse(false, "mode must be full, status_only or dry_run"),
+      { status: 400 }
+    );
+  }
+  // Backfill modes never guess a Steadfast account and pace the API calls.
+  const options: CourierSyncOptions =
+    requestedMode === undefined || requestedMode === "full"
+      ? {}
+      : { mode: requestedMode, requireKnownAccount: true, delayMs: 500 };
 
   if (
     !Array.isArray(orderIds) ||
@@ -49,21 +68,50 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const { results, syncedAt } = await syncOrdersWithCourier(orderIds);
+    const { results, syncedAt } = await syncOrdersWithCourier(orderIds, options);
 
+    // Split the outcomes so "not moved" says why: most orders are still with
+    // the courier (in review / pending / hold), which is not a problem.
     const updated = results.filter((result) => result.newOrderStatus).length;
     const failed = results.filter((result) => result.error).length;
-    const skipped = results.filter((result) => result.skipped).length;
+    const notMoved = results.filter(
+      (result) => result.skipped && !result.newOrderStatus && !result.error
+    );
+    const stillWithCourier = notMoved.filter(
+      (result) =>
+        result.courier === "steadfast" &&
+        !!result.courierStatus &&
+        classifySteadfastStatus(result.courierStatus) === "in_flight"
+    ).length;
+    const alreadyUpToDate = notMoved.filter(
+      (result) =>
+        result.skipped?.startsWith("Already synced") &&
+        !(
+          result.courier === "steadfast" &&
+          !!result.courierStatus &&
+          classifySteadfastStatus(result.courierStatus) === "in_flight"
+        )
+    ).length;
+    const otherNotMoved = notMoved.length - stillWithCourier - alreadyUpToDate;
 
     const parts: string[] = [];
     if (updated) parts.push(`${updated} updated`);
-    if (skipped) parts.push(`${skipped} not moved`);
+    if (stillWithCourier) parts.push(`${stillWithCourier} still with courier`);
+    if (alreadyUpToDate) parts.push(`${alreadyUpToDate} already up to date`);
+    if (otherNotMoved) parts.push(`${otherNotMoved} not moved`);
     if (failed) parts.push(`${failed} failed`);
 
     return NextResponse.json(
-      sendResponse(true, `Courier sync finished: ${parts.join(", ")}`, {
+      sendResponse(true, `Courier sync finished: ${parts.join(", ") || "nothing to update"}`, {
         results,
         syncedAt,
+        summary: {
+          updated,
+          stillWithCourier,
+          alreadyUpToDate,
+          otherNotMoved,
+          failed,
+        },
       })
     );
   } catch (error) {
