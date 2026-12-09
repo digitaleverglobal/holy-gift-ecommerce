@@ -351,6 +351,7 @@ const OrderSchema = new Schema<IOrderDoc>(
     steadfast_status: { type: String },
     steadfast_sent_at: { type: Date },
     steadfast_last_event_at: { type: Date }, // event time of the newest Steadfast status applied
+    steadfast_checked_at: { type: Date }, // last time the scheduled sync read the live Steadfast status
 
     // Pathao delivery fields
     pathao_consignment_id: { type: String },

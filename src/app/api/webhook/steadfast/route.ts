@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/database/models";
 import { TrackingHistoryModel } from "@/features/admin/orders/schema/trackingHistorySchema";
+import { WebhookDeadLetterModel } from "@/features/admin/orders/schema/webhookDeadLetterSchema";
+import { DatabaseError } from "@/lib/errors/custom-errors";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { reduceStockForOrder } from "@/lib/services/stockService";
 import { requestExternalOrderFulfillment } from "@/integrations/fulfillment/requestFulfillment";
@@ -58,6 +60,8 @@ function describeOtherSteadfastEvent(payload: any): string {
 
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
+  // Kept outside the try so the catch block can save it as a dead letter.
+  let rawPayload: unknown = null;
   console.log("🚀 [Steadfast Webhook] Starting webhook processing...");
 
   try {
@@ -89,6 +93,7 @@ export async function POST(request: NextRequest) {
     }
 
     const payload: SteadfastWebhookPayload = await request.json();
+    rawPayload = payload;
     console.log(
       "📦 [Steadfast Webhook] Received payload:",
       JSON.stringify(payload, null, 2)
@@ -360,13 +365,41 @@ export async function POST(request: NextRequest) {
       processing_time_ms: processingTime,
     });
 
+    // Malformed JSON will never succeed on retry.
+    if (error instanceof SyntaxError) {
+      return NextResponse.json(
+        { status: "error", message: "Malformed JSON" },
+        { status: 400 }
+      );
+    }
+
+    // Database unavailable: transient, so ask Steadfast to retry later.
+    if (error instanceof DatabaseError || !rawPayload) {
+      return NextResponse.json(
+        { status: "error", message: "Temporarily unavailable" },
+        { status: 503 }
+      );
+    }
+
+    // A bug in our handling. Keep the payload for replay and answer 200 so
+    // Steadfast does not retry it again and again (which pauses the endpoint).
+    try {
+      await WebhookDeadLetterModel.create({
+        provider: "steadfast",
+        error_message: error?.message ?? "unknown error",
+        payload: rawPayload,
+      });
+    } catch (saveError) {
+      console.error("❌ [Steadfast Webhook] Dead letter not saved:", saveError);
+      return NextResponse.json(
+        { status: "error", message: "Temporarily unavailable" },
+        { status: 503 }
+      );
+    }
+
     return NextResponse.json(
-      {
-        status: "error",
-        message: "Internal server error",
-        error: error.message,
-      },
-      { status: 500 }
+      { status: "accepted", message: "Recorded for review" },
+      { status: 200 }
     );
   }
 }
