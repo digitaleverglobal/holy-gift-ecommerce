@@ -51,6 +51,34 @@ export function isSteadfastFinal(raw: string | null | undefined): boolean {
   return outcome !== "in_flight" && outcome !== "exceptional";
 }
 
+/**
+ * Short, readable label for a raw Steadfast status, for the order panel.
+ * Unknown values are returned as-is so nothing is hidden.
+ */
+export function steadfastStatusLabel(raw: string | null | undefined): string {
+  const status = (raw || "").trim().toLowerCase();
+  if (!status) return "No courier status";
+  const labels: Record<string, string> = {
+    in_review: "In review (courier yet to approve)",
+    pending: "Approved, with courier",
+    hold: "On hold",
+    delivered: "Delivered",
+    partial_delivered: "Partially delivered",
+    cancelled: "Failed, returning",
+    returned: "Returned",
+    partial_returned: "Partially returned",
+    rejected: "Rejected",
+    damaged: "Damaged",
+    exceptional: "Needs attention",
+    unknown: "Unknown",
+    delivered_approval_pending: "Delivered (awaiting confirmation)",
+    partial_delivered_approval_pending: "Partial delivery (awaiting confirmation)",
+    cancelled_approval_pending: "Failed (awaiting confirmation)",
+    unknown_approval_pending: "Unknown (awaiting confirmation)",
+  };
+  return labels[status] ?? raw ?? status;
+}
+
 export interface SteadfastTransition {
   /** New order_status, or undefined to leave the order where it is. */
   orderStatus?: string;

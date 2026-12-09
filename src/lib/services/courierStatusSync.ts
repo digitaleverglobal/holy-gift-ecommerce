@@ -26,9 +26,30 @@ export interface CourierSyncOrderResult {
   courierStatus?: string;
   previousOrderStatus?: string;
   newOrderStatus?: string;
+  /** Dry run only: the order_status this sync would move the order to. */
+  plannedOrderStatus?: string;
+  /** Dry run only: true when this sync would mark the order completed (money moves). */
+  wouldComplete?: boolean;
   skipped?: string;
   error?: string;
 }
+
+/**
+ * How a sync run may touch orders.
+ * - full (default): the same behaviour as the webhook (status, stage, money).
+ * - status_only: only courier_status is written. Order stage, payments, customer
+ *   counts and fulfillment are left alone. Used for backfilling old orders.
+ * - dry_run: nothing is written; the result reports what would change.
+ */
+export interface CourierSyncOptions {
+  mode?: "full" | "status_only" | "dry_run";
+  /** Skip Steadfast orders with no recorded booking account (never guess one). */
+  requireKnownAccount?: boolean;
+  /** Pause between courier API calls, in milliseconds. */
+  delayMs?: number;
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * What a courier status means for our order. Mirrors the Pathao webhook's
@@ -100,6 +121,7 @@ async function applySyncedStatus(params: {
   courierCharge?: number;
   codReviewed: boolean;
   rawPayload: unknown;
+  options: CourierSyncOptions;
 }): Promise<CourierSyncOrderResult> {
   const {
     orderId,
@@ -112,7 +134,9 @@ async function applySyncedStatus(params: {
     courierCharge,
     codReviewed,
     rawPayload,
+    options,
   } = params;
+  const mode = options.mode ?? "full";
 
   const order = await OrderModel.findById(orderId).lean();
   if (!order) {
@@ -138,18 +162,6 @@ async function applySyncedStatus(params: {
     result.skipped = `Already synced (courier status "${rawCourierStatus}")`;
     return result;
   }
-
-  await TrackingHistoryModel.create({
-    order_id: order._id,
-    courier,
-    courier_consignment_id: consignmentId,
-    notification_type: kind === "progress" ? "tracking_update" : "delivery_status",
-    status: rawCourierStatus,
-    tracking_message: `Courier sync: ${courier} status "${rawCourierStatus}"`,
-    updated_at: occurredAt,
-    webhook_received_at: new Date(),
-    raw_payload: rawPayload,
-  });
 
   // The order_status transitions below follow the webhook rules: an event only
   // moves an order sitting in the status that event can legally leave from.
@@ -253,6 +265,42 @@ async function applySyncedStatus(params: {
     }
   }
 
+  if (mode === "status_only") {
+    // Backfill: keep only the courier status. Stage, money, customer counts and
+    // fulfillment are not touched, even when the courier reports a final outcome.
+    const courierKey = `${courier}_status`;
+    const keep: Record<string, unknown> = {
+      courier_status: set.courier_status,
+      [courierKey]: set[courierKey],
+    };
+    for (const key of Object.keys(set)) delete set[key];
+    Object.assign(set, keep);
+    newOrderStatus = undefined;
+    completed = false;
+    result.skipped = `Status-only sync: courier "${rawCourierStatus}"; order stays "${previousOrderStatus}"`;
+  }
+
+  if (mode === "dry_run") {
+    result.plannedOrderStatus = newOrderStatus;
+    result.wouldComplete = completed;
+    result.skipped = `Dry run: courier "${rawCourierStatus}"` +
+      (newOrderStatus ? `, order "${previousOrderStatus}" -> "${newOrderStatus}"` : "") +
+      (completed ? " (completes the order and moves money)" : "");
+    return result;
+  }
+
+  await TrackingHistoryModel.create({
+    order_id: order._id,
+    courier,
+    courier_consignment_id: consignmentId,
+    notification_type: kind === "progress" ? "tracking_update" : "delivery_status",
+    status: rawCourierStatus,
+    tracking_message: `Courier sync: ${courier} status "${rawCourierStatus}"`,
+    updated_at: occurredAt,
+    webhook_received_at: new Date(),
+    raw_payload: rawPayload,
+  });
+
   const updated = await OrderModel.findOneAndUpdate(
     {
       _id: order._id,
@@ -290,7 +338,8 @@ async function applySyncedStatus(params: {
 }
 
 async function syncPathaoOrder(
-  order: any
+  order: any,
+  options: CourierSyncOptions
 ): Promise<CourierSyncOrderResult> {
   const base: CourierSyncOrderResult = {
     orderId: order._id.toString(),
@@ -317,6 +366,7 @@ async function syncPathaoOrder(
         classifyPathaoStatus(rawStatus)
       ),
       rawPayload: info,
+      options,
     });
   } catch (error) {
     return {
@@ -331,13 +381,17 @@ async function syncPathaoOrder(
 export const STEADFAST_RATE_LIMITED =
   "Steadfast rate limit reached; sync stopped. Try again in an hour.";
 
+export const STEADFAST_AUTH_STOP =
+  "Steadfast rejected the key for this parcel (401); sync stopped to avoid the lockout.";
+
 function isRateLimited(error: unknown): boolean {
   return (error as { response?: { status?: number } })?.response?.status === 429;
 }
 
 async function syncSteadfastOrder(
   order: any,
-  accountIds: string[]
+  accountIds: string[],
+  options: CourierSyncOptions
 ): Promise<CourierSyncOrderResult> {
   const base: CourierSyncOrderResult = {
     orderId: order._id.toString(),
@@ -353,10 +407,14 @@ async function syncSteadfastOrder(
       : null;
     const candidates =
       bookedWith && accountIds.includes(bookedWith) ? [bookedWith] : accountIds;
+    if (options.requireKnownAccount && candidates.length !== 1) {
+      return { ...base, skipped: "No recorded booking account; not guessing one" };
+    }
     let lastError = "No active Steadfast account";
     for (const accountId of candidates) {
       const steadfast = await SteadfastService.getInstance(accountId);
       try {
+        if (options.delayMs) await sleep(options.delayMs);
         const info = await steadfast.checkStatus(order.steadfast_consignment_id);
         const rawStatus = info.status || "";
         if (!rawStatus) {
@@ -375,9 +433,15 @@ async function syncSteadfastOrder(
             typeof info.delivery_charge === "number" ? info.delivery_charge : undefined,
           codReviewed: false,
           rawPayload: info,
+          options,
         });
       } catch (error) {
         if (isRateLimited(error)) return { ...base, error: STEADFAST_RATE_LIMITED };
+        // A 401 on the only candidate means the key is wrong for this parcel;
+        // stop the whole run rather than add more failures to the lockout count.
+        if (candidates.length === 1 && (error as { response?: { status?: number } })?.response?.status === 401) {
+          return { ...base, error: STEADFAST_AUTH_STOP };
+        }
         lastError = error instanceof Error ? error.message : "Steadfast sync failed";
       }
     }
@@ -397,7 +461,8 @@ async function syncSteadfastOrder(
  * orders stuck in an older status catch up with the courier panel.
  */
 export async function syncOrdersWithCourier(
-  orderIds: string[]
+  orderIds: string[],
+  options: CourierSyncOptions = {}
 ): Promise<{ results: CourierSyncOrderResult[]; syncedAt: Date }> {
   await connectToDatabase();
 
@@ -431,22 +496,24 @@ export async function syncOrdersWithCourier(
 
   // Sequential on purpose: courier APIs rate-limit, and bulk selections are
   // small enough that per-order latency is acceptable.
-  let steadfastStopped = false;
+  let steadfastStopped: string | null = null;
   for (const order of orders) {
     if (order.pathao_consignment_id) {
-      results.push(await syncPathaoOrder(order));
+      results.push(await syncPathaoOrder(order, options));
     } else if (order.steadfast_consignment_id) {
       if (steadfastStopped) {
         results.push({
           orderId: order._id.toString(),
           invoiceId: order.invoice_id ?? "",
           courier: "steadfast",
-          skipped: STEADFAST_RATE_LIMITED,
+          skipped: steadfastStopped,
         });
         continue;
       }
-      const result = await syncSteadfastOrder(order, accountIds);
-      if (result.error === STEADFAST_RATE_LIMITED) steadfastStopped = true;
+      const result = await syncSteadfastOrder(order, accountIds, options);
+      if (result.error === STEADFAST_RATE_LIMITED || result.error === STEADFAST_AUTH_STOP) {
+        steadfastStopped = result.error;
+      }
       results.push(result);
     }
   }

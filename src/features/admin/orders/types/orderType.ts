@@ -270,6 +270,7 @@ export interface IOrder {
   steadfast_tracking_link?: string;
   steadfast_status?: string;
   steadfast_sent_at?: Date;
+  steadfast_last_event_at?: Date;
 
   // Pathao delivery fields
   pathao_consignment_id?: string;
