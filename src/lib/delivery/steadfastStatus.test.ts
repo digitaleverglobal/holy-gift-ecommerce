@@ -4,6 +4,8 @@ import {
   classifySteadfastStatus,
   isSteadfastFinal,
   planSteadfastTransition,
+  STEADFAST_OPEN_STATUSES,
+  steadfastStatusLabel,
 } from "./steadfastStatus";
 
 test("approval-pending statuses are not outcomes", () => {
@@ -75,6 +77,21 @@ test("a Steadfast cancel waits as pending_return, never cancelled", () => {
 
 test("a repeated Steadfast cancel leaves a pending_return order alone", () => {
   assert.equal(planSteadfastTransition("cancelled", "pending_return").orderStatus, undefined);
+});
+
+test("every in-flight status is rechecked, and no confirmed outcome is", () => {
+  for (const s of ["in_review", "pending", "hold", "delivered_approval_pending"]) {
+    assert.ok((STEADFAST_OPEN_STATUSES as readonly string[]).includes(s), s);
+  }
+  for (const s of ["delivered", "partial_delivered", "cancelled", "returned"]) {
+    assert.equal((STEADFAST_OPEN_STATUSES as readonly string[]).includes(s), false, s);
+  }
+});
+
+test("order-level events get a readable label but do not move the order", () => {
+  assert.equal(steadfastStatusLabel("order.return-in-transit"), "Return in transit");
+  assert.equal(classifySteadfastStatus("order.delivered"), "in_flight");
+  assert.equal(planSteadfastTransition("order.delivered", "in_courier").orderStatus, undefined);
 });
 
 test("orders cancelled by staff are never touched by Steadfast", () => {

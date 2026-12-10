@@ -45,6 +45,21 @@ export function classifySteadfastStatus(raw: string | null | undefined): Steadfa
   }
 }
 
+/**
+ * Statuses the courier sync re-reads. Anything still in flight can change, so
+ * it is checked again. Confirmed outcomes are not, since they do not change.
+ */
+export const STEADFAST_OPEN_STATUSES = [
+  "in_review",
+  "pending",
+  "hold",
+  "unknown",
+  "delivered_approval_pending",
+  "partial_delivered_approval_pending",
+  "cancelled_approval_pending",
+  "unknown_approval_pending",
+] as const;
+
 /** Confirmed outcomes; the only ones that finalize COD. */
 export function isSteadfastFinal(raw: string | null | undefined): boolean {
   const outcome = classifySteadfastStatus(raw);
@@ -75,6 +90,15 @@ export function steadfastStatusLabel(raw: string | null | undefined): string {
     partial_delivered_approval_pending: "Partial delivery (awaiting confirmation)",
     cancelled_approval_pending: "Failed (awaiting confirmation)",
     unknown_approval_pending: "Unknown (awaiting confirmation)",
+    // Order-level events Steadfast sends alongside the delivery status. Labels
+    // only: they do not move an order until their meaning is confirmed.
+    "order.delivered": "Delivered (order event)",
+    "order.returned": "Returned (order event)",
+    "order.returned-to-merchant": "Returned to merchant",
+    "order.return-in-transit": "Return in transit",
+    "order.return-id-created": "Return requested",
+    "order.paid-return": "Return paid",
+    "order.pickup-cancelled": "Pickup cancelled",
   };
   return labels[status] ?? raw ?? status;
 }
