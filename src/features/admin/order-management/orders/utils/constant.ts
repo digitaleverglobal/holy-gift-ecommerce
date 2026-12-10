@@ -42,6 +42,11 @@ export const allCourierStatus = [
   { label: "Hold", value: "hold" },
   { label: "In Review", value: "in_review" },
   { label: "Unknown", value: "unknown" },
+  { label: "Returned", value: "returned" },
+  { label: "Partial Returned", value: "partial_returned" },
+  { label: "Rejected", value: "rejected" },
+  { label: "Damaged", value: "damaged" },
+  { label: "Exceptional", value: "exceptional" },
 ];
 export const allCourierSuccessRate = [
   { value: "All", label: "All" },
