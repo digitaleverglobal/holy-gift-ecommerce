@@ -8,7 +8,10 @@ import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { reduceStockForOrder } from "@/lib/services/stockService";
 import { requestExternalOrderFulfillment } from "@/integrations/fulfillment/requestFulfillment";
 import { DeliveryPartnerModel } from "@/features/admin/deliveryPartners/schema/deliveryPartners.schema";
-import { isSteadfastWebhookAuthorized } from "@/lib/delivery/steadfastWebhookAuth";
+import {
+  isSteadfastSignatureValid,
+  isSteadfastWebhookAuthorized,
+} from "@/lib/delivery/steadfastWebhookAuth";
 import {
   isSteadfastFinal,
   planSteadfastTransition,
@@ -92,7 +95,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const payload: SteadfastWebhookPayload = await request.json();
+    // Read the raw body first: the signature is computed over these exact bytes
+    const rawBody = await request.text();
+    if (
+      !isSteadfastSignatureValid(
+        rawBody,
+        request.headers.get("x-signature"),
+        savedTokens,
+      )
+    ) {
+      console.warn(
+        "[Steadfast Webhook] Refused: X-Signature does not match the saved auth token",
+      );
+      return NextResponse.json(
+        { status: "error", message: "Unauthorized" },
+        { status: 401 },
+      );
+    }
+
+    // Malformed JSON throws a SyntaxError, which the catch below answers with 400
+    const payload: SteadfastWebhookPayload = JSON.parse(rawBody);
     rawPayload = payload;
     console.log(
       "📦 [Steadfast Webhook] Received payload:",

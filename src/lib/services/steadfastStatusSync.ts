@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/database/models";
+import { STEADFAST_OPEN_STATUSES } from "@/lib/delivery/steadfastStatus";
 import {
   COURIER_SYNC_MAX_ORDERS,
   STEADFAST_AUTH_STOP,
@@ -41,7 +42,7 @@ export function clampBatchSize(value: unknown): number {
  * or inserts the document; if a live lock exists the insert fails with a
  * duplicate key error and the run is refused.
  */
-async function acquireRunLock(token: string): Promise<boolean> {
+export async function acquireRunLock(token: string): Promise<boolean> {
   const db = mongoose.connection.db;
   if (!db) throw new Error("Database not connected");
   const now = new Date();
@@ -63,7 +64,7 @@ async function acquireRunLock(token: string): Promise<boolean> {
   }
 }
 
-async function releaseRunLock(token: string): Promise<void> {
+export async function releaseRunLock(token: string): Promise<void> {
   const db = mongoose.connection.db;
   if (!db) return;
   // Only the holder of this token may release it
@@ -113,11 +114,23 @@ async function runBatch(
 
   const due = await OrderModel.find({
     steadfast_consignment_id: { $ne: null },
-    steadfast_status: { $in: ["in_review", "pending"] },
-    $or: [
-      { steadfast_checked_at: { $exists: false } },
-      { steadfast_checked_at: null },
-      { steadfast_checked_at: { $lt: recheckBefore } },
+    $and: [
+      {
+        // In-flight parcels, plus orders waiting for a cancelled parcel to come
+        // back: those wait for a "returned" that would otherwise never arrive
+        // if its webhook was missed.
+        $or: [
+          { steadfast_status: { $in: [...STEADFAST_OPEN_STATUSES] } },
+          { order_status: "pending_return", steadfast_status: "cancelled" },
+        ],
+      },
+      {
+        $or: [
+          { steadfast_checked_at: { $exists: false } },
+          { steadfast_checked_at: null },
+          { steadfast_checked_at: { $lt: recheckBefore } },
+        ],
+      },
     ],
   })
     // Never-checked orders first (null sorts lowest), newest booking first, so

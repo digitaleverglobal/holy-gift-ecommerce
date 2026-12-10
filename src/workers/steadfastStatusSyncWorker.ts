@@ -12,11 +12,17 @@ import {
   runSteadfastStatusSync,
   STEADFAST_SYNC_DEFAULT_BATCH,
 } from "@/lib/services/steadfastStatusSync";
+import {
+  runSteadfastStageSync,
+  STAGE_DEFAULT_BATCH,
+} from "@/lib/services/steadfastStageSync";
 
 // Its own queue, so it never mixes with the order integration jobs
 export const STEADFAST_SYNC_QUEUE = "steadfast-status-sync";
 const SCHEDULER_ID = "steadfast-status-sync-15m";
 const EVERY_MS = 15 * 60_000;
+// Automatic stage moves are limited to recent orders, and only run when enabled
+const STAGE_AUTO_WITHIN_DAYS = 14;
 
 async function processSyncJob(_job: Job) {
   const outcome = await runSteadfastStatusSync({
@@ -31,6 +37,28 @@ async function processSyncJob(_job: Job) {
   integrationLog("steadfast_sync.done", {
     message: outcome.message,
     ...outcome.data,
+  });
+
+  // Moves money, so it stays off unless explicitly enabled on the server
+  if (process.env.STEADFAST_STAGE_AUTO !== "true") return;
+  const stage = await runSteadfastStageSync({
+    batchSize: STAGE_DEFAULT_BATCH,
+    dryRun: false,
+    fulfillment: true,
+    sentWithinDays: STAGE_AUTO_WITHIN_DAYS,
+  });
+  if (stage.kind === "locked") {
+    integrationLog("steadfast_stage.skipped", { reason: "already running" });
+    return;
+  }
+  integrationLog("steadfast_stage.done", {
+    message: stage.message,
+    total_matching: stage.data.total_matching,
+    in_batch: stage.data.in_batch,
+    applied: stage.data.applied,
+    skipped: stage.data.skipped,
+    completes: stage.data.completes,
+    cod_to_complete: stage.data.cod_to_complete,
   });
 }
 
