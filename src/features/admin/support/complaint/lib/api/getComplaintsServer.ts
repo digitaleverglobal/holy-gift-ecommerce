@@ -4,7 +4,10 @@
  * ═══════════════════════════════════════════════════════════════
  */
 
-import type { ComplaintListResponse, ComplaintFilters } from "../../types/complaint.types";
+import type {
+  ComplaintListResponse,
+  ComplaintFilters,
+} from "../../types/complaint.types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
@@ -12,7 +15,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
  * Fetch complaints on the server side (for SSR)
  */
 export async function getComplaintsServer(
-  filters: ComplaintFilters = {}
+  filters: ComplaintFilters = {},
 ): Promise<ComplaintListResponse> {
   const params = new URLSearchParams();
 
@@ -31,7 +34,7 @@ export async function getComplaintsServer(
   if (filters.sort) params.set("sort", filters.sort);
   if (filters.order) params.set("order", filters.order);
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://kafelamart.com";
   const response = await fetch(
     `${baseUrl}/api/admin/complaints?${params.toString()}`,
     {
@@ -39,7 +42,7 @@ export async function getComplaintsServer(
       headers: {
         "Content-Type": "application/json",
       },
-    }
+    },
   );
 
   if (!response.ok) {
@@ -54,7 +57,7 @@ export async function getComplaintsServer(
  * Fetch FCR tickets on the server side (for SSR)
  */
 export async function getFCRTicketsServer(
-  filters: ComplaintFilters = {}
+  filters: ComplaintFilters = {},
 ): Promise<ComplaintListResponse> {
   const params = new URLSearchParams();
 
@@ -69,7 +72,7 @@ export async function getFCRTicketsServer(
   if (filters.sort) params.set("sort", filters.sort);
   if (filters.order) params.set("order", filters.order);
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://kafelamart.com";
   const response = await fetch(
     `${baseUrl}/api/admin/fcr?${params.toString()}`,
     {
@@ -77,7 +80,7 @@ export async function getFCRTicketsServer(
       headers: {
         "Content-Type": "application/json",
       },
-    }
+    },
   );
 
   if (!response.ok) {
@@ -92,7 +95,7 @@ export async function getFCRTicketsServer(
  * Fetch complaint teams on the server side (for SSR)
  */
 export async function getComplaintTeamsServer() {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://kafelamart.com";
   const response = await fetch(`${baseUrl}/api/admin/complaint-teams`, {
     cache: "no-store",
   });
@@ -111,7 +114,7 @@ export async function getComplaintTeamsServer() {
 export async function getDashboardOverviewServer(
   dateRange?: string,
   startDate?: string,
-  endDate?: string
+  endDate?: string,
 ) {
   const params = new URLSearchParams();
 
@@ -119,12 +122,12 @@ export async function getDashboardOverviewServer(
   if (startDate) params.set("start_date", startDate);
   if (endDate) params.set("end_date", endDate);
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://kafelamart.com";
   const response = await fetch(
     `${baseUrl}/api/admin/complaints/dashboard?${params.toString()}`,
     {
       cache: "no-store",
-    }
+    },
   );
 
   if (!response.ok) {

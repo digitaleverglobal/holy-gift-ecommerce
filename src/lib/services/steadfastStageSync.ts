@@ -104,6 +104,10 @@ async function runStage(options: StageOptions): Promise<StageOutcome> {
     steadfast_consignment_id: { $ne: null },
     steadfast_status: { $in: [...STEADFAST_FINAL_STATUSES] },
     order_status: { $in: ACTIVE_ORDER_STATUSES },
+    // pending_return + cancelled is already where the planner puts it, so
+    // there is nothing to do. Leaving these in the query let them fill every
+    // batch (oldest _id first) and block the orders that do need a move.
+    $nor: [{ order_status: "pending_return", steadfast_status: "cancelled" }],
   };
   if (sentWithinDays && sentWithinDays > 0) {
     filter.steadfast_sent_at = {
