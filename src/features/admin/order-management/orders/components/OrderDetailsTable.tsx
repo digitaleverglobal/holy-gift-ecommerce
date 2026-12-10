@@ -971,6 +971,9 @@ export function OrderDetailsTable({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           order_ids: selectedRows.map((order) => order._id),
+          // Manual re-check only refreshes the courier status. It never moves
+          // order status, money or fulfillment (those stay with the webhook).
+          mode: "status_only",
         }),
       });
 
