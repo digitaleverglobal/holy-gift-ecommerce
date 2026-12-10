@@ -1,6 +1,7 @@
 # Holy Gift E-Commerce - Complete Project Documentation
 
 ## Table of Contents
+
 1. [Project Overview](#project-overview)
 2. [Tech Stack](#tech-stack)
 3. [Project Structure](#project-structure)
@@ -39,6 +40,7 @@
 ## Tech Stack
 
 ### Frontend
+
 - **Framework**: Next.js 15.4.10 (App Router)
 - **UI**: React 19.1.0
 - **Styling**: Tailwind CSS 4
@@ -52,6 +54,7 @@
 - **Drag & Drop**: @hello-pangea/dnd 18.0.1
 
 ### Backend
+
 - **Runtime**: Next.js API Routes (~390 `route.ts` handlers under `src/app/api/`) plus some Server Actions
 - **Database**: MongoDB (via Mongoose 8.16.5)
 - **Authentication**: NextAuth 4.24.11 (JWT strategy, 12-hour sessions)
@@ -64,6 +67,7 @@
 - **Commerce sync**: Shopify and WooCommerce (`src/integrations/`)
 
 ### Development
+
 - **Language**: TypeScript 5 (`strict`, path alias `@/*` → `src/*`)
 - **Package Manager**: pnpm (`pnpm-lock.yaml`)
 - **Linting**: ESLint 9, Prettier
@@ -146,6 +150,7 @@ src/
 ### Authentication Flow
 
 #### Admin Login
+
 - **Provider**: `admin-login` (Credentials)
 - **Endpoint**: `/api/admin/auth/login`
 - **Session**: JWT-based (12-hour expiry)
@@ -155,6 +160,7 @@ src/
   - Last login tracking
 
 #### Customer Login
+
 - **Provider**: `customer-login` (Credentials) or Google OAuth
 - **Endpoint**: `/api/customer/auth/login`
 - **Session**: JWT-based (12-hour expiry)
@@ -165,6 +171,7 @@ src/
 ### Permission System
 
 #### Permission Structure
+
 Permissions are defined in [`src/features/admin/permission/lib/constants.ts`](src/features/admin/permission/lib/constants.ts):
 
 ```typescript
@@ -179,6 +186,7 @@ PERMISSIONS = {
 ```
 
 #### Permission Check Flow
+
 1. Admin's `admin_role` references a Role, whose `permissions` reference Permission documents (`permission_code`)
 2. The JWT session holds only minimal user data (to avoid JWT bloat); permissions are loaded on demand
 3. Server-side routes call `hasPermission(code | codes[])` from [`src/lib/permissions/server.ts`](src/lib/permissions/server.ts)
@@ -189,6 +197,7 @@ PERMISSIONS = {
 ### Middleware Protection
 
 [`src/middleware.ts`](src/middleware.ts) handles:
+
 - Route protection based on user role
 - Automatic redirects for authenticated/unauthenticated users
 - Separation of admin and customer areas
@@ -201,6 +210,7 @@ PERMISSIONS = {
 ### Core Models
 
 #### 1. **Admin (Admins)**
+
 [`src/features/admin/admins/schema/admin.schema.ts`](src/features/admin/admins/schema/admin.schema.ts)
 
 ```typescript
@@ -223,6 +233,7 @@ PERMISSIONS = {
 ```
 
 #### 2. **Customer (Customer)**
+
 [`src/features/admin/customer/schema/customerSchema.ts`](src/features/admin/customer/schema/customerSchema.ts)
 
 ```typescript
@@ -252,6 +263,7 @@ PERMISSIONS = {
 ```
 
 #### 3. **Order (Order)**
+
 [`src/features/admin/orders/schema/orderSchema.ts`](src/features/admin/orders/schema/orderSchema.ts)
 
 ```typescript
@@ -268,35 +280,35 @@ PERMISSIONS = {
   order_source: ObjectId (ref: OrderSource)
   order_tag: ObjectId (ref: OrderTag)
   customer_tag: ObjectId (ref: CustomerTag)
-  
+
   // Status & Payment
   is_duplicate: boolean
-  order_status: "pending" | "not_responding" | "processing" | "delivered" | 
+  order_status: "pending" | "not_responding" | "processing" | "delivered" |
                 "completed" | "in_courier" | "cancelled" | "returned" |
                 "partially_returned" | "confirmed" | "hold" | "pending_return" |
-                "damaged" | "hand_delivery" | "hand_delivery_completed" | 
+                "damaged" | "hand_delivery" | "hand_delivery_completed" |
                 "other" | "in_complete"
   payment_method: ObjectId (ref: PaymentMethod)
   payment_status: "unpaid" | "partial" | "paid" | "refunded"
-  
+
   // Order Details
   attachment: string
   reference_no: string
   invoice_id: string
-  
+
   // Assignment
   courier_submitted_at: Date
   assigned_to: ObjectId (ref: Admins)
   assign_by: ObjectId (ref: Admins)
   assigned_at: Date
-  
+
   // Courier
   selected_delivery_option: ObjectId (ref: DeliveryOption)
   device_id: string
   courier: string (enum of couriers)
   courier_inv_id: string
   courier_status: string
-  
+
   // Pricing
   transaction_id: string
   shipping_charge: number
@@ -308,7 +320,7 @@ PERMISSIONS = {
   due_amount: number
   paid_amount: number
   courier_charge_to_me: number
-  
+
   // Coupon
   coupon_id: ObjectId (ref: Coupon)
   coupon_code: string
@@ -317,53 +329,53 @@ PERMISSIONS = {
   coupon_amount: number
   original_subtotal: number
   offer_discount_amount: number
-  
+
   // Payment Gateway Data
   payment_gateway_data: {
     gateway: string
     payment_id: string
     redirect_url: string
   }
-  
+
   // Steadfast Integration
   steadfast_consignment_id: number
   steadfast_invoice_id: string
   steadfast_tracking_code: string
   steadfast_status: string
   steadfast_sent_at: Date
-  
+
   // Tracking Dates
   delivered_at: Date
   completed_at: Date
   cancelled_at: Date
   cancel_reason: ObjectId (ref: CancelReason)
   cancel_note: string
-  
+
   // Return Tracking
   return_amount: number
   return_note: string
   return_processed_by: ObjectId (ref: Admins)
   return_processed_at: Date
-  
+
   // Follow-up Tracking
   follow_up_date: Date
   follow_up_note: string
   hold_reason: string
   hold_set_by: ObjectId (ref: Admins)
   hold_set_at: Date
-  
+
   // Print Tracking
   is_printed: boolean
   printed_at: Date
   printed_by: ObjectId (ref: Admins)
-  
+
   // COD Change
   cod_change: boolean
   cod_changed_at: Date
   cod_change_approved: boolean
   cod_change_approved_at: Date
   cod_change_approved_by: ObjectId (ref: Admins)
-  
+
   // Agent Incentive
   sale_type: "normal" | "cross_sell" | "up_sell" | "bundle" | "cs_sell" | "ts_sell"
   has_additional_products: boolean
@@ -398,6 +410,7 @@ PERMISSIONS = {
 ```
 
 **Order Items** (separate model):
+
 ```typescript
 {
   order_id: ObjectId (ref: Order)
@@ -416,6 +429,7 @@ PERMISSIONS = {
 ```
 
 #### 4. **Product (Product)**
+
 [`src/features/admin/products/schema/product.schema.ts`](src/features/admin/products/schema/product.schema.ts)
 
 ```typescript
@@ -451,9 +465,11 @@ PERMISSIONS = {
 ```
 
 #### 5. **Product Variant (ProductVariant)**
+
 Related to product attributes (size, color, etc.)
 
 #### 6. **Role (Role)**
+
 [`src/features/admin/role/schema/role.schema.ts`](src/features/admin/role/schema/role.schema.ts)
 
 ```typescript
@@ -466,17 +482,19 @@ Related to product attributes (size, color, etc.)
 ```
 
 #### 7. **Permission (Permission)**
+
 [`src/features/admin/permission/schema/permission.schema.ts`](src/features/admin/permission/schema/permission.schema.ts)
 
 ```typescript
 {
-  feature_name: string
-  permission_code: string (unique)
-  permission: string
+  feature_name: string;
+  permission_code: string(unique);
+  permission: string;
 }
 ```
 
 #### 8. **FollowUp (Follow-up)**
+
 [`src/features/admin/followups/schema/followUpSchema.ts`](src/features/admin/followups/schema/followUpSchema.ts)
 
 ```typescript
@@ -486,37 +504,37 @@ Related to product attributes (size, color, etc.)
   schedule_date: Date
   delivered_at: Date
   status: "listed" | "contacted" | "converted" | "cancelled" | "skipped"
-  
+
   // Assignment
   assigned_to: ObjectId (ref: Admins)
   assigned_at: Date
-  
+
   // Order Reference
   order_id: ObjectId (ref: Order)
   order_items: [ObjectId] (ref: OrderItem)
-  
+
   // Tags
   tag: ObjectId (ref: CustomerTag)
-  
+
   // Notes
   notes: [{
     text: string
     added_by: ObjectId (ref: Admins)
     added_at: Date
   }]
-  
+
   // Skip Feature
   skip_followup: boolean
   skip_reason: string
   skip_date: Date
   skip_created_by: ObjectId (ref: Admins)
-  
+
   // Birthday Follow-up
   is_birthday_followup: boolean
   birthday_alert_sent: boolean
   birthday_alert_date: Date
   days_until_birthday: number
-  
+
   // SMS
   sms_status: "pending" | "sent" | "failed"
   sms_sent_at: Date
@@ -524,17 +542,19 @@ Related to product attributes (size, color, etc.)
 ```
 
 #### 9. **Category (Category)**
+
 ```typescript
 {
-  name: string
-  slug: string
-  logo: string
-  description: string
-  status: "active" | "inactive"
+  name: string;
+  slug: string;
+  logo: string;
+  description: string;
+  status: "active" | "inactive";
 }
 ```
 
 #### 10. **Cart (Cart)**
+
 ```typescript
 {
   customer_id: ObjectId
@@ -547,25 +567,26 @@ Related to product attributes (size, color, etc.)
 ```
 
 #### 11. **Order Status (OrderStatus)**
+
 [`src/features/admin/generalSettings/orderStatus/schema/orderStatusSchema.ts`](src/features/admin/generalSettings/orderStatus/schema/orderStatusSchema.ts)
 
 Stores administrator-defined order statuses. The immutable `slug` is saved on orders, while `acts_as` maps a custom status to an existing business-behavior category.
 
 ```typescript
 {
-  name: string                 // Unique display label; renameable
-  slug: string                 // Immutable snake_case value stored on orders
-  color: string                // Hex badge color
-  icon: string                 // Optional emoji/icon
-  acts_as: string              // Built-in behavior category
-  available_from: [string]     // Allowed inbound transitions
-  transitions_to: [string]     // Allowed outbound transitions
-  sort_order: number
-  is_active: boolean
-  is_system: boolean           // false for administrator-created statuses
-  usage_count: number
-  createdAt: Date
-  updatedAt: Date
+  name: string; // Unique display label; renameable
+  slug: string; // Immutable snake_case value stored on orders
+  color: string; // Hex badge color
+  icon: string; // Optional emoji/icon
+  acts_as: string; // Built-in behavior category
+  available_from: [string]; // Allowed inbound transitions
+  transitions_to: [string]; // Allowed outbound transitions
+  sort_order: number;
+  is_active: boolean;
+  is_system: boolean; // false for administrator-created statuses
+  usage_count: number;
+  createdAt: Date;
+  updatedAt: Date;
 }
 ```
 
@@ -594,13 +615,16 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 ### Admin APIs (`/api/admin/`)
 
 #### Authentication
+
 - `POST /api/admin/auth/login` - Admin login
 - `GET /api/admin/auth/me` - Get current admin
 
 #### Dashboard
+
 - `GET /api/admin/dashboard` - Dashboard statistics
 
 #### Orders
+
 - `GET /api/admin/orders` - List orders with filters
 - `GET /api/admin/orders/[id]` - Get order details
 - `POST /api/admin/orders` - Create order
@@ -611,6 +635,7 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - `GET /api/admin/order-management/orders/incomplete-orders` - Incomplete orders
 
 #### Products
+
 - `GET /api/admin/products` - List products
 - `GET /api/admin/products/[id]` - Get product
 - `POST /api/admin/products` - Create product
@@ -618,6 +643,7 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - `DELETE /api/admin/products/[id]` - Delete product
 
 #### Customers
+
 - `GET /api/admin/customers` - List customers
 - `GET /api/admin/customers/[id]` - Get customer
 - `POST /api/admin/customers` - Create customer
@@ -625,6 +651,7 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - `DELETE /api/admin/customers/[id]` - Delete customer
 
 #### Categories & Brands
+
 - `GET /api/admin/category` - List categories
 - `POST /api/admin/category` - Create category
 - `PUT /api/admin/category/[id]` - Update category
@@ -632,28 +659,33 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - `POST /api/admin/brands` - Create brand
 
 #### POS
+
 - `GET /api/admin/pos-sessions` - Get POS sessions
 - `POST /api/admin/pos-sessions` - Create POS session
 - `POST /api/admin/pos-orders` - Create POS order
 
 #### Inventory
+
 - `GET /api/admin/suppliers` - List suppliers
 - `POST /api/admin/purchase` - Create purchase
 - `POST /api/admin/stock-adjustment` - Adjust stock
 
 #### Reports
+
 - `GET /api/admin/reports/products` - Product reports
 - `GET /api/admin/reports/employee-activities` - Employee activities
 - `GET /api/admin/reports/employee-performance` - Employee performance
 - `GET /api/admin/reports/summary` - Summary reports
 
 #### Cashbook
+
 - `GET /api/admin/incomes` - List incomes
 - `POST /api/admin/incomes` - Add income
 - `GET /api/admin/expenses` - List expenses
 - `POST /api/admin/expenses` - Add expense
 
 #### Follow-ups
+
 - `GET /api/admin/followups` - List follow-ups with filters
 - `POST /api/admin/followups/auto-create` - Auto create follow-ups
 - `GET /api/admin/followups/auto-create/verify` - Verify orders needing follow-ups
@@ -669,6 +701,7 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - `DELETE /api/admin/followups/[id]/skip` - Restore skipped follow-up
 
 #### Settings
+
 - `GET /api/admin/supports` - List support tickets
 - `POST /api/admin/supports` - Create support ticket
 - `GET /api/admin/order-statuses` - List custom statuses with live usage information
@@ -702,6 +735,7 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 ## Admin Modules
 
 ### 1. **Dashboard**
+
 - Key metrics (orders, revenue, customers)
 - Order status breakdown
 - Recent orders list
@@ -709,6 +743,7 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - Graph visualizations
 
 ### 2. **Order Management**
+
 - Create order manually
 - Order list with advanced filtering
 - Order details and editing
@@ -725,6 +760,7 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - **Sell Type Filtering** - Filter orders by bump, cross-sell, or all types
 
 ### 3. **POS (Point of Sale)**
+
 - Session-based POS
 - Quick product search
 - Cart management
@@ -732,6 +768,7 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - Receipt printing
 
 ### 4. **Product Management**
+
 - **Categories**: Hierarchical category management
 - **Brands**: Brand management
 - **Attributes**: Product attributes (size, color, etc.)
@@ -739,6 +776,7 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - **Highlight Products**: Featured product management
 
 ### 5. **Inventory Management**
+
 - **Suppliers**: Supplier database
 - **Purchase**: Purchase orders
 - **Stock Adjustment**: Manual stock corrections
@@ -746,6 +784,7 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - **Return Purchase**: Purchase returns
 
 ### 6. **Customer Management**
+
 - Customer database
 - Order history per customer
 - Blocked customers management
@@ -754,6 +793,7 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - **Follow-ups** (Enhanced with comprehensive features)
 
 ### 6.1. **Follow-up Management System** ✅
+
 - **Auto Follow-up Creation** - All delivered orders automatically create follow-ups
 - **Birthday Tracking** - DOB field in customer profiles with automated birthday alerts
 - **Enhanced Follow-up Management** - Skip feature, detailed notes, customer notes, tagging
@@ -771,6 +811,7 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - **Alert Management** - Track all notifications with delivery status
 
 **Follow-up Features:**
+
 - Automatic creation on order delivery/completion (3-day default schedule)
 - Birthday follow-ups are persisted with a schedule exactly 3 days before the customer's next birthday
 - Deterministic IDs and atomic upserts prevent duplicates across webhook retries and multiple app replicas
@@ -784,6 +825,7 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - Debug scripts for troubleshooting
 
 **API Endpoints:**
+
 - `POST /api/admin/followups/auto-create` - Manual/bulk follow-up creation
 - `GET /api/admin/followups/birthday-check` - Get upcoming birthdays
 - `POST /api/admin/followups/birthday-cron` - Optional authenticated manual/diagnostic fallback
@@ -794,19 +836,23 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - `PATCH /api/admin/followups/[id]` - Update follow-up tag
 
 **Documentation:**
+
 - [Cron-free Follow-up Automation](./docs/FOLLOW_UP_AUTOMATION.md) - Runtime behavior and production setup
 
 ### 7. **Employee Management**
+
 - **Admins**: Admin user management
 - **Employee Requests**: Registration/approval workflow
 - **Roles & Permissions**: Role-based access control
 
 ### 8. **Agent Incentive**
+
 - **Reports**: Monthly incentive reports
 - **Settings**: Commission configuration
 - Agent role assignment (CS/TS)
 
 ### 9. **Reports**
+
 - Products report
 - Employee activities
 - Employee performance
@@ -814,34 +860,41 @@ The registry merges active custom statuses with built-in statuses. Inactive cust
 - Daily sales tracking
 
 ### 10. **Promotion Management**
+
 - **Coupons**: Discount coupon management
 - **Campaign**: Campaign management
 - Campaign-product associations
 
 ### 11. **Cashbook**
+
 - Cash in hand tracking
 - Income entries
 - Expense entries
 - Financial summaries
 
 ### 12. **Support**
+
 - Support ticket management
 - Customer inquiries
 - Ticket categories
 
 ### 13. **Fraud Checker**
+
 - Suspicious order detection
 - IP/mobile blocking
 - Duplicate order checking
 
 ### 14. **Daily Profit & Loss**
+
 - Daily revenue calculation
 - Expense tracking
 - Profit/loss reporting
 - Email reports
 
 ### 15. **Settings**
+
 Multiple setting categories:
+
 - General settings
 - Order limiter configuration
 - Payment gateway settings
@@ -857,6 +910,7 @@ Multiple setting categories:
 - Order status settings (name, color, icon, behavior, transitions, ordering, and active state)
 
 ### 16. **Content Management**
+
 - Navbar menu management
 - Hero sections
 - Social links
@@ -864,11 +918,13 @@ Multiple setting categories:
 - FAQ management
 
 ### 17. **IVR Dashboard**
+
 - IVR call tracking
 - Product voice assignments
 - EchoReach integration
 
 ### 18. **Facebook Ad Tracking**
+
 - Automatic tracking via URL parameters
 - View Facebook campaign data in order list
 - Filter orders by Facebook campaign/ad IDs
@@ -881,6 +937,7 @@ Multiple setting categories:
 ## Client Features
 
 ### 1. **Landing Page**
+
 - Hero sections
 - Campaign products
 - Featured brands
@@ -888,6 +945,7 @@ Multiple setting categories:
 - Special offers
 
 ### 2. **Product Catalog**
+
 - Product listing with filters
 - Category browsing
 - Brand pages
@@ -895,12 +953,14 @@ Multiple setting categories:
 - Product detail pages with variants
 
 ### 3. **Shopping Cart**
+
 - Add/remove items
 - Quantity adjustment
 - Coupon application
 - Price calculation
 
 ### 4. **Checkout**
+
 - Guest checkout
 - Customer login checkout
 - Multiple payment options
@@ -909,12 +969,14 @@ Multiple setting categories:
 - Facebook ad tracking attribution
 
 ### 5. **Customer Dashboard**
+
 - Profile management
 - Order history
 - Order tracking
 - Address book
 
 ### 6. **Order Tracking**
+
 - Real-time status updates
 - Courier tracking integration
 - Status notifications
@@ -924,11 +986,13 @@ Multiple setting categories:
 ## Key Libraries & Utilities
 
 ### Permission System
+
 - **Location**: [`src/lib/permissions/`](src/lib/permissions/)
 - **Server (session-based)**: `hasPermission()` in `server.ts`, used by API routes
 - **Server (by user ID)**: `checkUserPermission(userId, code)` in `checkPermission.ts`
 - **Client**: `useHasPermission` hook in `src/hook/useHasPermission.ts`
 - Usage:
+
 ```typescript
 import { hasPermission } from "@/lib/permissions/server";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
@@ -937,43 +1001,52 @@ const canView = await hasPermission(PERMISSIONS.PRODUCT.VIEW);
 ```
 
 ### API Helper
+
 - **Location**: [`src/lib/api.ts`](src/lib/api.ts)
 - Shared axios instance; its interceptor turns `{ error: { message, details } }` responses into an `Error` whose message is the first validation detail
 
 ### Safe Mode
+
 - **Location**: [`src/lib/security/`](src/lib/security/)
 - `isSafeModeActive()` (1-minute cache) — when a masteradmin enables safe mode, read endpoints return empty data
 - See [MASTERADMIN-SAFE-MODE-IMPLEMENTATION.md](./MASTERADMIN-SAFE-MODE-IMPLEMENTATION.md)
 
 ### Background Jobs (Redis + BullMQ)
+
 - **Connections**: [`src/integrations/core/redis.ts`](src/integrations/core/redis.ts) — keys namespaced by `NODE_ENV`
 - **Queues**: integration jobs (`src/integrations/core/jobQueue.ts`), email (`src/queues/emailQueue.ts`)
 - **Workers**: `pnpm worker:integrations` starts both the integration and email workers outside Next.js
 - Local Redis: see [DOCKER.md](./DOCKER.md); production: [docs/redis-digitalocean-droplet-setup.md](./docs/redis-digitalocean-droplet-setup.md)
 
 ### Commerce Integrations
+
 - **Shopify / WooCommerce**: catalog sync, order sync, webhook registration and receivers in [`src/integrations/`](src/integrations/)
 - Setup guides: [Shopify](./docs/SHOPIFY_INTEGRATION_SETUP.md), [WooCommerce](./docs/WOOCOMMERCE_INTEGRATION_SETUP.md), [Store reconnect](./docs/store-reconnect.md)
 
 ### Invoice Numbers
+
 - [`src/lib/orders/invoiceId.ts`](src/lib/orders/invoiceId.ts) — every order-creation path (checkout, admin create, make-confirm, bulk-confirm, pre-orders, POS) draws from one atomic MongoDB counter (`counters` collection), so invoice numbers are unique across concurrent requests and replicas. New numbers start at `1000001`; legacy numbers were the last 6 digits of `Date.now()` and repeated roughly every 16.7 minutes.
 
 ### Payment Integration
+
 - **SSLCOMMERZ** and **bKash**: [`src/lib/payment/`](src/lib/payment/)
 - Payment initiation and IPN handling (`/api/webhook/ssl`)
 
 ### SMS Service
+
 - **Location**: [`src/features/admin/sms/utils/smsService.ts`](src/features/admin/sms/utils/smsService.ts)
 - Template-based SMS
 - Login notifications
 - Order updates
 
 ### Email Service
+
 - **Location**: [`src/features/admin/smtp/`](src/features/admin/smtp/)
 - Nodemailer-based
 - Template support
 
 ### Courier Integration
+
 - **Location**: [`src/lib/couriers/`](src/lib/couriers/) (`PathaoService`, `SteadfastService`, `RedxService`, `PaperflyService` exported from `index.ts`)
 - **Steadfast**: booking, tracking, status webhooks (`/api/webhook/steadfast`)
 - **Pathao**: booking and webhooks (`/api/webhook/pathao`) — see [docs/PATHAO_INTEGRATION.md](./docs/PATHAO_INTEGRATION.md)
@@ -981,12 +1054,14 @@ const canView = await hasPermission(PERMISSIONS.PRODUCT.VIEW);
 - Background status sync: `src/lib/services/courierStatusSync.ts`
 
 ### Fraud Detection
+
 - **Location**: [`src/lib/fraud-check/`](src/lib/fraud-check/)
 - Duplicate order detection
 - IP/mobile blocking
 - Device fingerprinting
 
 ### Facebook Ad Tracking
+
 - **Location**: [`src/lib/facebook-tracking/`](src/lib/facebook-tracking/)
 - URL parameter parsing (utm_campaign, fbclid, etc.)
 - Session storage management (30-minute expiry)
@@ -998,6 +1073,7 @@ const canView = await hasPermission(PERMISSIONS.PRODUCT.VIEW);
   - `FacebookTrackingEditor` - Manual entry/editing
 
 ### State Management (Zustand)
+
 - **Cart Store**: [`src/store/cart-store.ts`](src/store/cart-store.ts)
 - **Permission Store**: [`src/store/permission-store.ts`](src/store/permission-store.ts)
 - **User Permission Store**: [`src/store/user-permission-store.ts`](src/store/user-permission-store.ts)
@@ -1028,13 +1104,13 @@ MONGODB_URI=mongodb://...
 
 # NextAuth
 NEXTAUTH_SECRET=your-secret-key
-NEXT_PUBLIC_BASE_URL=http://localhost:3000
+NEXT_PUBLIC_BASE_URL=https://kafelamart.com
 
 # Super Admin Credentials
 SUPERADMIN_MAIL=admin@example.com
 SUPERADMIN_PASSWORD=secure-password
 
-# Master Admin Credentials  
+# Master Admin Credentials
 MASTERADMIN_MAIL=master@example.com
 MASTERADMIN_PASSWORD=secure-password
 
@@ -1106,12 +1182,14 @@ pnpm sync:permissions        # upsert PERMISSIONS constants into the Permission 
 ### Database Connection
 
 The project uses MongoDB with connection pooling. Connection is established via:
+
 - File: [`src/database/db.ts`](src/database/db.ts)
 - Model registry: [`src/database/models.ts`](src/database/models.ts)
 
 ### Adding New Features
 
 1. **Create Feature Structure**
+
 ```
 src/features/admin/your-feature/
 ├── components/
@@ -1122,6 +1200,7 @@ src/features/admin/your-feature/
 ```
 
 2. **Add API Route**
+
 ```
 src/app/api/admin/your-feature/
 ├── route.ts
@@ -1129,20 +1208,22 @@ src/app/api/admin/your-feature/
 ```
 
 3. **Update Permissions**
-Add to [`src/features/admin/permission/lib/constants.ts`](src/features/admin/permission/lib/constants.ts), keeping the existing indentation (`scripts/sync-permissions.js` parses the file with a regex), then run `pnpm sync:permissions`.
+   Add to [`src/features/admin/permission/lib/constants.ts`](src/features/admin/permission/lib/constants.ts), keeping the existing indentation (`scripts/sync-permissions.js` parses the file with a regex), then run `pnpm sync:permissions`.
 
 4. **Add to Menu**
-Update [`src/data/menuData.ts`](src/data/menuData.ts) and gate the item with its `PERMISSIONS` code.
+   Update [`src/data/menuData.ts`](src/data/menuData.ts) and gate the item with its `PERMISSIONS` code.
 
 5. **Register Models**
-Define the model with the `mongoose.models.X || mongoose.model(...)` guard and add it to [`src/database/models.ts`](src/database/models.ts).
+   Define the model with the `mongoose.models.X || mongoose.model(...)` guard and add it to [`src/database/models.ts`](src/database/models.ts).
 
 ---
 
 ## Common Patterns
 
 ### API Response Format
+
 Produced by `createSuccessResponse` / `handleApiError` in [`src/lib/errors/error-handler.ts`](src/lib/errors/error-handler.ts):
+
 ```typescript
 {
   success: boolean,
@@ -1156,13 +1237,18 @@ Produced by `createSuccessResponse` / `handleApiError` in [`src/lib/errors/error
   timestamp: string
 }
 ```
+
 Some older routes still use `src/utils/sendResponse.ts` (`{ status, message, data, meta }`). When editing such a route, keep the shape its callers expect.
 
 ### Standard API Route Handler
+
 ```typescript
 import type { NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import { handleApiError, createSuccessResponse } from "@/lib/errors/error-handler";
+import {
+  handleApiError,
+  createSuccessResponse,
+} from "@/lib/errors/error-handler";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { hasPermission } from "@/lib/permissions/server";
@@ -1188,10 +1274,12 @@ export async function POST(req: NextRequest) {
   }
 }
 ```
+
 - Read endpoints should honour safe mode: `if (await isSafeModeActive()) return createSuccessResponse([]);`
 - Dynamic route params are a Promise in Next 15: `{ params }: { params: Promise<{ id: string }> }` → `const { id } = await params;`
 
 ### Permission-Guarded Component
+
 ```typescript
 import { useSession } from "next-auth/react";
 import { useHasPermission } from "@/hook/useHasPermission";
@@ -1212,20 +1300,21 @@ function MyComponent() {
 ```
 
 ### Database Query Pattern
+
 ```typescript
 import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/database/models";
 
 await connectToDatabase();
 
-const orders = await OrderModel
-  .find({ order_status: "pending" })
+const orders = await OrderModel.find({ order_status: "pending" })
   .populate("customer")
   .sort({ createdAt: -1 })
   .skip((page - 1) * limit)
   .limit(limit)
   .lean();
 ```
+
 Order queries run against a large collection. See [docs/order-management-performance.md](./docs/order-management-performance.md) before changing order filters or aggregations, and don't hard-code order statuses — use the order status registry.
 
 ---
@@ -1236,17 +1325,18 @@ This project is set up for AI-assisted development with [Claude Code](https://cl
 
 ### How project context reaches Claude
 
-| File | Loaded | Purpose |
-|---|---|---|
-| `CLAUDE.md` (repo root) | **Automatically, at the start of every session** | Short, high-signal rules: commands, code map, conventions, verification, gotchas |
-| `CLAUDE.local.md` (repo root, optional) | Automatically | Personal notes that only apply to you |
-| `~/.claude/CLAUDE.md` | Automatically, in every project | Your personal global preferences |
-| `.claude/settings.json` | By the harness | Permissions (allowed commands), hooks, env |
-| This file, `docs/*.md` | **On demand**, when Claude reads them | Deep reference |
+| File                                    | Loaded                                           | Purpose                                                                          |
+| --------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `CLAUDE.md` (repo root)                 | **Automatically, at the start of every session** | Short, high-signal rules: commands, code map, conventions, verification, gotchas |
+| `CLAUDE.local.md` (repo root, optional) | Automatically                                    | Personal notes that only apply to you                                            |
+| `~/.claude/CLAUDE.md`                   | Automatically, in every project                  | Your personal global preferences                                                 |
+| `.claude/settings.json`                 | By the harness                                   | Permissions (allowed commands), hooks, env                                       |
+| This file, `docs/*.md`                  | **On demand**, when Claude reads them            | Deep reference                                                                   |
 
 > `CLAUDE.md` and `.claude/` are currently in `.gitignore`, so each developer keeps their own copy. To share one team-wide `CLAUDE.md`, remove `CLAUDE.md` from `.gitignore` and commit it. Keep personal notes in `CLAUDE.local.md`.
 
 ### Keeping CLAUDE.md effective
+
 - **Keep it short (≈100–200 lines).** It is sent with every session, so every line costs context. Link to long docs instead of copying them in.
 - **Write rules, not descriptions.** "Use `hasPermission()` in every admin route" helps more than a paragraph about RBAC.
 - **Include what Claude can't infer from code:** the pnpm-only rule, the dirty `tsc` baseline, the regex-parsed permissions file, and the fact that `.env.local` is off-limits.
@@ -1255,6 +1345,7 @@ This project is set up for AI-assisted development with [Claude Code](https://cl
 - Don't `@import` large docs into `CLAUDE.md`. Imported files load every session too.
 
 ### Recommended workflow
+
 1. **Explore → Plan → Code → Verify.** For anything bigger than a small fix, ask Claude to read the relevant feature folder first and propose a plan (use plan mode with Shift+Tab) before it edits.
 2. **Give precise scope.** Name the feature folder, route, or file (`src/features/admin/orders/...`, `/api/admin/order-management/...`). Paste error messages, stack traces, or screenshots directly.
 3. **Point to an example.** "Follow the pattern in `src/app/api/admin/order-tag/route.ts`" gives more consistent results than describing the pattern.
@@ -1264,35 +1355,39 @@ This project is set up for AI-assisted development with [Claude Code](https://cl
 7. **Use Git as the safety net.** Work on a feature branch and commit at good checkpoints. Claude commits, pushes, or opens PRs only when asked.
 
 ### Prompts that work well here
+
 - "Read `src/features/admin/followups` and `docs/FOLLOW_UP_AUTOMATION.md`, then explain how a follow-up is created when an order is delivered."
 - "Add a `SUPPLIER.EXPORT` permission: update constants, gate the menu item and the API route, and tell me to run `pnpm sync:permissions`."
 - "The order list is slow when filtering by district. Profile the pipeline in `order-management/orders/server/orderFilterPipeline.ts` and propose an index or pipeline change. Plan only, no edits yet."
 - "Write `node:test` tests for `lib/orders/orderTotals.ts` covering coupon + partial payment, then run them with `pnpm exec tsx --test`."
 
 ### Settings and permissions
+
 - Commit-safe, read-only commands (`pnpm exec tsc`, `pnpm lint`, `git status`/`diff`/`log`, `pnpm exec tsx --test`) can be pre-approved in `.claude/settings.json` → `permissions.allow` to cut down permission prompts. `/fewer-permission-prompts` suggests a list based on your history.
 - **Never** pre-approve destructive or outward-facing commands (`git push`, `rm -rf`, database migration scripts, `pnpm sync:permissions` against production).
 - Add `Read(./.env*)` to `permissions.deny` so secrets aren't read into context by accident.
 - Hooks (in `settings.json`) can enforce rules automatically, for example running Prettier on each edited file. Use `/hooks` or ask Claude to configure one.
 
 ### Safety rules for this codebase
+
 - **Production data:** `.env.local` may point at a real MongoDB. Don't let Claude run migration, seed, backfill, or index scripts without confirming which database they target.
 - **Money and stock paths** (checkout, order totals, payments, stock adjustments, courier submission, webhooks) need human review and tests. Webhooks must stay idempotent.
 - **Secrets:** never paste API keys or credentials into prompts or docs. Refer to them by env var name.
 - **Sibling repo:** `kafela-mart-ecommerce` shares most of this code. Ask Claude to port a fix explicitly; don't let it edit both repos implicitly.
 
 ### Handy commands
-| Command | Use |
-|---|---|
-| `/init` | Regenerate a starting `CLAUDE.md` from the codebase (merge by hand) |
-| `/memory` | Edit CLAUDE.md / memory files |
-| `/clear` | Start fresh between unrelated tasks |
-| `/compact` | Summarize a long session to free up context |
-| `/code-review` | Review the current diff for bugs |
-| `/security-review` | Security pass on pending changes (auth, webhooks, payments) |
-| `/simplify` | Clean up the changed code (reuse, efficiency) |
-| `Shift+Tab` | Cycle permission modes, including plan mode |
-| `Esc` / `Esc Esc` | Interrupt / rewind to an earlier message |
+
+| Command            | Use                                                                 |
+| ------------------ | ------------------------------------------------------------------- |
+| `/init`            | Regenerate a starting `CLAUDE.md` from the codebase (merge by hand) |
+| `/memory`          | Edit CLAUDE.md / memory files                                       |
+| `/clear`           | Start fresh between unrelated tasks                                 |
+| `/compact`         | Summarize a long session to free up context                         |
+| `/code-review`     | Review the current diff for bugs                                    |
+| `/security-review` | Security pass on pending changes (auth, webhooks, payments)         |
+| `/simplify`        | Clean up the changed code (reuse, efficiency)                       |
+| `Shift+Tab`        | Cycle permission modes, including plan mode                         |
+| `Esc` / `Esc Esc`  | Interrupt / rewind to an earlier message                            |
 
 ---
 
@@ -1304,12 +1399,12 @@ This project is set up for AI-assisted development with [Claude Code](https://cl
    - Phone number blocking
    - Configurable time windows
 
-2. **Fraud Checker**: 
+2. **Fraud Checker**:
    - Duplicate detection
    - Suspicious patterns
    - Manual blocking tools
 
-3. **Role-Based Access**: 
+3. **Role-Based Access**:
    - Granular permissions
    - Route-level protection
    - Component-level protection
@@ -1340,11 +1435,13 @@ This project is set up for AI-assisted development with [Claude Code](https://cl
 ## Future Enhancements (Based on Git Status)
 
 Based on untracked files, HR Time Tracking system is being developed:
+
 - HR management module
 - Time tracking functionality
 - Employee attendance
 
 Loyalty program features also in development:
+
 - Point redemption system
 - Customer loyalty tiers
 
@@ -1403,10 +1500,13 @@ The checkout supports two permanent free-delivery qualification rules:
 - Verified feature-scoped TypeScript and whitespace/conflict checks. Full-project type/lint output may still contain unrelated pre-existing repository issues.
 
 **Implementation reference:**
+
 - [Custom Order Status implementation plan and technical design](./CUSTOM_ORDER_STATUS_PLAN.md)
 
 #### Enhanced Follow-up Management System (v2.0 - January 22, 2025) ✅
+
 **10 Phases Complete** - Comprehensive customer follow-up and relationship management
+
 - **Phase 1:** Database Schema Updates
   - Added customer DOB field with indexes
   - Added follow-up skip feature fields
@@ -1477,6 +1577,7 @@ The checkout supports two permanent free-delivery qualification rules:
   - Debug scripts for troubleshooting
 
 **Documentation:**
+
 - [Cron-free Follow-up Automation](./docs/FOLLOW_UP_AUTOMATION.md)
 
 - **Facebook Ad Tracking** (v1.0.1 - August 21, 2026)
@@ -1509,12 +1610,12 @@ The checkout supports two permanent free-delivery qualification rules:
     - Sell type filter in FilterComponent
     - Updated type definitions
 
-
 ---
 
 ## Support & Maintenance
 
 ### Key Contact Points
+
 - Database issues: Check [`src/database/db.ts`](src/database/db.ts)
 - Auth issues: Check [`src/lib/authOptions.ts`](src/lib/authOptions.ts)
 - Permission issues: Check [`src/features/admin/permission/lib/constants.ts`](src/features/admin/permission/lib/constants.ts) and [`src/lib/permissions/server.ts`](src/lib/permissions/server.ts)
@@ -1522,6 +1623,7 @@ The checkout supports two permanent free-delivery qualification rules:
 - Queue/worker issues: Check Redis (`REDIS_URL`) and that `pnpm worker:integrations` is running
 
 ### Common Issues
+
 1. **Cloudflare 502 errors**: Often due to JWT token size - reduce session data
 2. **Database connection**: Check MONGODB_URI and connection pooling
 3. **Permission denied**: Verify the user's Role has the permission, and that `pnpm sync:permissions` was run after adding new codes
@@ -1531,5 +1633,5 @@ The checkout supports two permanent free-delivery qualification rules:
 
 ---
 
-*Documentation generated on August 15, 2026*
-*Last updated: October 31, 2026 - Corrected tech stack (pnpm, Redis/BullMQ, couriers, integrations), permission/response patterns, commands and broken links; added the Working with Claude Code guide and root `CLAUDE.md`*
+_Documentation generated on August 15, 2026_
+_Last updated: October 31, 2026 - Corrected tech stack (pnpm, Redis/BullMQ, couriers, integrations), permission/response patterns, commands and broken links; added the Working with Claude Code guide and root `CLAUDE.md`_

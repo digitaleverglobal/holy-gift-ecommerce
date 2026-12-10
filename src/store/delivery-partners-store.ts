@@ -33,7 +33,7 @@ interface DeliveryPartnersState {
   createDeliveryPartner: (data: CreateDeliveryPartnerData) => Promise<void>;
   updateDeliveryPartner: (
     id: string,
-    data: Partial<CreateDeliveryPartnerData>
+    data: Partial<CreateDeliveryPartnerData>,
   ) => Promise<void>;
   deleteDeliveryPartner: (id: string) => Promise<void>;
   updateStatus: (id: string, is_active: boolean, name: string) => Promise<void>;
@@ -42,7 +42,7 @@ interface DeliveryPartnersState {
 }
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api";
+  process.env.NEXT_PUBLIC_API_URL || "https://kafelamart.com/api";
 
 export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
   (set, get) => ({
@@ -74,7 +74,7 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
         if (params.search) queryParams.append("search", params.search);
 
         const response = await axios.get<DeliveryPartnerResponse>(
-          `${API_BASE_URL}/delivery-partners?${queryParams.toString()}`
+          `${API_BASE_URL}/delivery-partners?${queryParams.toString()}`,
         );
         console.log("queryParams:", queryParams.toString());
         console.log("Delivery partners fetched:", response);
@@ -173,5 +173,5 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
     },
 
     clearError: () => set({ error: null }),
-  })
+  }),
 );

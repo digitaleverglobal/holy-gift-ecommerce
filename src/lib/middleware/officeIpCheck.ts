@@ -8,17 +8,17 @@ export async function checkOfficeIpAccess(ipAddress: string): Promise<{
   try {
     // Use fetch to call our API instead of direct database access
     // This avoids Node.js dependencies in Edge Runtime
-    const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
+    const baseUrl = process.env.NEXTAUTH_URL || "https://kafelamart.com";
     const response = await fetch(
       `${baseUrl}/api/admin/office-ip/check?ip=${encodeURIComponent(
-        ipAddress
+        ipAddress,
       )}`,
       {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
         },
-      }
+      },
     );
 
     if (!response.ok) {

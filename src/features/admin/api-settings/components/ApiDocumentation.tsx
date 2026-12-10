@@ -107,7 +107,7 @@ export default function ApiDocumentation() {
             <dt className="font-medium">Production</dt>
             <dd className="break-all font-mono">{siteUrl()}</dd>
             <dt className="font-medium">Local development</dt>
-            <dd className="font-mono">http://localhost:3000</dd>
+            <dd className="font-mono">https://kafelamart.com</dd>
             <dt className="font-medium">Header</dt>
             <dd className="break-all font-mono">
               Authorization: Bearer &lt;API_SECRET&gt;
@@ -120,7 +120,7 @@ export default function ApiDocumentation() {
           <p className="text-xs text-muted-foreground">
             Replace YOUR_GENERATED_SECRET with the full copied secret, not the
             masked preview. Examples use production; replace the origin with
-            http://localhost:3000 for local requests. GET requests send filters
+            https://kafelamart.com for local requests. GET requests send filters
             in the URL and have no request body.
           </p>
         </section>

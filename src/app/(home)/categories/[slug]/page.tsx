@@ -153,8 +153,8 @@ export async function generateMetadata({
   params: { slug: string } | Promise<{ slug: string }>;
 }) {
   const resolved = await Promise.resolve(params);
-  // const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
-  // const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+  // const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://kafelamart.com";
+  // const baseUrl = process.env.NEXT_PUBLIC_API_URL || "https://kafelamart.com";
   try {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/category`, {
       cache: "no-store",

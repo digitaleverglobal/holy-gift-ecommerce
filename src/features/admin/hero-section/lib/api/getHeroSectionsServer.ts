@@ -7,7 +7,8 @@ import {
 import { convertToPlainObject } from "@/utils/convertToPlainObject";
 import { unstable_cache } from "next/cache";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "https://kafelamart.com";
 
 export const getHeroSectionsServer = unstable_cache(
   async (params?: {
@@ -51,7 +52,7 @@ export const getHeroSectionsServer = unstable_cache(
       return {
         ...data,
         data: data.data.map((heroSection: any) =>
-          convertToPlainObject(heroSection)
+          convertToPlainObject(heroSection),
         ),
       };
     } catch (error) {
@@ -63,7 +64,7 @@ export const getHeroSectionsServer = unstable_cache(
   {
     revalidate: 300,
     tags: ["hero-sections"],
-  }
+  },
 );
 
 export const getHeroSectionByIdServer = unstable_cache(
@@ -99,5 +100,5 @@ export const getHeroSectionByIdServer = unstable_cache(
   {
     revalidate: 300,
     tags: ["hero-sections"],
-  }
+  },
 );

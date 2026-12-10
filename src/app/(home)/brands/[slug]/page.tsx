@@ -42,7 +42,7 @@ interface BrandPageProps {
 }
 
 async function fetchBrandStrict(slug: string) {
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://kafelamart.com";
   try {
     const res = await fetch(`${baseUrl}/api/brands/slug/${slug}`, {
       cache: "no-store",
@@ -57,7 +57,7 @@ async function fetchBrandStrict(slug: string) {
 }
 
 async function fetchProductsForBrandStrict(brand: any, searchParams: any) {
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://kafelamart.com";
   const params = new URLSearchParams({
     brand: brand._id,
     status: "active",
@@ -72,7 +72,7 @@ async function fetchProductsForBrandStrict(brand: any, searchParams: any) {
     `${baseUrl}/api/admin/products?${params.toString()}`,
     {
       cache: "no-store",
-    }
+    },
   );
   if (!res.ok) throw new Error("Failed to fetch products");
   const json = await res.json();
@@ -120,7 +120,7 @@ async function ProductsForBrand({
 }) {
   const { products, pagination } = await fetchProductsForBrandStrict(
     brand,
-    searchParams
+    searchParams,
   );
   return (
     <BrandProductsPage

@@ -215,7 +215,7 @@
   "terminal.integrated.defaultProfile.windows": "Git Bash",
   "aws.cloudformation.telemetry.enabled": true,
   "claudeCode.preferredLocation": "panel",
-  "claudeCode.useTerminal": true,
+  "claudeCode.useTerminal": false,
   "chat.viewSessions.orientation": "stacked"
   // "editor.fontVariations": false,
 }

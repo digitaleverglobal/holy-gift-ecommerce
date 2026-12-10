@@ -81,7 +81,7 @@
 # COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 # EXPOSE 3000
 # HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-#   CMD curl -f http://localhost:3000/api/health || exit 1
+#   CMD curl -f https://kafelamart.com/api/health || exit 1
 # USER nextjs
 # CMD ["node", "server.js"]
 

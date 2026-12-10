@@ -5,6 +5,7 @@ A comprehensive e-commerce platform built with Next.js, featuring advanced order
 ## Features
 
 ### Core E-Commerce
+
 - Product catalog with variants and attributes
 - Shopping cart and checkout system
 - Multiple payment gateway integrations (SSLCommerz, bKash)
@@ -12,6 +13,7 @@ A comprehensive e-commerce platform built with Next.js, featuring advanced order
 - Order tracking and management
 
 ### Admin Features
+
 - Order management with advanced filtering
 - Customer management with fraud detection
 - Product campaign management
@@ -20,6 +22,7 @@ A comprehensive e-commerce platform built with Next.js, featuring advanced order
 - Delivery partner integrations (Steadfast, RedX, Pathao)
 
 ### Marketing & Analytics
+
 - **Facebook Ad Tracking** - Track which Facebook campaigns generate orders
   - Automatic tracking via URL parameters
   - Manual entry for phone/POS orders
@@ -40,7 +43,7 @@ pnpm dev
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [https://kafelamart.com](https://kafelamart.com) with your browser to see the result.
 
 ## Documentation
 

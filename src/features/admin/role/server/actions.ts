@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 
-const API_BASE = "http://localhost:3000/api/admin";
+const API_BASE = "https://kafelamart.com/api/admin";
 
 export async function getAllPermissions() {
   const cookieStore = await cookies();
