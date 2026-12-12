@@ -966,22 +966,10 @@ export function OrderDetailsTable({
     try {
       setIsSyncingCourier(true);
 
-      const response = await fetch("/api/admin/orders/courier-sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          order_ids: selectedRows.map((order) => order._id),
-          // Manual re-check only refreshes the courier status. It never moves
-          // order status, money or fulfillment (those stay with the webhook).
-          mode: "status_only",
-        }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Failed to sync courier status");
-      }
+      // Each request stays small: a large selection taking too long gets cut
+      // off by the proxy, which answers with an HTML error page instead of JSON.
+      const COURIER_SYNC_BATCH_SIZE = 20;
+      const ids = selectedRows.map((order) => order._id);
 
       const results: Array<{
         invoiceId: string;
@@ -991,12 +979,52 @@ export function OrderDetailsTable({
         newOrderStatus?: string;
         skipped?: string;
         error?: string;
-      }> = result.data?.results || [];
+      }> = [];
+      const batchErrors: string[] = [];
+
+      for (let start = 0; start < ids.length; start += COURIER_SYNC_BATCH_SIZE) {
+        const batch = ids.slice(start, start + COURIER_SYNC_BATCH_SIZE);
+        try {
+          const response = await fetch("/api/admin/orders/courier-sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              order_ids: batch,
+              // Manual re-check only refreshes the courier status. It never moves
+              // order status, money or fulfillment (those stay with the webhook).
+              mode: "status_only",
+            }),
+          });
+
+          const text = await response.text();
+          let body: any = null;
+          try {
+            body = text ? JSON.parse(text) : null;
+          } catch {
+            body = null;
+          }
+
+          if (!response.ok || !body?.success) {
+            batchErrors.push(
+              body?.message ||
+                `Server responded ${response.status} (request timed out or failed)`
+            );
+            continue;
+          }
+          results.push(...(body.data?.results || []));
+        } catch (error) {
+          batchErrors.push(
+            error instanceof Error ? error.message : "Network error"
+          );
+        }
+      }
 
       // A courier-status change counts even when the order stage stays put
       // (status_only mode), so the list refreshes and the result is not "no changes".
       const updated = results.filter((r) => r.newOrderStatus || r.courierChanged);
       const failed = results.filter((r) => r.error);
+      const failedCount = failed.length + batchErrors.length;
+      const firstError = failed[0]?.error || batchErrors[0];
       const skippedCount = results.filter((r) => r.skipped).length;
 
       if (updated.length > 0) {
@@ -1015,15 +1043,15 @@ export function OrderDetailsTable({
           `Synced ${updated.length} order(s) with the courier:\n${detail}${extra}`,
           { duration: 8000 }
         );
-      } else if (failed.length === 0) {
+      } else if (failedCount === 0) {
         toast.info(
           `No changes found — ${skippedCount} order(s) already match the courier panel`
         );
       }
 
-      if (failed.length > 0) {
+      if (failedCount > 0) {
         toast.error(
-          `${failed.length} order(s) failed to sync: ${failed[0].error}`,
+          `${failedCount} order(s) failed to sync: ${firstError}`,
           { duration: 6000 }
         );
       }
