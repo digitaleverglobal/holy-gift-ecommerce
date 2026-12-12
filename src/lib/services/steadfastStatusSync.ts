@@ -114,6 +114,10 @@ async function runBatch(
 
   const due = await OrderModel.find({
     steadfast_consignment_id: { $ne: null },
+    // The sync only checks a parcel with the account that booked it
+    // (requireKnownAccount). Orders without one are skipped every run and,
+    // being skipped, never marked. They sort first and would block the rest.
+    steadfast_account_id: { $ne: null },
     $and: [
       {
         // In-flight parcels, plus orders waiting for a cancelled parcel to come
@@ -169,13 +173,41 @@ async function runBatch(
   // global stop were not attempted, so they are left unmarked for the next run.
   // A 429 is left unmarked too, so it is retried once the limit has cleared.
   const attemptedIds = results
-    .filter((r) => !r.skipped && r.error !== STEADFAST_RATE_LIMITED)
+    // Orders skipped because of a global stop were never tried; the others
+    // (e.g. no usable booking account) must be marked, or they stay at the
+    // front of the queue and block every run.
+    .filter(
+      (r) =>
+        r.skipped !== STEADFAST_AUTH_STOP &&
+        r.skipped !== STEADFAST_RATE_LIMITED &&
+        r.error !== STEADFAST_RATE_LIMITED
+    )
     .map((r) => r.orderId);
   if (!dryRun && attemptedIds.length > 0) {
     await OrderModel.updateMany(
       { _id: { $in: attemptedIds } },
       { $set: { steadfast_checked_at: new Date() } }
     );
+  }
+  // Failures are recorded on the order so they can be seen and counted. The
+  // order is still marked as attempted above, so it rotates like the rest.
+  // A successful check clears the previous error.
+  if (!dryRun) {
+    const now = new Date();
+    const failedOrders = results.filter((r) => r.error && r.error !== STEADFAST_RATE_LIMITED);
+    for (const r of failedOrders) {
+      await OrderModel.updateOne(
+        { _id: r.orderId },
+        { $set: { steadfast_sync_error: r.error, steadfast_sync_error_at: now } }
+      );
+    }
+    const okIds = results.filter((r) => !r.error && !r.skipped).map((r) => r.orderId);
+    if (okIds.length > 0) {
+      await OrderModel.updateMany(
+        { _id: { $in: okIds } },
+        { $unset: { steadfast_sync_error: "", steadfast_sync_error_at: "" } }
+      );
+    }
   }
   const checkedIds = results.filter((r) => !r.error && !r.skipped).map((r) => r.orderId);
 

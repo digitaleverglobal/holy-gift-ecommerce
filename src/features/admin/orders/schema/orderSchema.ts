@@ -352,6 +352,9 @@ const OrderSchema = new Schema<IOrderDoc>(
     steadfast_sent_at: { type: Date },
     steadfast_last_event_at: { type: Date }, // event time of the newest Steadfast status applied
     steadfast_checked_at: { type: Date },
+    // Last failed status check (cleared by a successful one), for finding stuck orders
+    steadfast_sync_error: { type: String },
+    steadfast_sync_error_at: { type: Date },
     // Steadfast account the order was booked with (written by the booking routes).
     steadfast_account_id: { type: String, default: null }, // last time the scheduled sync read the live Steadfast status
 
