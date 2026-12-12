@@ -114,6 +114,10 @@ async function runBatch(
 
   const due = await OrderModel.find({
     steadfast_consignment_id: { $ne: null },
+    // The sync only checks a parcel with the account that booked it
+    // (requireKnownAccount). Orders without one are skipped every run and,
+    // being skipped, never marked. They sort first and would block the rest.
+    steadfast_account_id: { $ne: null },
     $and: [
       {
         // In-flight parcels, plus orders waiting for a cancelled parcel to come
