@@ -21,9 +21,6 @@ import {
 export const STEADFAST_SYNC_QUEUE = "steadfast-status-sync";
 const SCHEDULER_ID = "steadfast-status-sync-15m";
 const EVERY_MS = 15 * 60_000;
-// Automatic stage moves are limited to recent orders, and only run when enabled
-const STAGE_AUTO_WITHIN_DAYS = 14;
-
 async function processSyncJob(_job: Job) {
   const outcome = await runSteadfastStatusSync({
     batchSize: STEADFAST_SYNC_DEFAULT_BATCH,
@@ -45,7 +42,6 @@ async function processSyncJob(_job: Job) {
     batchSize: STAGE_DEFAULT_BATCH,
     dryRun: false,
     fulfillment: true,
-    sentWithinDays: STAGE_AUTO_WITHIN_DAYS,
   });
   if (stage.kind === "locked") {
     integrationLog("steadfast_stage.skipped", { reason: "already running" });
