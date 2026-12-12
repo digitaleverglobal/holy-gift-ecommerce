@@ -9,6 +9,8 @@ import {
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { env } from "@/config";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import { hasPermission } from "@/lib/permissions/server";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import {
   buildOrderFilterStages,
   readOrderFilterParams,
@@ -67,9 +69,11 @@ export async function GET(request: NextRequest) {
     const currentUser = token.user as any;
     // Exactly the same filter state the order table and the status counts use
     const params = readOrderFilterParams(new URL(request.url).searchParams);
-    const [accessScope, searchCustomerIds] = await Promise.all([
+    const [accessScope, searchCustomerIds, canSeeCost] = await Promise.all([
       resolveOrderAccessScope(currentUser),
       resolveSearchCustomerIds(params.query),
+      // Purchase cost is only sent to staff who can see purchase costs
+      hasPermission(PERMISSIONS.PURCHASE.CREATE_VIEW),
     ]);
     const { stages } = buildOrderFilterStages(params, {
       ...accessScope,
@@ -197,6 +201,7 @@ export async function GET(request: NextRequest) {
                       special_price: 1,
                       image_url: 1,
                       product_id: 1,
+                      ...(canSeeCost ? { unit_price: 1 } : {}),
                     },
                   },
                 ],
@@ -272,6 +277,9 @@ export async function GET(request: NextRequest) {
                 sku: { $ifNull: ["$variant.SKU", { $ifNull: ["$sku_snapshot", ""] }] },
                 regular_price: "$variant.regular_price",
                 special_price: "$variant.special_price",
+                ...(canSeeCost
+                  ? { unit_price: { $ifNull: ["$variant.unit_price", 0] } }
+                  : {}),
                 image: {
                   $ifNull: [
                     { $arrayElemAt: [{ $ifNull: ["$variant.image_url", []] }, 0] },
