@@ -24,6 +24,8 @@ export interface CourierSyncOrderResult {
   invoiceId: string;
   courier: "pathao" | "steadfast";
   courierStatus?: string;
+  /** True when the courier's status differs from what was stored before this sync. */
+  courierChanged?: boolean;
   previousOrderStatus?: string;
   newOrderStatus?: string;
   /** Dry run only: the order_status this sync would move the order to. */
@@ -264,6 +266,9 @@ async function applySyncedStatus(params: {
       set.cod_changed_at = new Date();
     }
   }
+
+  // Reached only when the stored courier status differs (see the early return above)
+  result.courierChanged = true;
 
   if (mode === "status_only") {
     // Backfill: keep only the courier status. Stage, money, customer counts and

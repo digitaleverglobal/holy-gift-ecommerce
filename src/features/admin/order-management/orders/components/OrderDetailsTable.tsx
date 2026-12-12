@@ -985,13 +985,17 @@ export function OrderDetailsTable({
 
       const results: Array<{
         invoiceId: string;
+        courierStatus?: string;
+        courierChanged?: boolean;
         previousOrderStatus?: string;
         newOrderStatus?: string;
         skipped?: string;
         error?: string;
       }> = result.data?.results || [];
 
-      const updated = results.filter((r) => r.newOrderStatus);
+      // A courier-status change counts even when the order stage stays put
+      // (status_only mode), so the list refreshes and the result is not "no changes".
+      const updated = results.filter((r) => r.newOrderStatus || r.courierChanged);
       const failed = results.filter((r) => r.error);
       const skippedCount = results.filter((r) => r.skipped).length;
 
@@ -1000,7 +1004,9 @@ export function OrderDetailsTable({
           .slice(0, 5)
           .map(
             (r) =>
-              `${r.invoiceId}: ${r.previousOrderStatus} → ${r.newOrderStatus}`
+              r.newOrderStatus
+                ? `${r.invoiceId}: ${r.previousOrderStatus} → ${r.newOrderStatus}`
+                : `${r.invoiceId}: courier → ${r.courierStatus}`
           )
           .join("\n");
         const extra =
