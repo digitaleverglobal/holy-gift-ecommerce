@@ -189,6 +189,26 @@ async function runBatch(
       { $set: { steadfast_checked_at: new Date() } }
     );
   }
+  // Failures are recorded on the order so they can be seen and counted. The
+  // order is still marked as attempted above, so it rotates like the rest.
+  // A successful check clears the previous error.
+  if (!dryRun) {
+    const now = new Date();
+    const failedOrders = results.filter((r) => r.error && r.error !== STEADFAST_RATE_LIMITED);
+    for (const r of failedOrders) {
+      await OrderModel.updateOne(
+        { _id: r.orderId },
+        { $set: { steadfast_sync_error: r.error, steadfast_sync_error_at: now } }
+      );
+    }
+    const okIds = results.filter((r) => !r.error && !r.skipped).map((r) => r.orderId);
+    if (okIds.length > 0) {
+      await OrderModel.updateMany(
+        { _id: { $in: okIds } },
+        { $unset: { steadfast_sync_error: "", steadfast_sync_error_at: "" } }
+      );
+    }
+  }
   const checkedIds = results.filter((r) => !r.error && !r.skipped).map((r) => r.orderId);
 
   return {
