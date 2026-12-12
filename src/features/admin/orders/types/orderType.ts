@@ -272,6 +272,8 @@ export interface IOrder {
   steadfast_sent_at?: Date;
   steadfast_last_event_at?: Date;
   steadfast_checked_at?: Date;
+  steadfast_sync_error?: string;
+  steadfast_sync_error_at?: Date;
   steadfast_account_id?: string | null;
 
   // Pathao delivery fields
