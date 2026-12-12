@@ -345,7 +345,9 @@ const FilterComponent = ({
               <Button
                 onClick={() => {
                   const defaults = getDefaultFilters();
-                  initializeQuery(defaults);
+                  // getDefaultFilters() fills the created-at range with the last
+                  // 30 days, so "Clear All" would put that range back. Clear it.
+                  initializeQuery({ ...defaults, from: "", to: "" });
                 }}
                 type="button"
                 variant="link"
