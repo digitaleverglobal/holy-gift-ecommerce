@@ -163,14 +163,13 @@ async function runBatch(
     )?.error ?? null;
 
   // Every order that was actually attempted is marked as checked, including
-  // per-order failures (e.g. an old booking account rejecting the key). If
-  // they were not marked, they would stay at the front of the queue and block
-  // newer orders. Orders skipped by a global stop were not attempted, so they
-  // are left unmarked and picked up by the next run.
+  // per-order failures and the 401 that stopped the run. If they were not
+  // marked, they would stay at the front of the queue and block newer orders:
+  // the 401 order would halt every run at the same parcel. Orders skipped by a
+  // global stop were not attempted, so they are left unmarked for the next run.
+  // A 429 is left unmarked too, so it is retried once the limit has cleared.
   const attemptedIds = results
-    .filter(
-      (r) => r.error !== STEADFAST_AUTH_STOP && r.error !== STEADFAST_RATE_LIMITED
-    )
+    .filter((r) => !r.skipped && r.error !== STEADFAST_RATE_LIMITED)
     .map((r) => r.orderId);
   if (!dryRun && attemptedIds.length > 0) {
     await OrderModel.updateMany(
@@ -178,7 +177,7 @@ async function runBatch(
       { $set: { steadfast_checked_at: new Date() } }
     );
   }
-  const checkedIds = results.filter((r) => !r.error).map((r) => r.orderId);
+  const checkedIds = results.filter((r) => !r.error && !r.skipped).map((r) => r.orderId);
 
   return {
     kind: "done",
