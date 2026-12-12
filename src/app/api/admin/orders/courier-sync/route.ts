@@ -72,7 +72,9 @@ export async function POST(request: NextRequest) {
 
     // Split the outcomes so "not moved" says why: most orders are still with
     // the courier (in review / pending / hold), which is not a problem.
-    const updated = results.filter((result) => result.newOrderStatus).length;
+    const updated = results.filter(
+      (result) => result.newOrderStatus || result.courierChanged
+    ).length;
     const failed = results.filter((result) => result.error).length;
     const notMoved = results.filter(
       (result) => result.skipped && !result.newOrderStatus && !result.error
