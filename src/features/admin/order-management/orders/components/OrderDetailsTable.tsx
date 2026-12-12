@@ -990,9 +990,10 @@ export function OrderDetailsTable({
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               order_ids: batch,
-              // Manual re-check only refreshes the courier status. It never moves
-              // order status, money or fulfillment (those stay with the webhook).
-              mode: "status_only",
+              // Full mode: applies the courier status the same way the webhook
+              // does, so a final status (delivered, cancelled, returned) moves
+              // the order stage and money when the webhook event was missed.
+              mode: "full",
             }),
           });
 

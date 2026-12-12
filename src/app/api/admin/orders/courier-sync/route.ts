@@ -41,9 +41,10 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     );
   }
-  // Backfill modes never guess a Steadfast account and pace the API calls.
+  // Every explicit mode, full included, never guesses a Steadfast account and
+  // paces the API calls. Only a request without a mode keeps the webhook defaults.
   const options: CourierSyncOptions =
-    requestedMode === undefined || requestedMode === "full"
+    requestedMode === undefined
       ? {}
       : { mode: requestedMode, requireKnownAccount: true, delayMs: 500 };
 
