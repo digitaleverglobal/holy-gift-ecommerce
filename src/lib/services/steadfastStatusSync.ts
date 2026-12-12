@@ -173,7 +173,15 @@ async function runBatch(
   // global stop were not attempted, so they are left unmarked for the next run.
   // A 429 is left unmarked too, so it is retried once the limit has cleared.
   const attemptedIds = results
-    .filter((r) => !r.skipped && r.error !== STEADFAST_RATE_LIMITED)
+    // Orders skipped because of a global stop were never tried; the others
+    // (e.g. no usable booking account) must be marked, or they stay at the
+    // front of the queue and block every run.
+    .filter(
+      (r) =>
+        r.skipped !== STEADFAST_AUTH_STOP &&
+        r.skipped !== STEADFAST_RATE_LIMITED &&
+        r.error !== STEADFAST_RATE_LIMITED
+    )
     .map((r) => r.orderId);
   if (!dryRun && attemptedIds.length > 0) {
     await OrderModel.updateMany(
