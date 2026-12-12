@@ -340,7 +340,6 @@ const PrintOrders = () => {
         </div>
       ),
     },
-    ...(showProductCost ? [productCostColumn] : []),
     {
       accessorKey: "discount",
       header: "Discount",
@@ -361,6 +360,7 @@ const PrintOrders = () => {
         </div>
       ),
     },
+    ...(showProductCost ? [productCostColumn] : []),
   ];
 
   const table = useReactTable({
@@ -771,17 +771,17 @@ const PrintOrders = () => {
                           <TableCell className="text-start">
                             {money(columnTotals.amount)}
                           </TableCell>
-                          {showProductCost && (
-                            <TableCell className="text-start text-amber-700">
-                              {money(columnTotals.cost)}
-                            </TableCell>
-                          )}
                           <TableCell className="text-start text-green-700">
                             {money(columnTotals.discount)}
                           </TableCell>
                           <TableCell className="text-start">
                             {money(columnTotals.afterDiscount)}
                           </TableCell>
+                          {showProductCost && (
+                            <TableCell className="text-start text-amber-700">
+                              {money(columnTotals.cost)}
+                            </TableCell>
+                          )}
                         </TableRow>
                       </TableFooter>
                     </Table>
