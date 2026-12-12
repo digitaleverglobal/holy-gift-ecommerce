@@ -32,6 +32,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Printer, Search, FileDown, Calendar, Package } from "lucide-react";
 
 const formatDateFriendly = (dateStr: string): string => {
@@ -144,6 +145,8 @@ const PrintOrders = () => {
   const [isFetching, setIsFetching] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [crossSellMode, setCrossSellMode] = useState<CrossSellMode>("all");
+  // Product cost column is off by default and only shown when ticked
+  const [showCostColumn, setShowCostColumn] = useState(false);
   const searchParams = useSearchParams();
 
   // The dialog reports on exactly the orders the table is showing, so the whole
@@ -206,6 +209,7 @@ const PrintOrders = () => {
       setRows([]);
       setSearchQuery("");
       setCrossSellMode("all");
+      setShowCostColumn(false);
     }
   }, [isOpen, fetchOrderItems]);
 
@@ -231,7 +235,8 @@ const PrintOrders = () => {
         : totals.orderCount;
 
   // The server sends unit cost only to viewers with purchase-cost permission
-  const showProductCost = rows.some((row) => row.unit_price !== undefined);
+  const showProductCost =
+    showCostColumn && rows.some((row) => row.unit_price !== undefined);
 
   const productCostColumn: ColumnDef<OrderItemRow> = {
     id: "product_cost",
@@ -664,6 +669,19 @@ const PrintOrders = () => {
                   <div className="animate-spin h-4 w-4 border-2 border-blue-600 border-t-transparent rounded-full"></div>
                 </div>
               )}
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <Checkbox
+                id="show-product-cost"
+                checked={showCostColumn}
+                onCheckedChange={(checked) => setShowCostColumn(checked === true)}
+              />
+              <Label
+                htmlFor="show-product-cost"
+                className="cursor-pointer text-sm font-normal"
+              >
+                Product Cost
+              </Label>
             </div>
           </div>
 
