@@ -159,8 +159,13 @@ async function applySyncedStatus(params: {
     previousOrderStatus,
   };
 
-  // Nothing to do when the courier is where we already think it is.
-  if ((order.courier_status || "") === rawCourierStatus) {
+  // Nothing to do when the courier is where we already think it is, unless the
+  // order stage still lags behind that status (e.g. an earlier status-only run
+  // stored "delivered" without moving the order).
+  const stageLagsBehind =
+    courier === "steadfast" &&
+    !!planSteadfastTransition(rawCourierStatus, previousOrderStatus).orderStatus;
+  if ((order.courier_status || "") === rawCourierStatus && !stageLagsBehind) {
     result.skipped = `Already synced (courier status "${rawCourierStatus}")`;
     return result;
   }
