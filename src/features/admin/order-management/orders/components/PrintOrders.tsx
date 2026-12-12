@@ -52,6 +52,7 @@ import {
   filterOrderItemRows,
   sumOrderItemRows,
   viewRow,
+  productCostOf,
   type CrossSellMode,
   type OrderItemRow,
 } from "../utils/orderItemTotals";
@@ -229,6 +230,20 @@ const PrintOrders = () => {
         ? totals.nonCrossOrderCount
         : totals.orderCount;
 
+  // The server sends unit cost only to viewers with purchase-cost permission
+  const showProductCost = rows.some((row) => row.unit_price !== undefined);
+
+  const productCostColumn: ColumnDef<OrderItemRow> = {
+    id: "product_cost",
+    header: "Product Cost",
+    size: 120,
+    cell: ({ row }) => (
+      <div className="text-start font-medium text-amber-700">
+        {money(productCostOf(row.original, crossSellMode))}
+      </div>
+    ),
+  };
+
   const columns: ColumnDef<OrderItemRow>[] = [
     {
       accessorKey: "serialNo",
@@ -325,6 +340,7 @@ const PrintOrders = () => {
         </div>
       ),
     },
+    ...(showProductCost ? [productCostColumn] : []),
     {
       accessorKey: "discount",
       header: "Discount",
@@ -755,6 +771,11 @@ const PrintOrders = () => {
                           <TableCell className="text-start">
                             {money(columnTotals.amount)}
                           </TableCell>
+                          {showProductCost && (
+                            <TableCell className="text-start text-amber-700">
+                              {money(columnTotals.cost)}
+                            </TableCell>
+                          )}
                           <TableCell className="text-start text-green-700">
                             {money(columnTotals.discount)}
                           </TableCell>

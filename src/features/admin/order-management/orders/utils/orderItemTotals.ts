@@ -13,6 +13,8 @@ export interface OrderItemRow {
   available_quantity: number;
   regular_price?: number;
   special_price?: number;
+  // Purchase cost per unit. Absent unless the viewer may see purchase costs.
+  unit_price?: number;
   // Every item of this variant
   item_count: number;
   order_count: number;
@@ -77,9 +79,18 @@ export function viewRow(row: OrderItemRow, mode: CrossSellMode): RowView {
   };
 }
 
+/**
+ * Product cost of a row under the mode: the quantity shown for that mode times
+ * the variant's unit cost. Zero when the cost was not sent to this viewer.
+ */
+export function productCostOf(row: OrderItemRow, mode: CrossSellMode): number {
+  return viewRow(row, mode).quantity * (row.unit_price ?? 0);
+}
+
 export interface OrderItemColumnTotals {
   quantity: number;
   amount: number;
+  cost: number;
   discount: number;
   afterDiscount: number;
   itemCount: number;
@@ -98,12 +109,20 @@ export function sumOrderItemRows(
       const view = viewRow(row, mode);
       acc.quantity += view.quantity;
       acc.amount += view.amount;
+      acc.cost += productCostOf(row, mode);
       acc.discount += view.discount;
       acc.afterDiscount += view.afterDiscount;
       acc.itemCount += view.itemCount;
       return acc;
     },
-    { quantity: 0, amount: 0, discount: 0, afterDiscount: 0, itemCount: 0 },
+    {
+      quantity: 0,
+      amount: 0,
+      cost: 0,
+      discount: 0,
+      afterDiscount: 0,
+      itemCount: 0,
+    },
   );
 }
 
