@@ -22,6 +22,7 @@ export const STEADFAST_SYNC_QUEUE = "steadfast-status-sync";
 const SCHEDULER_ID = "steadfast-status-sync-15m";
 const EVERY_MS = 15 * 60_000;
 async function processSyncJob(_job: Job) {
+  const startedAt = Date.now();
   const outcome = await runSteadfastStatusSync({
     batchSize: STEADFAST_SYNC_DEFAULT_BATCH,
     dryRun: false,
@@ -34,6 +35,8 @@ async function processSyncJob(_job: Job) {
   integrationLog("steadfast_sync.done", {
     message: outcome.message,
     ...outcome.data,
+    duration_ms: Date.now() - startedAt,
+    batch_size: STEADFAST_SYNC_DEFAULT_BATCH,
   });
 
   // Moves money, so it stays off unless explicitly enabled on the server
