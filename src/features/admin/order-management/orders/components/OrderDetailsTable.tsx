@@ -1005,7 +1005,8 @@ export function OrderDetailsTable({
             body = null;
           }
 
-          if (!response.ok || !body?.success) {
+          // The API answers with sendResponse(), which sets `status`, not `success`
+          if (!response.ok || !body?.status) {
             batchErrors.push(
               body?.message ||
                 `Server responded ${response.status} (request timed out or failed)`
@@ -1045,8 +1046,13 @@ export function OrderDetailsTable({
           { duration: 8000 }
         );
       } else if (failedCount === 0) {
+        // Say why nothing moved: the first skip reason (e.g. no booking account,
+        // order not in an active stage) is more useful than a generic message.
+        const firstSkip = results.find((r) => r.skipped)?.skipped;
         toast.info(
-          `No changes found — ${skippedCount} order(s) already match the courier panel`
+          `No changes found — ${skippedCount} order(s) not moved` +
+            (firstSkip ? `: ${firstSkip}` : ""),
+          { duration: 8000 }
         );
       }
 

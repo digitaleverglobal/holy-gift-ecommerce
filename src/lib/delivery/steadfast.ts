@@ -222,6 +222,23 @@ export class SteadfastService {
   }
 
   /**
+   * The account a booking is sent with, for saving on the order. Mirrors
+   * getCredentials: an explicit account wins, otherwise the first active one.
+   * Orders must record this, never null, or later courier syncs cannot tell
+   * which account owns the consignment.
+   */
+  static async resolveAccountId(accountId?: string): Promise<string | null> {
+    if (accountId) return accountId;
+    await connectToDatabase();
+    const partner = await DeliveryPartnerModel.findOne({
+      partner_code: "STEADFAST",
+      is_active: true,
+    });
+    const first = partner?.accounts?.find((acc) => acc.is_active);
+    return first ? first._id.toString() : null;
+  }
+
+  /**
    * Get authentication headers for Steadfast API
    */
   private getAuthHeaders(): Record<string, string> {
