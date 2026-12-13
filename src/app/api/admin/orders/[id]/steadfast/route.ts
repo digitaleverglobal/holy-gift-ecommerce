@@ -230,7 +230,7 @@ export async function POST(
         steadfast_tracking_link: response.consignment.tracking_link || undefined,
         steadfast_status: response.consignment.status,
         steadfast_sent_at: new Date(),
-        steadfast_account_id: account_id || null, // Store which account was used
+        steadfast_account_id: await SteadfastService.resolveAccountId(account_id), // Store which account was used
         courier: "steadfast", // Update courier field to steadfast
         courier_inv_id: response.consignment.tracking_code, // Store tracking code as courier invoice ID
         courier_status: response.consignment.status, // Store Steadfast status as courier status

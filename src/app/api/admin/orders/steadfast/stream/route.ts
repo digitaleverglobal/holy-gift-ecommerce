@@ -433,7 +433,7 @@ async function processBulkSteadfastOrders(
               singleResponse.consignment.tracking_link || undefined,
             steadfast_status: singleResponse.consignment.status,
             steadfast_sent_at: new Date(),
-            steadfast_account_id: account_id || null,
+            steadfast_account_id: await SteadfastService.resolveAccountId(account_id),
             courier: "steadfast",
             courier_inv_id: singleResponse.consignment.tracking_code,
             courier_status: singleResponse.consignment.status,
