@@ -77,7 +77,7 @@ export async function releaseRunLock(token: string): Promise<void> {
 }
 
 export interface SteadfastSyncData {
-  mode: "dry_run" | "status_only";
+  mode: "dry_run" | "full";
   checked: number;
   failed: number;
   stopped_by: string | null;
@@ -112,12 +112,13 @@ async function runBatch(
   const now = new Date();
   const recheckBefore = new Date(now.getTime() - RECHECK_AFTER_HOURS * 3600_000);
 
-  const due = await OrderModel.find({
+  // The sync only checks a parcel with the account that booked it
+  // (requireKnownAccount). Orders without one are skipped every run and,
+  // being skipped, never marked. They sort first and would block the rest.
+  const dueFilter = (stage: Record<string, unknown>) => ({
     steadfast_consignment_id: { $ne: null },
-    // The sync only checks a parcel with the account that booked it
-    // (requireKnownAccount). Orders without one are skipped every run and,
-    // being skipped, never marked. They sort first and would block the rest.
     steadfast_account_id: { $ne: null },
+    ...stage,
     $and: [
       {
         // In-flight parcels, plus orders waiting for a cancelled parcel to come
@@ -136,7 +137,13 @@ async function runBatch(
         ],
       },
     ],
-  })
+  });
+
+  // Orders still on the courier (or on hold) are checked first, so their status
+  // is refreshed on time. Finished-but-open returns fill whatever is left.
+  const inFlight = await OrderModel.find(
+    dueFilter({ order_status: { $in: ["in_courier", "hold"] } }),
+  )
     // Never-checked orders first (null sorts lowest), newest booking first, so
     // today's parcels are not queued behind the old backlog.
     .sort({ steadfast_checked_at: 1, steadfast_sent_at: -1 })
@@ -144,7 +151,24 @@ async function runBatch(
     .select({ _id: 1 })
     .lean();
 
-  const mode = dryRun ? "dry_run" : "status_only";
+  const remaining = batchSize - inFlight.length;
+  const others =
+    remaining > 0
+      ? await OrderModel.find(
+          dueFilter({ order_status: { $nin: ["in_courier", "hold"] } }),
+        )
+          .sort({ steadfast_checked_at: 1, steadfast_sent_at: -1 })
+          .limit(remaining)
+          .select({ _id: 1 })
+          .lean()
+      : [];
+
+  const due = [...inFlight, ...others];
+
+  // Full mode: the order stage moves with the courier status (same rules as the
+  // Steadfast webhook), so a delivered or returned parcel no longer waits for a
+  // webhook that may never arrive. Delivered orders complete and move money.
+  const mode = dryRun ? "dry_run" : "full";
   const ids = due.map((order) => String(order._id));
   if (ids.length === 0) {
     return {
