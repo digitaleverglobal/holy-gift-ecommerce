@@ -186,9 +186,12 @@ export async function resolveOrderAccessScope(currentUser: {
     .map((permission: any) => permission?.permission_code)
     .filter(Boolean);
 
+  const seesEveryone = codes.includes(PERMISSIONS.ORDER.EVERYONE_ALL);
+
   return {
-    allowEmployeeFilter: false,
-    restrictToAssignee: codes.includes(PERMISSIONS.ORDER.EVERYONE_ALL)
+    // Anyone who sees every order may also filter by employee
+    allowEmployeeFilter: seesEveryone,
+    restrictToAssignee: seesEveryone
       ? null
       : currentUser._id,
     statusVisibility: orderStatusVisibilityCondition(codes),
