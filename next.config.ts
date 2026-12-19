@@ -80,7 +80,7 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "images.unsplash.com",
         port: "",
-        pathname: "/**", // allow all paths
+        pathname: "/**",
       },
       {
         protocol: "https",
