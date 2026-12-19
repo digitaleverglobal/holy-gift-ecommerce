@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel, ProductVariantModel } from "@/database/models";
 import SteadfastService from "@/lib/delivery/steadfast";
+import { warnIfTrackingLinkMissing } from "@/lib/delivery/steadfastTracking";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { headers } from "next/headers";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
@@ -425,6 +426,13 @@ async function processBulkSteadfastOrders(
         const singleResponse = await steadfastService.createOrder(orderData);
 
         if (singleResponse.status === 200 && singleResponse.consignment) {
+          warnIfTrackingLinkMissing("stream send", {
+            orderId: String(order._id),
+            consignmentId: singleResponse.consignment.consignment_id,
+            trackingCode: singleResponse.consignment.tracking_code,
+            trackingLink: singleResponse.consignment.tracking_link,
+          });
+
           await OrderModel.findByIdAndUpdate(order._id, {
             steadfast_consignment_id: singleResponse.consignment.consignment_id,
             steadfast_invoice_id: orderData.invoice,
