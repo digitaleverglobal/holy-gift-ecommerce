@@ -270,14 +270,23 @@ export default function OrderHistoryTable({ phone }: OrderHistoryTableProps) {
             </span>
           )}
           {row.original.steadfast_tracking_code && (
-            <Link
-              href={steadfastTrackingUrl(row.original) ?? ""}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-600 hover:text-blue-800 hover:underline font-mono bg-blue-50 px-1 py-0.5 rounded w-fit"
-            >
-              {row.original.steadfast_tracking_code}
-            </Link>
+            steadfastTrackingUrl(row.original) ? (
+              <Link
+                href={steadfastTrackingUrl(row.original)!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-600 hover:text-blue-800 hover:underline font-mono bg-blue-50 px-1 py-0.5 rounded w-fit"
+              >
+                {row.original.steadfast_tracking_code}
+              </Link>
+            ) : (
+              <span
+                className="font-mono bg-gray-100 text-gray-700 px-1 py-0.5 rounded w-fit"
+                title="Steadfast did not return a tracking link for this parcel."
+              >
+                {row.original.steadfast_tracking_code}
+              </span>
+            )
           )}
           {!row.original.steadfast_status &&
             !row.original.steadfast_tracking_code && (

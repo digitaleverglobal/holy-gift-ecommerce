@@ -697,15 +697,27 @@ export function CODOrderSummarySidebar({
             {orderData.steadfast_tracking_code && (
               <div className="flex justify-between text-sm">
                 <span>Tracking Code:</span>
-                <a
-                  href={steadfastTrackingUrl(orderData as any) ?? undefined}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium font-mono text-xs text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
-                  title="Click to track on Steadfast website"
-                >
-                  {orderData.steadfast_tracking_code}
-                </a>
+                {(() => {
+                  const trackingUrl = steadfastTrackingUrl(orderData as any);
+                  return trackingUrl ? (
+                    <a
+                      href={trackingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium font-mono text-xs text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
+                      title="Click to track on Steadfast website"
+                    >
+                      {orderData.steadfast_tracking_code}
+                    </a>
+                  ) : (
+                    <span
+                      className="font-medium font-mono text-xs"
+                      title="Steadfast did not return a tracking link for this parcel. Copy the link from the Steadfast dashboard."
+                    >
+                      {orderData.steadfast_tracking_code}
+                    </span>
+                  );
+                })()}
               </div>
             )}
 

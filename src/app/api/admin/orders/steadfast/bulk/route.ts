@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel, ProductVariantModel } from "@/database/models";
 import SteadfastService from "@/lib/delivery/steadfast";
+import { warnIfTrackingLinkMissing } from "@/lib/delivery/steadfastTracking";
 import { getCodIntegrityError } from "@/lib/orders/codIntegrity";
 import { sendResponse } from "@/utils/sendResponse";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
@@ -217,6 +218,13 @@ async function processBulkResults(
     }
 
     if (result.status === "success" && result.consignment_id && result.tracking_code) {
+      warnIfTrackingLinkMissing("bulk send", {
+        orderId,
+        consignmentId: result.consignment_id,
+        trackingCode: result.tracking_code,
+        trackingLink: result.tracking_link,
+      });
+
       // Update successful order
       await OrderModel.findByIdAndUpdate(orderId, {
         steadfast_consignment_id: result.consignment_id,
@@ -463,6 +471,13 @@ export async function POST(request: NextRequest) {
         const singleResponse = await steadfastService.createOrder(orderData);
 
         if (singleResponse.status === 200 && singleResponse.consignment) {
+          warnIfTrackingLinkMissing("bulk single fallback", {
+            orderId: String(order._id),
+            consignmentId: singleResponse.consignment.consignment_id,
+            trackingCode: singleResponse.consignment.tracking_code,
+            trackingLink: singleResponse.consignment.tracking_link,
+          });
+
           // Update ONLY successful orders - failed orders keep their current status
           await OrderModel.findByIdAndUpdate(order._id, {
             steadfast_consignment_id: singleResponse.consignment.consignment_id,

@@ -1149,6 +1149,8 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                 courier_submitted_at: orderData.courier_submitted_at || null,
                 steadfast_tracking_code:
                   orderData.steadfast_tracking_code || null,
+                steadfast_tracking_link:
+                  orderData.steadfast_tracking_link || null,
                 pathao_consignment_id: orderData.pathao_consignment_id || null,
                 pathao_status: orderData.pathao_status || null,
                 pathao_delivery_fee: orderData.pathao_delivery_fee ?? null,

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel, ProductVariantModel } from "@/database/models";
 import SteadfastService from "@/lib/delivery/steadfast";
+import { warnIfTrackingLinkMissing } from "@/lib/delivery/steadfastTracking";
 import { sendResponse } from "@/utils/sendResponse";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
@@ -221,6 +222,13 @@ export async function POST(
         "reduce",
         "Order sent to Steadfast - reducing stock (negative stock allowed)",
       );
+
+      warnIfTrackingLinkMissing("single send", {
+        orderId,
+        consignmentId: response.consignment.consignment_id,
+        trackingCode: response.consignment.tracking_code,
+        trackingLink: response.consignment.tracking_link,
+      });
 
       // Update order with Steadfast consignment details
       await OrderModel.findByIdAndUpdate(orderId, {
