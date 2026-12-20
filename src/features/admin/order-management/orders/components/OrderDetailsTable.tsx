@@ -1762,14 +1762,23 @@ Due: ${row.original.due_amount}
                 {(row.original as any)?.steadfast_tracking_code && (
                   <div className="flex items-center gap-1">
                     <span className="font-medium text-gray-600">Invoice:</span>
-                    <Link
-                      href={steadfastTrackingUrl(row.original as any) ?? ""}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-600 hover:text-blue-800 hover:underline font-mono text-xs bg-blue-50 px-1 py-0.5 rounded"
-                    >
-                      {(row.original as any).steadfast_tracking_code}
-                    </Link>
+                    {steadfastTrackingUrl(row.original as any) ? (
+                      <Link
+                        href={steadfastTrackingUrl(row.original as any)!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-600 hover:text-blue-800 hover:underline font-mono text-xs bg-blue-50 px-1 py-0.5 rounded"
+                      >
+                        {(row.original as any).steadfast_tracking_code}
+                      </Link>
+                    ) : (
+                      <span
+                        className="font-mono text-xs bg-gray-100 text-gray-700 px-1 py-0.5 rounded"
+                        title="Steadfast did not return a tracking link for this parcel. Copy the link from the Steadfast dashboard."
+                      >
+                        {(row.original as any).steadfast_tracking_code}
+                      </span>
+                    )}
                   </div>
                 )}
 
