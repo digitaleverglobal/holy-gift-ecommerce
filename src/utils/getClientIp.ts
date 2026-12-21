@@ -56,28 +56,36 @@ export function isMobileDevice(request: NextRequest): boolean {
   return mobileRegex.test(userAgent);
 }
 
+export type DeviceType = "mobile" | "tablet" | "desktop";
+
 /**
- * True when the request is NOT from a desktop/laptop computer.
+ * Classify the device behind a request.
  *
- * A phone or tablet switched to "Desktop site" still sends its real device
- * signals, so this combines three of them:
- *  - User-Agent (plain mobile browsers)
- *  - Sec-CH-UA-Mobile client hint ("?1" on Chromium mobile)
- *  - x-device-touch header, set by the login form when the primary pointer is
- *    coarse (touch). This is what catches iPad / Android "Desktop site" mode,
- *    whose User-Agent says Macintosh/Windows.
+ * Signals, strongest first:
+ *  - User-Agent: iPad / Android tablet -> tablet; iPhone / Android phone -> mobile
+ *  - Sec-CH-UA-Mobile "?1" (Chromium mobile) -> mobile
+ *  - x-device-type header, computed by the login form in the browser. This is
+ *    what catches "Desktop site" mode, where the User-Agent says Macintosh or
+ *    Windows.
  *
- * The touch hint comes from the browser, so it is UX enforcement, not a hard
- * security boundary. The office IP whitelist remains the real control.
+ * The browser-sent header is UX enforcement, not a hard security boundary. The
+ * office IP whitelist remains the real control.
  *
  * @param request - Next.js request object
- * @returns true when the device is a phone, tablet or other non-computer device
+ * @returns "mobile", "tablet" or "desktop"
  */
-export function isNonDesktopDevice(request: NextRequest): boolean {
-  if (isMobileDevice(request)) return true;
-  if (request.headers.get("sec-ch-ua-mobile") === "?1") return true;
-  if (request.headers.get("x-device-touch") === "1") return true;
-  return false;
+export function getRequestDeviceType(request: NextRequest): DeviceType {
+  const ua = request.headers.get("user-agent") || "";
+
+  if (/ipad|tablet|playbook|silk|kindle/i.test(ua)) return "tablet";
+  if (/android/i.test(ua) && !/mobile/i.test(ua)) return "tablet";
+  if (isMobileDevice(request)) return "mobile";
+  if (request.headers.get("sec-ch-ua-mobile") === "?1") return "mobile";
+
+  const clientType = request.headers.get("x-device-type");
+  if (clientType === "mobile" || clientType === "tablet") return clientType;
+
+  return "desktop";
 }
 
 /**

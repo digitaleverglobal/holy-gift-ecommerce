@@ -27,6 +27,27 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
+// Browser-side device type, used only for the admin login device gate.
+// Desktop-site mode keeps a touch screen as the primary pointer, and iPad
+// desktop-site mode reports Macintosh with multiple touch points.
+const detectClientDeviceType = (): "mobile" | "tablet" | "desktop" => {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return "desktop";
+  }
+  const ua = navigator.userAgent || "";
+  const touchPoints = navigator.maxTouchPoints || 0;
+  const coarsePointer = window.matchMedia?.("(pointer: coarse)").matches;
+
+  if (/ipad|tablet|playbook|silk|kindle/i.test(ua)) return "tablet";
+  if (/android/i.test(ua) && !/mobile/i.test(ua)) return "tablet";
+  if (/iphone|ipod|mobile|windows phone|blackberry|android/i.test(ua)) {
+    return "mobile";
+  }
+  if (/macintosh/i.test(ua) && touchPoints > 1) return "tablet";
+  if (coarsePointer) return window.innerWidth < 768 ? "mobile" : "tablet";
+  return "desktop";
+};
+
 const LoginForm = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -67,20 +88,17 @@ const LoginForm = () => {
 
   const onSubmit = async (data: FormData) => {
     setIsLoading(true);
-    // A phone or tablet in "Desktop site" mode still reports a touch pointer
-    // as its primary input. The server cannot see that from User-Agent alone.
-    const deviceTouch =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(pointer: coarse)").matches
-        ? "1"
-        : "0";
+    // A phone or tablet in "Desktop site" mode reports a desktop User-Agent,
+    // so the browser sends what it actually is. The server cannot tell from
+    // the User-Agent alone.
+    const deviceType = detectClientDeviceType();
     try {
       // First, try direct API call to get proper error messages
       const loginResponse = await fetch("/api/admin/auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-device-touch": deviceTouch,
+          "x-device-type": deviceType,
         },
         body: JSON.stringify({
           email: data.email,
@@ -96,7 +114,7 @@ const LoginForm = () => {
           redirect: false,
           email: data.email,
           password: data.password,
-          deviceTouch,
+          deviceType,
         });
 
         if (res?.ok) {

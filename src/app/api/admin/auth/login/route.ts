@@ -11,8 +11,8 @@ import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { OfficeIpModel } from "@/features/admin/ip-mobile-blocked/schema/officeIpModel";
 import {
   getClientInfo,
+  getRequestDeviceType,
   isMobileDevice,
-  isNonDesktopDevice,
 } from "@/utils/getClientIp";
 import { SystemSettingsModel } from "@/features/admin/ip-mobile-blocked/schema/systemSettings.schema";
 import { RoleModel } from "@/features/admin/role/schema/role.schema";
@@ -37,16 +37,37 @@ export async function POST(request: NextRequest) {
       new Date().toISOString(),
     );
 
-    // Only desktop/laptop computers may log in to the admin panel. Checked
-    // before the database and credentials are touched, and it applies to
-    // every admin, superadmins included.
-    if (isNonDesktopDevice(request)) {
-      throw new AuthorizationError(
-        "Login is allowed only from a desktop or laptop computer.",
-      );
-    }
-
     await connectToDatabase();
+
+    // Device gate: phones and tablets can be blocked from the admin login in
+    // Settings > Device. Desktop/laptop is always allowed. Checked before the
+    // credentials are looked at, and it applies to every admin, superadmins
+    // included. If the setting cannot be read, fall back to blocking both.
+    const deviceType = getRequestDeviceType(request);
+    if (deviceType !== "desktop") {
+      let blocked = { mobile: true, tablet: true };
+      try {
+        const deviceSettings = await SystemSettingsModel.getCurrentSettings();
+        if (deviceSettings.blocked_devices) {
+          blocked = {
+            mobile: deviceSettings.blocked_devices.mobile !== false,
+            tablet: deviceSettings.blocked_devices.tablet !== false,
+          };
+        }
+      } catch (deviceSettingsError) {
+        console.error(
+          "[Device Gate] Failed to read device settings, blocking by default:",
+          deviceSettingsError,
+        );
+      }
+      if (blocked[deviceType]) {
+        throw new AuthorizationError(
+          deviceType === "tablet"
+            ? "Login from tablets is not allowed. Please use a desktop or laptop computer."
+            : "Login from mobile phones is not allowed. Please use a desktop or laptop computer.",
+        );
+      }
+    }
 
     // Extract IP and User Agent using utility function
     const { ip, userAgent } = getClientInfo(request);
