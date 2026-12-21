@@ -13,11 +13,13 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
+        deviceTouch: { label: "Device touch", type: "text" },
       },
       async authorize(credentials, req) {
-        const { email, password } = credentials as {
+        const { email, password, deviceTouch } = credentials as {
           email: string;
           password: string;
+          deviceTouch?: string;
         };
         // Extract IP and user agent from request headers
         const forwarded = req?.headers?.["x-forwarded-for"];
@@ -40,6 +42,17 @@ export const authOptions: NextAuthOptions = {
               headers: {
                 "Content-Type": "application/json",
                 "x-forwarded-for": ip,
+                // Forward the browser's device signals so the login route can
+                // apply the desktop-only rule. Without these, the server-side
+                // call looks like a desktop request.
+                "user-agent": userAgent,
+                ...(req?.headers?.["sec-ch-ua-mobile"]
+                  ? {
+                      "sec-ch-ua-mobile":
+                        req.headers["sec-ch-ua-mobile"].toString(),
+                    }
+                  : {}),
+                ...(deviceTouch === "1" ? { "x-device-touch": "1" } : {}),
               },
             },
           );
