@@ -303,7 +303,9 @@ export function OrderTable({
                         <CrossSellBadge
                           hasAdditionalProducts={order.has_additional_products}
                           saleType={order.sale_type}
-                          additionalProductsAmount={order.additional_products_amount}
+                          additionalProductsAmount={
+                            order.additional_products_amount
+                          }
                         />
                       </div>
                     </TableCell>

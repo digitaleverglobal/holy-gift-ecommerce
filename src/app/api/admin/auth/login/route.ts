@@ -9,7 +9,11 @@ import { AdminLoginLogModel } from "@/features/admin/admins/schema/loginInfo.sch
 import { connectToDatabase } from "@/database/db";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { OfficeIpModel } from "@/features/admin/ip-mobile-blocked/schema/officeIpModel";
-import { getClientInfo, isMobileDevice } from "@/utils/getClientIp";
+import {
+  getClientInfo,
+  isMobileDevice,
+  isNonDesktopDevice,
+} from "@/utils/getClientIp";
 import { SystemSettingsModel } from "@/features/admin/ip-mobile-blocked/schema/systemSettings.schema";
 import { RoleModel } from "@/features/admin/role/schema/role.schema";
 import type { RoleMobileLoginSetting } from "@/features/admin/ip-mobile-blocked/types/systemSettingsTypes";
@@ -33,12 +37,21 @@ export async function POST(request: NextRequest) {
       new Date().toISOString(),
     );
 
+    // Only desktop/laptop computers may log in to the admin panel. Checked
+    // before the database and credentials are touched, and it applies to
+    // every admin, superadmins included.
+    if (isNonDesktopDevice(request)) {
+      throw new AuthorizationError(
+        "Login is allowed only from a desktop or laptop computer.",
+      );
+    }
+
     await connectToDatabase();
 
     // Extract IP and User Agent using utility function
     const { ip, userAgent } = getClientInfo(request);
 
-    // Check if the device is mobile
+    // Check if the device is mobile (always false past the gate above)
     const isMobile = isMobileDevice(request);
 
     // Get system settings to check mobile login status

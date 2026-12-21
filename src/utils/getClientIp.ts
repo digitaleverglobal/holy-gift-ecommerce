@@ -57,6 +57,30 @@ export function isMobileDevice(request: NextRequest): boolean {
 }
 
 /**
+ * True when the request is NOT from a desktop/laptop computer.
+ *
+ * A phone or tablet switched to "Desktop site" still sends its real device
+ * signals, so this combines three of them:
+ *  - User-Agent (plain mobile browsers)
+ *  - Sec-CH-UA-Mobile client hint ("?1" on Chromium mobile)
+ *  - x-device-touch header, set by the login form when the primary pointer is
+ *    coarse (touch). This is what catches iPad / Android "Desktop site" mode,
+ *    whose User-Agent says Macintosh/Windows.
+ *
+ * The touch hint comes from the browser, so it is UX enforcement, not a hard
+ * security boundary. The office IP whitelist remains the real control.
+ *
+ * @param request - Next.js request object
+ * @returns true when the device is a phone, tablet or other non-computer device
+ */
+export function isNonDesktopDevice(request: NextRequest): boolean {
+  if (isMobileDevice(request)) return true;
+  if (request.headers.get("sec-ch-ua-mobile") === "?1") return true;
+  if (request.headers.get("x-device-touch") === "1") return true;
+  return false;
+}
+
+/**
  * Extract client information (IP and User Agent) from request
  *
  * @param request - Next.js request object

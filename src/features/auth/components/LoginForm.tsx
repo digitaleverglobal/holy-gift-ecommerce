@@ -67,12 +67,20 @@ const LoginForm = () => {
 
   const onSubmit = async (data: FormData) => {
     setIsLoading(true);
+    // A phone or tablet in "Desktop site" mode still reports a touch pointer
+    // as its primary input. The server cannot see that from User-Agent alone.
+    const deviceTouch =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(pointer: coarse)").matches
+        ? "1"
+        : "0";
     try {
       // First, try direct API call to get proper error messages
       const loginResponse = await fetch("/api/admin/auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "x-device-touch": deviceTouch,
         },
         body: JSON.stringify({
           email: data.email,
@@ -88,6 +96,7 @@ const LoginForm = () => {
           redirect: false,
           email: data.email,
           password: data.password,
+          deviceTouch,
         });
 
         if (res?.ok) {
