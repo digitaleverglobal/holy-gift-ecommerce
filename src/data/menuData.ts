@@ -490,6 +490,12 @@ export const menuData: MenuItem[] = [
         href: "/admin/settings/commerce",
         permission: PERMISSIONS.SETTINGS.GENERAL,
       },
+      {
+        id: "device-settings",
+        label: "Device",
+        href: "/admin/settings/device",
+        permission: PERMISSIONS.OTHERS.IP_MOBILE_BLOCKED,
+      },
     ],
   },
   {

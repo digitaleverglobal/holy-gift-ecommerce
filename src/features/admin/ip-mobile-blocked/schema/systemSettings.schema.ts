@@ -15,6 +15,12 @@ export interface ISystemSettings extends Document {
   role_mobile_login_settings: RoleMobileLoginSetting[];
   // Whether to apply role-based restrictions (if false, uses global mobile_login_enabled only)
   use_role_based_mobile_login: boolean;
+  // Device types that may NOT open the admin login. Desktop/laptop is always
+  // allowed and is not configurable here.
+  blocked_devices: {
+    mobile: boolean;
+    tablet: boolean;
+  };
   updatedBy?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -54,6 +60,10 @@ const SystemSettingsSchema = new Schema<ISystemSettings>(
       type: [RoleMobileLoginSettingSchema],
       default: [],
     },
+    blocked_devices: {
+      mobile: { type: Boolean, default: true },
+      tablet: { type: Boolean, default: true },
+    },
     updatedBy: {
       type: Schema.Types.ObjectId,
       ref: "Admin",
@@ -86,6 +96,7 @@ SystemSettingsSchema.statics.getCurrentSettings = async function () {
       mobile_login_enabled: true,
       use_role_based_mobile_login: false,
       role_mobile_login_settings: [],
+      blocked_devices: { mobile: true, tablet: true },
     });
   }
   return settings;

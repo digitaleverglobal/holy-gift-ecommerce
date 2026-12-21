@@ -13,13 +13,13 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
-        deviceTouch: { label: "Device touch", type: "text" },
+        deviceType: { label: "Device type", type: "text" },
       },
       async authorize(credentials, req) {
-        const { email, password, deviceTouch } = credentials as {
+        const { email, password, deviceType } = credentials as {
           email: string;
           password: string;
-          deviceTouch?: string;
+          deviceType?: string;
         };
         // Extract IP and user agent from request headers
         const forwarded = req?.headers?.["x-forwarded-for"];
@@ -52,7 +52,9 @@ export const authOptions: NextAuthOptions = {
                         req.headers["sec-ch-ua-mobile"].toString(),
                     }
                   : {}),
-                ...(deviceTouch === "1" ? { "x-device-touch": "1" } : {}),
+                ...(deviceType === "mobile" || deviceType === "tablet"
+                  ? { "x-device-type": deviceType }
+                  : {}),
               },
             },
           );
