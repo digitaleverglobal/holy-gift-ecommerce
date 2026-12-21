@@ -319,11 +319,19 @@ export const updateOrder = async (
                 additionalAmount.toFixed(2),
               );
 
-              // Assign this order to the agent who added the products (for CS tracking)
-              if (session.user.id) {
+              // Assign this order to the agent who added the products (for CS
+              // tracking). Super admins are never auto-assigned: their edit
+              // still sets last_updated_by, but assigned_to stays as it was.
+              // Manual assignment (Transfer To) is unaffected.
+              const isSuperRole = ["superadmin", "masteradmin"].includes(
+                session.user.role,
+              );
+              if (session.user.id && !isSuperRole) {
                 order.assigned_to = new mongoose.Types.ObjectId(
                   session.user.id,
                 );
+              }
+              if (session.user.id) {
                 order.last_updated_by = new mongoose.Types.ObjectId(
                   session.user.id,
                 );
