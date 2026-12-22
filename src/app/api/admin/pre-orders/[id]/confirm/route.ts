@@ -72,6 +72,7 @@ export async function POST(
       order_tag: preOrder.order_tag,
       customer_tag: preOrder.customer_tag,
       order_status: "confirmed",
+      confirmed_at: new Date(),
       payment_method: preOrder.payment_method,
       payment_status: preOrder.payment_status,
       order_note: preOrder.order_note,

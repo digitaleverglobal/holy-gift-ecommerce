@@ -390,6 +390,20 @@ export function buildOrderMatchStage(
       );
   }
 
+  if (params.confirmedAtFrom || params.confirmedAtTo) {
+    matchStage.confirmed_at = {};
+    if (params.confirmedAtFrom)
+      matchStage.confirmed_at.$gte = parseDate(
+        params.confirmedAtFrom,
+        new Date(0),
+      );
+    if (params.confirmedAtTo)
+      matchStage.confirmed_at.$lte = parseDate(
+        params.confirmedAtTo,
+        new Date(),
+      );
+  }
+
   if (params.courierSubmittedAtFrom || params.courierSubmittedAtTo) {
     matchStage.courier_submitted_at = {
       $gte: parseDate(params.courierSubmittedAtFrom, new Date(0)),

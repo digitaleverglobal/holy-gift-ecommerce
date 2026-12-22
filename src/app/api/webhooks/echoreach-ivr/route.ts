@@ -150,6 +150,7 @@ export async function POST(request: NextRequest) {
         console.log(`[EchoReach Webhook] Confirming order ${order._id}`);
         order.order_status = "confirmed";
         order.order_status_added_at = new Date();
+        order.confirmed_at = order.order_status_added_at;
         await order.save();
 
         const customer = order.customer as any;

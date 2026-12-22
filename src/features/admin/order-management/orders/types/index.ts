@@ -165,6 +165,7 @@ export type OrderDetailsProps = {
   };
   assigned_at?: Date;
   order_status_added_at?: string | Date;
+  confirmed_at?: string | Date;
   transaction_id?: string;
   createdAt: Date;
   updatedAt: Date;

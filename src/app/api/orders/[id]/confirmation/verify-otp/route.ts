@@ -131,6 +131,7 @@ export async function POST(
         order_status: "confirmed",
         order_status_added_at: confirmedAt,
         customer_confirmed_at: confirmedAt,
+        confirmed_at: confirmedAt,
         confirmation_method: "customer_otp",
       },
     },

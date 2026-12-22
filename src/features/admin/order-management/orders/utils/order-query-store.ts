@@ -39,6 +39,9 @@ export interface OrderQueryState {
   // Order status added at filter
   orderStatusAddedAtFrom?: string | Date;
   orderStatusAddedAtTo?: string | Date;
+  // Confirmed At filter (when the order was moved into "confirmed")
+  confirmedAtFrom?: string | Date;
+  confirmedAtTo?: string | Date;
   // Customer level filter
   customerLevel?: string;
   // 🔹 Facebook Ad Tracking filters
@@ -128,6 +131,8 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     // Order status added at filter
     orderStatusAddedAtFrom: "",
     orderStatusAddedAtTo: "",
+    confirmedAtFrom: "",
+    confirmedAtTo: "",
     // Customer level filter
     customerLevel: "",
     // Facebook Ad Tracking filters
@@ -224,6 +229,8 @@ export const getDefaultFilters = (
     // Order status added at filter
     orderStatusAddedAtFrom: "",
     orderStatusAddedAtTo: "",
+    confirmedAtFrom: "",
+    confirmedAtTo: "",
     // Customer level filter
     customerLevel: "",
     // Facebook Ad Tracking filters

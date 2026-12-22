@@ -142,6 +142,8 @@ export const orderManagementQueryKeysName = [
   "progressStatus",
   "orderStatusAddedAtFrom",
   "orderStatusAddedAtTo",
+  "confirmedAtFrom",
+  "confirmedAtTo",
   "customerLevel",
   "ref",
   "thana",
