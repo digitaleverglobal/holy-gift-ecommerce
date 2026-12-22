@@ -104,6 +104,8 @@ const parseQueryParams = (params: URLSearchParams) => {
     progressStatus: params.get("progressStatus") || "",
     // Order status added at filter
     orderStatusAddedAtFrom: params.get("orderStatusAddedAtFrom") || "",
+    confirmedAtFrom: params.get("confirmedAtFrom") || "",
+    confirmedAtTo: params.get("confirmedAtTo") || "",
     orderStatusAddedAtTo: params.get("orderStatusAddedAtTo") || "",
     // Customer level filter
     customerLevel: params.get("customerLevel") || "",
@@ -727,6 +729,44 @@ const FilterComponent = ({
                   />
                 </div>
               )}
+
+              {/* Confirmed Created At */}
+              <div>
+                <h5 className="mb-1">Confirmed Created At</h5>
+                <DatePickerWithRange
+                  date={{
+                    from: query.confirmedAtFrom
+                      ? new Date(query.confirmedAtFrom)
+                      : undefined,
+                    to: query.confirmedAtTo
+                      ? new Date(query.confirmedAtTo)
+                      : undefined,
+                  }}
+                  setDate={(data) => {
+                    if (data?.from && data?.to) {
+                      const from = new Date(data.from);
+                      from.setHours(0, 0, 0, 0); // Start of day
+
+                      const to = new Date(data.to);
+                      to.setHours(23, 59, 59, 999); // End of day
+
+                      updateQuery({
+                        confirmedAtFrom: toUTCISOString(from),
+                        confirmedAtTo: toUTCISOString(to),
+                      });
+                    } else {
+                      updateQuery({
+                        confirmedAtFrom: data?.from
+                          ? toUTCISOString(data.from)
+                          : "",
+                        confirmedAtTo: data?.to ? toUTCISOString(data.to) : "",
+                      });
+                    }
+                  }}
+                  buttonClassName="w-full"
+                  className="w-full"
+                />
+              </div>
 
               {/* Order Status Added At */}
               <div>

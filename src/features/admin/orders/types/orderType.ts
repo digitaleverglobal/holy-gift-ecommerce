@@ -194,6 +194,7 @@ export interface IOrder {
   order_status: string; // free text now
   order_status_added_at?: Date; // timestamp when status was last updated
   customer_confirmed_at?: Date;
+  confirmed_at?: Date; // when the order was last moved into "confirmed"
   confirmation_method?: "admin" | "customer_otp" | "ivr";
   payment_method: ObjectId; // ref paymentMethod._id
   payment_status?: PaymentStatus;

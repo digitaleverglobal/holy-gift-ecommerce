@@ -252,6 +252,8 @@ const OrderSchema = new Schema<IOrderDoc>(
     },
     order_status_added_at: { type: Date, default: Date.now, index: true },
     customer_confirmed_at: { type: Date },
+    // When the order was last moved into "confirmed" (any path: admin, OTP, IVR, POS, pre-order)
+    confirmed_at: { type: Date, index: true },
     confirmation_method: {
       type: String,
       enum: ["admin", "customer_otp", "ivr"],

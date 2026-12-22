@@ -214,6 +214,7 @@ async function handleCreateOrder(request: NextRequest, session: any) {
             order_type: "pos",
             pos_id: orderData.pos_session_id,
             order_status: "confirmed",
+            confirmed_at: new Date(),
             payment_method: paymentGateway._id,
             payment_status:
               orderData.payment.amount_paid >= finalTotal ? "paid" : "partial",

@@ -133,6 +133,7 @@ export async function POST(request: NextRequest) {
           {
             order_status: "confirmed",
             order_status_added_at: new Date(),
+            confirmed_at: new Date(),
           },
         );
 

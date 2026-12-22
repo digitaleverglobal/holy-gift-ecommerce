@@ -1681,6 +1681,13 @@ Due: ${row.original.due_amount}
           >
             <strong>C:</strong> {formatDate(row.original.createdAt)}
             <br />
+            {row.original.confirmed_at && (
+              <>
+                <strong>Conf:</strong>{" "}
+                {formatDate(new Date(row.original.confirmed_at))}
+                <br />
+              </>
+            )}
             <strong>U:</strong> {formatDate(row.original.updatedAt)}
             <br />
             <strong>By:</strong>{" "}

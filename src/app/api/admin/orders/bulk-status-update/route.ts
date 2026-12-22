@@ -223,6 +223,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Stamp confirmed_at only on orders that are not already confirmed.
+    // Must run before the status update below, which would make this filter miss them.
+    if (newActsAs === "confirmed") {
+      await OrderModel.updateMany(
+        { _id: { $in: validOrderIds }, order_status: { $ne: "confirmed" } },
+        { $set: { confirmed_at: new Date() } },
+      );
+    }
+
     // Update valid orders
     const updateData: any = {
       order_status: newStatus,

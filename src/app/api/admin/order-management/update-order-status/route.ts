@@ -1199,6 +1199,9 @@ export async function PUT(req: Request) {
     // Update order status
     order.order_status = status;
     order.order_status_added_at = new Date(); // Add timestamp when status is updated
+    if (newActsAs === "confirmed" && oldActsAs !== "confirmed") {
+      order.confirmed_at = order.order_status_added_at;
+    }
     await order.save();
 
     const fulfillmentStatuses = new Set(["delivered", "completed"]);
