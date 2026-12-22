@@ -112,6 +112,11 @@ interface DataTableProps {
   courierHistoryData?: Record<string, FraudCheckResult>; // Batch-fetched courier history
 }
 
+// Responsive column visibility: a column can carry a Tailwind class in meta.
+// Lower-priority columns are hidden on small screens so the table stays usable.
+const getColumnClass = (column: { columnDef: { meta?: unknown } }) =>
+  (column.columnDef.meta as { className?: string } | undefined)?.className;
+
 export function OrderDetailsTable({
   data,
   employee,
@@ -1407,6 +1412,7 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "note",
+      meta: { className: "hidden md:table-cell" },
       size: 90,
       header: "Note",
       cell: ({ row }) => (
@@ -1460,7 +1466,7 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "invoiceId",
-      size: 256,
+      size: 240,
       header: "Invoice ID",
       cell: ({ row }) => (
         <div className="flex flex-col text-wrap gap-1 max-w-60">
@@ -1502,7 +1508,7 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "nameAndNumber",
-      size: 270,
+      size: 320,
       header: "Name & Number",
       cell: ({ row }) => {
         const completedOrders = row.original.customer?.completed_orders || 0;
@@ -1671,7 +1677,7 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "date",
-      size: 210,
+      size: 180,
       header: "Date",
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
@@ -1700,7 +1706,8 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "address",
-      size: 300,
+      meta: { className: "hidden lg:table-cell" },
+      size: 240,
       header: "Address",
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
@@ -1722,7 +1729,8 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "courier",
-      size: 240,
+      meta: { className: "hidden xl:table-cell" },
+      size: 280,
       header: "Courier",
       cell: ({ row }) => {
         const phone =
@@ -1730,7 +1738,7 @@ Due: ${row.original.due_amount}
           row.original.customer?.alternative_phone?.trim() ||
           row.original.phone?.trim();
         return (
-          <div className="flex flex-col gap-2 min-w-[200px]">
+          <div className="flex flex-col gap-2 min-w-0 w-full">
             {/* Courier History - Pre-fetched batch data passed from parent */}
             <CourierHistoryDisplay
               fresh
@@ -1901,6 +1909,7 @@ Due: ${row.original.due_amount}
     },
     {
       accessorKey: "summary",
+      meta: { className: "hidden xl:table-cell" },
       size: 150,
       header: "Summary",
       cell: ({ row }) => {
@@ -1930,6 +1939,7 @@ Due: ${row.original.due_amount}
 
     {
       accessorKey: "employee",
+      meta: { className: "hidden lg:table-cell" },
       size: 160,
       header: "Employee",
       cell: ({ row }) => {
@@ -1985,7 +1995,7 @@ Due: ${row.original.due_amount}
 
   return (
     <div className="">
-      <div className="flex items-center justify-between py-4 gap-4">
+      <div className="flex flex-wrap items-center justify-between py-4 gap-4">
         {/* Results Count */}
         <div className="flex items-center gap-2">
           <span className="text-sm text-gray-600 font-medium">
@@ -2143,17 +2153,26 @@ Due: ${row.original.due_amount}
           />
         ) : (
           // Regular table for smaller datasets
-          <Table className="table-fixed" style={{ minWidth: table.getTotalSize() }}>
+          // Auto layout: a column never shrinks below its content, so cells cannot
+          // overlap. Sizes are preferred widths; the table scrolls only if it must.
+          <Table className="w-full min-w-[640px] lg:min-w-0">
             <colgroup>
               {table.getVisibleLeafColumns().map((column) => (
-                <col key={column.id} style={{ width: column.getSize() }} />
+                <col
+                  key={column.id}
+                  className={getColumnClass(column)}
+                  style={{ width: column.getSize() }}
+                />
               ))}
             </colgroup>
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id}>
                   {headerGroup.headers.map((header) => (
-                    <TableHead key={header.id}>
+                    <TableHead
+                      key={header.id}
+                      className={getColumnClass(header.column)}
+                    >
                       {header.isPlaceholder
                         ? null
                         : flexRender(
@@ -2174,6 +2193,7 @@ Due: ${row.original.due_amount}
                         <TableCell
                           className={cn(
                             "whitespace-normal break-words",
+                            getColumnClass(cell.column),
                             row.original.is_duplicate ? "bg-yellow-600/20" : "",
                           )}
                           key={cell.id}

@@ -70,7 +70,7 @@ export function CourierHistoryDisplay({ phone, historyData, fresh = false, refre
 
   if (loading) {
     return (
-      <div className="flex flex-col gap-2 min-w-[200px]">
+      <div className="flex flex-col gap-2 min-w-0 w-full">
         <div className="w-full h-2 rounded-lg bg-gray-200 animate-pulse" />
         <div className="flex justify-between gap-2 text-xs">
           <span className="rounded font-semibold text-gray-400">
@@ -86,7 +86,7 @@ export function CourierHistoryDisplay({ phone, historyData, fresh = false, refre
   // Show loading placeholder when phone exists but no data yet
   if (!loading && phone && !history) {
     return (
-      <div className="flex flex-col gap-2 min-w-[200px]">
+      <div className="flex flex-col gap-2 min-w-0 w-full">
         <div className="w-full h-2 rounded-lg bg-gray-200" />
         <div className="flex justify-between gap-2 text-xs">
           <span className="rounded font-semibold text-gray-400">
@@ -100,7 +100,7 @@ export function CourierHistoryDisplay({ phone, historyData, fresh = false, refre
   // Show zeros for errors or no data
   if (error || !history || history.total_parcels === 0) {
     return (
-      <div className="flex flex-col gap-2 min-w-[200px]">
+      <div className="flex flex-col gap-2 min-w-0 w-full">
         <div className="w-full h-2 rounded-lg bg-gray-200" />
         <div className="flex justify-between gap-2 text-xs">
           <span className="rounded font-semibold">
@@ -118,7 +118,7 @@ export function CourierHistoryDisplay({ phone, historyData, fresh = false, refre
   }
 
   return (
-    <div className="flex flex-col gap-2 min-w-[200px]">
+    <div className="flex flex-col gap-2 min-w-0 w-full">
       {/* Success/Failure Bar */}
       <div className="w-full h-2 rounded-lg flex overflow-hidden bg-gray-200">
         {total > 0 ? (
