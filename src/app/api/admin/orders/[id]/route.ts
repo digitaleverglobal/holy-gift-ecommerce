@@ -430,6 +430,14 @@ export async function PATCH(
       }
     }
 
+    // Stamp confirmed_at when the order moves into "confirmed" from another status
+    if (
+      validatedData.order_status?.toLowerCase() === "confirmed" &&
+      existingOrder.order_status?.toLowerCase() !== "confirmed"
+    ) {
+      updateData.confirmed_at = new Date();
+    }
+
     const updatedOrder = await OrderModel.findByIdAndUpdate(id, updateData, {
       new: true,
       runValidators: true,

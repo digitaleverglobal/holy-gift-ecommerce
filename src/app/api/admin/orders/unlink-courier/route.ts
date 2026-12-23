@@ -140,6 +140,7 @@ export async function POST(request: NextRequest) {
             $set: {
               order_status: newStatus,
               order_status_added_at: unlinkedAt,
+              ...(newStatus === "confirmed" ? { confirmed_at: unlinkedAt } : {}),
               last_updated_by: adminId,
               last_updated_at: unlinkedAt,
               courier_unlinked: true,
