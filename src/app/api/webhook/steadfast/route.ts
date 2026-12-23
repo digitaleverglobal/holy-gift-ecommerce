@@ -15,6 +15,7 @@ import {
 import {
   isSteadfastFinal,
   planSteadfastTransition,
+  STEADFAST_RETURN_REQUEST,
 } from "@/lib/delivery/steadfastStatus";
 
 // Steadfast webhook payload types
@@ -39,9 +40,21 @@ interface SteadfastTrackingUpdatePayload {
   updated_at: string; // YYYY-MM-DD HH:MM:SS
 }
 
+// The recipient asked to cancel the parcel (Steadfast "Cancellation requests")
+interface SteadfastCancelRequestPayload {
+  notification_type: "cancel_request";
+  consignment_id: number;
+  invoice: string;
+  cancel_request_id?: number;
+  reason_id?: number;
+  note?: string;
+  updated_at: string;
+}
+
 type SteadfastWebhookPayload =
   | SteadfastDeliveryStatusPayload
-  | SteadfastTrackingUpdatePayload;
+  | SteadfastTrackingUpdatePayload
+  | SteadfastCancelRequestPayload;
 
 // Steadfast also sends events that carry no delivery status: consignment_update
 // (a note or field changed on the parcel) and cancel_request (a cancel request
@@ -250,6 +263,26 @@ export async function POST(request: NextRequest) {
       } else {
         console.log("[Steadfast Webhook] Order not moved:", plan.reason);
       }
+    }
+
+    // ---- CANCELLATION REQUEST ----
+    // An open cancel request shows as "Return Request" while the parcel is
+    // still in courier. Nothing else moves: staff decide on Steadfast, and the
+    // next delivery status replaces this courier status.
+    if (
+      payload.notification_type === "cancel_request" &&
+      order.order_status === "in_courier"
+    ) {
+      const cancel = payload as SteadfastCancelRequestPayload;
+      const cancelAt = new Date(cancel.updated_at);
+      updateData.courier_status = STEADFAST_RETURN_REQUEST;
+      updateData.steadfast_return_request = {
+        cancel_request_id: cancel.cancel_request_id,
+        reason_id: cancel.reason_id,
+        note: typeof cancel.note === "string" ? cancel.note : undefined,
+        requested_at: Number.isNaN(cancelAt.getTime()) ? new Date() : cancelAt,
+        source: "webhook",
+      };
     }
 
     // ---- EVENT ORDER GUARD ----

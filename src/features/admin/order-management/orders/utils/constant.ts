@@ -47,6 +47,7 @@ export const allCourierStatus = [
   { label: "Rejected", value: "rejected" },
   { label: "Damaged", value: "damaged" },
   { label: "Exceptional", value: "exceptional" },
+  { label: "Return Request", value: "return_request" },
 ];
 export const allCourierSuccessRate = [
   { value: "All", label: "All" },

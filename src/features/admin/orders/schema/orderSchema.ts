@@ -353,6 +353,15 @@ const OrderSchema = new Schema<IOrderDoc>(
     steadfast_status: { type: String },
     steadfast_sent_at: { type: Date },
     steadfast_last_event_at: { type: Date }, // event time of the newest Steadfast status applied
+    // Open Steadfast cancellation request (courier_status "return_request").
+    // Cleared when the next Steadfast delivery status replaces courier_status.
+    steadfast_return_request: {
+      cancel_request_id: { type: Number },
+      reason_id: { type: Number },
+      note: { type: String },
+      requested_at: { type: Date },
+      source: { type: String }, // "webhook" or "excel_backfill"
+    },
     steadfast_checked_at: { type: Date },
     // Last failed status check (cleared by a successful one), for finding stuck orders
     steadfast_sync_error: { type: String },

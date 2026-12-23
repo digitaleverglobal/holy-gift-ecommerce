@@ -6,6 +6,8 @@ import {
   planSteadfastTransition,
   STEADFAST_OPEN_STATUSES,
   steadfastStatusLabel,
+  courierDisplayLabel,
+  STEADFAST_RETURN_REQUEST,
 } from "./steadfastStatus";
 
 test("approval-pending statuses are not outcomes", () => {
@@ -97,4 +99,18 @@ test("order-level events get a readable label but do not move the order", () => 
 test("orders cancelled by staff are never touched by Steadfast", () => {
   assert.equal(planSteadfastTransition("cancelled", "cancelled").orderStatus, undefined);
   assert.equal(planSteadfastTransition("delivered", "cancelled").orderStatus, undefined);
+});
+
+test("an open return request shows as Return Request over the raw pending status", () => {
+  assert.equal(
+    courierDisplayLabel({ courier_status: STEADFAST_RETURN_REQUEST, steadfast_status: "pending" }),
+    "Return Request",
+  );
+  assert.equal(
+    courierDisplayLabel({ courier_status: "pending", steadfast_status: "pending" }),
+    "Approved, with courier",
+  );
+  // A return request is not a confirmed outcome and never settles the order
+  assert.equal(classifySteadfastStatus(STEADFAST_RETURN_REQUEST), "in_flight");
+  assert.equal(planSteadfastTransition(STEADFAST_RETURN_REQUEST, "in_courier").orderStatus, undefined);
 });
