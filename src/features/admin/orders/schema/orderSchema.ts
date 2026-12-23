@@ -607,6 +607,17 @@ OrderSchema.index({ "facebook_tracking.adset_id": 1 });
 OrderSchema.index({ "facebook_tracking.ad_id": 1 });
 OrderSchema.index({ "facebook_tracking.click_id": 1 });
 
+// Orders created already in "confirmed" (dashboard create, make-confirm,
+// bulk-confirm, import) never pass through a status-update route, so stamp
+// confirmed_at here. Existing orders that move into "confirmed" are stamped
+// by their update routes.
+OrderSchema.pre("save", function (next) {
+  if (this.isNew && this.order_status === "confirmed" && !this.confirmed_at) {
+    this.confirmed_at = this.order_status_added_at ?? new Date();
+  }
+  next();
+});
+
 export const OrderModel: Model<IOrderDoc> =
   mongoose.models.Order || mongoose.model<IOrderDoc>("Order", OrderSchema);
 

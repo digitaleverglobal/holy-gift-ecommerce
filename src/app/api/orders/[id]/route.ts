@@ -763,6 +763,12 @@ export async function PUT(
       const newStatus = updateData.order_status.toLowerCase();
 
       switch (newStatus) {
+        case "confirmed":
+          if (currentOrder.order_status.toLowerCase() !== "confirmed") {
+            orderUpdates.confirmed_at = now;
+          }
+          break;
+
         case "delivered":
           orderUpdates.delivered_at = now;
           // Business Rule 3: If order is in courier and status becomes delivered, auto-complete
