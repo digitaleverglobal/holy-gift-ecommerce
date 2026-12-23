@@ -272,6 +272,13 @@ export interface IOrder {
   steadfast_status?: string;
   steadfast_sent_at?: Date;
   steadfast_last_event_at?: Date;
+  steadfast_return_request?: {
+    cancel_request_id?: number;
+    reason_id?: number;
+    note?: string | null;
+    requested_at?: Date;
+    source?: string;
+  };
   steadfast_checked_at?: Date;
   steadfast_sync_error?: string;
   steadfast_sync_error_at?: Date;

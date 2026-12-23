@@ -1,5 +1,8 @@
 "use client";
-import { steadfastStatusLabel } from "@/lib/delivery/steadfastStatus";
+import {
+  courierDisplayLabel,
+  STEADFAST_RETURN_REQUEST,
+} from "@/lib/delivery/steadfastStatus";
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -1756,7 +1759,10 @@ Due: ${row.original.due_amount}
                     <span className="font-medium text-gray-600">Status:</span>
                     <span
                       className={`px-2 py-1 rounded text-xs font-medium ${
-                        (row.original as any).steadfast_status === "delivered"
+                        (row.original as any).courier_status ===
+                        STEADFAST_RETURN_REQUEST
+                          ? "bg-orange-100 text-orange-800"
+                          : (row.original as any).steadfast_status === "delivered"
                           ? "bg-green-100 text-green-800"
                           : (row.original as any).steadfast_status ===
                               "in_review"
@@ -1768,7 +1774,7 @@ Due: ${row.original.due_amount}
                       }`}
                       title={`Steadfast status: ${(row.original as any).steadfast_status}`}
                     >
-                      {steadfastStatusLabel((row.original as any).steadfast_status)}
+                      {courierDisplayLabel(row.original as any)}
                     </span>
                   </div>
                 )}

@@ -67,6 +67,14 @@ export function isSteadfastFinal(raw: string | null | undefined): boolean {
 }
 
 /**
+ * Courier status we store while Steadfast has an open cancellation request
+ * (the recipient asked to cancel; staff must choose Ask to resend or Cancel
+ * parcel on Steadfast). Our own value, not a Steadfast status: the order stays
+ * in_courier, and the next Steadfast delivery status replaces it.
+ */
+export const STEADFAST_RETURN_REQUEST = "return_request";
+
+/**
  * Short, readable label for a raw Steadfast status, for the order panel.
  * Unknown values are returned as-is so nothing is hidden.
  */
@@ -98,9 +106,22 @@ export function steadfastStatusLabel(raw: string | null | undefined): string {
     "order.return-in-transit": "Return in transit",
     "order.return-id-created": "Return requested",
     "order.paid-return": "Return paid",
+    [STEADFAST_RETURN_REQUEST]: "Return Request",
     "order.pickup-cancelled": "Pickup cancelled",
   };
   return labels[status] ?? raw ?? status;
+}
+
+/**
+ * Label for the courier status shown in the panel. A pending return request
+ * takes precedence over the raw Steadfast status it sits on (pending).
+ */
+export function courierDisplayLabel(order: {
+  courier_status?: string | null;
+  steadfast_status?: string | null;
+}): string {
+  if (order.courier_status === STEADFAST_RETURN_REQUEST) return "Return Request";
+  return steadfastStatusLabel(order.steadfast_status);
 }
 
 export interface SteadfastTransition {

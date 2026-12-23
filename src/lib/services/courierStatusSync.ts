@@ -13,6 +13,7 @@ import {
   classifySteadfastStatus,
   isSteadfastFinal,
   planSteadfastTransition,
+  STEADFAST_RETURN_REQUEST,
 } from "@/lib/delivery/steadfastStatus";
 
 // Per-run cap: the sync calls the courier API once per order, so keep a bulk
@@ -147,6 +148,24 @@ async function applySyncedStatus(params: {
       invoiceId,
       courier,
       error: "Order not found",
+    };
+  }
+
+  // An open Steadfast cancellation request keeps its "Return Request" status
+  // while Steadfast still reports the parcel in flight. A confirmed outcome
+  // (delivered, cancelled, ...) falls through and replaces it.
+  if (
+    courier === "steadfast" &&
+    order.courier_status === STEADFAST_RETURN_REQUEST &&
+    classifySteadfastStatus(rawCourierStatus) === "in_flight"
+  ) {
+    return {
+      orderId,
+      invoiceId,
+      courier,
+      courierStatus: rawCourierStatus,
+      previousOrderStatus: order.order_status,
+      skipped: `Return request open; Steadfast still "${rawCourierStatus}"`,
     };
   }
 
