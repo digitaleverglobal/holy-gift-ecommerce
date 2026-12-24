@@ -209,6 +209,11 @@ ${
 <!-- ===== ORDER INFO BOX ===== -->
 <div class="order-box">
   ${
+    data.invoiceNumber
+      ? `<p>Invoice ID: ${settings.order_prefix}${data.invoiceNumber}</p>`
+      : ""
+  }
+  ${
     courierLabel && consignmentId
       ? `<p>${courierLabel} ID: ${consignmentId}</p>`
       : ""
