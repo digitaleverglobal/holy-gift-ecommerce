@@ -38,10 +38,6 @@ export const generateStyle3InvoiceHTML = (
   data: IPrintInvoiceData,
   settings: IInvoiceSettings
 ): string => {
-  const invBarcodeId = `barcode-inv-${data.invoiceNumber.replace(
-    /[^a-zA-Z0-9]/g,
-    ""
-  )}`;
   const courierBarcodeId = `barcode-courier-${data.invoiceNumber.replace(
     /[^a-zA-Z0-9]/g,
     ""
@@ -199,10 +195,7 @@ ${
 }
 
 <!-- ===== BARCODE 1: INVOICE NUMBER ===== -->
-<div class="barcode-section">
-  <canvas id="${invBarcodeId}"></canvas>
-  <div class="barcode-number-lg">${data.invoiceNumber}</div>
-</div>
+<!-- Removed: Order ID and its barcode per request -->
 ${
   courierLabel
     ? `<!-- ===== BARCODE 2: COURIER CONSIGNMENT (full width) ===== -->
@@ -215,7 +208,6 @@ ${
 
 <!-- ===== ORDER INFO BOX ===== -->
 <div class="order-box">
-  <p>Order ID: ${settings.order_prefix}${data.invoiceNumber}</p>
   ${
     courierLabel && consignmentId
       ? `<p>${courierLabel} ID: ${consignmentId}</p>`
@@ -286,16 +278,6 @@ ${
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   if (typeof JsBarcode !== "undefined") {
-    const invCanvas = document.getElementById("${invBarcodeId}");
-    if (invCanvas) {
-      JsBarcode(invCanvas, "${data.invoiceNumber}", {
-        format: "CODE128",
-        width: 1.5,
-        height: 30,
-        displayValue: false,
-        margin: 0
-      });
-    }
     const courierCanvas = document.getElementById("${courierBarcodeId}");
     if (courierCanvas) {
       JsBarcode(courierCanvas, "${barcodeValue}", {
