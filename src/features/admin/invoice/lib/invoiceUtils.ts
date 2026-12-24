@@ -39,6 +39,7 @@ export interface IPrintInvoiceData {
   paymentStatus: string;
   orderNote?: string;
   staffNote?: string;
+  courierNote?: string;
   courierName?: string;
   packagingNote?: string;
   // Courier tracking information

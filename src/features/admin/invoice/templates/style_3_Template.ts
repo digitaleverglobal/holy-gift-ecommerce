@@ -81,6 +81,15 @@ body {
   font-weight: bold;
   margin-top: 0.5mm;
 }
+.courier-note {
+  border: 1px solid #000;
+  border-radius: 2mm;
+  padding: 1mm 1.5mm;
+  margin-top: 1mm;
+  font-size: 9px;
+  line-height: 1.3;
+  white-space: pre-wrap;
+}
 
 /* ===== BARCODES ===== */
 .barcode-section {
@@ -179,6 +188,13 @@ ${
 ${
   courierLabel && consignmentId
     ? `<div class="courier-line">${courierLabel}: ${consignmentId}</div>`
+    : ""
+}
+${
+  data.courierNote
+    ? `<div class="courier-note">
+      <strong>Courier Note:</strong> ${data.courierNote}
+    </div>`
     : ""
 }
 
