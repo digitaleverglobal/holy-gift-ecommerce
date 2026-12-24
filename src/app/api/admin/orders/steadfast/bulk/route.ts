@@ -10,6 +10,7 @@ import { headers } from "next/headers";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
+import { OrderNoteModel } from "@/features/admin/orders/schema/noteSchema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
 
@@ -335,6 +336,22 @@ export async function POST(request: NextRequest) {
       (o) => !codBlockedIds.has(o._id.toString()),
     );
 
+    // Fetch latest active courier note for each order so it is sent to Steadfast
+    const courierNotes = await OrderNoteModel.find({
+      order_id: { $in: orders.map((o) => o._id) },
+      note_type: "courier_note",
+      status: "active",
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+    const courierNoteMap = new Map<string, string>();
+    for (const note of courierNotes) {
+      const orderId = note.order_id?.toString?.() || String(note.order_id);
+      if (!courierNoteMap.has(orderId)) {
+        courierNoteMap.set(orderId, (note.content || "").trim());
+      }
+    }
+
     if (orders.length === 0) {
       return NextResponse.json(
         sendResponse(
@@ -401,6 +418,7 @@ export async function POST(request: NextRequest) {
         orderSummary: {
           grandTotal: order.grand_total,
           dueAmount: order.due_amount,
+          orderNote: courierNoteMap.get(order._id.toString()),
         },
         products,
       });
