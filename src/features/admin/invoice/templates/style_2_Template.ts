@@ -172,6 +172,14 @@ body {
   white-space: pre-line;
 }
 
+.courier-note {
+  font-size: 9px;
+  margin: 0.5mm 0 0 0;
+  padding: 0;
+  line-height: 1.3;
+  white-space: pre-line;
+}
+
 /* ===== TOTALS ===== */
 .totals {
   font-size: 10px;
@@ -307,6 +315,14 @@ ${
       ${data.packagingNote}
     </div>`
       : ""
+  }
+${
+  data.courierNote
+    ? `<div class="courier-note">
+      <strong>Courier Note:</strong><br/>
+      ${data.courierNote}
+    </div>`
+    : ""
   }
 ${
   settings.footer_text &&

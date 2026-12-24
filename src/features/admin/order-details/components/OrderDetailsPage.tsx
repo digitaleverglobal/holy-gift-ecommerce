@@ -695,6 +695,10 @@ export function OrderDetailsPage({
       steadfastTrackingCode:
         (orderData as any).steadfast_tracking_code || undefined,
       pathaoConsignmentId: (orderData as any).pathao_consignment_id || undefined,
+      courierNote:
+        orderData.notes?.courierNotes?.length > 0
+          ? orderData.notes.courierNotes[0]?.content
+          : undefined,
     };
 
     // Update print status in databased

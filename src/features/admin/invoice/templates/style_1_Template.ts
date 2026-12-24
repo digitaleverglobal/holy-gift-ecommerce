@@ -148,6 +148,11 @@ export const generateStyle1InvoiceHTML = (
           ? `<p><strong>Tracking Code:</strong> ${data.steadfastTrackingCode}</p>`
           : ""
       }
+      ${
+        data.courierNote
+          ? `<p><strong>Courier Note:</strong> ${data.courierNote}</p>`
+          : ""
+      }
     </div>
   </div>
   ${
