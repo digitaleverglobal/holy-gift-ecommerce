@@ -73,7 +73,7 @@ import {
 import { sendBulkToSteadFast } from "@/features/admin/order-details/actions/sendToSteadFastBulk";
 import { Download, Loader2, RefreshCw } from "lucide-react";
 import { copyWithFeedback } from "@/utils/copyUtils";
-import { getLastPackagingNoteForInvoice } from "@/features/admin/invoice/server/getLastPackagingNoteForInvoice";
+import { getLastInvoiceNotesByInvoiceIds } from "@/features/admin/invoice/server/getLastPackagingNoteForInvoice";
 import { CourierHistoryDisplay } from "./CourierHistoryDisplay";
 import {
   VirtualizedTable,
@@ -409,12 +409,14 @@ export function OrderDetailsTable({
       }
 
       // Proceed with printing after successful database update
+      const invoiceNotesMap = await getLastInvoiceNotesByInvoiceIds(
+        selectedRows.map((row) => row.invoice_id || ""),
+      );
+
       if (selectedRows.length === 1) {
         // Single order - use normal invoice printing
         const order = selectedRows[0];
-        const packagingNotes = await getLastPackagingNoteForInvoice(
-          order.invoice_id || "",
-        );
+        const orderNotes = invoiceNotesMap[order.invoice_id || ""];
         const invoiceData: IPrintInvoiceData = {
           orderNumber: order.invoice_id || "N/A",
           invoiceNumber: order.invoice_id || "N/A",
@@ -463,7 +465,8 @@ export function OrderDetailsTable({
           ),
           total: parseFloat((order.grand_total || 0).toString()),
           dueAmount: parseFloat((order.due_amount || 0).toString()),
-          packagingNote: packagingNotes?.data?.content || "",
+          packagingNote: orderNotes?.packagingNote || "",
+          courierNote: orderNotes?.courierNote || undefined,
           paymentMethod:
             order.payment_gateway?.title ||
             order.payment_gateway?.type ||
@@ -494,12 +497,9 @@ export function OrderDetailsTable({
         toast.success("Order invoice printed and marked as printed!");
       } else {
         // Multiple orders - use multi-page printing with invoice templates
-        const multiPageInvoiceData = await Promise.all(
-          selectedRows.map(async (order) => {
-            const packagingNote = await getLastPackagingNoteForInvoice(
-              order.invoice_id || "",
-            );
-            return {
+        const multiPageInvoiceData = selectedRows.map((order) => {
+          const orderNotes = invoiceNotesMap[order.invoice_id || ""];
+          return {
               orderNumber: order.invoice_id || "N/A",
               invoiceNumber: order.invoice_id || "N/A",
               orderDate: order.createdAt
@@ -551,7 +551,8 @@ export function OrderDetailsTable({
               ),
               total: parseFloat((order.grand_total || 0).toString()),
               dueAmount: parseFloat((order.due_amount || 0).toString()),
-              packagingNote: packagingNote?.data?.content || "",
+              packagingNote: orderNotes?.packagingNote || "",
+              courierNote: orderNotes?.courierNote || undefined,
               paymentMethod:
                 order.payment_gateway?.title ||
                 order.payment_gateway?.type ||
@@ -577,8 +578,7 @@ export function OrderDetailsTable({
                   }
                 : undefined,
             };
-          }),
-        );
+        });
 
         // Use the first order data as base and pass all orders for multi-page
         const baseInvoiceData = multiPageInvoiceData[0];
