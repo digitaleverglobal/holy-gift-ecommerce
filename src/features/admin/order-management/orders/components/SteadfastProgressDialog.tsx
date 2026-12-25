@@ -75,6 +75,9 @@ export function SteadfastProgressDialog({
     skipped: number;
   } | null>(null);
   const [recentOrders, setRecentOrders] = useState<OrderProgress[]>([]);
+  const [failedDetails, setFailedDetails] = useState<
+    { invoiceId: string; error: string }[]
+  >([]);
   const eventSourceRef = useRef<EventSource | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   // Use ref for onComplete to avoid triggering effect re-runs
@@ -107,6 +110,7 @@ export function SteadfastProgressDialog({
     setNoOrdersMessage(null);
     setSummary(null);
     setRecentOrders([]);
+    setFailedDetails([]);
     setIsTimeout(false);
     setProcessedCount(0);
 
@@ -222,6 +226,12 @@ export function SteadfastProgressDialog({
               // Set complete state to show final message
               setIsComplete(true);
               setSummary(data.summary || null);
+              setFailedDetails(
+                (data.results?.failed || []).map((f: any) => ({
+                  invoiceId: f.invoiceId || f.invoice || "N/A",
+                  error: f.error || "No reason returned",
+                }))
+              );
 
               // Close SSE connection after a delay
               setTimeout(() => {
@@ -393,6 +403,25 @@ export function SteadfastProgressDialog({
                   : `✅ All orders processed! Check toast for details.`}
               </p>
               <p className="text-sm text-gray-500">Close to continue</p>
+
+              {failedDetails.length > 0 && (
+                <div className="w-full mt-6">
+                  <h4 className="text-sm font-semibold text-red-700 mb-2">
+                    Failed orders ({failedDetails.length})
+                  </h4>
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    {failedDetails.map((f, i) => (
+                      <div
+                        key={`${f.invoiceId}-${i}`}
+                        className="p-3 rounded-lg border border-red-200 bg-red-50"
+                      >
+                        <p className="text-sm font-medium">{f.invoiceId}</p>
+                        <p className="text-xs text-red-700 break-words">{f.error}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-6">

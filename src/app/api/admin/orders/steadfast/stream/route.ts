@@ -19,6 +19,38 @@ import {
   permissionDeniedMessage,
 } from "@/lib/permissions/server";
 
+/**
+ * Build a human-readable reason for a failed Steadfast create_order call,
+ * including the HTTP status and any field-level errors Steadfast returned.
+ */
+function describeSteadfastFailure(resp: {
+  status?: number;
+  message?: string;
+  errors?: unknown;
+}): string {
+  const parts: string[] = [];
+  if (resp.message) parts.push(resp.message);
+
+  if (resp.errors) {
+    if (typeof resp.errors === "string") {
+      parts.push(resp.errors);
+    } else {
+      try {
+        const flat = Object.entries(resp.errors as Record<string, unknown>)
+          .map(([field, msgs]) =>
+            `${field}: ${Array.isArray(msgs) ? msgs.join(", ") : String(msgs)}`,
+          );
+        parts.push(flat.length > 0 ? flat.join("; ") : JSON.stringify(resp.errors));
+      } catch {
+        parts.push(JSON.stringify(resp.errors));
+      }
+    }
+  }
+
+  const reason = parts.join(" — ") || "No reason returned by Steadfast";
+  return resp.status ? `[HTTP ${resp.status}] ${reason}` : reason;
+}
+
 // In-memory job storage (in production, use Redis or similar)
 const jobs = new Map<string, {
   status: "pending" | "processing" | "completed" | "failed";
@@ -502,12 +534,13 @@ async function processBulkSteadfastOrders(
 
           console.log(`✅ Order ${index + 1}/${bulkOrdersData.length} succeeded: ${singleResponse.consignment.tracking_code}`);
         } else {
+          const reason = describeSteadfastFailure(singleResponse);
           allResults.failed.push({
             orderId: order._id.toString(),
             invoiceId: orderData.invoice,
-            error: singleResponse.message || "Failed",
+            error: reason,
           });
-          console.log(`❌ Order ${index + 1}/${bulkOrdersData.length} failed: ${singleResponse.message}`);
+          console.log(`❌ Order ${index + 1}/${bulkOrdersData.length} failed: ${reason}`);
         }
       } catch (error: any) {
         allResults.failed.push({
