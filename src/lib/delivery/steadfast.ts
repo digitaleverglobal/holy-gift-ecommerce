@@ -300,7 +300,8 @@ export class SteadfastService {
   private async retryWithBackoff<T>(
     fn: () => Promise<T>,
     maxRetries: number = 2,
-    baseDelay: number = 1000
+    baseDelay: number = 1000,
+    shouldRetry?: (error: any) => boolean
   ): Promise<T> {
     let lastError: any;
 
@@ -309,6 +310,13 @@ export class SteadfastService {
         return await fn();
       } catch (error: any) {
         lastError = error;
+
+        // Caller-specific rule (e.g. create_order retries only when no response
+        // came back, so a 5xx that may already have created a consignment is
+        // never re-sent).
+        if (shouldRetry && !shouldRetry(error)) {
+          throw error;
+        }
 
         // Don't retry on auth/validation errors, or "not found" (another
         // account may own the consignment; retrying cannot change the answer).
@@ -410,7 +418,9 @@ export class SteadfastService {
         });
 
         try {
-          // Use retry logic with exponential backoff for timeout resilience
+          // Retry only when no HTTP response came back (timeout / network drop).
+          // A 5xx may mean Steadfast already created the consignment, so it is
+          // reported as failed instead of re-sent (which would duplicate it).
           const response = await this.retryWithBackoff(
             async () => {
               return await axios.post<SteadfastResponse>(
@@ -424,7 +434,8 @@ export class SteadfastService {
               );
             },
             2, // Max 2 retries (total 3 attempts)
-            2000 // Start with 2 second delay
+            2000, // Start with 2 second delay
+            (error) => !error.response
           );
 
           console.log(`Success with auth format ${i + 1}`);
