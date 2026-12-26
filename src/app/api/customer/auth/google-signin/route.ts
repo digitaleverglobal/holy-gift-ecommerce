@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
         user: customerUser.toJSON(),
       },
       StatusCodes.OK,
-      "Google sign-in successful"
+      "Google sign-in successful",
     );
   } catch (error) {
     return handleApiError(error);
