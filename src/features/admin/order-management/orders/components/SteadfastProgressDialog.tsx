@@ -53,6 +53,10 @@ interface ProgressEvent {
   message?: string;
 }
 
+// Give up on the UI only after this long with no progress. The server job keeps
+// running independently of this dialog, so this is not a cap on batch size.
+const STALL_TIMEOUT_MS = 5 * 60 * 1000;
+
 export function SteadfastProgressDialog({
   isOpen,
   onClose,
@@ -67,7 +71,6 @@ export function SteadfastProgressDialog({
   const [error, setError] = useState<string | null>(null);
   const [noOrdersMessage, setNoOrdersMessage] = useState<string | null>(null);
   const [isTimeout, setIsTimeout] = useState(false);
-  const [processedCount, setProcessedCount] = useState(0);
   const [summary, setSummary] = useState<{
     total: number;
     success: number;
@@ -77,6 +80,8 @@ export function SteadfastProgressDialog({
   const [recentOrders, setRecentOrders] = useState<OrderProgress[]>([]);
   const eventSourceRef = useRef<EventSource | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const doneRef = useRef(false);
+  const lastProgressRef = useRef(0);
   // Use ref for onComplete to avoid triggering effect re-runs
   const onCompleteRef = useRef(onComplete);
   // Update ref when onComplete changes
@@ -108,21 +113,30 @@ export function SteadfastProgressDialog({
     setSummary(null);
     setRecentOrders([]);
     setIsTimeout(false);
-    setProcessedCount(0);
 
-    // Calculate timeout based on order count (2 seconds per order + 30 seconds buffer)
-    // Each order: 500ms delay + ~1-1.5s for API call + DB operations
-    const calculatedTimeout = Math.max(60000, (orderIds.length * 2000) + 30000);
-
-    // Safety timeout: allow closing if operation takes too long
-    timeoutRef.current = setTimeout(() => {
-      if (!isComplete && !error) {
-        console.warn("Dialog timeout - forcing closable state");
+    // Stall timer: re-armed on every progress advance, so a long batch is not cut off
+    // by a fixed budget. It only fires when no progress has arrived for STALL_TIMEOUT_MS.
+    doneRef.current = false;
+    lastProgressRef.current = 0;
+    const markDone = () => {
+      doneRef.current = true;
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
+    };
+    const armStallTimer = () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      timeoutRef.current = setTimeout(() => {
+        if (doneRef.current) return;
+        console.warn("Dialog stalled - no progress; forcing closable state");
+        doneRef.current = true;
         setIsComplete(true);
         setIsTimeout(true);
-        setError(`Operation taking longer than expected. ${processedCount > 0 ? `${processedCount} orders processed. ` : ""}Processing may continue in the background. Please check orders page for results.`);
-      }
-    }, calculatedTimeout);
+        setError(`No progress for ${STALL_TIMEOUT_MS / 60000} minutes. ${lastProgressRef.current > 0 ? `${lastProgressRef.current} orders processed. ` : ""}Processing may continue in the background. Please check orders page for results.`);
+      }, STALL_TIMEOUT_MS);
+    };
+    armStallTimer();
 
     // Start the bulk operation and connect to SSE
     const startBulkOperation = async () => {
@@ -143,6 +157,7 @@ export function SteadfastProgressDialog({
         });
 
         if (!initiateResponse.ok) {
+          markDone();
           const errorData = await initiateResponse.json();
           setError(errorData.message || "Failed to start bulk operation");
           setIsComplete(true);
@@ -164,6 +179,7 @@ export function SteadfastProgressDialog({
             console.log("SSE progress:", data);
 
             if (data.type === "no_orders") {
+              markDone();
               // No orders found to process
               setNoOrdersMessage(data.message || "No valid orders found to process. Orders may already be sent or not in confirmed status.");
               setIsComplete(true);
@@ -175,7 +191,10 @@ export function SteadfastProgressDialog({
               setCurrent(data.current || 0);
               setTotal(data.total || 0);
               setCurrentInvoice(data.currentInvoice || "");
-              setProcessedCount(data.current || 0);
+              if ((data.current || 0) > lastProgressRef.current) {
+                lastProgressRef.current = data.current || 0;
+                armStallTimer();
+              }
 
               // Add to recent orders
               if (data.currentInvoice && data.status) {
@@ -203,11 +222,8 @@ export function SteadfastProgressDialog({
               // Mark operation as completed to prevent error handling
               operationCompleted = true;
 
-              // Clear the timeout as operation completed successfully
-              if (timeoutRef.current) {
-                clearTimeout(timeoutRef.current);
-                timeoutRef.current = null;
-              }
+              // Operation finished: stop the stall timer
+              markDone();
 
               // Call onComplete callback with results for toast notification
               if (onCompleteRef.current && data.results) {
@@ -228,6 +244,7 @@ export function SteadfastProgressDialog({
                 eventSource.close();
               }, 1000);
             } else if (data.type === "error") {
+              markDone();
               setError(data.data?.message || data.message || "An error occurred");
               setIsComplete(true);
               eventSource.close();
@@ -241,12 +258,14 @@ export function SteadfastProgressDialog({
           // Don't set error if operation already completed successfully
           if (operationCompleted) return;
           console.error("SSE connection error:", e);
+          markDone();
           setError("Connection lost. Please check your internet connection.");
           setIsComplete(true);
           eventSource.close();
         });
       } catch (err) {
         console.error("Failed to start bulk operation:", err);
+        markDone();
         setError(
           err instanceof Error ? err.message : "Failed to start bulk operation"
         );
