@@ -1189,6 +1189,16 @@ export function OrderDetailsTable({
   );
 
   // Export failed Steadfast orders
+  // Re-run the Steadfast send for only the orders that failed last time.
+  // The server skips anything already sent, so this is safe to repeat.
+  const handleRetryFailedSteadfast = () => {
+    const ids = failedSteadfastOrders.map((f) => f.orderId).filter(Boolean);
+    if (ids.length === 0) return;
+    setFailedSteadfastOrders([]);
+    setSteadfastDialogOrderIds(ids);
+    setIsSteadfastDialogOpen(true);
+  };
+
   const handleExportFailedSteadfast = () => {
     if (failedSteadfastOrders.length === 0) {
       toast.error("No failed orders to export");
@@ -2529,6 +2539,16 @@ Due: ${row.original.due_amount}
                   >
                     <Download className="h-4 w-4" />
                     Export Failed ({failedSteadfastOrders.length})
+                  </Button>
+                )}
+
+                {failedSteadfastOrders.length > 0 && (
+                  <Button
+                    onClick={handleRetryFailedSteadfast}
+                    className="mb-3 ml-2 bg-orange-500 hover:bg-orange-600 text-white flex items-center gap-2"
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    Retry failed ({failedSteadfastOrders.length})
                   </Button>
                 )}
 
