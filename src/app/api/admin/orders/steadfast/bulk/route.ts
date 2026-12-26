@@ -12,6 +12,10 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
+import {
+  createServerErrorTracker,
+  STEADFAST_BATCH_PAUSED_MESSAGE,
+} from "@/lib/delivery/steadfastRules";
 
 interface BulkOrderRequest {
   orderIds: string[];
@@ -456,8 +460,25 @@ export async function POST(request: NextRequest) {
     // Process orders individually with progress tracking
     console.log(`🔄 Processing ${bulkOrdersData.length} orders individually...`);
 
+    const serverErrors = createServerErrorTracker();
     for (const [index, orderData] of bulkOrdersData.entries()) {
       const order = orders[index];
+
+      // Steadfast is failing repeatedly: stop and report the rest as failed for retry
+      if (serverErrors.tripped()) {
+        for (let rest = index; rest < bulkOrdersData.length; rest++) {
+          const pending = orders[rest];
+          if (!pending) continue;
+          allResults.failed.push({
+            orderId: pending._id.toString(),
+            invoiceId: bulkOrdersData[rest].invoice,
+            error: STEADFAST_BATCH_PAUSED_MESSAGE,
+          });
+        }
+        console.log(`⏸️ Bulk batch paused at ${index + 1}/${bulkOrdersData.length}: repeated Steadfast server errors`);
+        break;
+      }
+
       if (!order) continue;
 
       const progress = Math.round(((index + 1) / bulkOrdersData.length) * 100);
@@ -470,6 +491,7 @@ export async function POST(request: NextRequest) {
         }
 
         const singleResponse = await steadfastService.createOrder(orderData);
+        serverErrors.record(singleResponse.status);
 
         if (singleResponse.status === 200 && singleResponse.consignment) {
           warnIfTrackingLinkMissing("bulk single fallback", {

@@ -1,4 +1,5 @@
 import "server-only";
+import { normalizeOptionalPhone } from "@/lib/delivery/steadfastRules";
 import {
   formatPathaoPhone,
   PATHAO_DEFAULT_ITEM_WEIGHT,
@@ -81,7 +82,11 @@ export function buildPathaoOrderRequest(input: {
     .map((item) => `${item.name} (${item.quantity}x)`)
     .join(", ")
     .slice(0, 250);
-  const secondaryPhone = formatPathaoPhone(input.secondaryPhone || customer.alternative_phone);
+  // Optional field: send only a well-formed 11-digit number
+  const secondaryPhone = normalizeOptionalPhone(
+    input.secondaryPhone || customer.alternative_phone,
+    formatPathaoPhone,
+  );
 
   const request: PathaoOrderRequest = {
     store_id: input.storeId,

@@ -11,6 +11,16 @@ import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
 import { isSafeModeActive } from "@/lib/security/safeModeCheck";
+import {
+  createJob,
+  getJob,
+  updateJob,
+  type SteadfastJobState,
+} from "@/lib/delivery/steadfastJobStore";
+import {
+  createServerErrorTracker,
+  STEADFAST_BATCH_PAUSED_MESSAGE,
+} from "@/lib/delivery/steadfastRules";
 import { getCodIntegrityError } from "@/lib/orders/codIntegrity";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import {
@@ -18,43 +28,12 @@ import {
   permissionDeniedMessage,
 } from "@/lib/permissions/server";
 
-// In-memory job storage (in production, use Redis or similar)
-const jobs = new Map<string, {
-  status: "pending" | "processing" | "completed" | "failed";
-  progress: number;
-  total: number;
-  currentInvoice?: string;
-  summary?: {
-    total: number;
-    success: number;
-    failed: number;
-    skipped: number;
-  };
-  results?: {
-    success: any[];
-    failed: any[];
-    skipped: any[];
-  };
-  error?: string;
-}>();
-
-// Helper function to update job progress
-function updateJobProgress(
+// Helper function to update job progress (stored in MongoDB, see steadfastJobStore)
+async function updateJobProgress(
   jobId: string,
-  updates: Partial<{
-    status: "pending" | "processing" | "completed" | "failed";
-    progress: number;
-    total: number;
-    currentInvoice: string;
-    summary: any;
-    results: any;
-    error: string;
-  }>
+  updates: Partial<Omit<SteadfastJobState, "jobId" | "updatedAt">>
 ) {
-  const job = jobs.get(jobId);
-  if (job) {
-    jobs.set(jobId, { ...job, ...updates });
-  }
+  await updateJob(jobId, updates);
 }
 
 /**
@@ -103,11 +82,7 @@ export async function POST(request: NextRequest) {
     const jobId = `steadfast_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
     // Initialize job
-    jobs.set(jobId, {
-      status: "pending",
-      progress: 0,
-      total: orderIds.length,
-    });
+    await createJob(jobId, orderIds.length);
 
     // Start processing in background
     processBulkSteadfastOrders(jobId, orderIds, account_id, session, request);
@@ -140,7 +115,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, message: "Job ID required" }, { status: 400 });
   }
 
-  const job = jobs.get(jobId);
+  const job = await getJob(jobId);
   if (!job) {
     return NextResponse.json({ success: false, message: "Job not found" }, { status: 404 });
   }
@@ -161,44 +136,47 @@ export async function GET(request: NextRequest) {
         currentInvoice: job.currentInvoice,
       });
 
-      // Poll for updates
-      const interval = setInterval(() => {
-        const updatedJob = jobs.get(jobId);
-        if (!updatedJob) {
-          clearInterval(interval);
-          controller.close();
-          return;
-        }
+      // Poll the stored job. Guard stops overlapping polls when a read is slow.
+      let polling = false;
+      const interval = setInterval(async () => {
+        if (polling) return;
+        polling = true;
+        try {
+          const updatedJob = await getJob(jobId);
+          if (!updatedJob) {
+            clearInterval(interval);
+            controller.close();
+            return;
+          }
 
-        if (updatedJob.status === "completed") {
-          sendEvent("progress", {
-            type: "complete",
-            summary: updatedJob.summary,
-            results: updatedJob.results,
-          });
-          clearInterval(interval);
-
-          // Clean up job after delay
-          setTimeout(() => jobs.delete(jobId), 30000);
-          controller.close();
-        } else if (updatedJob.status === "failed") {
-          sendEvent("progress", {
-            type: "error",
-            data: { message: updatedJob.error },
-          });
-          clearInterval(interval);
-
-          // Clean up job after delay
-          setTimeout(() => jobs.delete(jobId), 30000);
-          controller.close();
-        } else {
-          // Send current progress
-          sendEvent("progress", {
-            type: "progress",
-            current: updatedJob.progress,
-            total: updatedJob.total,
-            currentInvoice: updatedJob.currentInvoice,
-          });
+          if (updatedJob.status === "completed") {
+            sendEvent("progress", {
+              type: "complete",
+              summary: updatedJob.summary,
+              results: updatedJob.results,
+            });
+            clearInterval(interval);
+            controller.close();
+          } else if (updatedJob.status === "failed") {
+            sendEvent("progress", {
+              type: "error",
+              data: { message: updatedJob.error },
+            });
+            clearInterval(interval);
+            controller.close();
+          } else {
+            // Send current progress
+            sendEvent("progress", {
+              type: "progress",
+              current: updatedJob.progress,
+              total: updatedJob.total,
+              currentInvoice: updatedJob.currentInvoice,
+            });
+          }
+        } catch (error) {
+          console.error(`SSE poll failed for job ${jobId}:`, error);
+        } finally {
+          polling = false;
         }
       }, 500); // Update every 500ms
 
@@ -230,7 +208,7 @@ async function processBulkSteadfastOrders(
   request: any
 ) {
   try {
-    updateJobProgress(jobId, {
+    await updateJobProgress(jobId, {
       status: "processing",
       progress: 0,
     });
@@ -262,7 +240,7 @@ async function processBulkSteadfastOrders(
 
     // Every order is COD-blocked: report them as skipped and stop
     if (orders.length === 0 && codSkipped.length > 0) {
-      updateJobProgress(jobId, {
+      await updateJobProgress(jobId, {
         status: "completed",
         progress: 0,
         total: orderIds.length,
@@ -293,7 +271,7 @@ async function processBulkSteadfastOrders(
         reason: "Already sent to Steadfast",
       }));
 
-      updateJobProgress(jobId, {
+      await updateJobProgress(jobId, {
         status: "completed",
         progress: 0,
         total: orderIds.length,
@@ -404,14 +382,31 @@ async function processBulkSteadfastOrders(
     }
 
     // Process each order
+    const serverErrors = createServerErrorTracker();
     for (let index = 0; index < bulkOrdersData.length; index++) {
       const orderData = bulkOrdersData[index];
       const order = orders[index];
 
+      // Steadfast is failing repeatedly: stop here and report the rest as failed
+      // so they can be retried later, instead of hammering the API.
+      if (serverErrors.tripped()) {
+        for (let rest = index; rest < bulkOrdersData.length; rest++) {
+          const pending = orders[rest];
+          if (!pending) continue;
+          allResults.failed.push({
+            orderId: pending._id.toString(),
+            invoiceId: bulkOrdersData[rest].invoice,
+            error: STEADFAST_BATCH_PAUSED_MESSAGE,
+          });
+        }
+        console.log(`⏸️ Batch paused at ${index + 1}/${bulkOrdersData.length}: repeated Steadfast server errors`);
+        break;
+      }
+
       if (!order) continue;
 
       // Update job progress
-      updateJobProgress(jobId, {
+      await updateJobProgress(jobId, {
         progress: index + 1,
         currentInvoice: orderData.invoice,
       });
@@ -425,6 +420,7 @@ async function processBulkSteadfastOrders(
         }
 
         const singleResponse = await steadfastService.createOrder(orderData);
+        serverErrors.record(singleResponse.status);
 
         if (singleResponse.status === 200 && singleResponse.consignment) {
           warnIfTrackingLinkMissing("stream send", {
@@ -512,7 +508,7 @@ async function processBulkSteadfastOrders(
 
     console.log(`📊 Job ${jobId} completed:`, summary);
 
-    updateJobProgress(jobId, {
+    await updateJobProgress(jobId, {
       status: "completed",
       progress: orderIds.length,
       summary,
@@ -520,7 +516,7 @@ async function processBulkSteadfastOrders(
     });
   } catch (error: any) {
     console.error(`❌ Job ${jobId} failed:`, error);
-    updateJobProgress(jobId, {
+    await updateJobProgress(jobId, {
       status: "failed",
       error: error.message || "Processing failed",
     });

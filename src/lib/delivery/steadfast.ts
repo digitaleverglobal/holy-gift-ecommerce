@@ -1,6 +1,11 @@
 import axios from "axios";
 import { connectToDatabase } from "@/database/db";
 import { DeliveryPartnerModel } from "@/features/admin/deliveryPartners/schema/deliveryPartners.schema";
+import {
+  formatBangladeshPhone,
+  isSteadfastServerFailure,
+  normalizeOptionalPhone,
+} from "@/lib/delivery/steadfastRules";
 
 // Steadfast API types
 export interface SteadfastOrderRequest {
@@ -816,21 +821,7 @@ export class SteadfastService {
    * Format phone number to ensure it's 11 digits
    */
   static formatPhone(phone: string): string {
-    // Remove all non-digit characters
-    const digits = phone.replace(/\D/g, "");
-
-    // If starts with 880, remove country code
-    if (digits.startsWith("880") && digits.length === 13) {
-      return digits.substring(2);
-    }
-
-    // If starts with +880, remove country code
-    if (digits.startsWith("88") && digits.length === 13) {
-      return digits.substring(2);
-    }
-
-    // Return as is if already 11 digits
-    return digits;
+    return formatBangladeshPhone(phone);
   }
 
   /**
@@ -899,11 +890,11 @@ export class SteadfastService {
           orderDetails.customer?.phone ||
           ""
       ),
-      alternative_phone: orderDetails.shippingAddress?.alternativeNumber
-        ? SteadfastService.formatPhone(
-            orderDetails.shippingAddress.alternativeNumber
-          )
-        : undefined,
+      // Optional field: dropped when malformed so it cannot fail the whole order
+      alternative_phone: normalizeOptionalPhone(
+        orderDetails.shippingAddress?.alternativeNumber,
+        SteadfastService.formatPhone,
+      ),
       recipient_email:
         orderDetails.shippingAddress?.email ||
         orderDetails.customer?.email ||
