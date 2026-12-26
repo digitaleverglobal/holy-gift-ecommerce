@@ -78,7 +78,9 @@ export function SteadfastProgressDialog({
     skipped: number;
   } | null>(null);
   const [recentOrders, setRecentOrders] = useState<OrderProgress[]>([]);
-  const [failureGroups, setFailureGroups] = useState<{ reason: string; count: number }[]>([]);
+  const [failedDetails, setFailedDetails] = useState<
+    { invoiceId: string; error: string }[]
+  >([]);
   const eventSourceRef = useRef<EventSource | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const doneRef = useRef(false);
@@ -112,8 +114,8 @@ export function SteadfastProgressDialog({
     setError(null);
     setNoOrdersMessage(null);
     setSummary(null);
-    setFailureGroups([]);
     setRecentOrders([]);
+    setFailedDetails([]);
     setIsTimeout(false);
 
     // Stall timer: re-armed on every progress advance, so a long batch is not cut off
@@ -240,17 +242,11 @@ export function SteadfastProgressDialog({
               // Set complete state to show final message
               setIsComplete(true);
               setSummary(data.summary || null);
-
-              // Group failures by reason so the user sees each cause once, with a count
-              const groups = new Map<string, number>();
-              for (const f of data.results?.failed || []) {
-                const reason = String(f?.error || "Unknown error");
-                groups.set(reason, (groups.get(reason) || 0) + 1);
-              }
-              setFailureGroups(
-                Array.from(groups, ([reason, count]) => ({ reason, count })).sort(
-                  (a, b) => b.count - a.count,
-                ),
+              setFailedDetails(
+                (data.results?.failed || []).map((f: any) => ({
+                  invoiceId: f.invoiceId || f.invoice || "N/A",
+                  error: f.error || "No reason returned",
+                }))
               );
 
               // Close SSE connection after a delay
@@ -427,20 +423,22 @@ export function SteadfastProgressDialog({
               </p>
               <p className="text-sm text-gray-500">Close to continue</p>
 
-              {failureGroups.length > 0 && (
-                <div className="mt-6 w-full max-w-xl rounded-lg border border-red-200 bg-red-50 p-4">
-                  <p className="text-sm font-semibold text-red-800 mb-2">Why orders failed</p>
-                  <ul className="space-y-2 text-sm text-red-900">
-                    {failureGroups.map((g) => (
-                      <li key={g.reason} className="flex gap-3">
-                        <span className="shrink-0 font-semibold">{g.count}×</span>
-                        <span className="break-words">{g.reason}</span>
-                      </li>
+              {failedDetails.length > 0 && (
+                <div className="w-full mt-6">
+                  <h4 className="text-sm font-semibold text-red-700 mb-2">
+                    Failed orders ({failedDetails.length})
+                  </h4>
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    {failedDetails.map((f, i) => (
+                      <div
+                        key={`${f.invoiceId}-${i}`}
+                        className="p-3 rounded-lg border border-red-200 bg-red-50"
+                      >
+                        <p className="text-sm font-medium">{f.invoiceId}</p>
+                        <p className="text-xs text-red-700 break-words">{f.error}</p>
+                      </div>
                     ))}
-                  </ul>
-                  <p className="mt-3 text-xs text-red-700">
-                    Use &quot;Retry failed&quot; on the orders page to send only these orders again.
-                  </p>
+                  </div>
                 </div>
               )}
             </div>

@@ -17,16 +17,59 @@ import {
   updateJob,
   type SteadfastJobState,
 } from "@/lib/delivery/steadfastJobStore";
-import {
-  createServerErrorTracker,
-  STEADFAST_BATCH_PAUSED_MESSAGE,
-} from "@/lib/delivery/steadfastRules";
 import { getCodIntegrityError } from "@/lib/orders/codIntegrity";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import {
   hasAnyPermission,
   permissionDeniedMessage,
 } from "@/lib/permissions/server";
+
+/**
+ * Build a human-readable reason for a failed Steadfast create_order call,
+ * including the HTTP status and any field-level errors Steadfast returned.
+ */
+function describeSteadfastFailure(resp: {
+  status?: number;
+  message?: string;
+  errors?: unknown;
+}): string {
+  const parts: string[] = [];
+  if (resp.message) parts.push(resp.message);
+
+  if (resp.errors) {
+    if (typeof resp.errors === "string") {
+      parts.push(resp.errors);
+    } else {
+      try {
+        const flat = Object.entries(resp.errors as Record<string, unknown>)
+          .map(([field, msgs]) =>
+            `${field}: ${Array.isArray(msgs) ? msgs.join(", ") : String(msgs)}`,
+          );
+        parts.push(flat.length > 0 ? flat.join("; ") : JSON.stringify(resp.errors));
+      } catch {
+        parts.push(JSON.stringify(resp.errors));
+      }
+    }
+  }
+
+  const reason = parts.join(" — ") || "No reason returned by Steadfast";
+  return resp.status ? `[HTTP ${resp.status}] ${reason}` : reason;
+}
+
+/**
+ * Keep the last send failure on the order so it survives a restart and can be
+ * audited. Never throws: a logging failure must not stop the batch.
+ */
+async function recordSendFailure(orderId: any, reason: string) {
+  try {
+    await OrderModel.findByIdAndUpdate(orderId, {
+      steadfast_send_error: reason.slice(0, 500),
+      steadfast_send_error_at: new Date(),
+    });
+  } catch (error) {
+    console.error(`Could not record Steadfast send failure for ${orderId}:`, error);
+  }
+}
 
 // Helper function to update job progress (stored in MongoDB, see steadfastJobStore)
 async function updateJobProgress(
@@ -381,29 +424,28 @@ async function processBulkSteadfastOrders(
       }
     }
 
+    // Circuit breaker: when Steadfast keeps answering with server errors, stop
+    // sending the rest of the batch instead of hammering it. Those orders stay
+    // Confirmed (nothing is recorded for them) and can be sent again later.
+    const MAX_CONSECUTIVE_SERVER_ERRORS = 3;
+    let consecutiveServerErrors = 0;
+    let stoppedEarly = false;
+
     // Process each order
-    const serverErrors = createServerErrorTracker();
     for (let index = 0; index < bulkOrdersData.length; index++) {
       const orderData = bulkOrdersData[index];
       const order = orders[index];
 
-      // Steadfast is failing repeatedly: stop here and report the rest as failed
-      // so they can be retried later, instead of hammering the API.
-      if (serverErrors.tripped()) {
-        for (let rest = index; rest < bulkOrdersData.length; rest++) {
-          const pending = orders[rest];
-          if (!pending) continue;
-          allResults.failed.push({
-            orderId: pending._id.toString(),
-            invoiceId: bulkOrdersData[rest].invoice,
-            error: STEADFAST_BATCH_PAUSED_MESSAGE,
-          });
-        }
-        console.log(`⏸️ Batch paused at ${index + 1}/${bulkOrdersData.length}: repeated Steadfast server errors`);
-        break;
-      }
-
       if (!order) continue;
+
+      if (stoppedEarly) {
+        allResults.skipped.push({
+          orderId: order._id.toString(),
+          invoiceId: orderData.invoice,
+          reason: "Not sent: Steadfast kept returning server errors, batch stopped early",
+        });
+        continue;
+      }
 
       // Update job progress
       await updateJobProgress(jobId, {
@@ -420,7 +462,6 @@ async function processBulkSteadfastOrders(
         }
 
         const singleResponse = await steadfastService.createOrder(orderData);
-        serverErrors.record(singleResponse.status);
 
         if (singleResponse.status === 200 && singleResponse.consignment) {
           warnIfTrackingLinkMissing("stream send", {
@@ -444,7 +485,11 @@ async function processBulkSteadfastOrders(
             courier_status: singleResponse.consignment.status,
             order_status: "in_courier",
             courier_submitted_at: new Date(),
+            steadfast_send_error: null,
+            steadfast_send_error_at: null,
           });
+
+          consecutiveServerErrors = 0;
 
           // Update stock
           await updateOrderItemsStock(
@@ -481,20 +526,35 @@ async function processBulkSteadfastOrders(
 
           console.log(`✅ Order ${index + 1}/${bulkOrdersData.length} succeeded: ${singleResponse.consignment.tracking_code}`);
         } else {
+          const reason = describeSteadfastFailure(singleResponse);
           allResults.failed.push({
             orderId: order._id.toString(),
             invoiceId: orderData.invoice,
-            error: singleResponse.message || "Failed",
+            error: reason,
           });
-          console.log(`❌ Order ${index + 1}/${bulkOrdersData.length} failed: ${singleResponse.message}`);
+          console.log(`❌ Order ${index + 1}/${bulkOrdersData.length} failed: ${reason}`);
+          await recordSendFailure(order._id, reason);
+
+          if (singleResponse.status >= 500 || singleResponse.status === 408) {
+            consecutiveServerErrors++;
+          } else {
+            consecutiveServerErrors = 0;
+          }
         }
       } catch (error: any) {
+        const reason = error.message || "Error";
         allResults.failed.push({
           orderId: order._id.toString(),
           invoiceId: orderData.invoice,
-          error: error.message || "Error",
+          error: reason,
         });
-        console.log(`❌ Order ${index + 1}/${bulkOrdersData.length} error: ${error.message}`);
+        console.log(`❌ Order ${index + 1}/${bulkOrdersData.length} error: ${reason}`);
+        await recordSendFailure(order._id, reason);
+      }
+
+      if (consecutiveServerErrors >= MAX_CONSECUTIVE_SERVER_ERRORS && !stoppedEarly) {
+        stoppedEarly = true;
+        console.log(`⛔ Stopping batch ${jobId}: ${consecutiveServerErrors} server errors in a row`);
       }
     }
 
