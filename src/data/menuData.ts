@@ -437,6 +437,12 @@ export const menuData: MenuItem[] = [
         permission: PERMISSIONS.SETTINGS.COURIER,
       },
       {
+        id: "steadfast-webhook-events",
+        label: "Steadfast Webhook Events",
+        href: "/admin/settings/shipping/webhook-events",
+        permission: PERMISSIONS.ORDER.ALL,
+      },
+      {
         id: "sms-settings",
         label: "SMS ",
         href: "/admin/settings/sms",

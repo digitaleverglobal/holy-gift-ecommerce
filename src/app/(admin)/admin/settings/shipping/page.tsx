@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { DeliveryChargeManager } from "@/features/admin/deliveryPartners/components/deliveryCharges/DeliveryChargeManager";
@@ -34,6 +35,14 @@ const page = async () => {
       <StrictUserPermissionsWrapper permission={PERMISSIONS.SETTINGS.COURIER}>
         <Breadcrumbs items={breadcrumbsItems} />
 
+        <div className="flex justify-end px-4 pt-4">
+          <Link
+            href="/admin/settings/shipping/webhook-events"
+            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            View Steadfast webhook events
+          </Link>
+        </div>
         <DeliveryPartnerManager
           deliveryPartners={deliveryPartners.data.delivery_partners}
           webhookUrls={webhookUrls}
